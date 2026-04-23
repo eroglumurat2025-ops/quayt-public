@@ -52,7 +52,7 @@ def get_db() -> Generator[Session, None, None]:
 def init_db():
     """Creates all tables defined in models."""
     # Import all models so they register with Base
-    from app.models import vessel  # noqa: F401
+    from app.models import vessel, customer, calculation  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
     print(f"[DB] Database initialized at: {settings.DATABASE_URL}")
