@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routes import vessels
+from app.routes import tariff
 
 
 # Create FastAPI instance
@@ -32,6 +33,7 @@ app.add_middleware(
 
 # Register routers
 app.include_router(vessels.router)
+app.include_router(tariff.router)
 
 
 @app.get("/")
