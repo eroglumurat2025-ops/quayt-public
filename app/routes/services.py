@@ -1,0 +1,456 @@
+"""
+Quayt - Service Catalog API Routes
+CRUD for ServiceCategory, Service, and ServiceRate.
+"""
+
+from typing import Optional
+from datetime import datetime, date as date_type
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from sqlalchemy import desc, asc, or_
+from pydantic import BaseModel, Field
+
+from app.database import get_db
+from app.models import ServiceCategory, Service, ServiceRate, ServiceChangeLog
+from app.services.ax_generator import generate_ax_kodu
+
+
+router = APIRouter(prefix="/api/services", tags=["services"])
+
+
+# ============================================================
+# SCHEMAS
+# ============================================================
+
+class ServiceCategoryResponse(BaseModel):
+    id: int
+    kod: str
+    ad: str
+    aciklama: Optional[str] = None
+    ikon: Optional[str] = None
+    renk: Optional[str] = None
+    sira: int
+    aktif: bool
+    service_count: int = 0
+    
+    class Config:
+        from_attributes = True
+
+
+class ServiceRateResponse(BaseModel):
+    id: int
+    yil: int
+    kont_tip: Optional[str] = None
+    kont_sinif: Optional[str] = None
+    durum: Optional[str] = None
+    birim_fiyat_usd: float
+    minimum_ucret_usd: Optional[float] = None
+    aktif: bool
+    
+    class Config:
+        from_attributes = True
+
+
+class ServiceResponse(BaseModel):
+    id: int
+    hizmet_kodu: str
+    hizmet_adi: str
+    aciklama: Optional[str] = None
+    category_id: int
+    category_ad: str
+    category_kod: str
+    olcum_birimi: str
+    kapsam: str
+    formul_tipi: str
+    kdv_orani: float
+    ax_kodu: str
+    ax_hesap_kodu: Optional[str] = None
+    sadece_dolu: bool
+    sadece_bos: bool
+    sadece_rf: bool
+    sadece_oog: bool
+    sadece_imo: bool
+    aktif: bool
+    olusturma_tarihi: datetime
+    rates: list[ServiceRateResponse] = []
+
+
+class ServiceCreate(BaseModel):
+    hizmet_adi: str
+    aciklama: Optional[str] = None
+    category_id: int
+    olcum_birimi: str = "adet"
+    kapsam: str = "gemi_ve_musteri"
+    formul_tipi: str = "carpim"
+    kdv_orani: float = 18.0
+    ax_hesap_kodu: Optional[str] = None
+    ax_musteri_grubu: Optional[str] = None
+    sadece_dolu: bool = False
+    sadece_bos: bool = False
+    sadece_rf: bool = False
+    sadece_oog: bool = False
+    sadece_imo: bool = False
+    
+    # Auto-generate hizmet_kodu if not given
+    hizmet_kodu: Optional[str] = None
+
+
+class ServiceUpdate(BaseModel):
+    hizmet_adi: Optional[str] = None
+    aciklama: Optional[str] = None
+    category_id: Optional[int] = None
+    olcum_birimi: Optional[str] = None
+    kapsam: Optional[str] = None
+    formul_tipi: Optional[str] = None
+    kdv_orani: Optional[float] = None
+    ax_hesap_kodu: Optional[str] = None
+    sadece_dolu: Optional[bool] = None
+    sadece_bos: Optional[bool] = None
+    sadece_rf: Optional[bool] = None
+    sadece_oog: Optional[bool] = None
+    sadece_imo: Optional[bool] = None
+    aktif: Optional[bool] = None
+
+
+class ServiceRateCreate(BaseModel):
+    yil: int
+    kont_tip: Optional[str] = None
+    kont_sinif: Optional[str] = None
+    durum: Optional[str] = None
+    birim_fiyat_usd: float
+    minimum_ucret_usd: Optional[float] = None
+
+
+# ============================================================
+# CATEGORIES
+# ============================================================
+
+@router.get("/categories", response_model=list[ServiceCategoryResponse])
+def list_categories(
+    aktif_only: bool = Query(False),
+    db: Session = Depends(get_db),
+):
+    """List all service categories with service counts."""
+    query = db.query(ServiceCategory)
+    if aktif_only:
+        query = query.filter(ServiceCategory.aktif == True)
+    cats = query.order_by(asc(ServiceCategory.sira)).all()
+    
+    result = []
+    for c in cats:
+        count = db.query(Service).filter(
+            Service.category_id == c.id,
+            Service.aktif == True,
+        ).count()
+        result.append(ServiceCategoryResponse(
+            id=c.id,
+            kod=c.kod,
+            ad=c.ad,
+            aciklama=c.aciklama,
+            ikon=c.ikon,
+            renk=c.renk,
+            sira=c.sira,
+            aktif=c.aktif,
+            service_count=count,
+        ))
+    return result
+
+
+@router.get("/categories/{cat_id}", response_model=ServiceCategoryResponse)
+def get_category(cat_id: int, db: Session = Depends(get_db)):
+    cat = db.query(ServiceCategory).filter(ServiceCategory.id == cat_id).first()
+    if not cat:
+        raise HTTPException(404, "Kategori bulunamadi")
+    
+    count = db.query(Service).filter(
+        Service.category_id == cat.id,
+        Service.aktif == True,
+    ).count()
+    
+    return ServiceCategoryResponse(
+        id=cat.id, kod=cat.kod, ad=cat.ad, aciklama=cat.aciklama,
+        ikon=cat.ikon, renk=cat.renk, sira=cat.sira, aktif=cat.aktif,
+        service_count=count,
+    )
+
+
+# ============================================================
+# SERVICES
+# ============================================================
+
+def _service_to_response(s: Service, db: Session) -> ServiceResponse:
+    """Convert Service to response with category info and rates."""
+    rates = db.query(ServiceRate).filter(
+        ServiceRate.service_id == s.id,
+        ServiceRate.aktif == True,
+    ).order_by(desc(ServiceRate.yil)).all()
+    
+    return ServiceResponse(
+        id=s.id,
+        hizmet_kodu=s.hizmet_kodu,
+        hizmet_adi=s.hizmet_adi,
+        aciklama=s.aciklama,
+        category_id=s.category_id,
+        category_ad=s.category.ad if s.category else "",
+        category_kod=s.category.kod if s.category else "",
+        olcum_birimi=s.olcum_birimi,
+        kapsam=s.kapsam,
+        formul_tipi=s.formul_tipi,
+        kdv_orani=s.kdv_orani,
+        ax_kodu=s.ax_kodu,
+        ax_hesap_kodu=s.ax_hesap_kodu,
+        sadece_dolu=s.sadece_dolu,
+        sadece_bos=s.sadece_bos,
+        sadece_rf=s.sadece_rf,
+        sadece_oog=s.sadece_oog,
+        sadece_imo=s.sadece_imo,
+        aktif=s.aktif,
+        olusturma_tarihi=s.olusturma_tarihi,
+        rates=[ServiceRateResponse.model_validate(r) for r in rates],
+    )
+
+
+@router.get("/", response_model=list[ServiceResponse])
+def list_services(
+    q: Optional[str] = Query(None),
+    category_id: Optional[int] = None,
+    aktif_only: bool = Query(False),
+    skip: int = 0,
+    limit: int = Query(500, le=1000),
+    db: Session = Depends(get_db),
+):
+    """List services with optional filtering."""
+    query = db.query(Service)
+    
+    if q:
+        query = query.filter(
+            or_(
+                Service.hizmet_adi.ilike(f"%{q}%"),
+                Service.hizmet_kodu.ilike(f"%{q}%"),
+                Service.ax_kodu.ilike(f"%{q}%"),
+            )
+        )
+    if category_id:
+        query = query.filter(Service.category_id == category_id)
+    if aktif_only:
+        query = query.filter(Service.aktif == True)
+    
+    services = query.order_by(
+        Service.category_id, Service.hizmet_adi,
+    ).offset(skip).limit(limit).all()
+    
+    return [_service_to_response(s, db) for s in services]
+
+
+@router.get("/{service_id}", response_model=ServiceResponse)
+def get_service(service_id: int, db: Session = Depends(get_db)):
+    s = db.query(Service).filter(Service.id == service_id).first()
+    if not s:
+        raise HTTPException(404, "Hizmet bulunamadi")
+    return _service_to_response(s, db)
+
+
+@router.post("/", response_model=ServiceResponse, status_code=201)
+def create_service(data: ServiceCreate, db: Session = Depends(get_db)):
+    """Create a new service with auto-generated AX code."""
+    category = db.query(ServiceCategory).filter(
+        ServiceCategory.id == data.category_id
+    ).first()
+    if not category:
+        raise HTTPException(400, "Gecersiz kategori")
+    
+    # Generate hizmet_kodu if not provided
+    hizmet_kodu = data.hizmet_kodu
+    if not hizmet_kodu:
+        # Create from category code + timestamp
+        import time
+        hizmet_kodu = f"{category.kod.lower()}_{int(time.time())}"
+    
+    # Uniqueness check
+    existing = db.query(Service).filter(Service.hizmet_kodu == hizmet_kodu).first()
+    if existing:
+        raise HTTPException(400, f"Hizmet kodu '{hizmet_kodu}' zaten var")
+    
+    # Generate AX code
+    ax_kodu = generate_ax_kodu(
+        db, category.kod, data.hizmet_adi,
+    )
+    
+    svc = Service(
+        hizmet_kodu=hizmet_kodu,
+        hizmet_adi=data.hizmet_adi,
+        aciklama=data.aciklama,
+        category_id=data.category_id,
+        olcum_birimi=data.olcum_birimi,
+        kapsam=data.kapsam,
+        formul_tipi=data.formul_tipi,
+        formul_ifadesi="miktar * birim_fiyat",
+        kdv_orani=data.kdv_orani,
+        kdv_haric=True,
+        ax_kodu=ax_kodu,
+        ax_hesap_kodu=data.ax_hesap_kodu,
+        ax_musteri_grubu=data.ax_musteri_grubu,
+        sadece_dolu=data.sadece_dolu,
+        sadece_bos=data.sadece_bos,
+        sadece_rf=data.sadece_rf,
+        sadece_oog=data.sadece_oog,
+        sadece_imo=data.sadece_imo,
+        aktif=True,
+        olusturan_kullanici="admin",
+    )
+    db.add(svc)
+    db.flush()
+    
+    # Audit log
+    log = ServiceChangeLog(
+        service_id=svc.id,
+        degisiklik_tipi="created",
+        aciklama=f"Hizmet olusturuldu: {data.hizmet_adi}",
+        yeni_deger={"ax_kodu": ax_kodu, "hizmet_adi": data.hizmet_adi},
+        kullanici="admin",
+    )
+    db.add(log)
+    db.commit()
+    db.refresh(svc)
+    
+    return _service_to_response(svc, db)
+
+
+@router.patch("/{service_id}", response_model=ServiceResponse)
+def update_service(
+    service_id: int,
+    data: ServiceUpdate,
+    db: Session = Depends(get_db),
+):
+    svc = db.query(Service).filter(Service.id == service_id).first()
+    if not svc:
+        raise HTTPException(404, "Hizmet bulunamadi")
+    
+    old_values = {
+        "hizmet_adi": svc.hizmet_adi,
+        "aktif": svc.aktif,
+        "category_id": svc.category_id,
+    }
+    
+    update_data = data.model_dump(exclude_unset=True)
+    for k, v in update_data.items():
+        setattr(svc, k, v)
+    
+    log = ServiceChangeLog(
+        service_id=svc.id,
+        degisiklik_tipi="updated",
+        aciklama=f"Hizmet guncellendi: {svc.hizmet_adi}",
+        eski_deger=old_values,
+        yeni_deger=update_data,
+        kullanici="admin",
+    )
+    db.add(log)
+    db.commit()
+    db.refresh(svc)
+    
+    return _service_to_response(svc, db)
+
+
+@router.delete("/{service_id}", status_code=204)
+def delete_service(service_id: int, db: Session = Depends(get_db)):
+    """Soft delete - just mark inactive."""
+    svc = db.query(Service).filter(Service.id == service_id).first()
+    if not svc:
+        raise HTTPException(404, "Hizmet bulunamadi")
+    
+    svc.aktif = False
+    
+    log = ServiceChangeLog(
+        service_id=svc.id,
+        degisiklik_tipi="deactivated",
+        aciklama=f"Hizmet devre disi: {svc.hizmet_adi}",
+        kullanici="admin",
+    )
+    db.add(log)
+    db.commit()
+    return None
+
+
+# ============================================================
+# RATES
+# ============================================================
+
+@router.post("/{service_id}/rates", response_model=ServiceRateResponse, status_code=201)
+def add_service_rate(
+    service_id: int,
+    data: ServiceRateCreate,
+    db: Session = Depends(get_db),
+):
+    """Add a new yearly rate to a service."""
+    svc = db.query(Service).filter(Service.id == service_id).first()
+    if not svc:
+        raise HTTPException(404, "Hizmet bulunamadi")
+    
+    # Check for duplicate (same service + yil + tip + sinif + durum)
+    existing = db.query(ServiceRate).filter(
+        ServiceRate.service_id == service_id,
+        ServiceRate.yil == data.yil,
+        ServiceRate.kont_tip == data.kont_tip,
+        ServiceRate.kont_sinif == data.kont_sinif,
+        ServiceRate.durum == data.durum,
+    ).first()
+    if existing:
+        raise HTTPException(400, "Bu yil icin tarife zaten var")
+    
+    rate = ServiceRate(
+        service_id=service_id,
+        yil=data.yil,
+        kont_tip=data.kont_tip,
+        kont_sinif=data.kont_sinif,
+        durum=data.durum,
+        birim_fiyat_usd=data.birim_fiyat_usd,
+        minimum_ucret_usd=data.minimum_ucret_usd,
+        aktif=True,
+    )
+    db.add(rate)
+    
+    log = ServiceChangeLog(
+        service_id=service_id,
+        degisiklik_tipi="rate_added",
+        aciklama=f"{data.yil} yili tarifesi eklendi: ${data.birim_fiyat_usd}",
+        yeni_deger={"yil": data.yil, "fiyat": data.birim_fiyat_usd},
+        kullanici="admin",
+    )
+    db.add(log)
+    db.commit()
+    db.refresh(rate)
+    
+    return ServiceRateResponse.model_validate(rate)
+
+
+@router.patch("/{service_id}/rates/{rate_id}", response_model=ServiceRateResponse)
+def update_service_rate(
+    service_id: int,
+    rate_id: int,
+    birim_fiyat_usd: float,
+    db: Session = Depends(get_db),
+):
+    rate = db.query(ServiceRate).filter(
+        ServiceRate.id == rate_id,
+        ServiceRate.service_id == service_id,
+    ).first()
+    if not rate:
+        raise HTTPException(404, "Tarife bulunamadi")
+    
+    old_fiyat = rate.birim_fiyat_usd
+    rate.birim_fiyat_usd = birim_fiyat_usd
+    
+    log = ServiceChangeLog(
+        service_id=service_id,
+        rate_id=rate_id,
+        degisiklik_tipi="rate_changed",
+        aciklama=f"Tarife guncellendi: ${old_fiyat} -> ${birim_fiyat_usd}",
+        eski_deger={"fiyat": old_fiyat},
+        yeni_deger={"fiyat": birim_fiyat_usd},
+        kullanici="admin",
+    )
+    db.add(log)
+    db.commit()
+    db.refresh(rate)
+    
+    return ServiceRateResponse.model_validate(rate)
