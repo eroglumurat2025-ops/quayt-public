@@ -39,7 +39,9 @@ class ServiceCategoryResponse(BaseModel):
 
 class ServiceRateResponse(BaseModel):
     id: int
-    yil: int
+    yil: Optional[int] = None
+    gecerlilik_basla: Optional[date_type] = None
+    gecerlilik_bitti: Optional[date_type] = None
     kont_tip: Optional[str] = None
     kont_sinif: Optional[str] = None
     durum: Optional[str] = None
@@ -47,6 +49,7 @@ class ServiceRateResponse(BaseModel):
     minimum_ucret_usd: Optional[float] = None
     aktif: bool
     
+        
     class Config:
         from_attributes = True
 

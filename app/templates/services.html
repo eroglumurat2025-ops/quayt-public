@@ -29,7 +29,7 @@
     </div>
     <div class="stat-card">
         <div class="stat-value" id="statRates">—</div>
-        <div class="stat-label">Yillik Tarife</div>
+        <div class="stat-label">Tarife Kaydi</div>
     </div>
 </div>
 
@@ -71,7 +71,6 @@ let allServices = [];
 
 async function loadData() {
     try {
-        // Load categories and services in parallel
         const [catsRes, servicesRes] = await Promise.all([
             fetch('/api/services/categories'),
             fetch('/api/services/?limit=1000'),
@@ -126,6 +125,12 @@ function getFilteredServices() {
     });
 }
 
+function formatDate(dateStr) {
+    if (!dateStr) return '—';
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('tr-TR');
+}
+
 function renderServices() {
     const container = document.getElementById('servicesContainer');
     const filtered = getFilteredServices();
@@ -174,8 +179,8 @@ function renderServices() {
                                 <th>Hizmet Adi</th>
                                 <th>Olcum</th>
                                 <th>Kapsam</th>
-                                <th class="text-right">Tarife (2026)</th>
-                                <th class="text-right">Tarife (2025)</th>
+                                <th class="text-right">Guncel Fiyat</th>
+                                <th>Gecerli Baslangic</th>
                                 <th class="text-center">Durum</th>
                                 <th></th>
                             </tr>
@@ -184,10 +189,14 @@ function renderServices() {
         `;
         
         services.forEach(s => {
-            const rate2026 = s.rates.find(r => r.yil === 2026);
-            const rate2025 = s.rates.find(r => r.yil === 2025);
-            const price2026 = rate2026 ? `$${rate2026.birim_fiyat_usd.toFixed(2)}` : '—';
-            const price2025 = rate2025 ? `$${rate2025.birim_fiyat_usd.toFixed(2)}` : '—';
+            // Get current active rate (no gecerlilik_bitti = still valid)
+            const currentRate = s.rates.find(r => r.aktif && !r.gecerlilik_bitti) || s.rates[0];
+            const currentPrice = currentRate 
+                ? `$${currentRate.birim_fiyat_usd.toFixed(2)}` 
+                : '—';
+            const validFrom = currentRate?.gecerlilik_basla 
+                ? formatDate(currentRate.gecerlilik_basla)
+                : '—';
             
             html += `
                 <tr>
@@ -200,8 +209,8 @@ function renderServices() {
                         ${s.kapsam === 'gemi_hesabi' ? '🚢 Gemi' : 
                           s.kapsam === 'musteri_hesabi' ? '👥 Musteri' : '🚢👥 Her ikisi'}
                     </td>
-                    <td class="text-right text-bold">${price2026}</td>
-                    <td class="text-right text-muted">${price2025}</td>
+                    <td class="text-right text-bold">${currentPrice}</td>
+                    <td class="text-muted" style="font-size:0.813rem;">${validFrom}</td>
                     <td class="text-center">
                         ${s.aktif 
                             ? '<span class="badge badge-final">Aktif</span>' 
