@@ -100,3 +100,80 @@ def calculations_list(request: Request, db: Session = Depends(get_db)):
         name="calculations.html",
         context={"calculations": calc_list}
     )
+# ============================================================
+# CALCULATION DETAIL
+# ============================================================
+
+@router.get("/calculations/{calc_id}", response_class=HTMLResponse)
+def calculation_detail(calc_id: int, request: Request, db: Session = Depends(get_db)):
+    calc = db.query(Calculation).filter(Calculation.id == calc_id).first()
+    if not calc:
+        return HTMLResponse("<h1>Hesap bulunamadı</h1>", status_code=404)
+    
+    calc_view = {
+        "id": calc.id,
+        "ref_no": calc.ref_no,
+        "customer_id": calc.customer_id,
+        "customer_unvan": calc.customer.unvan if calc.customer else None,
+        "gemi_adi": calc.gemi_adi,
+        "sefer_no": calc.sefer_no,
+        "durum": calc.durum,
+        "kdv_pct": calc.kdv_pct,
+        "kur_usd_tl": calc.kur_usd_tl,
+        "toplam_usd": calc.toplam_usd,
+        "kdv_usd": calc.kdv_usd,
+        "genel_toplam_usd": calc.genel_toplam_usd,
+        "genel_toplam_tl": calc.genel_toplam_tl,
+        "aciklama": calc.aciklama,
+        "items": calc.items,
+    }
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="calculation_detail.html",
+        context={"calc": calc_view}
+    )
+# ============================================================
+# TARIFF
+# ============================================================
+
+@router.get("/tariff", response_class=HTMLResponse)
+def tariff_page(request: Request, db: Session = Depends(get_db)):
+    from app.models import TariffYear
+    from sqlalchemy import desc
+    
+    years = db.query(TariffYear).order_by(desc(TariffYear.yil)).all()
+    years_data = [
+        {
+            "yil": y.yil,
+            "genelge": y.genelge,
+        }
+        for y in years
+    ]
+    
+    # Default to newest year
+    selected_year = years[0].yil if years else 2025
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="tariff.html",
+        context={
+            "years": years_data,
+            "selected_year": selected_year,
+        }
+    )
+
+
+# ============================================================
+# VESSELS
+# ============================================================
+
+@router.get("/vessels", response_class=HTMLResponse)
+def vessels_page(request: Request, db: Session = Depends(get_db)):
+    from app.models import Vessel
+    vessels = db.query(Vessel).order_by(Vessel.name).all()
+    return templates.TemplateResponse(
+        request=request,
+        name="vessels.html",
+        context={"vessels": vessels}
+    )

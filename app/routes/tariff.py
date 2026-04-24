@@ -1,408 +1,323 @@
 """
-Quayt - Tariff Calculation API
-Endpoints for calculating port service fees.
-
-Powered by the proven calculation engine from PortTrack.
+Tariff management API - reads/writes from SQLite + calculation endpoints.
 """
 
-from typing import Optional
-from datetime import date as date_type
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from typing import Optional, Dict, Any
+from datetime import date
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from sqlalchemy import desc
 
-from app.tariff.manager import (
-    tarife_bul,
-    donem_bol,
-    tarife_bilgisi_listesi,
-)
-from app.tariff.engine import _kont_ardiye_tek_donem
+from app.database import get_db
+from app.models import TariffYear, TariffRate, TariffChangeLog
+from app.tariff import engine as tariff_engine
 
 
 router = APIRouter(prefix="/api/tariff", tags=["tariff"])
 
 
-# -------------------------------------------------------------------
-# Schemas
-# -------------------------------------------------------------------
+class RateUpdate(BaseModel):
+    deger: Dict[str, Any]
+    sebep: Optional[str] = None
+    degistiren: Optional[str] = None
 
-class TariffYear(BaseModel):
-    """Summary of a yearly tariff."""
+
+class RateCreate(BaseModel):
     yil: int
-    genelge: str
-    baslangic: str
-    bitis: str
+    kategori: str
+    kod: str
+    ad: Optional[str] = None
+    deger: Dict[str, Any]
+    sira: Optional[int] = 0
+    aciklama: Optional[str] = None
 
 
-class ContainerStorageRequest(BaseModel):
-    """Request for container storage (ardiye) calculation."""
-    kont_tip: str = Field(
-        ..., description="'20', '40', or '45'", pattern="^(20|40|45)$"
-    )
-    durum: str = Field(
-        ..., description="'dolu' or 'bos'", pattern="^(dolu|bos)$"
-    )
-    kont_sinif: str = Field(
-        default="gp",
-        description="Container class: gp, hc, rf, rh, ot, fr, tk, oog",
-    )
-    giris_tarihi: date_type = Field(..., description="Entry date (YYYY-MM-DD)")
-    cikis_tarihi: date_type = Field(..., description="Exit date (YYYY-MM-DD)")
-    adet: int = Field(default=1, ge=1, le=1000, description="Container count")
-    muafiyet_gun: int = Field(
-        default=0, ge=0, description="Exemption days"
-    )
-    gecen_gun: int = Field(
-        default=0, ge=0, description="Previously billed days (for continuation)"
-    )
-
-
-class KademeDetail(BaseModel):
-    """Detail of a tariff tier (1st tier, 2nd tier, etc.)."""
-    ad: str
-    gun: float
-    birim: float
-    tutar: float
-
-
-class PeriodBreakdown(BaseModel):
-    """A tariff period within the calculation."""
+class YearCreate(BaseModel):
     yil: int
-    bas: str
-    bit: str
-    gun: int
-    tutar_usd: float
-    kademeler: list[KademeDetail]
+    genelge: Optional[str] = None
+    baslangic: Optional[date] = None
+    bitis: Optional[date] = None
+    liman: Optional[str] = None
+    copy_from_yil: Optional[int] = None
 
 
-class ContainerStorageResponse(BaseModel):
-    """Response for container storage calculation."""
+@router.get("/years")
+def list_years(db: Session = Depends(get_db)):
+    years = db.query(TariffYear).order_by(desc(TariffYear.yil)).all()
+    return [
+        {
+            "id": y.id,
+            "yil": y.yil,
+            "genelge": y.genelge,
+            "baslangic": y.baslangic.isoformat() if y.baslangic else None,
+            "bitis": y.bitis.isoformat() if y.bitis else None,
+            "liman": y.liman,
+            "aktif": bool(y.aktif),
+        }
+        for y in years
+    ]
+
+
+@router.post("/years", status_code=201)
+def create_year(payload: YearCreate, db: Session = Depends(get_db)):
+    existing = db.query(TariffYear).filter(TariffYear.yil == payload.yil).first()
+    if existing:
+        raise HTTPException(400, f"Yil {payload.yil} zaten mevcut")
+    ty = TariffYear(
+        yil=payload.yil,
+        genelge=payload.genelge,
+        baslangic=payload.baslangic,
+        bitis=payload.bitis,
+        liman=payload.liman,
+        aktif=1,
+    )
+    db.add(ty)
+    db.flush()
+    copied = 0
+    if payload.copy_from_yil:
+        source_rates = db.query(TariffRate).filter(
+            TariffRate.yil == payload.copy_from_yil
+        ).all()
+        for r in source_rates:
+            new_r = TariffRate(
+                yil=payload.yil,
+                kategori=r.kategori,
+                kod=r.kod,
+                ad=r.ad,
+                deger=dict(r.deger) if isinstance(r.deger, dict) else r.deger,
+                sira=r.sira,
+                aciklama=r.aciklama,
+            )
+            db.add(new_r)
+            copied += 1
+    db.commit()
+    return {"id": ty.id, "yil": ty.yil, "copied_rates": copied}
+
+
+@router.get("/{yil}/kategori/{kategori}")
+def get_category_rates(yil: int, kategori: str, db: Session = Depends(get_db)):
+    rates = db.query(TariffRate).filter(
+        TariffRate.yil == yil,
+        TariffRate.kategori == kategori,
+    ).order_by(TariffRate.sira).all()
+    return [
+        {
+            "id": r.id,
+            "kod": r.kod,
+            "ad": r.ad,
+            "deger": r.deger,
+            "sira": r.sira,
+            "aciklama": r.aciklama,
+            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+        }
+        for r in rates
+    ]
+
+
+@router.get("/{yil}")
+def get_year_rates(yil: int, db: Session = Depends(get_db)):
+    year = db.query(TariffYear).filter(TariffYear.yil == yil).first()
+    if not year:
+        raise HTTPException(404, f"Yil {yil} bulunamadi")
+    rates = db.query(TariffRate).filter(
+        TariffRate.yil == yil
+    ).order_by(TariffRate.kategori, TariffRate.sira).all()
+    grouped: Dict[str, list] = {}
+    for r in rates:
+        grouped.setdefault(r.kategori, []).append({
+            "id": r.id,
+            "kod": r.kod,
+            "ad": r.ad,
+            "deger": r.deger,
+            "sira": r.sira,
+            "aciklama": r.aciklama,
+            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+        })
+    return {
+        "yil": yil,
+        "genelge": year.genelge,
+        "baslangic": year.baslangic.isoformat() if year.baslangic else None,
+        "bitis": year.bitis.isoformat() if year.bitis else None,
+        "kategoriler": grouped,
+    }
+
+
+@router.put("/rates/{rate_id}")
+def update_rate(rate_id: int, payload: RateUpdate, db: Session = Depends(get_db)):
+    rate = db.query(TariffRate).filter(TariffRate.id == rate_id).first()
+    if not rate:
+        raise HTTPException(404, "Tarife kaydi bulunamadi")
+    eski_deger = dict(rate.deger) if isinstance(rate.deger, dict) else rate.deger
+    log = TariffChangeLog(
+        tariff_rate_id=rate.id,
+        yil=rate.yil,
+        kategori=rate.kategori,
+        kod=rate.kod,
+        eski_deger=eski_deger,
+        yeni_deger=payload.deger,
+        degistiren=payload.degistiren or "admin",
+        sebep=payload.sebep,
+    )
+    db.add(log)
+    rate.deger = payload.deger
+    rate.updated_by = payload.degistiren or "admin"
+    db.commit()
+    db.refresh(rate)
+    return {
+        "id": rate.id,
+        "yil": rate.yil,
+        "kategori": rate.kategori,
+        "kod": rate.kod,
+        "deger": rate.deger,
+        "updated_at": rate.updated_at.isoformat() if rate.updated_at else None,
+    }
+
+
+@router.post("/rates", status_code=201)
+def create_rate(payload: RateCreate, db: Session = Depends(get_db)):
+    year_exists = db.query(TariffYear).filter(TariffYear.yil == payload.yil).first()
+    if not year_exists:
+        raise HTTPException(400, f"Yil {payload.yil} tanimli degil")
+    existing = db.query(TariffRate).filter(
+        TariffRate.yil == payload.yil,
+        TariffRate.kategori == payload.kategori,
+        TariffRate.kod == payload.kod,
+    ).first()
+    if existing:
+        raise HTTPException(400, "Bu kod zaten mevcut")
+    rate = TariffRate(
+        yil=payload.yil,
+        kategori=payload.kategori,
+        kod=payload.kod,
+        ad=payload.ad or payload.kod,
+        deger=payload.deger,
+        sira=payload.sira or 0,
+        aciklama=payload.aciklama,
+    )
+    db.add(rate)
+    db.commit()
+    db.refresh(rate)
+    return {"id": rate.id, "yil": rate.yil, "kategori": rate.kategori, "kod": rate.kod}
+
+
+@router.delete("/rates/{rate_id}")
+def delete_rate(rate_id: int, db: Session = Depends(get_db)):
+    rate = db.query(TariffRate).filter(TariffRate.id == rate_id).first()
+    if not rate:
+        raise HTTPException(404, "Tarife kaydi bulunamadi")
+    db.delete(rate)
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/rates/{rate_id}/history")
+def get_rate_history(rate_id: int, db: Session = Depends(get_db)):
+    logs = db.query(TariffChangeLog).filter(
+        TariffChangeLog.tariff_rate_id == rate_id
+    ).order_by(desc(TariffChangeLog.created_at)).all()
+    return [
+        {
+            "id": log.id,
+            "eski_deger": log.eski_deger,
+            "yeni_deger": log.yeni_deger,
+            "degistiren": log.degistiren,
+            "sebep": log.sebep,
+            "created_at": log.created_at.isoformat() if log.created_at else None,
+        }
+        for log in logs
+    ]
+
+
+@router.get("/changelog/recent")
+def recent_changes(limit: int = 50, db: Session = Depends(get_db)):
+    logs = db.query(TariffChangeLog).order_by(
+        desc(TariffChangeLog.created_at)
+    ).limit(limit).all()
+    return [
+        {
+            "id": log.id,
+            "yil": log.yil,
+            "kategori": log.kategori,
+            "kod": log.kod,
+            "eski_deger": log.eski_deger,
+            "yeni_deger": log.yeni_deger,
+            "degistiren": log.degistiren,
+            "sebep": log.sebep,
+            "created_at": log.created_at.isoformat() if log.created_at else None,
+        }
+        for log in logs
+    ]
+
+
+class ContainerStoragePayload(BaseModel):
     kont_tip: str
     durum: str
-    kont_sinif: str
+    kont_sinif: Optional[str] = "gp"
+    rejim: str
     giris_tarihi: str
     cikis_tarihi: str
-    adet: int
-    toplam_gun: int
-    muafiyet_gun: int
-    ucretli_gun: int
-    tutar_usd: float
-    donemler: list[PeriodBreakdown]
+    adet: int = 1
+    gecen_gun: int = 0
 
 
-# -------------------------------------------------------------------
-# Endpoints
-# -------------------------------------------------------------------
-
-@router.get("/years", response_model=list[TariffYear])
-def list_tariff_years():
-    """
-    Lists all loaded yearly tariffs.
-    
-    Quayt auto-discovers tariff files from app/tariff/yearly/rates_YYYY.py
-    """
-    return tarife_bilgisi_listesi()
-
-
-@router.post("/calculate/container-storage", response_model=ContainerStorageResponse)
-def calculate_container_storage(req: ContainerStorageRequest):
-    """
-    Calculate container storage (ardiye) fee.
-    
-    Handles:
-    - Multiple tariff year periods automatically
-    - Reefer/OOG surcharges
-    - Exemption days
-    - Continuation from previous calculations
-    
-    Example:
-        20' full container, 20 days storage, GP class, standard import:
-        - Days 1-15: $6/day * 15 = $90
-        - Days 16-20: $10/day * 5 = $50
-        - Total: $140
-    """
-    giris = req.giris_tarihi
-    cikis = req.cikis_tarihi
-    
-    if cikis < giris:
-        raise HTTPException(
-            status_code=400,
-            detail="Cikis tarihi giris tarihinden once olamaz"
-        )
-    
-    # Total days (inclusive of both entry and exit)
-    toplam_gun = (cikis - giris).days + 1
-    ucretli_gun = max(0, toplam_gun - req.muafiyet_gun)
-    
-    if ucretli_gun == 0:
-        # All days are exempt
-        return ContainerStorageResponse(
-            kont_tip=req.kont_tip,
-            durum=req.durum,
-            kont_sinif=req.kont_sinif,
-            giris_tarihi=giris.isoformat(),
-            cikis_tarihi=cikis.isoformat(),
-            adet=req.adet,
-            toplam_gun=toplam_gun,
-            muafiyet_gun=req.muafiyet_gun,
-            ucretli_gun=0,
-            tutar_usd=0.0,
-            donemler=[],
-        )
-    
-    # Split date range across tariff years
-    donemler = donem_bol(giris.isoformat(), cikis.isoformat())
-    
-    if not donemler:
-        raise HTTPException(
-            status_code=500,
-            detail="Tarife donemi hesaplanamadi"
-        )
-    
-    # Calculate each period separately
-    result_periods = []
-    total_tutar = 0.0
-    kalan_muafiyet = req.muafiyet_gun
-    gecen_gun = req.gecen_gun
-    
-    for d in donemler:
-        t = d['tarife']
-        donem_gun = d['gun']
-        
-        # Apply exemption to this period
-        donem_muafiyet = min(kalan_muafiyet, donem_gun)
-        kalan_muafiyet -= donem_muafiyet
-        donem_ucretli_gun = donem_gun - donem_muafiyet
-        
-        if donem_ucretli_gun <= 0:
-            gecen_gun += donem_gun
-            continue
-        
-        tutar, kademeler = _kont_ardiye_tek_donem(
-            t,
-            req.kont_tip,
-            req.durum,
-            donem_ucretli_gun,
-            req.adet,
-            req.kont_sinif,
-            gecen_gun,
-        )
-        
-        result_periods.append(PeriodBreakdown(
-            yil=d['yil'],
-            bas=d['bas'].isoformat(),
-            bit=d['bit'].isoformat(),
-            gun=donem_gun,
-            tutar_usd=round(tutar, 2),
-            kademeler=[
-                KademeDetail(**k) for k in kademeler
-            ]
-        ))
-        
-        total_tutar += tutar
-        gecen_gun += donem_ucretli_gun
-    
-    return ContainerStorageResponse(
-        kont_tip=req.kont_tip,
-        durum=req.durum,
-        kont_sinif=req.kont_sinif,
-        giris_tarihi=giris.isoformat(),
-        cikis_tarihi=cikis.isoformat(),
-        adet=req.adet,
-        toplam_gun=toplam_gun,
-        muafiyet_gun=req.muafiyet_gun,
-        ucretli_gun=ucretli_gun,
-        tutar_usd=round(total_tutar, 2),
-        donemler=result_periods,
-    )
-
-
-@router.get("/{year}/rates")
-def get_yearly_rates(year: int):
-    """
-    Get all rate details for a specific year.
-    
-    Useful for displaying full tariff tables in the UI.
-    """
-    try:
-        y, t = tarife_bul(f"{year}-06-01")
-    except Exception as e:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Tarife bulunamadi: {year}"
-        )
-    
-    # Convert tariff module attributes to a dict
-    result = {
-        "yil": year,
-        "loaded_year": y,
-        "tanim": getattr(t, "TANIM", {}),
-        "konteyner_yb": getattr(t, "KONTEYNER_YB", {}),
-        "konteyner_ardiye": getattr(t, "KONTEYNER_ARDIYE", {}),
-        "konteyner_ardiye_muafiyet": getattr(t, "KONTEYNER_ARDIYE_MUAFIYET", {}),
-        "terminal": getattr(t, "TERMINAL", {}),
-        "shifting": getattr(t, "SHIFTING", {}),
-        "elleclememe": getattr(t, "ELLECLEME", {}),
-        "reefer_elektrik": getattr(t, "REEFER_ELEKTRIK", None),
-        "oog_ek_oran": getattr(t, "OOG_EK_ORAN", None),
-    }
-    
-    return result
-# -------------------------------------------------------------------
-# Container Handling (Loading/Unloading/Tekrar Sevk)
-# -------------------------------------------------------------------
-
-class ContainerHandlingRequest(BaseModel):
-    """Container loading/unloading calculation request."""
-    islem: str = Field(
-        ...,
-        description="Operation: 'bosalt', 'yukle', 'tekrar', 'bos_yb'",
-        pattern="^(bosalt|yukle|tekrar|bos_yb)$",
-    )
-    kont_tip: str = Field(..., pattern="^(20|40|45)$")
-    kont_sinif: str = Field(
-        default="gp",
-        description="Container class: gp, hc, rf, rh, ot, fr, tk, oog",
-    )
-    adet: int = Field(default=1, ge=1, le=1000)
-    islem_tarihi: date_type = Field(
-        default=None,
-        description="Operation date (determines which year's tariff applies)",
-    )
-
-
-class ContainerHandlingResponse(BaseModel):
+class ContainerHandlingPayload(BaseModel):
     islem: str
     kont_tip: str
-    kont_sinif: str
-    adet: int
-    tarife_yili: int
-    hizmet_adi: str
-    birim_fiyat: float
-    tutar_usd: float
-    ek_bilgi: Optional[str] = None
+    kont_sinif: Optional[str] = "gp"
+    adet: int = 1
+    islem_tarihi: Optional[str] = None
 
 
-@router.post(
-    "/calculate/container-handling",
-    response_model=ContainerHandlingResponse,
-)
-def calculate_container_handling(req: ContainerHandlingRequest):
-    """
-    Calculate container loading/unloading fee.
-    
-    Operations:
-    - bosalt: Discharging (ship -> port)
-    - yukle: Loading (port -> ship)
-    - tekrar: Transshipment
-    - bos_yb: Empty container loading/unloading
-    
-    Automatically applies:
-    - Reefer/OOG surcharges
-    - 45' containers priced at 40' rates
-    """
-    from app.tariff.engine import kont_yb_hesapla
-    
-    # Determine applicable tariff year
-    islem_tarihi = req.islem_tarihi or date_type.today()
-    y, t = tarife_bul(islem_tarihi.isoformat())
-    
-    try:
-        tutar, birim, adi, ek = kont_yb_hesapla(
-            t,
-            req.islem,
-            req.kont_tip,
-            req.kont_sinif,
-            req.adet,
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    
-    return ContainerHandlingResponse(
-        islem=req.islem,
-        kont_tip=req.kont_tip,
-        kont_sinif=req.kont_sinif,
-        adet=req.adet,
-        tarife_yili=y,
-        hizmet_adi=adi,
-        birim_fiyat=birim,
-        tutar_usd=tutar,
-        ek_bilgi=ek if ek else None,
-    )
-
-
-# -------------------------------------------------------------------
-# Terminal Services (Muayene, iç dolum, istif, TIR, X-Ray...)
-# -------------------------------------------------------------------
-
-class TerminalServiceRequest(BaseModel):
-    """Terminal service calculation request."""
-    hizmet_kodu: str = Field(
-        ...,
-        description="Service code: muayene, ic_dolum, ic_bosalt, istif, tir, xray, yikama_dolu, bos_bekleme, emniyet, izleme ...",
-    )
-    kont_tip: Optional[str] = Field(
-        default=None,
-        description="'20' or '40' (required for stuffing/stripping)",
-    )
-    adet: int = Field(default=1, ge=1, le=1000)
-    islem_tarihi: date_type = Field(default=None)
-
-
-class TerminalServiceResponse(BaseModel):
+class TerminalServicePayload(BaseModel):
     hizmet_kodu: str
-    hizmet_adi: str
     kont_tip: Optional[str] = None
-    adet: int
-    tarife_yili: int
-    birim_fiyat: float
-    tutar_usd: float
+    adet: int = 1
+    islem_tarihi: Optional[str] = None
 
 
-@router.post(
-    "/calculate/terminal-service",
-    response_model=TerminalServiceResponse,
-)
-def calculate_terminal_service(req: TerminalServiceRequest):
-    """
-    Calculate terminal service fee.
-    
-    Common services:
-    - muayene: Container inspection ($8)
-    - arac_muayene: Vehicle inspection ($4)
-    - xray: X-Ray ($15)
-    - istif: Stuffing/unstuffing ($5.5)
-    - emniyet: Safety lock ($5.5)
-    - tir: TIR gate in/out ($25)
-    - izleme: Container monitoring ($20)
-    - yikama_dolu: Full container wash ($50)
-    - yikama_bos: Empty container wash ($20)
-    - saglamlastirma: Reinforcement ($20)
-    - bos_bekleme: Empty waiting ($30)
-    - ic_dolum: Stuffing (20': $70, 40': $140)
-    - ic_bosalt: Stripping (20': $100, 40': $170)
-    - reefer_ic: Reefer stuffing/stripping (20': $140, 40': $210)
-    """
-    from app.tariff.engine import terminal_hizmet_hesapla
-    
-    islem_tarihi = req.islem_tarihi or date_type.today()
-    y, t = tarife_bul(islem_tarihi.isoformat())
-    
+@router.post("/calculate/container-storage")
+def calc_container_storage(payload: ContainerStoragePayload):
     try:
-        tutar, birim, adi = terminal_hizmet_hesapla(
-            t,
-            req.hizmet_kodu,
-            req.kont_tip,
-            req.adet,
+        sonuc = tariff_engine.kont_ardiye_hesapla(
+            kont_tip=payload.kont_tip,
+            durum=payload.durum,
+            kont_sinif=payload.kont_sinif or "gp",
+            rejim=payload.rejim,
+            giris_tarihi=payload.giris_tarihi,
+            cikis_tarihi=payload.cikis_tarihi,
+            adet=payload.adet,
+            gecen_gun=payload.gecen_gun,
         )
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    
-    return TerminalServiceResponse(
-        hizmet_kodu=req.hizmet_kodu,
-        hizmet_adi=adi,
-        kont_tip=req.kont_tip,
-        adet=req.adet,
-        tarife_yili=y,
-        birim_fiyat=birim,
-        tutar_usd=tutar,
-    )
+        return sonuc
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/calculate/container-handling")
+def calc_container_handling(payload: ContainerHandlingPayload):
+    try:
+        sonuc = tariff_engine.kont_yb_hesapla(
+            islem=payload.islem,
+            kont_tip=payload.kont_tip,
+            kont_sinif=payload.kont_sinif or "gp",
+            adet=payload.adet,
+            islem_tarihi=payload.islem_tarihi,
+        )
+        return sonuc
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/calculate/terminal-service")
+def calc_terminal_service(payload: TerminalServicePayload):
+    try:
+        sonuc = tariff_engine.terminal_hizmet_hesapla(
+            hizmet_kodu=payload.hizmet_kodu,
+            kont_tip=payload.kont_tip,
+            adet=payload.adet,
+            islem_tarihi=payload.islem_tarihi,
+        )
+        return sonuc
+    except Exception as e:
+        raise HTTPException(400, str(e))

@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Tarife Yönetimi - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tarife Yönetimi</h1>
+        <p class="page-subtitle">Alport İzmir Alsancak • Admin Paneli</p>
+    </div>
+    <div class="flex gap-1">
+        <select class="form-select" id="yearSelect" style="width:150px;">
+            {% for y in years %}
+            <option value="{{ y.yil }}" {% if y.yil == selected_year %}selected{% endif %}>{{ y.yil }} ({{ y.genelge or "—" }})</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary" onclick="showNewYear()">+ Yeni Yıl</button>
+    </div>
+</div>
+
+<!-- Category Tabs -->
+<div class="card mb-2" style="padding:0.5rem;">
+    <div id="categoryTabs" style="display:flex; flex-wrap:wrap; gap:0.25rem;"></div>
+</div>
+
+<!-- Category Content -->
+<div id="categoryContent"></div>
+
+<!-- Edit Modal -->
+<div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:500px; width:90%;">
+        <div class="card-header">
+            <h2 class="card-title" id="editModalTitle">Tarife Düzenle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeEdit()">✕</button>
+        </div>
+        <div id="editModalBody"></div>
+    </div>
+</div>
+
+<!-- New Year Modal -->
+<div id="yearModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:500px; width:90%;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Tarife Yılı</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeYearModal()">✕</button>
+        </div>
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label class="form-label">Yıl</label>
+                <input type="number" class="form-input" id="ny_yil" value="2026" min="2024" max="2099">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Genelge</label>
+                <input type="text" class="form-input" id="ny_genelge" placeholder="L/2025-1">
+            </div>
+        </div>
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label class="form-label">Başlangıç</label>
+                <input type="date" class="form-input" id="ny_baslangic">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Bitiş</label>
+                <input type="date" class="form-input" id="ny_bitis">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Kaynak Yıl (opsiyonel)</label>
+            <select class="form-select" id="ny_copy_from">
+                <option value="">-- Boş başla --</option>
+                {% for y in years %}
+                <option value="{{ y.yil }}">{{ y.yil }}'den kopyala</option>
+                {% endfor %}
+            </select>
+            <p class="text-muted" style="font-size:0.75rem; margin-top:0.25rem;">
+                Seçilirse o yılın tüm tarifeleri yeni yıla kopyalanır.
+            </p>
+        </div>
+        <button class="btn btn-primary" onclick="createYear()" style="width:100%">Yıl Ekle</button>
+    </div>
+</div>
+
+<script>
+let currentYear = {{ selected_year }};
+let currentCategory = null;
+let yearData = null;
+
+const CATEGORY_LABELS = {
+    "KONTEYNER_YB": "Konteyner Y/B",
+    "KONTEYNER_ARDIYE": "Konteyner Ardiye",
+    "KONTEYNER_ARDIYE_MUAFIYET": "Kont. Ardiye Muafiyet",
+    "ACENTE_CEKICI": "Acente Çekici",
+    "ELLECLEME": "Elleçleme",
+    "TERMINAL": "Terminal Hizmetleri",
+    "SHIFTING": "Shifting / Limbo",
+    "GK_ARDIYE": "Genel Kargo Ardiye",
+    "GK_ARDIYE_MUAFIYET": "GK Muafiyet",
+    "DK_ARDIYE": "Dökme Kargo Ardiye",
+    "DK_ARDIYE_MUAFIYET": "DK Muafiyet",
+    "PK_ARDIYE": "Proje Kargo Ardiye",
+    "BARINMA": "Barınma",
+    "PALAMAR": "Palamar",
+    "GEMI": "Gemi Hizmetleri",
+    "ATIK": "Atık (Marpol)",
+    "KONT_ATIK": "Konteyner Atık",
+    "SCALAR": "Sabit Değerler",
+};
+
+async function loadYear(yil) {
+    currentYear = yil;
+    const res = await fetch(`/api/tariff/${yil}`);
+    if (!res.ok) { alert('Yıl yüklenemedi'); return; }
+    yearData = await res.json();
+    renderTabs();
+    const firstCat = Object.keys(yearData.kategoriler)[0];
+    if (firstCat) selectCategory(firstCat);
+}
+
+function renderTabs() {
+    const tabs = document.getElementById('categoryTabs');
+    tabs.innerHTML = '';
+    for (const cat of Object.keys(yearData.kategoriler).sort()) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-sm ' + (cat === currentCategory ? 'btn-primary' : 'btn-secondary');
+        btn.textContent = CATEGORY_LABELS[cat] || cat;
+        btn.onclick = () => selectCategory(cat);
+        tabs.appendChild(btn);
+    }
+}
+
+function selectCategory(cat) {
+    currentCategory = cat;
+    renderTabs();
+    renderCategory(cat);
+}
+
+function renderCategory(cat) {
+    const items = yearData.kategoriler[cat] || [];
+    const content = document.getElementById('categoryContent');
+    
+    let html = `
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">${CATEGORY_LABELS[cat] || cat} <span class="text-muted" style="font-weight:400; font-size:0.875rem;">(${items.length} kalem)</span></h2>
+                <button class="btn btn-primary btn-sm" onclick="showAddRate('${cat}')">+ Yeni Kalem</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:180px;">Kod</th>
+                        <th>Ad / Açıklama</th>
+                        <th>Değer</th>
+                        <th>Son Güncelleme</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    for (const item of items) {
+        const d = item.deger || {};
+        const displayAd = d.ad || item.ad || '';
+        let valueHtml = formatValue(d);
+        const upd = item.updated_at ? new Date(item.updated_at).toLocaleDateString('tr-TR') : '—';
+        
+        html += `
+            <tr>
+                <td class="text-muted" style="font-family:monospace; font-size:0.813rem;">${item.kod}</td>
+                <td>${displayAd}</td>
+                <td class="text-bold">${valueHtml}</td>
+                <td class="text-muted" style="font-size:0.813rem;">${upd}</td>
+                <td class="text-right">
+                    <button class="btn btn-sm btn-secondary" onclick="editRate(${item.id})">✏ Düzenle</button>
+                </td>
+            </tr>
+        `;
+    }
+    
+    if (items.length === 0) {
+        html += `<tr><td colspan="5" class="text-center text-muted" style="padding:2rem;">Bu kategoride kalem yok</td></tr>`;
+    }
+    
+    html += `</tbody></table></div>`;
+    content.innerHTML = html;
+}
+
+function formatValue(d) {
+    const entries = Object.entries(d).filter(([k]) => k !== 'ad');
+    if (entries.length === 0) return '—';
+    if (entries.length === 1) {
+        const [k, v] = entries[0];
+        if (k === 'value') return typeof v === 'number' ? `$${v.toFixed(2)}` : v;
+        return `${k}: ${v}`;
+    }
+    return entries.map(([k, v]) => `<span class="text-muted">${k}:</span> ${typeof v === 'number' ? v.toFixed(2) : v}`).join(' • ');
+}
+
+function editRate(rateId) {
+    let rate = null;
+    for (const cat of Object.keys(yearData.kategoriler)) {
+        const found = yearData.kategoriler[cat].find(r => r.id === rateId);
+        if (found) { rate = found; break; }
+    }
+    if (!rate) return;
+    
+    document.getElementById('editModal').style.display = 'flex';
+    document.getElementById('editModalTitle').textContent = `Düzenle: ${rate.ad || rate.kod}`;
+    
+    const d = rate.deger || {};
+    let body = `
+        <div class="form-group">
+            <label class="form-label">Kod</label>
+            <input type="text" class="form-input" value="${rate.kod}" disabled>
+        </div>
+    `;
+    
+    // Editable fields for each value in deger (except "ad")
+    for (const [k, v] of Object.entries(d)) {
+        if (k === 'ad') continue;
+        const inputType = typeof v === 'number' ? 'number' : 'text';
+        const step = typeof v === 'number' ? 'any' : '';
+        body += `
+            <div class="form-group">
+                <label class="form-label">${k}</label>
+                <input type="${inputType}" step="${step}" class="form-input" id="edit_${k}" value="${v}">
+            </div>
+        `;
+    }
+    
+    body += `
+        <div class="form-group">
+            <label class="form-label">Değişiklik Sebebi (opsiyonel)</label>
+            <input type="text" class="form-input" id="edit_sebep" placeholder="Fiyat artışı, tashih, vs.">
+        </div>
+        <div class="flex gap-1">
+            <button class="btn btn-primary" onclick="saveRate(${rate.id})" style="flex:1;">💾 Kaydet</button>
+            <button class="btn btn-secondary" onclick="showHistory(${rate.id})">📜 Geçmiş</button>
+        </div>
+    `;
+    
+    document.getElementById('editModalBody').innerHTML = body;
+}
+
+async function saveRate(rateId) {
+    let rate = null;
+    for (const cat of Object.keys(yearData.kategoriler)) {
+        const found = yearData.kategoriler[cat].find(r => r.id === rateId);
+        if (found) { rate = found; break; }
+    }
+    if (!rate) return;
+    
+    const newDeger = {};
+    if (rate.deger.ad) newDeger.ad = rate.deger.ad;
+    
+    for (const k of Object.keys(rate.deger)) {
+        if (k === 'ad') continue;
+        const el = document.getElementById(`edit_${k}`);
+        if (!el) continue;
+        const val = el.value;
+        // Auto-convert to number if possible
+        const num = parseFloat(val);
+        newDeger[k] = isNaN(num) ? val : num;
+    }
+    
+    const sebep = document.getElementById('edit_sebep').value;
+    
+    const res = await fetch(`/api/tariff/rates/${rateId}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({deger: newDeger, sebep: sebep || null, degistiren: 'admin'}),
+    });
+    
+    if (res.ok) {
+        closeEdit();
+        await loadYear(currentYear);
+    } else {
+        const err = await res.json();
+        alert('Hata: ' + (err.detail || 'Bilinmiyor'));
+    }
+}
+
+async function showHistory(rateId) {
+    const res = await fetch(`/api/tariff/rates/${rateId}/history`);
+    if (!res.ok) { alert('Geçmiş yüklenemedi'); return; }
+    const history = await res.json();
+    
+    let body = `<h3 style="margin-bottom:1rem;">Değişiklik Geçmişi</h3>`;
+    if (history.length === 0) {
+        body += '<p class="text-muted">Henüz değişiklik yok.</p>';
+    } else {
+        body += '<table><thead><tr><th>Tarih</th><th>Eski</th><th>Yeni</th><th>Sebep</th></tr></thead><tbody>';
+        for (const h of history) {
+            body += `<tr>
+                <td class="text-muted" style="font-size:0.813rem;">${new Date(h.created_at).toLocaleString('tr-TR')}</td>
+                <td style="font-family:monospace; font-size:0.75rem;">${JSON.stringify(h.eski_deger)}</td>
+                <td style="font-family:monospace; font-size:0.75rem;">${JSON.stringify(h.yeni_deger)}</td>
+                <td class="text-muted">${h.sebep || '—'}</td>
+            </tr>`;
+        }
+        body += '</tbody></table>';
+    }
+    body += `<button class="btn btn-secondary mt-2" onclick="closeEdit()">Kapat</button>`;
+    
+    document.getElementById('editModalBody').innerHTML = body;
+}
+
+function closeEdit() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function showNewYear() {
+    document.getElementById('yearModal').style.display = 'flex';
+}
+
+function closeYearModal() {
+    document.getElementById('yearModal').style.display = 'none';
+}
+
+async function createYear() {
+    const payload = {
+        yil: parseInt(document.getElementById('ny_yil').value),
+        genelge: document.getElementById('ny_genelge').value || null,
+        baslangic: document.getElementById('ny_baslangic').value || null,
+        bitis: document.getElementById('ny_bitis').value || null,
+    };
+    const copy = document.getElementById('ny_copy_from').value;
+    if (copy) payload.copy_from_yil = parseInt(copy);
+    
+    const res = await fetch('/api/tariff/years', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+    });
+    
+    if (res.ok) {
+        const data = await res.json();
+        alert(`Yıl ${data.yil} eklendi! ${data.copied_rates} kalem kopyalandı.`);
+        location.reload();
+    } else {
+        const err = await res.json();
+        alert('Hata: ' + (err.detail || 'Bilinmiyor'));
+    }
+}
+
+function showAddRate(cat) {
+    alert('Yeni kalem ekleme — yakında!');
+}
+
+// Initial load
+document.getElementById('yearSelect').addEventListener('change', (e) => {
+    loadYear(parseInt(e.target.value));
+});
+
+loadYear(currentYear);
+</script>
+{% endblock %}

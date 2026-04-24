@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+
+{% block title %}{{ calc.ref_no }} - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            {{ calc.ref_no }}
+            {% if calc.durum == 'taslak' %}
+                <span class="badge badge-draft">Taslak</span>
+            {% elif calc.durum == 'kesinlesmis' %}
+                <span class="badge badge-final">Kesinleşmiş</span>
+            {% else %}
+                <span class="badge badge-cancelled">İptal</span>
+            {% endif %}
+        </h1>
+        <p class="page-subtitle">
+            {% if calc.customer_unvan %}{{ calc.customer_unvan }}{% endif %}
+            {% if calc.gemi_adi %} • {{ calc.gemi_adi }}{% endif %}
+            {% if calc.sefer_no %} ({{ calc.sefer_no }}){% endif %}
+        </p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/calculations" class="btn btn-secondary">← Geri</a>
+        {% if calc.durum == 'taslak' %}
+        <button class="btn btn-primary" onclick="finalizeCalc()">🔒 Kesinleştir</button>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ calc.items|length }}</div>
+        <div class="stat-label">Kalem Sayısı</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">${{ "%.2f"|format(calc.toplam_usd) }}</div>
+        <div class="stat-label">Ara Toplam</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">${{ "%.2f"|format(calc.kdv_usd) }}</div>
+        <div class="stat-label">KDV %{{ calc.kdv_pct|int }}</div>
+    </div>
+    <div class="stat-card" style="border-left-color: var(--success);">
+        <div class="stat-value">${{ "%.2f"|format(calc.genel_toplam_usd) }}</div>
+        <div class="stat-label">Genel Toplam</div>
+    </div>
+</div>
+
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Hesap Kalemleri</h2>
+        {% if calc.durum == 'taslak' %}
+        <div class="flex gap-1">
+            <button class="btn btn-primary btn-sm" onclick="showAddItem('container-handling')">+ Konteyner Y/B</button>
+            <button class="btn btn-primary btn-sm" onclick="showAddItem('container-storage')">+ Ardiye</button>
+            <button class="btn btn-primary btn-sm" onclick="showAddItem('terminal-service')">+ Terminal</button>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if calc.items %}
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Hizmet</th>
+                <th>Detay</th>
+                <th class="text-right">Miktar</th>
+                <th class="text-right">Birim</th>
+                <th class="text-right">Tutar USD</th>
+                <th class="text-right">Tutar TL</th>
+                {% if calc.durum == 'taslak' %}<th></th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in calc.items %}
+            <tr>
+                <td class="text-muted">{{ item.sira }}</td>
+                <td class="text-bold">{{ item.hizmet_adi }}</td>
+                <td class="text-muted" style="font-size: 0.813rem;">
+                    {% if item.kont_tip %}{{ item.kont_tip }}'{% endif %}
+                    {% if item.kont_sinif and item.kont_sinif != 'gp' %} {{ item.kont_sinif|upper }}{% endif %}
+                    {% if item.durum %} • {{ item.durum }}{% endif %}
+                    {% if item.rejim %} • {{ item.rejim }}{% endif %}
+                    {% if item.ucretli_gun %} • {{ item.ucretli_gun }}g{% endif %}
+                    {% if item.aciklama %}<br><span class="text-teal">{{ item.aciklama }}</span>{% endif %}
+                </td>
+                <td class="text-right">{{ item.miktar|int }} {{ item.miktar_birim }}</td>
+                <td class="text-right">${{ "%.2f"|format(item.birim_fiyat) }}</td>
+                <td class="text-right text-bold">${{ "%.2f"|format(item.tutar_usd) }}</td>
+                <td class="text-right text-muted">₺{{ "%.2f"|format(item.tutar_tl) }}</td>
+                {% if calc.durum == 'taslak' %}
+                <td class="text-right">
+                    <button class="btn btn-sm" style="background: transparent; color: var(--danger);" onclick="deleteItem({{ item.id }})">🗑</button>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot style="background: var(--mist); font-weight: 600;">
+            <tr>
+                <td colspan="5" class="text-right">Ara Toplam:</td>
+                <td class="text-right">${{ "%.2f"|format(calc.toplam_usd) }}</td>
+                <td></td>
+                {% if calc.durum == 'taslak' %}<td></td>{% endif %}
+            </tr>
+            <tr>
+                <td colspan="5" class="text-right">KDV %{{ calc.kdv_pct|int }}:</td>
+                <td class="text-right">${{ "%.2f"|format(calc.kdv_usd) }}</td>
+                <td></td>
+                {% if calc.durum == 'taslak' %}<td></td>{% endif %}
+            </tr>
+            <tr style="background: var(--ocean); color: var(--white);">
+                <td colspan="5" class="text-right text-bold">GENEL TOPLAM:</td>
+                <td class="text-right text-bold">${{ "%.2f"|format(calc.genel_toplam_usd) }}</td>
+                <td class="text-right text-bold">₺{{ "%.2f"|format(calc.genel_toplam_tl) }}</td>
+                {% if calc.durum == 'taslak' %}<td></td>{% endif %}
+            </tr>
+        </tfoot>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henüz kalem yok</h3>
+        <p>Hesaba kalem eklemek için üstteki düğmelere tıkla.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div id="addItemModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:500px; width:90%; max-height:90vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title" id="modalTitle">Yeni Kalem</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeModal()">✕</button>
+        </div>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+const CALC_ID = {{ calc.id }};
+
+function showAddItem(type) {
+    const modal = document.getElementById('addItemModal');
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    modal.style.display = 'flex';
+    const today = new Date().toISOString().slice(0,10);
+    
+    if (type === 'container-handling') {
+        title.textContent = 'Konteyner Yukleme/Bosaltma';
+        body.innerHTML = `
+            <div class="form-group">
+                <label class="form-label">Islem Turu</label>
+                <select class="form-select" id="islem">
+                    <option value="bosalt">Bosaltma (gemi->liman)</option>
+                    <option value="yukle">Yukleme (liman->gemi)</option>
+                    <option value="tekrar">Tekrar Sevk</option>
+                    <option value="bos_yb">Bos Konteyner</option>
+                </select>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Konteyner Tipi</label>
+                    <select class="form-select" id="kont_tip">
+                        <option value="20">20'</option>
+                        <option value="40" selected>40'</option>
+                        <option value="45">45'</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sinif</label>
+                    <select class="form-select" id="kont_sinif">
+                        <option value="gp" selected>GP / HC</option>
+                        <option value="rf">RF (Reefer)</option>
+                        <option value="oog">OOG / OT / FR</option>
+                        <option value="tk">TK (Tank)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Adet</label>
+                    <input type="number" class="form-input" id="adet" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Islem Tarihi</label>
+                    <input type="date" class="form-input" id="islem_tarihi" value="${today}">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="submitContainerHandling()" style="width:100%">Kalem Ekle</button>
+        `;
+    } else if (type === 'container-storage') {
+        title.textContent = 'Konteyner Ardiye';
+        body.innerHTML = `
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Konteyner Tipi</label>
+                    <select class="form-select" id="kont_tip">
+                        <option value="20" selected>20'</option>
+                        <option value="40">40'</option>
+                        <option value="45">45'</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Durum</label>
+                    <select class="form-select" id="durum">
+                        <option value="dolu" selected>Dolu</option>
+                        <option value="bos">Bos</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Sinif</label>
+                    <select class="form-select" id="kont_sinif">
+                        <option value="gp" selected>GP / HC</option>
+                        <option value="rf">RF (Reefer)</option>
+                        <option value="oog">OOG</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Rejim</label>
+                    <select class="form-select" id="rejim">
+                        <option value="ithal" selected>Ithal (0g muafiyet)</option>
+                        <option value="ihrac">Ihrac (6g)</option>
+                        <option value="transit">Transit (21g)</option>
+                        <option value="bos">Bos (21g)</option>
+                        <option value="vagon">Vagon (3g)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Giris Tarihi</label>
+                    <input type="date" class="form-input" id="giris_tarihi" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cikis Tarihi</label>
+                    <input type="date" class="form-input" id="cikis_tarihi" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Adet</label>
+                <input type="number" class="form-input" id="adet" value="1" min="1">
+            </div>
+            <button class="btn btn-primary" onclick="submitContainerStorage()" style="width:100%">Kalem Ekle</button>
+        `;
+    } else if (type === 'terminal-service') {
+        title.textContent = 'Terminal Hizmeti';
+        body.innerHTML = `
+            <div class="form-group">
+                <label class="form-label">Hizmet</label>
+                <select class="form-select" id="hizmet_kodu">
+                    <option value="muayene">Konteyner muayenesi ($8)</option>
+                    <option value="arac_muayene">Arac muayenesi ($4)</option>
+                    <option value="xray">X-Ray kontrol ($15)</option>
+                    <option value="istif">Istif saglama ($5.5)</option>
+                    <option value="emniyet">Emniyet kilidi ($5.5)</option>
+                    <option value="tir">TIR giris/cikis ($25)</option>
+                    <option value="izleme">Konteyner izleme ($20)</option>
+                    <option value="yikama_dolu">Yikama dolu ($50)</option>
+                    <option value="yikama_bos">Yikama bos ($20)</option>
+                    <option value="ic_dolum">Ic dolum</option>
+                    <option value="ic_bosalt">Ic bosaltim</option>
+                    <option value="reefer_ic">Reefer ic dolum/bosaltim</option>
+                    <option value="bos_bekleme">Bos bekleme ($30)</option>
+                </select>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Konteyner Tipi (gerekirse)</label>
+                    <select class="form-select" id="kont_tip">
+                        <option value="">—</option>
+                        <option value="20">20'</option>
+                        <option value="40">40'</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Adet</label>
+                    <input type="number" class="form-input" id="adet" value="1" min="1">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Islem Tarihi</label>
+                <input type="date" class="form-input" id="islem_tarihi" value="${today}">
+            </div>
+            <button class="btn btn-primary" onclick="submitTerminalService()" style="width:100%">Kalem Ekle</button>
+        `;
+    }
+}
+
+function closeModal() {
+    document.getElementById('addItemModal').style.display = 'none';
+}
+
+async function submitContainerHandling() {
+    const data = {
+        islem: document.getElementById('islem').value,
+        kont_tip: document.getElementById('kont_tip').value,
+        kont_sinif: document.getElementById('kont_sinif').value,
+        adet: parseInt(document.getElementById('adet').value),
+        islem_tarihi: document.getElementById('islem_tarihi').value || null,
+    };
+    const res = await fetch(`/api/calculations/${CALC_ID}/items/container-handling`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    });
+    if (res.ok) location.reload();
+    else { const err = await res.json(); alert('Hata: ' + (err.detail || 'Bilinmiyor')); }
+}
+
+async function submitContainerStorage() {
+    const giris = document.getElementById('giris_tarihi').value;
+    const cikis = document.getElementById('cikis_tarihi').value;
+    if (!giris || !cikis) { alert('Giris ve cikis tarihleri zorunlu'); return; }
+    const data = {
+        kont_tip: document.getElementById('kont_tip').value,
+        durum: document.getElementById('durum').value,
+        kont_sinif: document.getElementById('kont_sinif').value,
+        rejim: document.getElementById('rejim').value,
+        giris_tarihi: giris,
+        cikis_tarihi: cikis,
+        adet: parseInt(document.getElementById('adet').value),
+        gecen_gun: 0,
+    };
+    const res = await fetch(`/api/calculations/${CALC_ID}/items/container-storage`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    });
+    if (res.ok) location.reload();
+    else { const err = await res.json(); alert('Hata: ' + (err.detail || 'Bilinmiyor')); }
+}
+
+async function submitTerminalService() {
+    const kont_tip = document.getElementById('kont_tip').value;
+    const data = {
+        hizmet_kodu: document.getElementById('hizmet_kodu').value,
+        kont_tip: kont_tip || null,
+        adet: parseInt(document.getElementById('adet').value),
+        islem_tarihi: document.getElementById('islem_tarihi').value || null,
+    };
+    const res = await fetch(`/api/calculations/${CALC_ID}/items/terminal-service`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    });
+    if (res.ok) location.reload();
+    else { const err = await res.json(); alert('Hata: ' + (err.detail || 'Bilinmiyor')); }
+}
+
+async function deleteItem(itemId) {
+    if (!confirm('Bu kalemi silmek istediginize emin misiniz?')) return;
+    const res = await fetch(`/api/calculations/${CALC_ID}/items/${itemId}`, {method: 'DELETE'});
+    if (res.ok) location.reload();
+    else alert('Silme hatasi');
+}
+
+async function finalizeCalc() {
+    if (!confirm('Hesabi kesinlestirmek istediginize emin misiniz? Bir daha duzenlenemez.')) return;
+    const res = await fetch(`/api/calculations/${CALC_ID}/finalize`, {method: 'POST'});
+    if (res.ok) location.reload();
+    else { const err = await res.json(); alert('Hata: ' + (err.detail || 'Bilinmiyor')); }
+}
+</script>
+{% endblock %}

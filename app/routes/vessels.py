@@ -14,7 +14,7 @@ from app.models import Vessel, VesselSubscription
 
 
 # Router for all vessel-related endpoints
-router = APIRouter(prefix="/vessels", tags=["vessels"])
+router = APIRouter(prefix="/api/vessels", tags=["vessels"])
 
 
 # -------------------------------------------------------------------

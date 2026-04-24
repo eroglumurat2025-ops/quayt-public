@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Gemiler - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Gemiler</h1>
+        <p class="page-subtitle">AIS takip sistemine abone gemiler</p>
+    </div>
+</div>
+
+<div class="card">
+    {% if vessels %}
+    <table>
+        <thead>
+            <tr>
+                <th>IMO</th>
+                <th>Gemi Adı</th>
+                <th>Tip</th>
+                <th>Bayrak</th>
+                <th class="text-right">LOA</th>
+                <th class="text-right">TEU</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for v in vessels %}
+            <tr>
+                <td class="text-bold" style="font-family:monospace;">{{ v.imo }}</td>
+                <td>{{ v.name }}</td>
+                <td class="text-muted">{{ v.ship_type or "—" }}</td>
+                <td class="text-muted">{{ v.flag or "—" }}</td>
+                <td class="text-right">{% if v.length_m %}{{ v.length_m|int }} m{% else %}—{% endif %}</td>
+                <td class="text-right">{{ v.teu or "—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henüz takip edilen gemi yok</h3>
+        <p>AIS stream bağlantısı kurulunca gemiler burada görünecek.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
