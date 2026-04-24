@@ -1,5 +1,6 @@
 """
-Database models.
+Quayt models package.
+All SQLAlchemy models are defined here.
 """
 
 from app.models.vessel import Vessel, VesselPosition, VesselSubscription, VesselEvent
@@ -7,11 +8,19 @@ from app.models.customer import Customer, CustomerTariff
 from app.models.calculation import Calculation, CalculationItem, RefCounter
 from app.models.tariff_rate import TariffYear, TariffRate, TariffChangeLog
 from app.models.container import Manifesto, BL, Container, ContainerEvent
+from app.models.service import ServiceCategory, Service, ServiceRate, ServiceChangeLog
 
 __all__ = [
+    # Vessels
     "Vessel", "VesselPosition", "VesselSubscription", "VesselEvent",
+    # Customers
     "Customer", "CustomerTariff",
+    # Calculations
     "Calculation", "CalculationItem", "RefCounter",
+    # Tariffs (legacy)
     "TariffYear", "TariffRate", "TariffChangeLog",
+    # Containers / Manifests
     "Manifesto", "BL", "Container", "ContainerEvent",
+    # Services (new)
+    "ServiceCategory", "Service", "ServiceRate", "ServiceChangeLog",
 ]
