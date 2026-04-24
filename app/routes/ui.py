@@ -330,3 +330,10 @@ def container_detail(container_id: int, request: Request, db: Session = Depends(
         name="container_detail.html",
         context={"c": c_view}
     )
+@router.get("/services", response_class=HTMLResponse)
+def services_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="services.html",
+        context={}
+    )

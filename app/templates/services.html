@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Hizmet Katalogu - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hizmet Katalogu</h1>
+        <p class="page-subtitle">99 hizmet, 15 kategori, otomatik AX kodlari</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/services/new" class="btn btn-primary">+ Yeni Hizmet</a>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value" id="statCategories">—</div>
+        <div class="stat-label">Kategori</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="statServices">—</div>
+        <div class="stat-label">Toplam Hizmet</div>
+    </div>
+    <div class="stat-card" style="border-left-color: var(--success);">
+        <div class="stat-value" id="statActive">—</div>
+        <div class="stat-label">Aktif Hizmet</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" id="statRates">—</div>
+        <div class="stat-label">Yillik Tarife</div>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="card mb-2" style="padding: 1rem 1.25rem;">
+    <div class="form-grid-3">
+        <div class="form-group" style="margin-bottom:0;">
+            <input type="text" class="form-input" id="searchInput" 
+                   placeholder="🔍 Hizmet ara (ad, kod, AX)..." 
+                   oninput="filterServices()">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <select class="form-select" id="categoryFilter" onchange="filterServices()">
+                <option value="">Tum Kategoriler</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <select class="form-select" id="statusFilter" onchange="filterServices()">
+                <option value="aktif">Sadece Aktifler</option>
+                <option value="all">Tum Hizmetler</option>
+                <option value="pasif">Sadece Pasifler</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Categories + Services -->
+<div id="servicesContainer">
+    <div class="card">
+        <div class="empty-state">
+            <h3>Yukleniyor...</h3>
+        </div>
+    </div>
+</div>
+
+<script>
+let allCategories = [];
+let allServices = [];
+
+async function loadData() {
+    try {
+        // Load categories and services in parallel
+        const [catsRes, servicesRes] = await Promise.all([
+            fetch('/api/services/categories'),
+            fetch('/api/services/?limit=1000'),
+        ]);
+        
+        allCategories = await catsRes.json();
+        allServices = await servicesRes.json();
+        
+        // Populate category filter
+        const catSel = document.getElementById('categoryFilter');
+        allCategories.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = `${c.ad} (${c.service_count})`;
+            catSel.appendChild(opt);
+        });
+        
+        // Update stats
+        document.getElementById('statCategories').textContent = allCategories.length;
+        document.getElementById('statServices').textContent = allServices.length;
+        document.getElementById('statActive').textContent = allServices.filter(s => s.aktif).length;
+        const totalRates = allServices.reduce((sum, s) => sum + (s.rates?.length || 0), 0);
+        document.getElementById('statRates').textContent = totalRates;
+        
+        renderServices();
+    } catch (err) {
+        document.getElementById('servicesContainer').innerHTML = `
+            <div class="card">
+                <div class="alert alert-error">Hata: ${err.message}</div>
+            </div>
+        `;
+    }
+}
+
+function getFilteredServices() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const catFilter = document.getElementById('categoryFilter').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+    
+    return allServices.filter(s => {
+        if (q) {
+            const matches = 
+                s.hizmet_adi.toLowerCase().includes(q) ||
+                s.hizmet_kodu.toLowerCase().includes(q) ||
+                s.ax_kodu.toLowerCase().includes(q);
+            if (!matches) return false;
+        }
+        if (catFilter && s.category_id != catFilter) return false;
+        if (statusFilter === 'aktif' && !s.aktif) return false;
+        if (statusFilter === 'pasif' && s.aktif) return false;
+        return true;
+    });
+}
+
+function renderServices() {
+    const container = document.getElementById('servicesContainer');
+    const filtered = getFilteredServices();
+    
+    if (filtered.length === 0) {
+        container.innerHTML = `
+            <div class="card">
+                <div class="empty-state">
+                    <h3>Hizmet bulunamadi</h3>
+                    <p>Filtreleri degistirin veya aramayi temizleyin.</p>
+                </div>
+            </div>
+        `;
+        return;
+    }
+    
+    // Group by category
+    const grouped = {};
+    filtered.forEach(s => {
+        if (!grouped[s.category_id]) grouped[s.category_id] = [];
+        grouped[s.category_id].push(s);
+    });
+    
+    let html = '';
+    allCategories.forEach(cat => {
+        const services = grouped[cat.id];
+        if (!services || services.length === 0) return;
+        
+        html += `
+            <div class="card mb-2">
+                <div class="card-header" style="cursor:pointer;" onclick="toggleCategory(${cat.id})">
+                    <h2 class="card-title">
+                        <span id="toggle_${cat.id}">▼</span>
+                        ${cat.ad}
+                        <span class="badge" style="background:var(--ocean); color:white; margin-left:0.5rem;">
+                            ${services.length} hizmet
+                        </span>
+                    </h2>
+                    <span class="text-muted" style="font-size:0.875rem;">${cat.kod}</span>
+                </div>
+                <div id="cat_body_${cat.id}">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>AX Kodu</th>
+                                <th>Hizmet Adi</th>
+                                <th>Olcum</th>
+                                <th>Kapsam</th>
+                                <th class="text-right">Tarife (2026)</th>
+                                <th class="text-right">Tarife (2025)</th>
+                                <th class="text-center">Durum</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+        `;
+        
+        services.forEach(s => {
+            const rate2026 = s.rates.find(r => r.yil === 2026);
+            const rate2025 = s.rates.find(r => r.yil === 2025);
+            const price2026 = rate2026 ? `$${rate2026.birim_fiyat_usd.toFixed(2)}` : '—';
+            const price2025 = rate2025 ? `$${rate2025.birim_fiyat_usd.toFixed(2)}` : '—';
+            
+            html += `
+                <tr>
+                    <td style="font-family:monospace; font-size:0.813rem;">
+                        <strong class="text-teal">${s.ax_kodu}</strong>
+                    </td>
+                    <td class="text-bold">${s.hizmet_adi}</td>
+                    <td class="text-muted" style="font-size:0.813rem;">${s.olcum_birimi}</td>
+                    <td class="text-muted" style="font-size:0.813rem;">
+                        ${s.kapsam === 'gemi_hesabi' ? '🚢 Gemi' : 
+                          s.kapsam === 'musteri_hesabi' ? '👥 Musteri' : '🚢👥 Her ikisi'}
+                    </td>
+                    <td class="text-right text-bold">${price2026}</td>
+                    <td class="text-right text-muted">${price2025}</td>
+                    <td class="text-center">
+                        ${s.aktif 
+                            ? '<span class="badge badge-final">Aktif</span>' 
+                            : '<span class="badge badge-cancelled">Pasif</span>'}
+                    </td>
+                    <td class="text-right">
+                        <a href="/services/${s.id}" class="btn btn-sm btn-secondary">Duzenle</a>
+                    </td>
+                </tr>
+            `;
+        });
+        
+        html += `
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+function toggleCategory(catId) {
+    const body = document.getElementById(`cat_body_${catId}`);
+    const toggle = document.getElementById(`toggle_${catId}`);
+    if (body.style.display === 'none') {
+        body.style.display = '';
+        toggle.textContent = '▼';
+    } else {
+        body.style.display = 'none';
+        toggle.textContent = '▶';
+    }
+}
+
+function filterServices() {
+    renderServices();
+}
+
+// Initial load
+loadData();
+</script>
+{% endblock %}
