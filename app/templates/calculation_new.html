@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Yeni Hesap - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Yeni Hesap</h1>
+        <p class="page-subtitle">Yeni bir tarife hesaplaması oluştur</p>
+    </div>
+    <a href="/calculations" class="btn btn-secondary">← Geri</a>
+</div>
+
+<div class="card">
+    <div class="form-grid-2">
+        <div class="form-group">
+            <label class="form-label">Musteri *</label>
+            <select class="form-select" id="customer_id" required>
+                <option value="">-- Musteri sec --</option>
+                {% for c in customers %}
+                <option value="{{ c.id }}">{{ c.unvan }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Aciklama</label>
+            <input type="text" class="form-input" id="aciklama" placeholder="Opsiyonel aciklama">
+        </div>
+    </div>
+
+    <h3 style="margin: 1.5rem 0 0.75rem; font-size: 1rem;">Gemi Bilgileri</h3>
+    <div class="form-grid-2">
+        <div class="form-group">
+            <label class="form-label">Gemi Adi</label>
+            <input type="text" class="form-input" id="gemi_adi" placeholder="MSC LILLIAN">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Sefer No</label>
+            <input type="text" class="form-input" id="sefer_no" placeholder="ML-2026-042">
+        </div>
+    </div>
+    <div class="form-grid-2">
+        <div class="form-group">
+            <label class="form-label">Gemi Gelis</label>
+            <input type="date" class="form-input" id="gemi_gelis">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Gemi Gidis</label>
+            <input type="date" class="form-input" id="gemi_gidis">
+        </div>
+    </div>
+    <div class="form-grid-2">
+        <div class="form-group">
+            <label class="form-label">GRT</label>
+            <input type="number" class="form-input" id="gemi_grt" placeholder="Gross Register Ton">
+        </div>
+        <div class="form-group">
+            <label class="form-label">NRT</label>
+            <input type="number" class="form-input" id="gemi_nrt" placeholder="Net Register Ton">
+        </div>
+    </div>
+
+    <h3 style="margin: 1.5rem 0 0.75rem; font-size: 1rem;">Mali Bilgiler</h3>
+    <div class="form-grid-2">
+        <div class="form-group">
+            <label class="form-label">KDV Orani (%)</label>
+            <input type="number" class="form-input" id="kdv_pct" value="20" min="0" max="100" step="1">
+        </div>
+        <div class="form-group">
+            <label class="form-label">USD/TL Kuru</label>
+            <input type="number" class="form-input" id="kur_usd_tl" value="38.50" min="0" step="0.01">
+        </div>
+    </div>
+
+    <div class="flex gap-1 mt-2">
+        <button class="btn btn-primary" onclick="createCalc()" style="flex:1;">Hesap Olustur</button>
+        <a href="/calculations" class="btn btn-secondary">Iptal</a>
+    </div>
+</div>
+
+<script>
+async function createCalc() {
+    const customerId = document.getElementById('customer_id').value;
+    if (!customerId) {
+        alert('Musteri secmelisin');
+        return;
+    }
+    
+    const data = {
+        customer_id: parseInt(customerId),
+        aciklama: document.getElementById('aciklama').value || null,
+        gemi_adi: document.getElementById('gemi_adi').value || null,
+        sefer_no: document.getElementById('sefer_no').value || null,
+        gemi_gelis: document.getElementById('gemi_gelis').value || null,
+        gemi_gidis: document.getElementById('gemi_gidis').value || null,
+        gemi_grt: parseFloat(document.getElementById('gemi_grt').value) || null,
+        gemi_nrt: parseFloat(document.getElementById('gemi_nrt').value) || null,
+        kdv_pct: parseFloat(document.getElementById('kdv_pct').value),
+        kur_usd_tl: parseFloat(document.getElementById('kur_usd_tl').value),
+    };
+    
+    const res = await fetch('/api/calculations/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    });
+    
+    if (res.ok) {
+        const calc = await res.json();
+        window.location.href = `/calculations/${calc.id}`;
+    } else {
+        const err = await res.json();
+        alert('Hata: ' + (err.detail || 'Bilinmiyor'));
+    }
+}
+</script>
+{% endblock %}

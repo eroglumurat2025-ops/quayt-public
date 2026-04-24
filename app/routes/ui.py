@@ -19,6 +19,10 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter(tags=["ui"])
 
 
+# ============================================================
+# DASHBOARD
+# ============================================================
+
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
     customer_count = db.query(Customer).filter(Customer.aktif == True).count()
@@ -57,6 +61,10 @@ def home(request: Request, db: Session = Depends(get_db)):
     )
 
 
+# ============================================================
+# CUSTOMERS
+# ============================================================
+
 @router.get("/customers", response_class=HTMLResponse)
 def customers_list(request: Request, db: Session = Depends(get_db)):
     customers = db.query(Customer).order_by(Customer.unvan).all()
@@ -66,6 +74,10 @@ def customers_list(request: Request, db: Session = Depends(get_db)):
         context={"customers": customers}
     )
 
+
+# ============================================================
+# CALCULATIONS
+# ============================================================
 
 @router.get("/calculations", response_class=HTMLResponse)
 def calculations_list(request: Request, db: Session = Depends(get_db)):
@@ -87,6 +99,17 @@ def calculations_list(request: Request, db: Session = Depends(get_db)):
         request=request,
         name="calculations.html",
         context={"calculations": calc_list}
+    )
+
+
+# IMPORTANT: /new MUST come BEFORE /{calc_id} otherwise FastAPI matches "new" as an int
+@router.get("/calculations/new", response_class=HTMLResponse)
+def calculation_new_form(request: Request, db: Session = Depends(get_db)):
+    customers = db.query(Customer).filter(Customer.aktif == True).order_by(Customer.unvan).all()
+    return templates.TemplateResponse(
+        request=request,
+        name="calculation_new.html",
+        context={"customers": customers}
     )
 
 
@@ -121,6 +144,10 @@ def calculation_detail(calc_id: int, request: Request, db: Session = Depends(get
     )
 
 
+# ============================================================
+# TARIFF
+# ============================================================
+
 @router.get("/tariff", response_class=HTMLResponse)
 def tariff_page(request: Request, db: Session = Depends(get_db)):
     from app.models import TariffYear
@@ -146,6 +173,10 @@ def tariff_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
+# ============================================================
+# VESSELS
+# ============================================================
+
 @router.get("/vessels", response_class=HTMLResponse)
 def vessels_page(request: Request, db: Session = Depends(get_db)):
     from app.models import Vessel
@@ -154,4 +185,37 @@ def vessels_page(request: Request, db: Session = Depends(get_db)):
         request=request,
         name="vessels.html",
         context={"vessels": vessels}
+    )
+# ============================================================
+# MANIFESTS
+# ============================================================
+
+@router.get("/manifests", response_class=HTMLResponse)
+def manifests_list(request: Request, db: Session = Depends(get_db)):
+    from app.models import Manifesto
+    
+    manifests = db.query(Manifesto).order_by(desc(Manifesto.created_at)).all()
+    
+    total_bls = sum(m.toplam_bl for m in manifests)
+    total_containers = sum(m.toplam_konteyner for m in manifests)
+    success_count = sum(1 for m in manifests if m.parse_status == 'success')
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="manifests.html",
+        context={
+            "manifests": manifests,
+            "total_bls": total_bls,
+            "total_containers": total_containers,
+            "success_count": success_count,
+        }
+    )
+
+
+@router.get("/manifests/upload", response_class=HTMLResponse)
+def manifest_upload_form(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="manifest_upload.html",
+        context={}
     )

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Manifesto Yukle - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Manifesto Yukle</h1>
+        <p class="page-subtitle">EDIFACT formatinda TXT dosyasi yukleyin</p>
+    </div>
+    <a href="/manifests" class="btn btn-secondary">← Manifestolar</a>
+</div>
+
+<div class="card">
+    <form id="uploadForm" onsubmit="submitUpload(event)">
+        <div class="form-group">
+            <label class="form-label">Manifesto Dosyasi *</label>
+            <input type="file" class="form-input" id="file" 
+                   accept=".txt,.edi" required
+                   style="padding: 0.5rem;">
+            <p class="text-muted" style="font-size:0.813rem; margin-top:0.5rem;">
+                Desteklenen formatlar: EDIFACT TXT (.txt, .edi).
+                Maksimum dosya boyutu: 20 MB.
+                <br>PDF ve Excel destegi yakinda eklenecek.
+            </p>
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Yukleyen (opsiyonel)</label>
+            <input type="text" class="form-input" id="yukleyen" placeholder="Adi, soyadi">
+        </div>
+        
+        <div class="alert alert-info" style="margin-top:1rem;">
+            <strong>Duplicate Kontrolu:</strong> Sistemimiz SHA256 kontrol yapar,
+            ayni dosyayi 2 kez yuklerseniz uyari gelir.
+        </div>
+        
+        <div class="flex gap-1 mt-2">
+            <button type="submit" class="btn btn-primary" id="submitBtn" style="flex:1;">
+                📤 Yukle ve Parse Et
+            </button>
+            <a href="/manifests" class="btn btn-secondary">Iptal</a>
+        </div>
+    </form>
+</div>
+
+<div id="resultCard" class="card mt-2" style="display:none;">
+    <div class="card-header">
+        <h2 class="card-title">Yukleme Sonucu</h2>
+    </div>
+    <div id="resultBody"></div>
+</div>
+
+<script>
+async function submitUpload(e) {
+    e.preventDefault();
+    
+    const fileInput = document.getElementById('file');
+    const yukleyen = document.getElementById('yukleyen').value;
+    const btn = document.getElementById('submitBtn');
+    
+    if (!fileInput.files.length) {
+        alert('Dosya secin');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    if (yukleyen) formData.append('yukleyen', yukleyen);
+    
+    btn.disabled = true;
+    btn.textContent = '⏳ Yukleniyor...';
+    
+    try {
+        const res = await fetch('/api/manifests/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+            showSuccess(data);
+        } else {
+            showError(data.detail || 'Bilinmeyen hata');
+        }
+    } catch (err) {
+        showError(err.message);
+    }
+    
+    btn.disabled = false;
+    btn.textContent = '📤 Yukle ve Parse Et';
+}
+
+function showSuccess(data) {
+    const card = document.getElementById('resultCard');
+    const body = document.getElementById('resultBody');
+    
+    body.innerHTML = `
+        <div class="alert alert-success">
+            <strong>✅ Basarili!</strong> Manifesto yuklendi ve parse edildi.
+        </div>
+        <table>
+            <tr><td class="text-bold">ID:</td><td>${data.id}</td></tr>
+            <tr><td class="text-bold">Manifesto No:</td><td>${data.manifesto_no || '—'}</td></tr>
+            <tr><td class="text-bold">Gemi:</td><td>${data.gemi_adi || '—'}</td></tr>
+            <tr><td class="text-bold">Sefer:</td><td>${data.sefer_no || '—'}</td></tr>
+            <tr><td class="text-bold">Acente:</td><td>${data.acente || '—'}</td></tr>
+            <tr><td class="text-bold">BL Sayisi:</td><td>${data.bl_sayisi}</td></tr>
+            <tr><td class="text-bold">Konteyner Sayisi:</td><td><strong class="text-teal">${data.konteyner_sayisi}</strong></td></tr>
+        </table>
+        <div class="flex gap-1 mt-2">
+            <a href="/manifests/${data.id}" class="btn btn-primary">📋 Detayi Gor</a>
+            <a href="/manifests/upload" class="btn btn-secondary">Yeni Yukleme</a>
+        </div>
+    `;
+    
+    card.style.display = 'block';
+    card.scrollIntoView({behavior: 'smooth'});
+    
+    // Clear form
+    document.getElementById('uploadForm').reset();
+}
+
+function showError(msg) {
+    const card = document.getElementById('resultCard');
+    const body = document.getElementById('resultBody');
+    
+    body.innerHTML = `
+        <div class="alert alert-error">
+            <strong>❌ Hata:</strong> ${msg}
+        </div>
+        <a href="/manifests/upload" class="btn btn-secondary">Tekrar Dene</a>
+    `;
+    
+    card.style.display = 'block';
+    card.scrollIntoView({behavior: 'smooth'});
+}
+</script>
+{% endblock %}

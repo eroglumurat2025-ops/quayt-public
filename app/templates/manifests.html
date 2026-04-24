@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Manifestolar - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Manifestolar</h1>
+        <p class="page-subtitle">Yuklenen gumruk manifesto dosyalari</p>
+    </div>
+    <a href="/manifests/upload" class="btn btn-primary">+ Manifesto Yukle</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ manifests|length }}</div>
+        <div class="stat-label">Toplam Manifesto</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ total_bls }}</div>
+        <div class="stat-label">Toplam BL</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ total_containers }}</div>
+        <div class="stat-label">Toplam Konteyner</div>
+    </div>
+    <div class="stat-card" style="border-left-color: var(--success);">
+        <div class="stat-value">{{ success_count }}</div>
+        <div class="stat-label">Basarili Parse</div>
+    </div>
+</div>
+
+<div class="card">
+    {% if manifests %}
+    <table>
+        <thead>
+            <tr>
+                <th>Manifesto No</th>
+                <th>Gemi</th>
+                <th>Sefer</th>
+                <th>Gelis Tarihi</th>
+                <th>Acente</th>
+                <th class="text-right">BL</th>
+                <th class="text-right">Konteyner</th>
+                <th>Dosya</th>
+                <th>Yuklenme</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in manifests %}
+            <tr>
+                <td class="text-bold">
+                    <a href="/manifests/{{ m.id }}" class="text-teal">
+                        {{ m.manifesto_no or "—" }}
+                    </a>
+                </td>
+                <td>{{ m.gemi_adi or "—" }}</td>
+                <td class="text-muted">{{ m.sefer_no or "—" }}</td>
+                <td class="text-muted">{{ m.gemi_gelis.strftime('%d.%m.%Y') if m.gemi_gelis else "—" }}</td>
+                <td class="text-muted">{{ m.acente[:30] if m.acente else "—" }}</td>
+                <td class="text-right">{{ m.toplam_bl }}</td>
+                <td class="text-right text-bold">{{ m.toplam_konteyner }}</td>
+                <td class="text-muted" style="font-size:0.75rem; font-family:monospace;">
+                    {{ m.dosya_adi[:25] }}{% if m.dosya_adi|length > 25 %}...{% endif %}
+                </td>
+                <td class="text-muted" style="font-size:0.813rem;">
+                    {{ m.created_at.strftime('%d.%m.%Y %H:%M') if m.created_at else "—" }}
+                </td>
+                <td class="text-right">
+                    <button class="btn btn-sm" style="background:transparent;color:var(--danger);"
+                            onclick="deleteManifest({{ m.id }})">🗑</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henuz manifesto yuklenmemis</h3>
+        <p>Ilk manifestoyu yuklemek icin dugmeye tikla.</p>
+        <a href="/manifests/upload" class="btn btn-primary">+ Manifesto Yukle</a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+async function deleteManifest(id) {
+    if (!confirm('Bu manifestoyu ve icindeki tum BL/konteynerleri silmek istediginize emin misiniz?')) return;
+    const res = await fetch(`/api/manifests/${id}`, {method: 'DELETE'});
+    if (res.ok) location.reload();
+    else alert('Silme hatasi');
+}
+</script>
+{% endblock %}
