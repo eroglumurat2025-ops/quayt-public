@@ -14,7 +14,7 @@ from app.database import get_db
 from app.models import Customer, CustomerTariff
 
 
-router = APIRouter(prefix="/customers", tags=["customers"])
+router = APIRouter(prefix="/api/customers", tags=["customers"])
 
 
 # -------------------------------------------------------------------

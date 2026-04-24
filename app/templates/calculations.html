@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Hesaplar - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hesaplar</h1>
+        <p class="page-subtitle">Tarife hesaplamaları ve fatura taslakları</p>
+    </div>
+    <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
+</div>
+
+<div class="card">
+    {% if calculations %}
+    <table>
+        <thead>
+            <tr>
+                <th>Ref No</th>
+                <th>Müşteri</th>
+                <th>Gemi</th>
+                <th>Durum</th>
+                <th class="text-right">Tutar</th>
+                <th>Tarih</th>
+                <th class="text-right">İşlem</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in calculations %}
+            <tr>
+                <td>
+                    <a href="/calculations/{{ c.id }}" class="text-bold text-teal">
+                        {{ c.ref_no }}
+                    </a>
+                </td>
+                <td>{{ c.customer_unvan or "—" }}</td>
+                <td>{{ c.gemi_adi or "—" }}</td>
+                <td>
+                    {% if c.durum == 'taslak' %}
+                        <span class="badge badge-draft">Taslak</span>
+                    {% elif c.durum == 'kesinlesmis' %}
+                        <span class="badge badge-final">Kesinleşmiş</span>
+                    {% else %}
+                        <span class="badge badge-cancelled">İptal</span>
+                    {% endif %}
+                </td>
+                <td class="text-right text-bold">${{ "%.2f"|format(c.genel_toplam_usd) }}</td>
+                <td class="text-muted">{{ c.created_at.strftime('%d.%m.%Y') }}</td>
+                <td class="text-right">
+                    <a href="/calculations/{{ c.id }}" class="btn btn-secondary btn-sm">Aç →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henüz hesap yok</h3>
+        <p>İlk hesabını oluşturmak için düğmeye tıkla.</p>
+        <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

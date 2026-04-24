@@ -31,7 +31,7 @@ from app.tariff.engine import (
 )
 
 
-router = APIRouter(prefix="/calculations", tags=["calculations"])
+router = APIRouter(prefix="/api/calculations", tags=["calculations"])
 
 
 # -------------------------------------------------------------------

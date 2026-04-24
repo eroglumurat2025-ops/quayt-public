@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Alport İzmir Alsancak - Liman Operasyonları</p>
+    </div>
+    <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.customer_count }}</div>
+        <div class="stat-label">Aktif Müşteri</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.calc_count }}</div>
+        <div class="stat-label">Toplam Hesap</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.draft_count }}</div>
+        <div class="stat-label">Taslak Hesap</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">${{ "%.2f"|format(stats.total_revenue) }}</div>
+        <div class="stat-label">Toplam Ciro</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Son Hesaplar</h2>
+        <a href="/calculations" class="btn btn-secondary btn-sm">Tümünü Gör →</a>
+    </div>
+    
+    {% if recent_calcs %}
+    <table>
+        <thead>
+            <tr>
+                <th>Ref No</th>
+                <th>Müşteri</th>
+                <th>Gemi</th>
+                <th>Durum</th>
+                <th class="text-right">Tutar</th>
+                <th>Tarih</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for calc in recent_calcs %}
+            <tr>
+                <td>
+                    <a href="/calculations/{{ calc.id }}" class="text-bold text-teal">
+                        {{ calc.ref_no }}
+                    </a>
+                </td>
+                <td>{{ calc.customer_unvan or "—" }}</td>
+                <td>{{ calc.gemi_adi or "—" }}</td>
+                <td>
+                    {% if calc.durum == 'taslak' %}
+                        <span class="badge badge-draft">Taslak</span>
+                    {% elif calc.durum == 'kesinlesmis' %}
+                        <span class="badge badge-final">Kesinleşmiş</span>
+                    {% else %}
+                        <span class="badge badge-cancelled">İptal</span>
+                    {% endif %}
+                </td>
+                <td class="text-right text-bold">${{ "%.2f"|format(calc.genel_toplam_usd) }}</td>
+                <td class="text-muted">{{ calc.created_at.strftime('%d.%m.%Y') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henüz hesap yok</h3>
+        <p>İlk hesabınızı oluşturmak için "Yeni Hesap" düğmesine tıklayın.</p>
+        <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

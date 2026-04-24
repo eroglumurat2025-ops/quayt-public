@@ -18,7 +18,7 @@ from app.tariff.manager import (
 from app.tariff.engine import _kont_ardiye_tek_donem
 
 
-router = APIRouter(prefix="/tariff", tags=["tariff"])
+router = APIRouter(prefix="/api/tariff", tags=["tariff"])
 
 
 # -------------------------------------------------------------------

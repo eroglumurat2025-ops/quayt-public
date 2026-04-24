@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Quayt - Intelligence that moves ports{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <svg class="logo-icon" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" fill="none">
+                    <circle cx="20" cy="20" r="18" stroke="#00D4D8" stroke-width="2"/>
+                    <circle cx="20" cy="20" r="12" stroke="#00D4D8" stroke-width="1.5" opacity="0.6"/>
+                    <circle cx="20" cy="20" r="6" stroke="#00D4D8" stroke-width="1" opacity="0.4"/>
+                    <circle cx="20" cy="20" r="2.5" fill="#00D4D8"/>
+                    <line x1="20" y1="20" x2="32" y2="12" stroke="#00D4D8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="logo-text">Quayt</span>
+            </a>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Dashboard</a>
+                <a href="/customers" class="nav-link">Müşteriler</a>
+                <a href="/calculations" class="nav-link">Hesaplar</a>
+                <a href="/tariff" class="nav-link">Tarife</a>
+                <a href="/vessels" class="nav-link">Gemiler</a>
+            </div>
+        </div>
+    </nav>
+    
+    <main class="main-container">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="footer">
+        <p>&copy; 2026 Quayt • Intelligence that moves ports</p>
+    </footer>
+</body>
+</html>

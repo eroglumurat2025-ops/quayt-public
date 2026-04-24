@@ -1,79 +1,67 @@
 """
-Quayt - Intelligent Port Operating System
-Main FastAPI Application
-
-"Type IMO. We handle the rest."
+Quayt - Terminal Operating System
+Main FastAPI application.
 """
 
+from pathlib import Path
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
-from app.config import settings
+from app.database import init_db
 from app.routes import vessels
 from app.routes import tariff
 from app.routes import customers
 from app.routes import calculations
+from app.routes import ui
 
 
-# Create FastAPI instance
+BASE_DIR = Path(__file__).resolve().parent
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("[Quayt] Starting up...")
+    init_db()
+    print("[Quayt] Ready!")
+    yield
+    print("[Quayt] Shutting down...")
+
+
 app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
+    title="Quayt",
     description="Intelligence that moves ports.",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    version="0.3.0",
+    lifespan=lifespan,
 )
 
-# CORS middleware (for frontend access later)
+# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Register routers
+# Static files (CSS, JS, images)
+app.mount(
+    "/static",
+    StaticFiles(directory=str(BASE_DIR / "static")),
+    name="static",
+)
+
+# API routes
 app.include_router(vessels.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)
 app.include_router(calculations.router)
 
-
-@app.get("/")
-async def root():
-    """Welcome endpoint."""
-    return {
-        "app": settings.APP_NAME,
-        "version": settings.APP_VERSION,
-        "tagline": "Intelligence that moves ports.",
-        "status": "operational",
-        "docs": "/docs",
-    }
+# Web UI
+app.include_router(ui.router)
 
 
 @app.get("/health")
-async def health_check():
-    """Health check endpoint."""
-    return {
-        "status": "healthy",
-        "app": settings.APP_NAME,
-        "version": settings.APP_VERSION,
-    }
-
-
-@app.get("/config")
-async def get_config():
-    """Returns current configuration (safe values only)."""
-    return {
-        "app_name": settings.APP_NAME,
-        "version": settings.APP_VERSION,
-        "debug": settings.DEBUG,
-        "default_port": {
-            "name": settings.DEFAULT_PORT_NAME,
-            "lat": settings.DEFAULT_PORT_LAT,
-            "lng": settings.DEFAULT_PORT_LNG,
-            "geofence_radius_nm": settings.GEOFENCE_RADIUS_NM,
-        },
-        "ais_stream_configured": bool(settings.AISSTREAM_API_KEY),
-    }
+def health_check():
+    return {"status": "ok", "app": "Quayt"}

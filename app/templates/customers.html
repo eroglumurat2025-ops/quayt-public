@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Müşteriler - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Müşteriler</h1>
+        <p class="page-subtitle">Cari hesap yönetimi ve imtiyazlı tarifeler</p>
+    </div>
+    <a href="/customers/new" class="btn btn-primary">+ Yeni Müşteri</a>
+</div>
+
+<div class="card">
+    {% if customers %}
+    <table>
+        <thead>
+            <tr>
+                <th>Unvan</th>
+                <th>Vergi No</th>
+                <th>Yetkili</th>
+                <th>Telefon</th>
+                <th>Durum</th>
+                <th class="text-right">İşlem</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in customers %}
+            <tr>
+                <td class="text-bold">{{ c.unvan }}</td>
+                <td class="text-muted">{{ c.vergi_no or "—" }}</td>
+                <td>{{ c.yetkili or "—" }}</td>
+                <td class="text-muted">{{ c.telefon or "—" }}</td>
+                <td>
+                    {% if c.aktif %}
+                        <span class="badge badge-final">Aktif</span>
+                    {% else %}
+                        <span class="badge badge-cancelled">Pasif</span>
+                    {% endif %}
+                </td>
+                <td class="text-right">
+                    <a href="/customers/{{ c.id }}" class="btn btn-secondary btn-sm">Detay →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henüz müşteri yok</h3>
+        <p>İlk müşterini eklemek için düğmeye tıkla.</p>
+        <a href="/customers/new" class="btn btn-primary">+ Yeni Müşteri</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
