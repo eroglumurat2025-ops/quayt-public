@@ -19,10 +19,6 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 router = APIRouter(tags=["ui"])
 
 
-# ============================================================
-# DASHBOARD
-# ============================================================
-
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
     customer_count = db.query(Customer).filter(Customer.aktif == True).count()
@@ -61,10 +57,6 @@ def home(request: Request, db: Session = Depends(get_db)):
     )
 
 
-# ============================================================
-# CUSTOMERS
-# ============================================================
-
 @router.get("/customers", response_class=HTMLResponse)
 def customers_list(request: Request, db: Session = Depends(get_db)):
     customers = db.query(Customer).order_by(Customer.unvan).all()
@@ -74,10 +66,6 @@ def customers_list(request: Request, db: Session = Depends(get_db)):
         context={"customers": customers}
     )
 
-
-# ============================================================
-# CALCULATIONS
-# ============================================================
 
 @router.get("/calculations", response_class=HTMLResponse)
 def calculations_list(request: Request, db: Session = Depends(get_db)):
@@ -100,15 +88,13 @@ def calculations_list(request: Request, db: Session = Depends(get_db)):
         name="calculations.html",
         context={"calculations": calc_list}
     )
-# ============================================================
-# CALCULATION DETAIL
-# ============================================================
+
 
 @router.get("/calculations/{calc_id}", response_class=HTMLResponse)
 def calculation_detail(calc_id: int, request: Request, db: Session = Depends(get_db)):
     calc = db.query(Calculation).filter(Calculation.id == calc_id).first()
     if not calc:
-        return HTMLResponse("<h1>Hesap bulunamadı</h1>", status_code=404)
+        return HTMLResponse("<h1>Hesap bulunamadi</h1>", status_code=404)
     
     calc_view = {
         "id": calc.id,
@@ -125,7 +111,7 @@ def calculation_detail(calc_id: int, request: Request, db: Session = Depends(get
         "genel_toplam_usd": calc.genel_toplam_usd,
         "genel_toplam_tl": calc.genel_toplam_tl,
         "aciklama": calc.aciklama,
-        "items": calc.items,
+        "kalemler": calc.items,
     }
     
     return templates.TemplateResponse(
@@ -133,14 +119,11 @@ def calculation_detail(calc_id: int, request: Request, db: Session = Depends(get
         name="calculation_detail.html",
         context={"calc": calc_view}
     )
-# ============================================================
-# TARIFF
-# ============================================================
+
 
 @router.get("/tariff", response_class=HTMLResponse)
 def tariff_page(request: Request, db: Session = Depends(get_db)):
     from app.models import TariffYear
-    from sqlalchemy import desc
     
     years = db.query(TariffYear).order_by(desc(TariffYear.yil)).all()
     years_data = [
@@ -151,7 +134,6 @@ def tariff_page(request: Request, db: Session = Depends(get_db)):
         for y in years
     ]
     
-    # Default to newest year
     selected_year = years[0].yil if years else 2025
     
     return templates.TemplateResponse(
@@ -163,10 +145,6 @@ def tariff_page(request: Request, db: Session = Depends(get_db)):
         }
     )
 
-
-# ============================================================
-# VESSELS
-# ============================================================
 
 @router.get("/vessels", response_class=HTMLResponse)
 def vessels_page(request: Request, db: Session = Depends(get_db)):

@@ -31,7 +31,7 @@
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-value">{{ calc.items|length }}</div>
+        <div class="stat-value">{{ calc.kalemler|length }}</div>
         <div class="stat-label">Kalem Sayısı</div>
     </div>
     <div class="stat-card">
@@ -60,7 +60,7 @@
         {% endif %}
     </div>
     
-    {% if calc.items %}
+    {% if calc.kalemler %}
     <table>
         <thead>
             <tr>
@@ -75,7 +75,7 @@
             </tr>
         </thead>
         <tbody>
-            {% for item in calc.items %}
+            {% for item in calc.kalemler %}
             <tr>
                 <td class="text-muted">{{ item.sira }}</td>
                 <td class="text-bold">{{ item.hizmet_adi }}</td>
