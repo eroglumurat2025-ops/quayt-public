@@ -219,3 +219,114 @@ def manifest_upload_form(request: Request):
         name="manifest_upload.html",
         context={}
     )
+@router.get("/manifests/{manifest_id}", response_class=HTMLResponse)
+def manifest_detail(manifest_id: int, request: Request, db: Session = Depends(get_db)):
+    from app.models import Manifesto, BL, Container
+    
+    m = db.query(Manifesto).filter(Manifesto.id == manifest_id).first()
+    if not m:
+        return HTMLResponse("<h1>Manifesto bulunamadi</h1>", status_code=404)
+    
+    # BL'leri konteyner sayisiyla getir
+    bls_data = []
+    for bl in m.bls:
+        bls_data.append({
+            "id": bl.id,
+            "bl_no": bl.bl_no,
+            "shipper": bl.shipper,
+            "consignee": bl.consignee,
+            "pol": bl.pol,
+            "pod": bl.pod,
+            "konteyner_sayisi": len(bl.containers),
+        })
+    
+    # Tum konteynerleri getir (bl_no ile)
+    containers_data = []
+    for c in m.containers:
+        bl_no = None
+        if c.bl_id:
+            for bl in m.bls:
+                if bl.id == c.bl_id:
+                    bl_no = bl.bl_no
+                    break
+        containers_data.append({
+            "id": c.id,
+            "konteyner_no": c.konteyner_no,
+            "tip": c.tip,
+            "sinif": c.sinif,
+            "durum": c.durum,
+            "bl_no": bl_no,
+            "net_agirlik_kg": c.net_agirlik_kg,
+            "muhur_no": c.muhur_no,
+            "cargo_description": c.cargo_description,
+        })
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="manifest_detail.html",
+        context={
+            "m": m,
+            "bls": bls_data,
+            "containers": containers_data,
+        }
+    )
+@router.get("/containers", response_class=HTMLResponse)
+def containers_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="containers.html",
+        context={}
+    )
+@router.get("/containers/{container_id}", response_class=HTMLResponse)
+def container_detail(container_id: int, request: Request, db: Session = Depends(get_db)):
+    from app.models import Container
+    
+    c = db.query(Container).filter(Container.id == container_id).first()
+    if not c:
+        return HTMLResponse("<h1>Konteyner bulunamadi</h1>", status_code=404)
+    
+    c_view = {
+        "id": c.id,
+        "konteyner_no": c.konteyner_no,
+        "iso_kod": c.iso_kod,
+        "tip": c.tip,
+        "sinif": c.sinif,
+        "durum": c.durum,
+        "rejim": c.rejim,
+        "net_agirlik_kg": c.net_agirlik_kg,
+        "darak_agirlik_kg": c.darak_agirlik_kg,
+        "mhlo_kg": c.mhlo_kg,
+        "muhur_no": c.muhur_no,
+        "muhur2_no": c.muhur2_no,
+        "cargo_description": c.cargo_description,
+        "imco_class": c.imco_class,
+        "un_no": c.un_no,
+        "pol": c.pol,
+        "pod": c.pod,
+        "aciklama": c.aciklama,
+        "events_count": len(c.events) if c.events else 0,
+        "bl": {
+            "id": c.bl.id,
+            "bl_no": c.bl.bl_no,
+            "shipper": c.bl.shipper,
+            "consignee": c.bl.consignee,
+            "notify_party": c.bl.notify_party,
+            "pol": c.bl.pol,
+            "pod": c.bl.pod,
+            "acente": c.bl.acente,
+        } if c.bl else None,
+        "manifesto": {
+            "id": c.manifesto.id,
+            "manifesto_no": c.manifesto.manifesto_no,
+            "gemi_adi": c.manifesto.gemi_adi,
+            "sefer_no": c.manifesto.sefer_no,
+            "acente": c.manifesto.acente,
+            "dosya_adi": c.manifesto.dosya_adi,
+        } if c.manifesto else None,
+    }
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="container_detail.html",
+        context={"c": c_view}
+    )

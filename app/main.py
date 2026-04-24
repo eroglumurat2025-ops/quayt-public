@@ -16,7 +16,7 @@ from app.routes import customers
 from app.routes import calculations
 from app.routes import ui
 from app.routes import manifests
-
+from app.routes import containers
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -62,7 +62,7 @@ app.include_router(calculations.router)
 # Web UI
 app.include_router(ui.router)
 app.include_router(manifests.router)
-
+app.include_router(containers.router)
 
 @app.get("/health")
 def health_check():

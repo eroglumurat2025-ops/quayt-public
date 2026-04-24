@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Konteynerler - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Konteynerler</h1>
+        <p class="page-subtitle">Tum manifestolardaki konteynerlerin global listesi</p>
+    </div>
+</div>
+
+<!-- Search/Filter Bar -->
+<div class="card mb-2">
+    <div class="form-grid-3">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Arama (Konteyner / BL / Muhur)</label>
+            <input type="text" class="form-input" id="searchInput" 
+                   placeholder="TCLU1234567, BL20260407, muhur..." 
+                   oninput="debouncedSearch()">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Tip</label>
+            <select class="form-select" id="tipFilter" onchange="doSearch()">
+                <option value="">Tum Tipler</option>
+                <option value="20">20'</option>
+                <option value="40">40'</option>
+                <option value="45">45'</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Durum</label>
+            <select class="form-select" id="durumFilter" onchange="doSearch()">
+                <option value="">Tum Durumlar</option>
+                <option value="dolu">Dolu</option>
+                <option value="bos">Bos</option>
+            </select>
+        </div>
+    </div>
+    <div class="form-grid-3 mt-2">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Sinif</label>
+            <select class="form-select" id="sinifFilter" onchange="doSearch()">
+                <option value="">Tum Siniflar</option>
+                <option value="gp">GP (Standard)</option>
+                <option value="hc">HC (High Cube)</option>
+                <option value="rf">RF (Reefer)</option>
+                <option value="rh">RH (Reefer HC)</option>
+                <option value="oog">OOG</option>
+                <option value="ot">OT (Open Top)</option>
+                <option value="fr">FR (Flat Rack)</option>
+                <option value="tk">TK (Tank)</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Limit</label>
+            <select class="form-select" id="limitFilter" onchange="doSearch()">
+                <option value="100">100 sonuc</option>
+                <option value="250">250 sonuc</option>
+                <option value="500" selected>500 sonuc</option>
+                <option value="1000">1000 sonuc</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0; display:flex; align-items:flex-end;">
+            <button class="btn btn-secondary" onclick="clearFilters()" style="width:100%;">
+                🔄 Temizle
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Stats -->
+<div id="statsBar" class="card mb-2" style="padding:0.75rem 1.25rem;">
+    <div class="flex-between">
+        <div>
+            <strong id="resultCount">—</strong> konteyner bulundu
+            (toplam <strong id="totalCount">—</strong>)
+        </div>
+        <div class="text-muted" style="font-size:0.875rem;">
+            <span id="dolu_count">—</span> dolu • 
+            <span id="bos_count">—</span> bos
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Konteyner No</th>
+                <th>Tip</th>
+                <th>Durum</th>
+                <th>BL No</th>
+                <th>Gemi / Sefer</th>
+                <th>POL → POD</th>
+                <th class="text-right">Agirlik</th>
+                <th>Yuk</th>
+            </tr>
+        </thead>
+        <tbody id="resultsBody">
+            <tr><td colspan="9" class="text-center text-muted" style="padding:3rem;">
+                <em>Yukleniyor...</em>
+            </td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+let searchTimer = null;
+
+function debouncedSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(doSearch, 300);
+}
+
+async function doSearch() {
+    const q = document.getElementById('searchInput').value.trim();
+    const tip = document.getElementById('tipFilter').value;
+    const durum = document.getElementById('durumFilter').value;
+    const sinif = document.getElementById('sinifFilter').value;
+    const limit = document.getElementById('limitFilter').value;
+    
+    const params = new URLSearchParams();
+    if (q) params.append('q', q);
+    if (tip) params.append('tip', tip);
+    if (durum) params.append('durum', durum);
+    if (sinif) params.append('sinif', sinif);
+    params.append('limit', limit);
+    
+    try {
+        const res = await fetch(`/api/containers/?${params}`);
+        const data = await res.json();
+        render(data);
+    } catch (err) {
+        document.getElementById('resultsBody').innerHTML = 
+            `<tr><td colspan="9" class="text-center text-muted" style="padding:2rem;">
+                <em>Hata: ${err.message}</em>
+            </td></tr>`;
+    }
+}
+
+function render(data) {
+    const tbody = document.getElementById('resultsBody');
+    document.getElementById('resultCount').textContent = data.containers.length;
+    document.getElementById('totalCount').textContent = data.total;
+    
+    const dolu = data.containers.filter(c => c.durum === 'dolu').length;
+    const bos = data.containers.filter(c => c.durum === 'bos').length;
+    document.getElementById('dolu_count').textContent = dolu;
+    document.getElementById('bos_count').textContent = bos;
+    
+    if (data.containers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted" style="padding:3rem;">
+            <strong>Sonuc bulunamadi</strong><br>
+            <span style="font-size:0.875rem;">Filtreleri degistirin veya aramayi temizleyin.</span>
+        </td></tr>`;
+        return;
+    }
+    
+    let html = '';
+    data.containers.forEach((c, i) => {
+        const bl = c.bl || {};
+        const m = c.manifesto || {};
+        
+        const durumBadge = c.durum === 'dolu' 
+            ? '<span class="badge badge-final">DOLU</span>'
+            : '<span class="badge badge-draft">BOS</span>';
+        
+        const gemi = m.gemi_adi ? `${m.gemi_adi}/${m.sefer_no || '—'}` : '—';
+        const pol_pod = `${c.pol || '—'} → ${c.pod || '—'}`;
+        
+        html += `<tr>`;
+        html += `<td class="text-muted">${i + 1}</td>`;
+        html += `<td class="text-bold" style="font-family:monospace;">
+            <a href="/containers/${c.id}" class="text-teal">${c.konteyner_no}</a>
+        </td>`;
+        html += `<td>${c.tip}' ${(c.sinif||'').toUpperCase()}</td>`;
+        html += `<td>${durumBadge}</td>`;
+        html += `<td class="text-muted" style="font-size:0.813rem; font-family:monospace;">
+            ${bl.bl_no ? `<a href="/manifests/${m.id}" class="text-muted">${bl.bl_no}</a>` : '—'}
+        </td>`;
+        html += `<td class="text-muted" style="font-size:0.813rem;">${gemi}</td>`;
+        html += `<td class="text-muted" style="font-size:0.813rem;">${pol_pod}</td>`;
+        html += `<td class="text-right">${(c.net_agirlik_kg||0).toFixed(0)} kg</td>`;
+        html += `<td class="text-muted" style="font-size:0.75rem;">${(c.cargo_description||'—').substring(0,30)}</td>`;
+        html += `</tr>`;
+    });
+    tbody.innerHTML = html;
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('tipFilter').value = '';
+    document.getElementById('durumFilter').value = '';
+    document.getElementById('sinifFilter').value = '';
+    document.getElementById('limitFilter').value = '500';
+    doSearch();
+}
+
+// Initial load
+doSearch();
+</script>
+{% endblock %}

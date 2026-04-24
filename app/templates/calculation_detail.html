@@ -10,9 +10,9 @@
             {% if calc.durum == 'taslak' %}
                 <span class="badge badge-draft">Taslak</span>
             {% elif calc.durum == 'kesinlesmis' %}
-                <span class="badge badge-final">Kesinleşmiş</span>
+                <span class="badge badge-final">Kesinlesmis</span>
             {% else %}
-                <span class="badge badge-cancelled">İptal</span>
+                <span class="badge badge-cancelled">Iptal</span>
             {% endif %}
         </h1>
         <p class="page-subtitle">
@@ -24,7 +24,7 @@
     <div class="flex gap-1">
         <a href="/calculations" class="btn btn-secondary">← Geri</a>
         {% if calc.durum == 'taslak' %}
-        <button class="btn btn-primary" onclick="finalizeCalc()">🔒 Kesinleştir</button>
+        <button class="btn btn-primary" onclick="finalizeCalc()">🔒 Kesinlestir</button>
         {% endif %}
     </div>
 </div>
@@ -32,7 +32,7 @@
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-value">{{ calc.kalemler|length }}</div>
-        <div class="stat-label">Kalem Sayısı</div>
+        <div class="stat-label">Kalem Sayisi</div>
     </div>
     <div class="stat-card">
         <div class="stat-value">${{ "%.2f"|format(calc.toplam_usd) }}</div>
@@ -52,10 +52,11 @@
     <div class="card-header">
         <h2 class="card-title">Hesap Kalemleri</h2>
         {% if calc.durum == 'taslak' %}
-        <div class="flex gap-1">
+        <div class="flex gap-1" style="flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="showAddItem('container-handling')">+ Konteyner Y/B</button>
             <button class="btn btn-primary btn-sm" onclick="showAddItem('container-storage')">+ Ardiye</button>
             <button class="btn btn-primary btn-sm" onclick="showAddItem('terminal-service')">+ Terminal</button>
+            <button class="btn btn-primary btn-sm" onclick="showManifestPicker()" style="background:var(--ocean); color:var(--white);">🚢 Manifesto'dan Ekle</button>
         </div>
         {% endif %}
     </div>
@@ -122,12 +123,13 @@
     </table>
     {% else %}
     <div class="empty-state">
-        <h3>Henüz kalem yok</h3>
-        <p>Hesaba kalem eklemek için üstteki düğmelere tıkla.</p>
+        <h3>Henuz kalem yok</h3>
+        <p>Hesaba kalem eklemek icin ustteki dugmelere tikla.</p>
     </div>
     {% endif %}
 </div>
 
+<!-- Add Item Modal (container-handling / storage / terminal) -->
 <div id="addItemModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:500px; width:90%; max-height:90vh; overflow-y:auto;">
         <div class="card-header">
@@ -138,8 +140,25 @@
     </div>
 </div>
 
+<!-- Manifest Picker Modal -->
+<div id="manifestPickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:900px; width:95%; max-height:90vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Manifesto'dan Konteyner Secimi</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeManifestPicker()">✕</button>
+        </div>
+        <div id="manifestPickerBody">
+            <em class="text-muted">Yukleniyor...</em>
+        </div>
+    </div>
+</div>
+
 <script>
 const CALC_ID = {{ calc.id }};
+
+// ============================================================
+// STANDART KALEM EKLEME MODALLARI
+// ============================================================
 
 function showAddItem(type) {
     const modal = document.getElementById('addItemModal');
@@ -223,11 +242,11 @@ function showAddItem(type) {
                 <div class="form-group">
                     <label class="form-label">Rejim</label>
                     <select class="form-select" id="rejim">
-                        <option value="ithal" selected>Ithal (0g muafiyet)</option>
-                        <option value="ihrac">Ihrac (6g)</option>
-                        <option value="transit">Transit (21g)</option>
-                        <option value="bos">Bos (21g)</option>
-                        <option value="vagon">Vagon (3g)</option>
+                        <option value="ithal" selected>Ithal</option>
+                        <option value="ihrac">Ihrac</option>
+                        <option value="transit">Transit</option>
+                        <option value="bos">Bos</option>
+                        <option value="vagon">Vagon</option>
                     </select>
                 </div>
             </div>
@@ -270,7 +289,7 @@ function showAddItem(type) {
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Konteyner Tipi (gerekirse)</label>
+                    <label class="form-label">Konteyner Tipi</label>
                     <select class="form-select" id="kont_tip">
                         <option value="">—</option>
                         <option value="20">20'</option>
@@ -360,10 +379,226 @@ async function deleteItem(itemId) {
 }
 
 async function finalizeCalc() {
-    if (!confirm('Hesabi kesinlestirmek istediginize emin misiniz? Bir daha duzenlenemez.')) return;
+    if (!confirm('Hesabi kesinlestirmek istediginize emin misiniz?')) return;
     const res = await fetch(`/api/calculations/${CALC_ID}/finalize`, {method: 'POST'});
     if (res.ok) location.reload();
     else { const err = await res.json(); alert('Hata: ' + (err.detail || 'Bilinmiyor')); }
+}
+
+// ============================================================
+// MANIFEST PICKER (Bulk-Add from Manifest)
+// ============================================================
+
+async function showManifestPicker() {
+    const modal = document.getElementById('manifestPickerModal');
+    const body = document.getElementById('manifestPickerBody');
+    modal.style.display = 'flex';
+    body.innerHTML = '<em class="text-muted">Manifestolar yukleniyor...</em>';
+    
+    try {
+        const res = await fetch('/api/manifests/');
+        const manifests = await res.json();
+        
+        if (!manifests.length) {
+            body.innerHTML = '<div class="alert alert-info">Henuz yuklenmis manifesto yok. Once bir manifesto yukleyin.</div>';
+            return;
+        }
+        
+        let html = `
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Manifesto Sec</label>
+                    <select class="form-select" id="selectedManifest" onchange="loadManifestContainers()">
+                        <option value="">-- Manifesto sec --</option>
+        `;
+        manifests.forEach(m => {
+            const label = `${m.manifesto_no || '(no-name)'} - ${m.gemi_adi || '?'} / ${m.sefer_no || '?'} - ${m.toplam_konteyner} konteyner`;
+            html += `<option value="${m.id}">${label}</option>`;
+        });
+        html += `
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Islem Tipi</label>
+                    <select class="form-select" id="selectedIslem">
+                        <option value="bosalt" selected>Bosaltma (gemi->liman)</option>
+                        <option value="yukle">Yukleme (liman->gemi)</option>
+                        <option value="tekrar">Tekrar Sevk</option>
+                        <option value="bos_yb">Bos Konteyner</option>
+                    </select>
+                </div>
+            </div>
+            <div id="containersList">
+                <em class="text-muted">Manifesto secince konteynerler gelecek...</em>
+            </div>
+        `;
+        body.innerHTML = html;
+    } catch (err) {
+        body.innerHTML = `<div class="alert alert-error">Hata: ${err.message}</div>`;
+    }
+}
+
+async function loadManifestContainers() {
+    const mId = document.getElementById('selectedManifest').value;
+    const listDiv = document.getElementById('containersList');
+    
+    if (!mId) {
+        listDiv.innerHTML = '<em class="text-muted">Manifesto secince konteynerler gelecek...</em>';
+        return;
+    }
+    
+    listDiv.innerHTML = '<em class="text-muted">Konteynerler yukleniyor...</em>';
+    
+    try {
+        const res = await fetch(`/api/manifests/${mId}/containers`);
+        const containers = await res.json();
+        
+        if (!containers.length) {
+            listDiv.innerHTML = '<div class="alert alert-info">Bu manifestoda konteyner yok.</div>';
+            return;
+        }
+        
+        let html = `
+            <div class="flex-between mb-1" style="padding: 0.5rem 0;">
+                <div>
+                    <strong>${containers.length}</strong> konteyner bulundu
+                    (<span id="selectedCount">0</span> secildi)
+                </div>
+                <div class="flex gap-1" style="flex-wrap:wrap;">
+                    <button class="btn btn-sm btn-secondary" onclick="selectAll()">Tumu</button>
+                    <button class="btn btn-sm btn-secondary" onclick="selectNone()">Temizle</button>
+                    <button class="btn btn-sm btn-secondary" onclick="selectByDurum('dolu')">Sadece Dolu</button>
+                    <button class="btn btn-sm btn-secondary" onclick="selectByDurum('bos')">Sadece Bos</button>
+                </div>
+            </div>
+            <div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); border-radius:6px;">
+                <table style="font-size:0.875rem;">
+                    <thead style="position:sticky; top:0; background:var(--mist); z-index:10;">
+                        <tr>
+                            <th style="width:40px;"><input type="checkbox" id="checkAll" onchange="toggleAll(this)"></th>
+                            <th>Konteyner No</th>
+                            <th>Tip</th>
+                            <th>Durum</th>
+                            <th class="text-right">Agirlik</th>
+                            <th>Yuk</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        containers.forEach(c => {
+            const durumBadge = c.durum === 'dolu' 
+                ? '<span class="badge badge-final">DOLU</span>'
+                : '<span class="badge badge-draft">BOS</span>';
+            html += `
+                <tr class="cont-pick-row" data-durum="${c.durum}">
+                    <td><input type="checkbox" class="cont-check" value="${c.id}" onchange="updateSelectedCount()"></td>
+                    <td class="text-bold" style="font-family:monospace;">${c.konteyner_no}</td>
+                    <td>${c.tip}' ${(c.sinif||'').toUpperCase()}</td>
+                    <td>${durumBadge}</td>
+                    <td class="text-right">${(c.net_agirlik_kg||0).toFixed(0)} kg</td>
+                    <td class="text-muted" style="font-size:0.75rem;">${(c.cargo_description||'—').substring(0,30)}</td>
+                </tr>
+            `;
+        });
+        
+        html += `
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="submitBulkAdd()" style="flex:1;" id="bulkAddBtn" disabled>
+                    0 Konteyner Ekle
+                </button>
+                <button class="btn btn-secondary" onclick="closeManifestPicker()">Iptal</button>
+            </div>
+        `;
+        
+        listDiv.innerHTML = html;
+    } catch (err) {
+        listDiv.innerHTML = `<div class="alert alert-error">Hata: ${err.message}</div>`;
+    }
+}
+
+function toggleAll(checkbox) {
+    document.querySelectorAll('.cont-check').forEach(cb => { cb.checked = checkbox.checked; });
+    updateSelectedCount();
+}
+
+function selectAll() {
+    document.querySelectorAll('.cont-check').forEach(cb => cb.checked = true);
+    const chk = document.getElementById('checkAll');
+    if (chk) chk.checked = true;
+    updateSelectedCount();
+}
+
+function selectNone() {
+    document.querySelectorAll('.cont-check').forEach(cb => cb.checked = false);
+    const chk = document.getElementById('checkAll');
+    if (chk) chk.checked = false;
+    updateSelectedCount();
+}
+
+function selectByDurum(durum) {
+    document.querySelectorAll('.cont-pick-row').forEach(row => {
+        const cb = row.querySelector('.cont-check');
+        cb.checked = row.dataset.durum === durum;
+    });
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const checked = document.querySelectorAll('.cont-check:checked');
+    const count = checked.length;
+    const cntEl = document.getElementById('selectedCount');
+    if (cntEl) cntEl.textContent = count;
+    const btn = document.getElementById('bulkAddBtn');
+    if (btn) {
+        btn.textContent = `${count} Konteyner Ekle`;
+        btn.disabled = count === 0;
+    }
+}
+
+async function submitBulkAdd() {
+    const checked = document.querySelectorAll('.cont-check:checked');
+    const ids = Array.from(checked).map(cb => parseInt(cb.value));
+    const islem = document.getElementById('selectedIslem').value;
+    
+    if (!ids.length) return;
+    if (!confirm(`${ids.length} konteyner hesaba eklensin mi?`)) return;
+    
+    const btn = document.getElementById('bulkAddBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Ekleniyor...';
+    
+    try {
+        const res = await fetch(`/api/calculations/${CALC_ID}/bulk-add-from-manifest`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ container_ids: ids, islem: islem })
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+            let msg = `✅ ${data.added_count} konteyner eklendi\n💰 Yeni toplam: $${data.new_total_usd.toFixed(2)}`;
+            if (data.error_count > 0) msg += `\n❌ ${data.error_count} hata`;
+            alert(msg);
+            location.reload();
+        } else {
+            alert(`Hata: ${data.detail || 'Bilinmeyen hata'}`);
+            btn.disabled = false;
+            btn.textContent = `${ids.length} Konteyner Ekle`;
+        }
+    } catch (err) {
+        alert(`Hata: ${err.message}`);
+        btn.disabled = false;
+        btn.textContent = `${ids.length} Konteyner Ekle`;
+    }
+}
+
+function closeManifestPicker() {
+    document.getElementById('manifestPickerModal').style.display = 'none';
 }
 </script>
 {% endblock %}

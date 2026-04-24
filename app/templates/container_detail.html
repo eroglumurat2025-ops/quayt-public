@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}{{ c.konteyner_no }} - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title" style="font-family:monospace;">
+            {{ c.konteyner_no }}
+            {% if c.durum == 'dolu' %}
+                <span class="badge badge-final">DOLU</span>
+            {% else %}
+                <span class="badge badge-draft">BOS</span>
+            {% endif %}
+        </h1>
+        <p class="page-subtitle">
+            {{ c.tip }}' {{ c.sinif|upper }} 
+            {% if c.iso_kod %}(ISO: {{ c.iso_kod }}){% endif %}
+        </p>
+    </div>
+    <a href="/containers" class="btn btn-secondary">← Geri</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ c.tip }}'</div>
+        <div class="stat-label">Boyut</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ c.sinif|upper }}</div>
+        <div class="stat-label">Sinif</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ (c.net_agirlik_kg or 0)|int }} kg</div>
+        <div class="stat-label">Net Agirlik</div>
+    </div>
+    <div class="stat-card" style="border-left-color: var(--success);">
+        <div class="stat-value">{{ c.events_count }}</div>
+        <div class="stat-label">Hareket Kaydi</div>
+    </div>
+</div>
+
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Konteyner Bilgileri</h2>
+    </div>
+    <table>
+        <tr>
+            <td class="text-bold" style="width:180px;">Konteyner No:</td>
+            <td class="text-bold" style="font-family:monospace;">{{ c.konteyner_no }}</td>
+            <td class="text-bold" style="width:180px;">ISO Kod:</td>
+            <td>{{ c.iso_kod or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Tip:</td>
+            <td>{{ c.tip }}'</td>
+            <td class="text-bold">Sinif:</td>
+            <td>{{ c.sinif|upper }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Durum:</td>
+            <td>
+                {% if c.durum == 'dolu' %}
+                    <span class="badge badge-final">DOLU</span>
+                {% else %}
+                    <span class="badge badge-draft">BOS</span>
+                {% endif %}
+            </td>
+            <td class="text-bold">Rejim:</td>
+            <td>{{ c.rejim or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Muhur No:</td>
+            <td style="font-family:monospace;">{{ c.muhur_no or "—" }}</td>
+            <td class="text-bold">Muhur No (2):</td>
+            <td style="font-family:monospace;">{{ c.muhur2_no or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Net Agirlik:</td>
+            <td>{{ (c.net_agirlik_kg or 0)|int }} kg</td>
+            <td class="text-bold">Dara Agirlik:</td>
+            <td>{{ (c.darak_agirlik_kg or 0)|int }} kg</td>
+        </tr>
+        <tr>
+            <td class="text-bold">MHLO:</td>
+            <td>{{ (c.mhlo_kg or 0)|int }} kg</td>
+            <td class="text-bold">POL → POD:</td>
+            <td>{{ c.pol or "—" }} → {{ c.pod or "—" }}</td>
+        </tr>
+        {% if c.imco_class or c.un_no %}
+        <tr>
+            <td class="text-bold">IMCO Sinif:</td>
+            <td>{{ c.imco_class or "—" }}</td>
+            <td class="text-bold">UN No:</td>
+            <td>{{ c.un_no or "—" }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+            <td class="text-bold">Yuk Cinsi:</td>
+            <td colspan="3">{{ c.cargo_description or "—" }}</td>
+        </tr>
+    </table>
+</div>
+
+{% if c.bl %}
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Bill of Lading (BL)</h2>
+    </div>
+    <table>
+        <tr>
+            <td class="text-bold" style="width:180px;">BL No:</td>
+            <td class="text-bold" style="font-family:monospace;">
+                <a href="/manifests/{{ c.manifesto.id if c.manifesto else '' }}" class="text-teal">
+                    {{ c.bl.bl_no }}
+                </a>
+            </td>
+        </tr>
+        <tr>
+            <td class="text-bold">Shipper:</td>
+            <td>{{ c.bl.shipper or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Consignee:</td>
+            <td>{{ c.bl.consignee or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Notify Party:</td>
+            <td>{{ c.bl.notify_party or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Acente:</td>
+            <td>{{ c.bl.acente or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">POL → POD:</td>
+            <td>{{ c.bl.pol or "—" }} → {{ c.bl.pod or "—" }}</td>
+        </tr>
+    </table>
+</div>
+{% endif %}
+
+{% if c.manifesto %}
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Manifesto</h2>
+    </div>
+    <table>
+        <tr>
+            <td class="text-bold" style="width:180px;">Manifesto No:</td>
+            <td>
+                <a href="/manifests/{{ c.manifesto.id }}" class="text-teal text-bold">
+                    {{ c.manifesto.manifesto_no or "—" }}
+                </a>
+            </td>
+        </tr>
+        <tr>
+            <td class="text-bold">Gemi:</td>
+            <td>{{ c.manifesto.gemi_adi or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Sefer:</td>
+            <td>{{ c.manifesto.sefer_no or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Acente:</td>
+            <td>{{ c.manifesto.acente or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Dosya:</td>
+            <td class="text-muted" style="font-family:monospace; font-size:0.813rem;">
+                {{ c.manifesto.dosya_adi }}
+            </td>
+        </tr>
+    </table>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Hareket Gecmisi</h2>
+    </div>
+    <div class="empty-state">
+        <h3>Henuz hareket yok</h3>
+        <p>Gate in/out, discharge/load, shifting gibi fiziksel hareketler burada goruntulenecek.</p>
+    </div>
+</div>
+
+{% if c.aciklama %}
+<div class="card mt-2">
+    <div class="card-header">
+        <h2 class="card-title">Aciklama</h2>
+    </div>
+    <p>{{ c.aciklama }}</p>
+</div>
+{% endif %}
+{% endblock %}

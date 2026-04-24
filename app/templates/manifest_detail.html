@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}{{ m.manifesto_no or m.dosya_adi }} - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            {{ m.manifesto_no or "(No manifesto numarasi)" }}
+            {% if m.parse_status == 'success' %}
+                <span class="badge badge-final">Parse OK</span>
+            {% else %}
+                <span class="badge badge-cancelled">{{ m.parse_status }}</span>
+            {% endif %}
+        </h1>
+        <p class="page-subtitle">
+            {{ m.dosya_adi }} • {{ (m.dosya_boyut/1024)|int }} KB • 
+            {{ m.created_at.strftime('%d.%m.%Y %H:%M') if m.created_at else "" }}
+        </p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/manifests" class="btn btn-secondary">← Geri</a>
+        <button class="btn" style="background:var(--danger);color:white;" onclick="deleteManifest()">🗑 Sil</button>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ m.gemi_adi or "—" }}</div>
+        <div class="stat-label">Gemi</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ m.sefer_no or "—" }}</div>
+        <div class="stat-label">Sefer No</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ m.toplam_bl }}</div>
+        <div class="stat-label">BL Sayisi</div>
+    </div>
+    <div class="stat-card" style="border-left-color: var(--success);">
+        <div class="stat-value">{{ m.toplam_konteyner }}</div>
+        <div class="stat-label">Konteyner Sayisi</div>
+    </div>
+</div>
+
+<!-- Manifesto Bilgileri -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Manifesto Bilgileri</h2>
+    </div>
+    <table>
+        <tr>
+            <td class="text-bold" style="width:180px;">Manifesto No:</td>
+            <td>{{ m.manifesto_no or "—" }}</td>
+            <td class="text-bold" style="width:180px;">Gelis Tarihi:</td>
+            <td>{{ m.gemi_gelis.strftime('%d.%m.%Y') if m.gemi_gelis else "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Acente:</td>
+            <td>{{ m.acente or "—" }}</td>
+            <td class="text-bold">Yukleyen:</td>
+            <td>{{ m.yukleyen or "—" }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Dosya Hash:</td>
+            <td colspan="3" style="font-family:monospace; font-size:0.75rem;" class="text-muted">
+                {{ m.dosya_hash[:40] }}...
+            </td>
+        </tr>
+    </table>
+</div>
+
+<!-- BL Listesi -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Bill of Lading (BL) Listesi — {{ bls|length }} adet</h2>
+        <input type="text" class="form-input" id="blSearch" placeholder="BL no ara..." 
+               style="width:200px;" oninput="filterBLs()">
+    </div>
+    {% if bls %}
+    <table>
+        <thead>
+            <tr>
+                <th>BL No</th>
+                <th>Shipper</th>
+                <th>Consignee</th>
+                <th>POL</th>
+                <th>POD</th>
+                <th class="text-right">Konteyner</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="blTableBody">
+            {% for bl in bls %}
+            <tr class="bl-row" data-bl="{{ bl.bl_no|lower }}">
+                <td class="text-bold" style="font-family:monospace;">{{ bl.bl_no }}</td>
+                <td class="text-muted" style="font-size:0.813rem;">{{ (bl.shipper or "—")[:30] }}</td>
+                <td class="text-muted" style="font-size:0.813rem;">{{ (bl.consignee or "—")[:30] }}</td>
+                <td class="text-muted">{{ bl.pol or "—" }}</td>
+                <td class="text-muted">{{ bl.pod or "—" }}</td>
+                <td class="text-right text-bold">{{ bl.konteyner_sayisi }}</td>
+                <td class="text-right">
+                    <button class="btn btn-secondary btn-sm" onclick="toggleBLContainers({{ bl.id }})">
+                        Konteynerleri Gor
+                    </button>
+                </td>
+            </tr>
+            <tr id="bl_containers_{{ bl.id }}" style="display:none;">
+                <td colspan="7" style="padding:0;">
+                    <div id="bl_containers_content_{{ bl.id }}" style="padding:1rem; background:var(--mist);">
+                        <em class="text-muted">Yukleniyor...</em>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henuz BL yok</h3>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Tum Konteynerler -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Tum Konteynerler — {{ containers|length }} adet</h2>
+        <div class="flex gap-1">
+            <input type="text" class="form-input" id="contSearch" placeholder="Konteyner no ara..." 
+                   style="width:200px;" oninput="filterContainers()">
+            <select class="form-select" id="contFilter" onchange="filterContainers()" style="width:120px;">
+                <option value="">Tum Tipler</option>
+                <option value="20">20'</option>
+                <option value="40">40'</option>
+                <option value="45">45'</option>
+            </select>
+            <select class="form-select" id="contDurum" onchange="filterContainers()" style="width:120px;">
+                <option value="">Tum Durumlar</option>
+                <option value="dolu">Dolu</option>
+                <option value="bos">Bos</option>
+            </select>
+        </div>
+    </div>
+    {% if containers %}
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Konteyner No</th>
+                <th>Tip</th>
+                <th>Sinif</th>
+                <th>Durum</th>
+                <th>BL No</th>
+                <th class="text-right">Agirlik (kg)</th>
+                <th>Yuk Cinsi</th>
+            </tr>
+        </thead>
+        <tbody id="contTableBody">
+            {% for c in containers %}
+            <tr class="cont-row" 
+                data-cont="{{ c.konteyner_no|lower }}" 
+                data-tip="{{ c.tip }}" 
+                data-durum="{{ c.durum }}">
+                <td class="text-muted">{{ loop.index }}</td>
+                <td class="text-bold" style="font-family:monospace;">{{ c.konteyner_no }}</td>
+                <td>{{ c.tip }}'</td>
+                <td class="text-muted">{{ c.sinif|upper }}</td>
+                <td>
+                    {% if c.durum == 'dolu' %}
+                        <span class="badge badge-final">DOLU</span>
+                    {% else %}
+                        <span class="badge badge-draft">BOS</span>
+                    {% endif %}
+                </td>
+                <td class="text-muted" style="font-size:0.813rem; font-family:monospace;">
+                    {{ c.bl_no or "—" }}
+                </td>
+                <td class="text-right">{{ "%.0f"|format(c.net_agirlik_kg or 0) }}</td>
+                <td class="text-muted" style="font-size:0.813rem;">{{ (c.cargo_description or "—")[:40] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henuz konteyner yok</h3>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+const MANIFEST_ID = {{ m.id }};
+
+async function toggleBLContainers(blId) {
+    const row = document.getElementById(`bl_containers_${blId}`);
+    const content = document.getElementById(`bl_containers_content_${blId}`);
+    
+    if (row.style.display === 'none') {
+        row.style.display = 'table-row';
+        const res = await fetch(`/api/manifests/${MANIFEST_ID}/containers`);
+        const all = await res.json();
+        const filtered = all.filter(c => c.bl_id === blId);
+        
+        if (filtered.length === 0) {
+            content.innerHTML = '<em class="text-muted">Konteyner yok</em>';
+            return;
+        }
+        
+        let html = '<table style="background:white;"><thead><tr>';
+        html += '<th>No</th><th>Tip</th><th>Durum</th><th class="text-right">Agirlik</th><th>Muhur</th><th>Yuk</th>';
+        html += '</tr></thead><tbody>';
+        for (const c of filtered) {
+            html += `<tr>`;
+            html += `<td class="text-bold" style="font-family:monospace;">${c.konteyner_no}</td>`;
+            html += `<td>${c.tip}' ${(c.sinif||'').toUpperCase()}</td>`;
+            html += `<td>${c.durum === 'dolu' ? '<span class="badge badge-final">DOLU</span>' : '<span class="badge badge-draft">BOS</span>'}</td>`;
+            html += `<td class="text-right">${(c.net_agirlik_kg||0).toFixed(0)} kg</td>`;
+            html += `<td class="text-muted">${c.muhur_no || '—'}</td>`;
+            html += `<td class="text-muted" style="font-size:0.75rem;">${(c.cargo_description||'—').substring(0,30)}</td>`;
+            html += `</tr>`;
+        }
+        html += '</tbody></table>';
+        content.innerHTML = html;
+    } else {
+        row.style.display = 'none';
+    }
+}
+
+function filterBLs() {
+    const q = document.getElementById('blSearch').value.toLowerCase();
+    document.querySelectorAll('.bl-row').forEach(row => {
+        const bl = row.dataset.bl;
+        row.style.display = bl.includes(q) ? '' : 'none';
+    });
+}
+
+function filterContainers() {
+    const q = document.getElementById('contSearch').value.toLowerCase();
+    const tipFilter = document.getElementById('contFilter').value;
+    const durumFilter = document.getElementById('contDurum').value;
+    
+    document.querySelectorAll('.cont-row').forEach(row => {
+        const cont = row.dataset.cont;
+        const tip = row.dataset.tip;
+        const durum = row.dataset.durum;
+        
+        const matchQ = !q || cont.includes(q);
+        const matchTip = !tipFilter || tip === tipFilter;
+        const matchDurum = !durumFilter || durum === durumFilter;
+        
+        row.style.display = (matchQ && matchTip && matchDurum) ? '' : 'none';
+    });
+}
+
+async function deleteManifest() {
+    if (!confirm('Bu manifestoyu ve icindeki tum BL/konteynerleri silmek istediginize emin misiniz?')) return;
+    const res = await fetch(`/api/manifests/${MANIFEST_ID}`, {method: 'DELETE'});
+    if (res.ok) window.location.href = '/manifests';
+    else alert('Silme hatasi');
+}
+</script>
+{% endblock %}

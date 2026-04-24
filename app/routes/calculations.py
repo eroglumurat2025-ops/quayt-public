@@ -730,3 +730,116 @@ def _recalculate_totals(calc: Calculation, db: Session):
     calc.genel_toplam_usd = round(genel_toplam_usd, 2)
     calc.genel_toplam_tl = round(genel_toplam_tl, 2)
     db.commit()
+    # ============================================================
+# ============================================================
+# BULK ADD FROM MANIFEST
+# ============================================================
+
+class BulkAddFromManifestPayload(BaseModel):
+    container_ids: list[int]
+    islem: str = Field(..., pattern="^(bosalt|yukle|tekrar|bos_yb)$")
+    islem_tarihi: Optional[date_type] = None
+
+
+@router.post("/{calc_id}/bulk-add-from-manifest")
+def bulk_add_from_manifest(
+    calc_id: int,
+    payload: BulkAddFromManifestPayload,
+    db: Session = Depends(get_db),
+):
+    """
+    Add multiple containers from manifests as calculation items.
+    Each container becomes a calculation_item with tariff-calculated price.
+    Customer privileged tariff is applied when customer is set.
+    """
+    from app.models import Container
+    
+    calc = _get_editable_calculation(calc_id, db)
+    
+    containers = db.query(Container).filter(
+        Container.id.in_(payload.container_ids)
+    ).all()
+    if not containers:
+        raise HTTPException(400, "Konteyner bulunamadi")
+    
+    islem_tarihi = payload.islem_tarihi or date_type.today()
+    y, t = tarife_bul(islem_tarihi.isoformat())
+    
+    added = []
+    errors = []
+    sira = len(calc.items) + 1
+    
+    for container in containers:
+        try:
+            kont_sinif = container.sinif or "gp"
+            
+            # Call tariff engine (positional args like other endpoints)
+            tutar, birim, adi, ek = kont_yb_hesapla(
+                t, payload.islem, container.tip, kont_sinif, 1,
+            )
+            
+            # Build hizmet_kodu for customer discount lookup
+            etkin_tip = "40" if container.tip == "45" else container.tip
+            if kont_sinif in ("rf", "rh"):
+                hizmet_kodu = f"kont_{payload.islem}_{etkin_tip}rf"
+            elif kont_sinif in ("oog", "ot", "fr"):
+                hizmet_kodu = f"kont_{payload.islem}_{etkin_tip}oog"
+            else:
+                hizmet_kodu = f"kont_{payload.islem}_{etkin_tip}"
+            
+            # Apply customer discount
+            final_birim, indirim_aciklama = apply_customer_discount(
+                db, calc.customer_id, hizmet_kodu, birim,
+            )
+            final_tutar = round(final_birim, 2)
+            
+            # Build aciklama
+            aciklama_parts = [f"Konteyner: {container.konteyner_no}"]
+            if ek:
+                aciklama_parts.append(ek)
+            if indirim_aciklama:
+                aciklama_parts.append(indirim_aciklama)
+            aciklama = " | ".join(aciklama_parts)
+            
+            item = CalculationItem(
+                calculation_id=calc.id,
+                sira=sira,
+                kategori="konteyner",
+                hizmet_kodu=hizmet_kodu,
+                hizmet_adi=f"{adi} - {container.konteyner_no}",
+                kont_tip=container.tip,
+                kont_sinif=kont_sinif,
+                durum=container.durum,
+                miktar=1,
+                miktar_birim="adet",
+                giris_tarihi=datetime.combine(islem_tarihi, datetime.min.time()),
+                birim_fiyat=final_birim,
+                tutar_usd=final_tutar,
+                tutar_tl=round(final_tutar * calc.kur_usd_tl, 2),
+                aciklama=aciklama,
+            )
+            db.add(item)
+            sira += 1
+            
+            added.append({
+                "konteyner_no": container.konteyner_no,
+                "hizmet_adi": adi,
+                "tutar_usd": final_tutar,
+            })
+        except Exception as e:
+            errors.append({
+                "konteyner_no": container.konteyner_no,
+                "error": str(e),
+            })
+    
+    db.commit()
+    _recalculate_totals(calc, db)
+    
+    return {
+        "calc_id": calc.id,
+        "added_count": len(added),
+        "error_count": len(errors),
+        "added": added,
+        "errors": errors,
+        "new_total_usd": calc.genel_toplam_usd,
+    }
