@@ -9,6 +9,9 @@
         <p class="page-subtitle">99 hizmet, 15 kategori, otomatik AX kodlari</p>
     </div>
     <div class="flex gap-1">
+        <button class="btn btn-secondary" onclick="window.location.href='/api/services/export-excel'">Excel Indir</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('excelFileInput').click()">Excel Yukle</button>
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none;" onchange="uploadExcel(this.files[0])">
         <a href="/services/new" class="btn btn-primary">+ Yeni Hizmet</a>
     </div>
 </div>
@@ -253,4 +256,38 @@ function filterServices() {
 // Initial load
 loadData();
 </script>
+
+
+<script>
+async function uploadExcel(file) {
+    if (!file) return;
+    if (!confirm('Excel yuklenecek: ' + file.name + ' - Devam edilsin mi?')) return;
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+        const res = await fetch('/api/services/import-excel', {
+            method: 'POST',
+            body: formData,
+        });
+        const data = await res.json();
+        if (res.ok) {
+            let msg = 'Yukleme basarili!\n';
+            msg += 'Hizmet eklendi: ' + (data.services_added || 0) + '\n';
+            msg += 'Hizmet guncellendi: ' + (data.services_updated || 0) + '\n';
+            msg += 'Tarife eklendi: ' + (data.rates_added || 0) + '\n';
+            msg += 'Tarife guncellendi: ' + (data.rates_updated || 0) + '\n';
+            if (data.errors && data.errors.length) {
+                msg += '\nHatalar (' + data.errors.length + '):\n' + data.errors.slice(0, 5).join('\n');
+            }
+            alert(msg);
+            location.reload();
+        } else {
+            alert('Hata: ' + (data.detail || 'Bilinmiyor'));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
+</script>
+
 {% endblock %}
