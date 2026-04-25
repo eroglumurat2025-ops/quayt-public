@@ -9,7 +9,7 @@ This integrates:
 """
 
 from typing import Optional
-from datetime import datetime, date as date_type
+from datetime import datetime, date as date_type, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
@@ -842,4 +842,265 @@ def bulk_add_from_manifest(
         "added": added,
         "errors": errors,
         "new_total_usd": calc.genel_toplam_usd,
+    }
+# ============================================================
+# SERVICE-BASED ITEM (Yeni motor - Multi-tariff destekli)
+# ============================================================
+
+class ServiceBasedItemCreate(BaseModel):
+    """Add an item using Service catalog with multi-tariff support."""
+    service_id: int
+    miktar: float = 1.0
+    miktar_birim: str = "adet"
+    
+    # For storage/ardiye
+    giris_tarihi: Optional[date_type] = None
+    cikis_tarihi: Optional[date_type] = None
+    muafiyet_gun: int = 0
+    
+    # Container info (optional)
+    konteyner_no: Optional[str] = None
+    kont_tip: Optional[str] = None
+    kont_sinif: Optional[str] = None
+    durum: Optional[str] = None
+    
+    aciklama: Optional[str] = None
+
+
+def hesapla_kademeli_tutar(kademeler: list, gun_sayisi: int, gecen_gun: int = 0) -> tuple:
+    """Tier-based price calculation with cumulative day tracking."""
+    if not kademeler:
+        return 0.0, []
+    
+    toplam = 0.0
+    detay = []
+    
+    for kademe in kademeler:
+        den = kademe.get("den", 1)
+        ke = kademe.get("ke")
+        fiyat = float(kademe.get("fiyat", 0))
+        
+        kademe_basla = max(den, gecen_gun + 1)
+        kademe_bitti = (ke if ke else gecen_gun + gun_sayisi + 999)
+        
+        etkin_basla = max(kademe_basla, gecen_gun + 1)
+        etkin_bitti = min(kademe_bitti, gecen_gun + gun_sayisi)
+        
+        if etkin_bitti >= etkin_basla:
+            gun = etkin_bitti - etkin_basla + 1
+            ara_tutar = gun * fiyat
+            toplam += ara_tutar
+            detay.append(f"{etkin_basla}-{etkin_bitti}g x ${fiyat:.2f} = ${ara_tutar:.2f}")
+    
+    return toplam, detay
+
+
+def hesapla_service_tutar(
+    service,
+    rates: list,
+    miktar: float,
+    giris: Optional[date_type] = None,
+    cikis: Optional[date_type] = None,
+    muafiyet_gun: int = 0,
+) -> tuple:
+    """
+    Calculate price for a service using its rates.
+    Handles multi-tariff periods + tier-based pricing for storage.
+    Returns: (tutar, aciklama, detay_list)
+    """
+    # Storage / Ardiye scenario (with date range)
+    if giris and cikis and service.olcum_birimi == "gun":
+        toplam_gun = (cikis - giris).days + 1
+        ucretli_gun = max(0, toplam_gun - muafiyet_gun)
+        
+        if ucretli_gun == 0:
+            return 0.0, f"Tum gunler muafiyet icinde ({muafiyet_gun} gun)", []
+        
+        # Apply muafiyet to start
+        ucretli_basla = giris + timedelta(days=muafiyet_gun)
+        
+        # Sort rates by start date
+        rates_sorted = sorted(rates, key=lambda r: r.gecerlilik_basla or date_type(1900, 1, 1))
+        
+        # Build periods
+        donemler = []
+        for rate in rates_sorted:
+            if not rate.aktif:
+                continue
+            r_basla = rate.gecerlilik_basla or date_type(1900, 1, 1)
+            r_bitti = rate.gecerlilik_bitti or date_type(2100, 12, 31)
+            
+            d_basla = max(ucretli_basla, r_basla)
+            d_bitti = min(cikis, r_bitti)
+            
+            if d_basla <= d_bitti:
+                donemler.append((d_basla, d_bitti, rate))
+        
+        if not donemler:
+            raise HTTPException(400, "Bu tarih araligi icin gecerli tarife bulunamadi")
+        
+        toplam = 0.0
+        gecen_gun = 0
+        donem_aciklamalar = []
+        all_detay = []
+        
+        for d_basla, d_bitti, rate in donemler:
+            gun = (d_bitti - d_basla).days + 1
+            
+            if rate.kademeli_json:
+                # Tier-based
+                tutar, detay = hesapla_kademeli_tutar(rate.kademeli_json, gun, gecen_gun)
+                donem_aciklamalar.append(
+                    f"{d_basla.strftime('%d.%m.%Y')}-{d_bitti.strftime('%d.%m.%Y')} ({gun}g) = ${tutar:.2f}"
+                )
+                all_detay.extend(detay)
+            else:
+                # Flat rate
+                tutar = gun * rate.birim_fiyat_usd
+                donem_aciklamalar.append(
+                    f"{d_basla.strftime('%d.%m.%Y')}-{d_bitti.strftime('%d.%m.%Y')} ({gun}g x ${rate.birim_fiyat_usd:.2f}) = ${tutar:.2f}"
+                )
+            
+            toplam += tutar
+            gecen_gun += gun
+        
+        toplam = toplam * miktar  # Apply quantity (e.g., for multiple containers)
+        aciklama = " | ".join(donem_aciklamalar)
+        return toplam, aciklama, all_detay
+    
+    # Simple multiplication (most services)
+    else:
+        # Find active rate
+        bugun = date_type.today()
+        active_rate = None
+        for r in rates:
+            if not r.aktif:
+                continue
+            r_basla = r.gecerlilik_basla or date_type(1900, 1, 1)
+            r_bitti = r.gecerlilik_bitti or date_type(2100, 12, 31)
+            if r_basla <= bugun <= r_bitti:
+                active_rate = r
+                break
+        
+        if not active_rate:
+            raise HTTPException(400, "Aktif tarife bulunamadi")
+        
+        tutar = miktar * active_rate.birim_fiyat_usd
+        aciklama = f"{miktar} x ${active_rate.birim_fiyat_usd:.2f}"
+        return tutar, aciklama, []
+
+
+@router.post("/{calc_id}/items/service-based", status_code=201)
+def add_service_based_item(
+    calc_id: int,
+    data: ServiceBasedItemCreate,
+    db: Session = Depends(get_db),
+):
+    """
+    Add an item using Service Catalog with full multi-tariff support.
+    Handles both simple services and complex storage (ardiye) scenarios.
+    """
+    from app.models import Service, ServiceRate
+    
+    calc = _get_editable_calculation(calc_id, db)
+    
+    service = db.query(Service).filter(Service.id == data.service_id).first()
+    if not service:
+        raise HTTPException(404, "Hizmet bulunamadi")
+    
+    rates = db.query(ServiceRate).filter(
+        ServiceRate.service_id == service.id,
+        ServiceRate.aktif == True,
+    ).all()
+    
+    if not rates:
+        raise HTTPException(400, "Bu hizmet icin tarife yok")
+    
+    # Calculate
+    tutar_usd, aciklama_hesap, detay = hesapla_service_tutar(
+        service=service,
+        rates=rates,
+        miktar=data.miktar,
+        giris=data.giris_tarihi,
+        cikis=data.cikis_tarihi,
+        muafiyet_gun=data.muafiyet_gun,
+    )
+    
+    # Apply customer discount if applicable
+    final_tutar = tutar_usd
+    indirim_aciklama = None
+    if calc.customer_id:
+        from app.models import CustomerTariff
+        ct = db.query(CustomerTariff).filter(
+            CustomerTariff.customer_id == calc.customer_id,
+            CustomerTariff.hizmet_kodu == service.hizmet_kodu,
+            CustomerTariff.iptal_tarihi.is_(None),
+        ).first()
+        if ct and ct.indirim_turu == "yuzde":
+            indirim = tutar_usd * (float(ct.deger) / 100)
+            final_tutar = round(tutar_usd - indirim, 2)
+            indirim_aciklama = f"%{ct.deger} musteri indirimi"
+    
+    # Build aciklama
+    parts = [aciklama_hesap]
+    if data.konteyner_no:
+        parts.insert(0, f"Konteyner: {data.konteyner_no}")
+    if indirim_aciklama:
+        parts.append(indirim_aciklama)
+    if data.aciklama:
+        parts.append(data.aciklama)
+    aciklama = " | ".join(parts)
+    
+    # Determine miktar/birim_fiyat for display
+    if data.giris_tarihi and data.cikis_tarihi:
+        toplam_gun = (data.cikis_tarihi - data.giris_tarihi).days + 1
+        ucretli_gun = max(0, toplam_gun - data.muafiyet_gun)
+        gosterim_miktar = ucretli_gun
+        gosterim_birim = "gun"
+        gosterim_fiyat = round(final_tutar / ucretli_gun, 4) if ucretli_gun else 0
+    else:
+        gosterim_miktar = data.miktar
+        gosterim_birim = data.miktar_birim
+        gosterim_fiyat = round(final_tutar / data.miktar, 4) if data.miktar else 0
+    
+    # Create item
+    sira = len(calc.items) + 1
+    item = CalculationItem(
+        calculation_id=calc.id,
+        sira=sira,
+        kategori=service.category.kod.lower() if service.category else "diger",
+        hizmet_kodu=service.hizmet_kodu,
+        hizmet_adi=service.hizmet_adi,
+        kont_tip=data.kont_tip,
+        kont_sinif=data.kont_sinif,
+        durum=data.durum,
+        miktar=gosterim_miktar,
+        miktar_birim=gosterim_birim,
+        giris_tarihi=datetime.combine(data.giris_tarihi, datetime.min.time()) if data.giris_tarihi else None,
+        cikis_tarihi=datetime.combine(data.cikis_tarihi, datetime.min.time()) if data.cikis_tarihi else None,
+        gun_sayisi=(data.cikis_tarihi - data.giris_tarihi).days + 1 if (data.giris_tarihi and data.cikis_tarihi) else None,
+        muafiyet_gun=data.muafiyet_gun,
+        ucretli_gun=gosterim_miktar if gosterim_birim == "gun" else None,
+        birim_fiyat=gosterim_fiyat,
+        tutar_usd=round(final_tutar, 2),
+        tutar_tl=round(final_tutar * calc.kur_usd_tl, 2),
+        aciklama=aciklama,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    
+    _recalculate_totals(calc, db)
+    
+    return {
+        "id": item.id,
+        "sira": item.sira,
+        "hizmet_adi": item.hizmet_adi,
+        "ax_kodu": service.ax_kodu,
+        "tutar_usd": item.tutar_usd,
+        "miktar": item.miktar,
+        "birim_fiyat": item.birim_fiyat,
+        "aciklama": item.aciklama,
+        "detay": detay,
+        "new_calc_total": calc.genel_toplam_usd,
     }
