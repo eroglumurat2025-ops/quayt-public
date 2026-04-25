@@ -137,6 +137,8 @@ class ServiceRate(Base):
     kont_tip = Column(String(5))       # "20", "40", "45", null=any
     kont_sinif = Column(String(10))    # "gp", "rf", "oog", null=any
     durum = Column(String(10))         # "dolu", "bos", null=any
+    # Operation type for KYB and similar (bosalt, yukle, yb, tekrar)
+    islem = Column(String(30), nullable=True)
     
     # Pricing
     birim_fiyat_usd = Column(Float, nullable=False)
