@@ -11,6 +11,7 @@
         </h1>
         <p class="page-subtitle">{{ s.hizmet_adi }}</p>
     </div>
+    <button class="btn btn-primary btn-sm" onclick="showEditService()" style="margin-right:0.5rem;">Hizmeti Duzenle</button>
     <a href="/services" class="btn btn-secondary">Geri</a>
 </div>
 
@@ -360,6 +361,41 @@ async function deleteRate(rateId) {
     try {
         const res = await fetch('/api/services/' + SERVICE_ID + '/rates/' + rateId, {method: 'DELETE'});
         if (res.ok) { alert('Silindi'); location.reload(); }
+        else { const e = await res.json(); alert('Hata: ' + (e.detail || 'Bilinmiyor')); }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+function showEditService() {
+    let html = '<h3 style="margin-bottom:1rem;">Hizmeti Duzenle</h3>';
+    html += '<div class="form-group"><label class="form-label">AX Kodu</label><input type="text" class="form-input" id="svcAxKodu" value="{{ s.ax_kodu or '' }}"></div>';
+    html += '<div class="form-group"><label class="form-label">Hizmet Adi</label><input type="text" class="form-input" id="svcAdi" value="{{ s.hizmet_adi|e }}"></div>';
+    html += '<div class="form-group"><label class="form-label">Aciklama</label><textarea class="form-input" id="svcAciklama" rows="3">{{ s.aciklama or '' }}</textarea></div>';
+    html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
+    html += '<div class="form-group"><label class="form-label">KDV Orani %</label><input type="number" class="form-input" id="svcKdv" step="0.01" min="0" max="100" value="{{ s.kdv_orani }}"></div>';
+    html += '<div class="form-group"><label class="form-label">Olcum Birimi</label><select class="form-select" id="svcOlcum"><option value="adet"{% if s.olcum_birimi == "adet" %} selected{% endif %}>Adet</option><option value="gun"{% if s.olcum_birimi == "gun" %} selected{% endif %}>Gun</option><option value="ton"{% if s.olcum_birimi == "ton" %} selected{% endif %}>Ton</option><option value="m3"{% if s.olcum_birimi == "m3" %} selected{% endif %}>M3</option><option value="sabit"{% if s.olcum_birimi == "sabit" %} selected{% endif %}>Sabit</option></select></div>';
+    html += '</div>';
+    html += '<div class="form-group"><label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" id="svcAktif"{% if s.aktif %} checked{% endif %}> Aktif</label></div>';
+    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="saveEditService()" style="flex:1;">Kaydet</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
+    document.getElementById('editModalBody').innerHTML = html;
+    document.getElementById('editRateModal').style.display = 'flex';
+}
+
+async function saveEditService() {
+    const payload = {
+        ax_kodu: document.getElementById('svcAxKodu').value,
+        hizmet_adi: document.getElementById('svcAdi').value,
+        aciklama: document.getElementById('svcAciklama').value,
+        kdv_orani: parseFloat(document.getElementById('svcKdv').value),
+        olcum_birimi: document.getElementById('svcOlcum').value,
+        aktif: document.getElementById('svcAktif').checked,
+    };
+    try {
+        const res = await fetch('/api/services/' + SERVICE_ID, {
+            method: 'PATCH',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (res.ok) { alert('Hizmet guncellendi'); location.reload(); }
         else { const e = await res.json(); alert('Hata: ' + (e.detail || 'Bilinmiyor')); }
     } catch (e) { alert('Hata: ' + e.message); }
 }
