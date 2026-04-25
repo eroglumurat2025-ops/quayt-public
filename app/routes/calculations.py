@@ -863,6 +863,7 @@ class ServiceBasedItemCreate(BaseModel):
     kont_tip: Optional[str] = None
     kont_sinif: Optional[str] = None
     durum: Optional[str] = None
+    islem: Optional[str] = None
     
     aciklama: Optional[str] = None
 
@@ -905,9 +906,11 @@ def hesapla_service_tutar(
     kont_tip: Optional[str] = None,
     kont_sinif: Optional[str] = None,
     durum: Optional[str] = None,
+    islem: Optional[str] = None,
 ) -> tuple:
-    # Filter rates by kont_tip/sinif/durum if provided
     def _matches(r):
+        if islem and r.islem and r.islem != islem:
+            return False
         if kont_tip and r.kont_tip and r.kont_tip != kont_tip:
             return False
         if kont_sinif and r.kont_sinif and r.kont_sinif != kont_sinif:
@@ -1042,6 +1045,7 @@ def add_service_based_item(
         kont_tip=data.kont_tip,
         kont_sinif=data.kont_sinif,
         durum=data.durum,
+        islem=data.islem,
     )
     
     # Apply customer discount if applicable

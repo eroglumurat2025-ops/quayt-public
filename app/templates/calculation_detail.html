@@ -132,6 +132,7 @@ function renderSvcForm() {
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Konteyner No</label><input class="form-input" id="svcKontNo"></div>' +
         '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="svcKontTip"><option value="20">20</option><option value="40" selected>40</option></select></div></div>' +
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="svcKontSinif"><option value="gp" selected>GP</option><option value="rf">RF</option></select></div>' +
+        '<div class="form-group"><label class="form-label">Islem (KYB icin)</label><select class="form-select" id="svcIslem"><option value="">-</option><option value="bosalt">Bosaltma</option><option value="yukle">Yukleme</option><option value="yb">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>' +
         '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="svcDurum"><option value="dolu" selected>Dolu</option><option value="bos">Bos</option></select></div></div>' +
         '<div id="svcStorage" style="display:none;"><div class="form-grid-2">' +
         '<div class="form-group"><label class="form-label">Giris</label><input type="date" class="form-input" id="svcGiris"></div>' +
@@ -162,6 +163,7 @@ async function submitSvc() {
         kont_tip: document.getElementById('svcKontTip').value || null,
         kont_sinif: document.getElementById('svcKontSinif').value || null,
         durum: document.getElementById('svcDurum').value || null,
+        islem: document.getElementById('svcIslem') ? document.getElementById('svcIslem').value || null : null,
     };
     if (isSt) {
         const g = document.getElementById('svcGiris').value;
