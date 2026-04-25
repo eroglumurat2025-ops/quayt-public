@@ -426,34 +426,31 @@ def add_service_rate(
     return ServiceRateResponse.model_validate(rate)
 
 
-@router.patch("/{service_id}/rates/{rate_id}", response_model=ServiceRateResponse)
-def update_service_rate(
-    service_id: int,
-    rate_id: int,
-    birim_fiyat_usd: float,
-    db: Session = Depends(get_db),
-):
-    rate = db.query(ServiceRate).filter(
-        ServiceRate.id == rate_id,
-        ServiceRate.service_id == service_id,
-    ).first()
+
+
+@router.patch("/{service_id}/rates/{rate_id}")
+def update_rate(service_id: int, rate_id: int, payload: dict, db: Session = Depends(get_db)):
+    rate = db.query(ServiceRate).filter(ServiceRate.id == rate_id, ServiceRate.service_id == service_id).first()
     if not rate:
         raise HTTPException(404, "Tarife bulunamadi")
-    
-    old_fiyat = rate.birim_fiyat_usd
-    rate.birim_fiyat_usd = birim_fiyat_usd
-    
-    log = ServiceChangeLog(
-        service_id=service_id,
-        rate_id=rate_id,
-        degisiklik_tipi="rate_changed",
-        aciklama=f"Tarife guncellendi: ${old_fiyat} -> ${birim_fiyat_usd}",
-        eski_deger={"fiyat": old_fiyat},
-        yeni_deger={"fiyat": birim_fiyat_usd},
-        kullanici="admin",
-    )
-    db.add(log)
+    if "birim_fiyat_usd" in payload:
+        rate.birim_fiyat_usd = float(payload["birim_fiyat_usd"])
+    if "minimum_ucret_usd" in payload:
+        rate.minimum_ucret_usd = float(payload["minimum_ucret_usd"]) if payload["minimum_ucret_usd"] else None
+    if "kademeli_json" in payload:
+        rate.kademeli_json = payload["kademeli_json"]
+    if "aktif" in payload:
+        rate.aktif = bool(payload["aktif"])
     db.commit()
     db.refresh(rate)
-    
-    return ServiceRateResponse.model_validate(rate)
+    return {"id": rate.id, "birim_fiyat_usd": rate.birim_fiyat_usd, "aktif": rate.aktif}
+
+
+@router.delete("/{service_id}/rates/{rate_id}")
+def delete_rate(service_id: int, rate_id: int, db: Session = Depends(get_db)):
+    rate = db.query(ServiceRate).filter(ServiceRate.id == rate_id, ServiceRate.service_id == service_id).first()
+    if not rate:
+        raise HTTPException(404, "Tarife bulunamadi")
+    db.delete(rate)
+    db.commit()
+    return {"deleted": True, "id": rate_id}

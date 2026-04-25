@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}{{ s.ax_kodu }} - Quayt{% endblock %}
+{% block title %}{{ s.ax_kodu }} - Quayt
+{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -130,6 +131,10 @@
                 <div class="text-bold" style="margin-bottom:0.5rem; font-size:0.875rem; color:var(--ocean);">
                     📊 KADEMELI FIYAT
                 </div>
+                <div class="flex gap-1" style="margin-bottom:0.5rem;">
+    <button class="btn btn-sm btn-secondary" onclick="editRate({{ rate.id }})">Duzenle</button>
+    <button class="btn btn-sm" style="background:var(--danger); color:white;" onclick="deleteRate({{ rate.id }})">Sil</button>
+</div>
                 <table style="margin:0;">
                     <thead>
                         <tr>
@@ -242,7 +247,16 @@
 
 <script>
 const SERVICE_ID = {{ s.id }};
-
+window.RATES_DATA = {
+    {% for rate in s.rates %}
+    {{ rate.id }}: {
+        id: {{ rate.id }},
+        birim_fiyat_usd: {{ rate.birim_fiyat_usd or 0 }},
+        kademeli_json: {{ rate.kademeli_json|tojson if rate.kademeli_json else 'null' }},
+        aktif: {{ 'true' if rate.aktif else 'false' }}
+    },
+    {% endfor %}
+};
 function showAddRate() {
     document.getElementById('addRateModal').style.display = 'flex';
     // Default to today
@@ -332,6 +346,151 @@ async function submitRate() {
     } catch (err) {
         alert('Hata: ' + err.message);
     }
+}
+async function deleteRate(rateId) {
+    if (!confirm('Bu tarifeyi silmek istediginize emin misiniz?')) return;
+    try {
+        const res = await fetch('/api/services/' + SERVICE_ID + '/rates/' + rateId, {
+            method: 'DELETE',
+        });
+        if (res.ok) {
+            alert('Tarife silindi');
+            location.reload();
+        } else {
+            const err = await res.json();
+            alert('Hata: ' + (err.detail || 'Bilinmiyor'));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
+
+function editRate(rateId) {
+    // Find rate data from page
+    const rateData = window.RATES_DATA && window.RATES_DATA[rateId];
+    if (!rateData) {
+        alert('Tarife bilgisi bulunamadi - sayfayi yenileyin');
+        return;
+    }
+    
+    showEditModal(rateId, rateData);
+}
+
+function showEditModal(rateId, rate) {
+    const isKademeli = rate.kademeli_json && rate.kademeli_json.length > 0;
+    
+    let html = '<h3 style="margin-bottom:1rem;">Tarife Duzenle</h3>';
+    html += '<div class="form-group"><label class="form-label">Tip</label>';
+    html += '<select class="form-select" id="editTipi" onchange="toggleEditType()">';
+    html += '<option value="sabit"' + (!isKademeli ? ' selected' : '') + '>Sabit Fiyat</option>';
+    html += '<option value="kademeli"' + (isKademeli ? ' selected' : '') + '>Kademeli Fiyat</option>';
+    html += '</select></div>';
+    
+    // Sabit form
+    html += '<div id="editSabit"' + (isKademeli ? ' style="display:none"' : '') + '>';
+    html += '<div class="form-group"><label class="form-label">Birim Fiyat USD</label>';
+    html += '<input type="number" class="form-input" id="editFiyat" step="0.01" min="0" value="' + (rate.birim_fiyat_usd || 0) + '">';
+    html += '</div></div>';
+    
+    // Kademeli form
+    html += '<div id="editKademeli"' + (!isKademeli ? ' style="display:none"' : '') + '>';
+    html += '<div class="form-group"><label class="form-label">Kademeler</label>';
+    html += '<div id="editKademeRows">';
+    
+    if (isKademeli) {
+        rate.kademeli_json.forEach(function(k, i) {
+            html += '<div class="ed-kademe-row" style="display:flex; gap:0.5rem; margin-bottom:0.5rem;">';
+            html += '<input type="number" class="form-input ed-den" placeholder="Den" value="' + k.den + '" style="flex:1;">';
+            html += '<input type="number" class="form-input ed-ke" placeholder="Ke (bos=sonsuz)" value="' + (k.ke || '') + '" style="flex:1;">';
+            html += '<input type="number" class="form-input ed-fiyat" placeholder="Fiyat $" step="0.01" value="' + k.fiyat + '" style="flex:1;">';
+            html += '<button class="btn btn-sm" style="background:var(--danger);color:white;" onclick="this.parentElement.remove()">X</button>';
+            html += '</div>';
+        });
+    }
+    html += '</div>';
+    html += '<button class="btn btn-sm btn-secondary" onclick="addEditKademe()">+ Kademe Ekle</button>';
+    html += '</div></div>';
+    
+    html += '<div class="flex gap-1 mt-2">';
+    html += '<button class="btn btn-primary" onclick="saveEditRate(' + rateId + ')" style="flex:1;">Kaydet</button>';
+    html += '<button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button>';
+    html += '</div>';
+    
+    // Show modal
+    let modal = document.getElementById('editRateModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'editRateModal';
+        modal.style.cssText = 'position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; display:flex; align-items:center; justify-content:center;';
+        document.body.appendChild(modal);
+    }
+    modal.style.display = 'flex';
+    modal.innerHTML = '<div class="card" style="max-width:600px; width:95%;"><div style="padding:1.5rem;">' + html + '</div></div>';
+}
+
+function toggleEditType() {
+    const tipi = document.getElementById('editTipi').value;
+    document.getElementById('editSabit').style.display = tipi === 'sabit' ? 'block' : 'none';
+    document.getElementById('editKademeli').style.display = tipi === 'kademeli' ? 'block' : 'none';
+}
+
+function addEditKademe() {
+    const c = document.getElementById('editKademeRows');
+    const div = document.createElement('div');
+    div.className = 'ed-kademe-row';
+    div.style.cssText = 'display:flex; gap:0.5rem; margin-bottom:0.5rem;';
+    div.innerHTML = '<input type="number" class="form-input ed-den" placeholder="Den" style="flex:1;">' +
+                    '<input type="number" class="form-input ed-ke" placeholder="Ke (bos=sonsuz)" style="flex:1;">' +
+                    '<input type="number" class="form-input ed-fiyat" placeholder="Fiyat $" step="0.01" style="flex:1;">' +
+                    '<button class="btn btn-sm" style="background:var(--danger);color:white;" onclick="this.parentElement.remove()">X</button>';
+    c.appendChild(div);
+}
+
+async function saveEditRate(rateId) {
+    const tipi = document.getElementById('editTipi').value;
+    let payload = {};
+    
+    if (tipi === 'sabit') {
+        const fiyat = parseFloat(document.getElementById('editFiyat').value);
+        if (isNaN(fiyat) || fiyat < 0) { alert('Gecerli fiyat girin'); return; }
+        payload.birim_fiyat_usd = fiyat;
+        payload.kademeli_json = null;
+    } else {
+        const kademeler = [];
+        document.querySelectorAll('.ed-kademe-row').forEach(function(row) {
+            const den = parseInt(row.querySelector('.ed-den').value);
+            const ke = row.querySelector('.ed-ke').value;
+            const fiyat = parseFloat(row.querySelector('.ed-fiyat').value);
+            if (den && fiyat) {
+                kademeler.push({den: den, ke: ke ? parseInt(ke) : null, fiyat: fiyat});
+            }
+        });
+        if (!kademeler.length) { alert('En az bir kademe girin'); return; }
+        payload.kademeli_json = kademeler;
+        payload.birim_fiyat_usd = kademeler[0].fiyat;
+    }
+    
+    try {
+        const res = await fetch('/api/services/' + SERVICE_ID + '/rates/' + rateId, {
+            method: 'PATCH',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+            alert('Tarife guncellendi');
+            location.reload();
+        } else {
+            const err = await res.json();
+            alert('Hata: ' + (err.detail || 'Bilinmiyor'));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
+
+function closeEditModal() {
+    const modal = document.getElementById('editRateModal');
+    if (modal) modal.style.display = 'none';
 }
 </script>
 {% endblock %}
