@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block title %}{{ s.ax_kodu }} - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title" style="font-family:monospace;">
+            {{ s.ax_kodu }}
+            {% if s.aktif %}
+                <span class="badge badge-final">Aktif</span>
+            {% else %}
+                <span class="badge badge-cancelled">Pasif</span>
+            {% endif %}
+        </h1>
+        <p class="page-subtitle">{{ s.hizmet_adi }}</p>
+    </div>
+    <a href="/services" class="btn btn-secondary">← Geri</a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ s.olcum_birimi }}</div>
+        <div class="stat-label">Olcum</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">%{{ s.kdv_orani|int }}</div>
+        <div class="stat-label">KDV</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ s.rates|length }}</div>
+        <div class="stat-label">Tarife Kaydi</div>
+    </div>
+    <div class="stat-card" style="border-left-color: var(--success);">
+        <div class="stat-value">{{ aktif_rates|length }}</div>
+        <div class="stat-label">Aktif Tarife</div>
+    </div>
+</div>
+
+<!-- Hizmet Bilgileri -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Hizmet Bilgileri</h2>
+    </div>
+    <table>
+        <tr>
+            <td class="text-bold" style="width:200px;">Hizmet Kodu:</td>
+            <td style="font-family:monospace;">{{ s.hizmet_kodu }}</td>
+            <td class="text-bold" style="width:200px;">AX Kodu:</td>
+            <td style="font-family:monospace;" class="text-teal">{{ s.ax_kodu }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Kategori:</td>
+            <td>{{ s.category_ad }} ({{ s.category_kod }})</td>
+            <td class="text-bold">Olcum:</td>
+            <td>{{ s.olcum_birimi }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">Kapsam:</td>
+            <td>
+                {% if s.kapsam == 'gemi_hesabi' %}🚢 Gemi Hesabi
+                {% elif s.kapsam == 'musteri_hesabi' %}👥 Musteri Hesabi
+                {% else %}🚢👥 Her ikisi{% endif %}
+            </td>
+            <td class="text-bold">Formul:</td>
+            <td>{{ s.formul_tipi }}</td>
+        </tr>
+        <tr>
+            <td class="text-bold">KDV Orani:</td>
+            <td>%{{ s.kdv_orani|int }}</td>
+            <td class="text-bold">AX Hesap Kodu:</td>
+            <td>{{ s.ax_hesap_kodu or "—" }}</td>
+        </tr>
+        {% if s.aciklama %}
+        <tr>
+            <td class="text-bold">Aciklama:</td>
+            <td colspan="3">{{ s.aciklama }}</td>
+        </tr>
+        {% endif %}
+    </table>
+    
+    {% if s.sadece_dolu or s.sadece_bos or s.sadece_rf or s.sadece_oog or s.sadece_imo %}
+    <div style="margin-top:1rem; padding:0.75rem; background:var(--mist); border-radius:6px;">
+        <strong>Uygulama Kurallari:</strong>
+        {% if s.sadece_dolu %}<span class="badge badge-final">Sadece DOLU</span>{% endif %}
+        {% if s.sadece_bos %}<span class="badge badge-draft">Sadece BOS</span>{% endif %}
+        {% if s.sadece_rf %}<span class="badge" style="background:#0EA5E9;color:white;">Sadece REEFER</span>{% endif %}
+        {% if s.sadece_oog %}<span class="badge" style="background:#F59E0B;color:white;">Sadece OOG</span>{% endif %}
+        {% if s.sadece_imo %}<span class="badge" style="background:#DC2626;color:white;">Sadece IMO</span>{% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Tarife Gecmisi -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Tarife Gecmisi</h2>
+        <button class="btn btn-primary btn-sm" onclick="showAddRate()">+ Yeni Tarife Ekle</button>
+    </div>
+    
+    {% if s.rates %}
+    <div style="padding:1rem;">
+        {% for rate in s.rates %}
+        <div class="rate-card" style="margin-bottom:1rem; padding:1rem; border:2px solid {% if not rate.gecerlilik_bitti %}var(--success){% else %}var(--border){% endif %}; border-radius:8px; background:{% if not rate.gecerlilik_bitti %}rgba(34,197,94,0.05){% else %}var(--mist){% endif %};">
+            <div class="flex-between" style="margin-bottom:0.75rem;">
+                <div>
+                    {% if not rate.gecerlilik_bitti %}
+                        <span class="badge badge-final">⊙ AKTIF</span>
+                    {% else %}
+                        <span class="badge badge-cancelled">⊗ SONA ERMIS</span>
+                    {% endif %}
+                    <strong style="margin-left:0.5rem;">
+                        {{ rate.gecerlilik_basla.strftime('%d.%m.%Y') if rate.gecerlilik_basla else "—" }}
+                        →
+                        {{ rate.gecerlilik_bitti.strftime('%d.%m.%Y') if rate.gecerlilik_bitti else "devam" }}
+                    </strong>
+                </div>
+                {% if rate.kont_tip or rate.kont_sinif or rate.durum %}
+                <div class="text-muted" style="font-size:0.875rem;">
+                    {% if rate.kont_tip %}{{ rate.kont_tip }}'{% endif %}
+                    {% if rate.kont_sinif %} {{ rate.kont_sinif|upper }}{% endif %}
+                    {% if rate.durum %} {{ rate.durum }}{% endif %}
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if rate.kademeli_json %}
+            <div style="background:white; padding:0.75rem; border-radius:6px;">
+                <div class="text-bold" style="margin-bottom:0.5rem; font-size:0.875rem; color:var(--ocean);">
+                    📊 KADEMELI FIYAT
+                </div>
+                <table style="margin:0;">
+                    <thead>
+                        <tr>
+                            <th>Kademe</th>
+                            <th>Gun Araligi</th>
+                            <th class="text-right">Birim Fiyat</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for k in rate.kademeli_json %}
+                        <tr>
+                            <td>{{ loop.index }}. Kademe</td>
+                            <td>
+                                {{ k.den }}
+                                {% if k.ke %}- {{ k.ke }}{% else %}+{% endif %}
+                                gun
+                            </td>
+                            <td class="text-right text-bold">${{ "%.2f"|format(k.fiyat) }}/gun</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="background:white; padding:0.75rem; border-radius:6px;">
+                <div class="text-bold" style="font-size:1.25rem; color:var(--success);">
+                    💰 ${{ "%.2f"|format(rate.birim_fiyat_usd) }}
+                </div>
+                <div class="text-muted" style="font-size:0.813rem;">
+                    Sabit fiyat (her birim)
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if rate.minimum_ucret_usd %}
+            <div class="text-muted" style="margin-top:0.5rem; font-size:0.813rem;">
+                Minimum ucret: ${{ "%.2f"|format(rate.minimum_ucret_usd) }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henuz tarife yok</h3>
+        <p>Bu hizmet icin tarife eklemek icin "+ Yeni Tarife Ekle" dugmesine tikla.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Rate Modal -->
+<div id="addRateModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:600px; width:95%; max-height:90vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Tarife Ekle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeAddRate()">✕</button>
+        </div>
+        
+        <div class="alert alert-info" style="margin:1rem;">
+            <strong>Bilgi:</strong> Yeni tarife eklediginizde mevcut aktif tarifenin gecerlilik bitisi otomatik olarak yeni tarife baslangicindan 1 gun once olarak ayarlanir.
+        </div>
+        
+        <div style="padding:0 1rem 1rem;">
+            <div class="form-group">
+                <label class="form-label">Gecerlilik Baslangici *</label>
+                <input type="date" class="form-input" id="newBaslar" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Tarife Tipi</label>
+                <select class="form-select" id="newTipi" onchange="toggleRateType()">
+                    <option value="sabit">Sabit Fiyat (tek deger)</option>
+                    <option value="kademeli">Kademeli Fiyat (gun araligi)</option>
+                </select>
+            </div>
+            
+            <div id="sabitForm">
+                <div class="form-group">
+                    <label class="form-label">Birim Fiyat (USD) *</label>
+                    <input type="number" class="form-input" id="newFiyat" step="0.01" min="0" placeholder="ornek: 25.00">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Minimum Ucret (USD)</label>
+                    <input type="number" class="form-input" id="newMinimum" step="0.01" min="0" placeholder="opsiyonel">
+                </div>
+            </div>
+            
+            <div id="kademeliForm" style="display:none;">
+                <div class="form-group">
+                    <label class="form-label">Kademeler</label>
+                    <div id="kademelerContainer">
+                        <div class="kademe-row" style="display:flex; gap:0.5rem; margin-bottom:0.5rem;">
+                            <input type="number" class="form-input kademe-den" placeholder="Den" value="1" min="1">
+                            <input type="number" class="form-input kademe-ke" placeholder="Ke (bos=sonsuz)" min="1">
+                            <input type="number" class="form-input kademe-fiyat" placeholder="Fiyat $" step="0.01" min="0">
+                            <button class="btn btn-sm" style="background:var(--danger); color:white;" onclick="removeKademe(this)">✕</button>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-secondary" onclick="addKademe()">+ Kademe Ekle</button>
+                </div>
+            </div>
+            
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="submitRate()" style="flex:1;">Tarife Ekle</button>
+                <button class="btn btn-secondary" onclick="closeAddRate()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const SERVICE_ID = {{ s.id }};
+
+function showAddRate() {
+    document.getElementById('addRateModal').style.display = 'flex';
+    // Default to today
+    document.getElementById('newBaslar').value = new Date().toISOString().slice(0,10);
+}
+
+function closeAddRate() {
+    document.getElementById('addRateModal').style.display = 'none';
+}
+
+function toggleRateType() {
+    const tipi = document.getElementById('newTipi').value;
+    document.getElementById('sabitForm').style.display = tipi === 'sabit' ? 'block' : 'none';
+    document.getElementById('kademeliForm').style.display = tipi === 'kademeli' ? 'block' : 'none';
+}
+
+function addKademe() {
+    const container = document.getElementById('kademelerContainer');
+    const div = document.createElement('div');
+    div.className = 'kademe-row';
+    div.style.cssText = 'display:flex; gap:0.5rem; margin-bottom:0.5rem;';
+    div.innerHTML = `
+        <input type="number" class="form-input kademe-den" placeholder="Den" min="1">
+        <input type="number" class="form-input kademe-ke" placeholder="Ke (bos=sonsuz)" min="1">
+        <input type="number" class="form-input kademe-fiyat" placeholder="Fiyat $" step="0.01" min="0">
+        <button class="btn btn-sm" style="background:var(--danger); color:white;" onclick="removeKademe(this)">✕</button>
+    `;
+    container.appendChild(div);
+}
+
+function removeKademe(btn) {
+    const rows = document.querySelectorAll('.kademe-row');
+    if (rows.length > 1) btn.parentElement.remove();
+    else alert('En az bir kademe gerekli');
+}
+
+async function submitRate() {
+    const basla = document.getElementById('newBaslar').value;
+    if (!basla) { alert('Baslangic tarihi gerekli'); return; }
+    
+    const tipi = document.getElementById('newTipi').value;
+    
+    let payload = {
+        yil: new Date(basla).getFullYear(),
+        gecerlilik_basla: basla,
+    };
+    
+    if (tipi === 'sabit') {
+        const fiyat = parseFloat(document.getElementById('newFiyat').value);
+        if (!fiyat || fiyat <= 0) { alert('Gecerli fiyat girin'); return; }
+        payload.birim_fiyat_usd = fiyat;
+        const min = document.getElementById('newMinimum').value;
+        if (min) payload.minimum_ucret_usd = parseFloat(min);
+    } else {
+        const kademeler = [];
+        document.querySelectorAll('.kademe-row').forEach(row => {
+            const den = parseInt(row.querySelector('.kademe-den').value);
+            const ke = row.querySelector('.kademe-ke').value;
+            const fiyat = parseFloat(row.querySelector('.kademe-fiyat').value);
+            if (den && fiyat) {
+                kademeler.push({
+                    den: den,
+                    ke: ke ? parseInt(ke) : null,
+                    fiyat: fiyat,
+                });
+            }
+        });
+        if (!kademeler.length) { alert('En az bir kademe girin'); return; }
+        payload.birim_fiyat_usd = kademeler[0].fiyat;
+        payload.kademeli_json = kademeler;
+    }
+    
+    try {
+        const res = await fetch(`/api/services/${SERVICE_ID}/rates`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        
+        if (res.ok) {
+            alert('✅ Yeni tarife eklendi!');
+            location.reload();
+        } else {
+            const err = await res.json();
+            alert('Hata: ' + (err.detail || 'Bilinmeyen'));
+        }
+    } catch (err) {
+        alert('Hata: ' + err.message);
+    }
+}
+</script>
+{% endblock %}

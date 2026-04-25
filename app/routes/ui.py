@@ -337,3 +337,47 @@ def services_page(request: Request):
         name="services.html",
         context={}
     )
+@router.get("/services/{service_id}", response_class=HTMLResponse)
+def service_detail(service_id: int, request: Request, db: Session = Depends(get_db)):
+    from app.models import Service, ServiceRate
+    
+    s = db.query(Service).filter(Service.id == service_id).first()
+    if not s:
+        return HTMLResponse("<h1>Hizmet bulunamadi</h1>", status_code=404)
+    
+    rates = db.query(ServiceRate).filter(
+        ServiceRate.service_id == s.id
+    ).order_by(ServiceRate.gecerlilik_basla.desc()).all()
+    
+    aktif_rates = [r for r in rates if not r.gecerlilik_bitti]
+    
+    s_view = {
+        "id": s.id,
+        "hizmet_kodu": s.hizmet_kodu,
+        "hizmet_adi": s.hizmet_adi,
+        "aciklama": s.aciklama,
+        "ax_kodu": s.ax_kodu,
+        "ax_hesap_kodu": s.ax_hesap_kodu,
+        "category_ad": s.category.ad if s.category else "",
+        "category_kod": s.category.kod if s.category else "",
+        "olcum_birimi": s.olcum_birimi,
+        "kapsam": s.kapsam,
+        "formul_tipi": s.formul_tipi,
+        "kdv_orani": s.kdv_orani,
+        "sadece_dolu": s.sadece_dolu,
+        "sadece_bos": s.sadece_bos,
+        "sadece_rf": s.sadece_rf,
+        "sadece_oog": s.sadece_oog,
+        "sadece_imo": s.sadece_imo,
+        "aktif": s.aktif,
+        "rates": rates,
+    }
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="service_detail.html",
+        context={
+            "s": s_view,
+            "aktif_rates": aktif_rates,
+        }
+    )
