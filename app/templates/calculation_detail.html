@@ -7,172 +7,112 @@
     <div>
         <h1 class="page-title">
             {{ calc.ref_no }}
-            {% if calc.durum == 'taslak' %}
-                <span class="badge badge-draft">Taslak</span>
-            {% elif calc.durum == 'kesinlesmis' %}
-                <span class="badge badge-final">Kesinlesmis</span>
-            {% else %}
-                <span class="badge badge-cancelled">Iptal</span>
-            {% endif %}
+            {% if calc.durum == 'taslak' %}<span class="badge badge-draft">Taslak</span>
+            {% elif calc.durum == 'kesinlesmis' %}<span class="badge badge-final">Kesinlesmis</span>
+            {% else %}<span class="badge badge-cancelled">Iptal</span>{% endif %}
         </h1>
         <p class="page-subtitle">
             {% if calc.customer_unvan %}{{ calc.customer_unvan }}{% endif %}
             {% if calc.gemi_adi %} - {{ calc.gemi_adi }}{% endif %}
-            {% if calc.sefer_no %} ({{ calc.sefer_no }}){% endif %}
         </p>
     </div>
     <div class="flex gap-1">
         <a href="/calculations" class="btn btn-secondary">Geri</a>
-        {% if calc.durum == 'taslak' %}
-        <button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>
-        {% endif %}
+        {% if calc.durum == 'taslak' %}<button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>{% endif %}
     </div>
 </div>
 
 <div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-value">{{ calc.kalemler|length }}</div>
-        <div class="stat-label">Kalem</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-value">${{ "%.2f"|format(calc.toplam_usd) }}</div>
-        <div class="stat-label">Ara Toplam</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-value">${{ "%.2f"|format(calc.kdv_usd) }}</div>
-        <div class="stat-label">KDV %{{ calc.kdv_pct|int }}</div>
-    </div>
-    <div class="stat-card" style="border-left-color: var(--success);">
-        <div class="stat-value">${{ "%.2f"|format(calc.genel_toplam_usd) }}</div>
-        <div class="stat-label">Genel Toplam</div>
-    </div>
+    <div class="stat-card"><div class="stat-value">{{ calc.kalemler|length }}</div><div class="stat-label">Kalem</div></div>
+    <div class="stat-card"><div class="stat-value">${{ "%.2f"|format(calc.toplam_usd) }}</div><div class="stat-label">Ara Toplam</div></div>
+    <div class="stat-card"><div class="stat-value">${{ "%.2f"|format(calc.kdv_usd) }}</div><div class="stat-label">KDV %{{ calc.kdv_pct|int }}</div></div>
+    <div class="stat-card" style="border-left-color: var(--success);"><div class="stat-value">${{ "%.2f"|format(calc.genel_toplam_usd) }}</div><div class="stat-label">Genel Toplam</div></div>
 </div>
 
 <div class="card mb-2">
     <div class="card-header">
         <h2 class="card-title">Hesap Kalemleri</h2>
         {% if calc.durum == 'taslak' %}
-        <div class="flex gap-1" style="flex-wrap:wrap;">
+        <div class="flex gap-1">
             <button class="btn btn-primary btn-sm" onclick="showServicePicker()" style="background:var(--success);">+ Service Ekle</button>
-            <button class="btn btn-primary btn-sm" onclick="showManifestPicker()" style="background:var(--ocean); color:var(--white);">Manifesto'dan Ekle</button>
+            <button class="btn btn-primary btn-sm" onclick="showManifestPicker()">Manifestodan Ekle</button>
         </div>
         {% endif %}
     </div>
     
     {% if calc.kalemler %}
     <table>
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Hizmet</th>
-                <th>Detay</th>
-                <th class="text-right">Miktar</th>
-                <th class="text-right">Birim</th>
-                <th class="text-right">Tutar USD</th>
-                <th class="text-right">Tutar TL</th>
-                {% if calc.durum == 'taslak' %}<th></th>{% endif %}
-            </tr>
-        </thead>
+        <thead><tr><th>#</th><th>Hizmet</th><th>Detay</th><th class="text-right">Miktar</th><th class="text-right">Birim</th><th class="text-right">Tutar USD</th><th class="text-right">Tutar TL</th>{% if calc.durum == 'taslak' %}<th></th>{% endif %}</tr></thead>
         <tbody>
             {% for item in calc.kalemler %}
             <tr>
                 <td class="text-muted">{{ item.sira }}</td>
                 <td class="text-bold">{{ item.hizmet_adi }}</td>
-                <td class="text-muted" style="font-size: 0.813rem;">
-                    {% if item.kont_tip %}{{ item.kont_tip }}'{% endif %}
-                    {% if item.kont_sinif and item.kont_sinif != 'gp' %} {{ item.kont_sinif|upper }}{% endif %}
-                    {% if item.durum %} - {{ item.durum }}{% endif %}
-                    {% if item.aciklama %}<br><span class="text-teal">{{ item.aciklama }}</span>{% endif %}
+                <td style="font-size:0.813rem;">
+                    <div class="text-muted">
+                        {% if item.kont_tip %}{{ item.kont_tip }}{% endif %}
+                        {% if item.kont_sinif and item.kont_sinif != 'gp' %} {{ item.kont_sinif|upper }}{% endif %}
+                        {% if item.durum %} - {{ item.durum }}{% endif %}
+                    </div>
+                    {% if item.ek_bilgi and item.ek_bilgi.donemler %}
+                    <details style="margin-top:0.5rem;">
+                        <summary style="cursor:pointer; color:var(--ocean); font-weight:600;">Hesaplama Detayi ({{ item.ek_bilgi.donemler|length }} kademe)</summary>
+                        <div style="background:var(--mist); padding:0.75rem; border-radius:6px; margin-top:0.5rem; font-family:monospace; font-size:0.75rem;">
+                            {% if item.ek_bilgi.aciklama_uzun %}<div style="margin-bottom:0.5rem; color:var(--ocean);">{{ item.ek_bilgi.aciklama_uzun }}</div>{% endif %}
+                            {% for donem in item.ek_bilgi.donemler %}<div style="padding:0.25rem 0;">{{ donem }}</div>{% endfor %}
+                        </div>
+                    </details>
+                    {% elif item.aciklama %}<div class="text-teal">{{ item.aciklama }}</div>{% endif %}
                 </td>
                 <td class="text-right">{{ item.miktar|int }} {{ item.miktar_birim }}</td>
                 <td class="text-right">${{ "%.2f"|format(item.birim_fiyat) }}</td>
                 <td class="text-right text-bold">${{ "%.2f"|format(item.tutar_usd) }}</td>
                 <td class="text-right text-muted">{{ "%.2f"|format(item.tutar_tl) }} TL</td>
-                {% if calc.durum == 'taslak' %}
-                <td class="text-right">
-                    <button class="btn btn-sm" style="background: transparent; color: var(--danger);" onclick="deleteItem({{ item.id }})">Sil</button>
-                </td>
-                {% endif %}
+                {% if calc.durum == 'taslak' %}<td><button class="btn btn-sm" style="background:transparent; color:var(--danger);" onclick="deleteItem({{ item.id }})">Sil</button></td>{% endif %}
             </tr>
             {% endfor %}
         </tbody>
-        <tfoot style="background: var(--mist); font-weight: 600;">
-            <tr>
-                <td colspan="5" class="text-right">Ara Toplam:</td>
-                <td class="text-right">${{ "%.2f"|format(calc.toplam_usd) }}</td>
-                <td></td>
-                {% if calc.durum == 'taslak' %}<td></td>{% endif %}
-            </tr>
-            <tr>
-                <td colspan="5" class="text-right">KDV %{{ calc.kdv_pct|int }}:</td>
-                <td class="text-right">${{ "%.2f"|format(calc.kdv_usd) }}</td>
-                <td></td>
-                {% if calc.durum == 'taslak' %}<td></td>{% endif %}
-            </tr>
-            <tr style="background: var(--ocean); color: var(--white);">
-                <td colspan="5" class="text-right text-bold">GENEL TOPLAM:</td>
-                <td class="text-right text-bold">${{ "%.2f"|format(calc.genel_toplam_usd) }}</td>
-                <td class="text-right text-bold">{{ "%.2f"|format(calc.genel_toplam_tl) }} TL</td>
-                {% if calc.durum == 'taslak' %}<td></td>{% endif %}
-            </tr>
+        <tfoot style="background:var(--mist); font-weight:600;">
+            <tr><td colspan="5" class="text-right">Ara Toplam:</td><td class="text-right">${{ "%.2f"|format(calc.toplam_usd) }}</td><td></td>{% if calc.durum == 'taslak' %}<td></td>{% endif %}</tr>
+            <tr><td colspan="5" class="text-right">KDV:</td><td class="text-right">${{ "%.2f"|format(calc.kdv_usd) }}</td><td></td>{% if calc.durum == 'taslak' %}<td></td>{% endif %}</tr>
+            <tr style="background:var(--ocean); color:white;"><td colspan="5" class="text-right text-bold">GENEL TOPLAM:</td><td class="text-right text-bold">${{ "%.2f"|format(calc.genel_toplam_usd) }}</td><td class="text-right text-bold">{{ "%.2f"|format(calc.genel_toplam_tl) }} TL</td>{% if calc.durum == 'taslak' %}<td></td>{% endif %}</tr>
         </tfoot>
     </table>
     {% else %}
-    <div class="empty-state">
-        <h3>Henuz kalem yok</h3>
-        <p>Yukaridaki butonlardan kalem ekleyebilirsin.</p>
-    </div>
+    <div class="empty-state"><h3>Henuz kalem yok</h3></div>
     {% endif %}
 </div>
 
-<!-- Service Picker Modal -->
 <div id="servicePickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:700px; width:95%; max-height:90vh; overflow-y:auto;">
-        <div class="card-header">
-            <h2 class="card-title">Service Catalog'dan Hizmet Ekle</h2>
-            <button class="btn btn-sm btn-secondary" onclick="closeServicePicker()">X</button>
-        </div>
-        <div id="servicePickerBody" style="padding:1rem;">
-            <em class="text-muted">Yukleniyor...</em>
-        </div>
+        <div class="card-header"><h2 class="card-title">Service Ekle</h2><button class="btn btn-sm btn-secondary" onclick="closeServicePicker()">X</button></div>
+        <div id="servicePickerBody" style="padding:1rem;"><em>Yukleniyor...</em></div>
     </div>
 </div>
 
-<!-- Manifest Picker Modal -->
 <div id="manifestPickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:900px; width:95%; max-height:90vh; overflow-y:auto;">
-        <div class="card-header">
-            <h2 class="card-title">Manifesto'dan Konteyner Secimi</h2>
-            <button class="btn btn-sm btn-secondary" onclick="closeManifestPicker()">X</button>
-        </div>
-        <div id="manifestPickerBody" style="padding:1rem;">
-            <em class="text-muted">Yukleniyor...</em>
-        </div>
+        <div class="card-header"><h2 class="card-title">Manifestodan Konteyner</h2><button class="btn btn-sm btn-secondary" onclick="closeManifestPicker()">X</button></div>
+        <div id="manifestPickerBody" style="padding:1rem;"><em>Yukleniyor...</em></div>
     </div>
 </div>
 
 <script>
 const CALC_ID = {{ calc.id }};
-
-// SERVICE PICKER
 let allSvcs = [];
 
 async function showServicePicker() {
-    const modal = document.getElementById('servicePickerModal');
+    document.getElementById('servicePickerModal').style.display = 'flex';
     const body = document.getElementById('servicePickerBody');
-    modal.style.display = 'flex';
     body.innerHTML = '<em>Yukleniyor...</em>';
     try {
         const res = await fetch('/api/services/?aktif_only=true&limit=200');
         allSvcs = await res.json();
         renderSvcForm();
-    } catch (e) {
-        body.innerHTML = '<div class="alert alert-error">Hata: ' + e.message + '</div>';
-    }
+    } catch (e) { body.innerHTML = 'Hata: ' + e.message; }
 }
 
 function renderSvcForm() {
-    const body = document.getElementById('servicePickerBody');
     const grouped = {};
     allSvcs.forEach(function(s) {
         const cat = s.category_ad || 'Diger';
@@ -183,49 +123,29 @@ function renderSvcForm() {
     Object.keys(grouped).sort().forEach(function(cat) {
         opts += '<optgroup label="' + cat + '">';
         grouped[cat].forEach(function(s) {
-            opts += '<option value="' + s.id + '" data-olcum="' + s.olcum_birimi + '" data-ax="' + s.ax_kodu + '">' + s.ax_kodu + ' - ' + s.hizmet_adi + '</option>';
+            opts += '<option value="' + s.id + '" data-olcum="' + s.olcum_birimi + '">' + s.ax_kodu + ' - ' + s.hizmet_adi + '</option>';
         });
         opts += '</optgroup>';
     });
-    body.innerHTML = 
-        '<div class="form-group"><label class="form-label">Hizmet *</label>' +
-        '<select class="form-select" id="svcId" onchange="onSvcChange()">' + opts + '</select>' +
-        '<small class="text-muted" id="svcInfo">Bir hizmet secin</small></div>' +
-        '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Konteyner No</label>' +
-        '<input type="text" class="form-input" id="svcKontNo" placeholder="TCLU1234567"></div>' +
-        '<div class="form-group"><label class="form-label">Tip</label>' +
-        '<select class="form-select" id="svcKontTip"><option value="">-</option><option value="20">20</option><option value="40" selected>40</option><option value="45">45</option></select></div>' +
-        '</div>' +
-        '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Sinif</label>' +
-        '<select class="form-select" id="svcKontSinif"><option value="gp" selected>GP</option><option value="rf">RF</option><option value="oog">OOG</option></select></div>' +
-        '<div class="form-group"><label class="form-label">Durum</label>' +
-        '<select class="form-select" id="svcDurum"><option value="dolu" selected>Dolu</option><option value="bos">Bos</option></select></div>' +
-        '</div>' +
-        '<div id="svcStorage" style="display:none;">' +
-        '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Giris Tarihi *</label><input type="date" class="form-input" id="svcGiris"></div>' +
-        '<div class="form-group"><label class="form-label">Cikis Tarihi *</label><input type="date" class="form-input" id="svcCikis"></div>' +
-        '</div>' +
-        '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Muafiyet Gun</label><input type="number" class="form-input" id="svcMuafiyet" value="3" min="0"></div>' +
-        '<div class="form-group"><label class="form-label">Adet</label><input type="number" class="form-input" id="svcAdetSt" value="1" min="1"></div>' +
-        '</div></div>' +
-        '<div id="svcSimple"><div class="form-group"><label class="form-label">Miktar</label>' +
-        '<input type="number" class="form-input" id="svcMiktar" value="1" min="1"></div></div>' +
-        '<div class="flex gap-1 mt-2">' +
-        '<button class="btn btn-primary" onclick="submitSvc()" style="flex:1; background:var(--success);">Hesapla & Ekle</button>' +
-        '<button class="btn btn-secondary" onclick="closeServicePicker()">Iptal</button>' +
-        '</div>';
+    document.getElementById('servicePickerBody').innerHTML = 
+        '<div class="form-group"><label class="form-label">Hizmet</label><select class="form-select" id="svcId" onchange="onSvcChange()">' + opts + '</select></div>' +
+        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Konteyner No</label><input class="form-input" id="svcKontNo"></div>' +
+        '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="svcKontTip"><option value="20">20</option><option value="40" selected>40</option></select></div></div>' +
+        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="svcKontSinif"><option value="gp" selected>GP</option><option value="rf">RF</option></select></div>' +
+        '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="svcDurum"><option value="dolu" selected>Dolu</option><option value="bos">Bos</option></select></div></div>' +
+        '<div id="svcStorage" style="display:none;"><div class="form-grid-2">' +
+        '<div class="form-group"><label class="form-label">Giris</label><input type="date" class="form-input" id="svcGiris"></div>' +
+        '<div class="form-group"><label class="form-label">Cikis</label><input type="date" class="form-input" id="svcCikis"></div></div>' +
+        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Muafiyet</label><input type="number" class="form-input" id="svcMuafiyet" value="3"></div>' +
+        '<div class="form-group"><label class="form-label">Adet</label><input type="number" class="form-input" id="svcAdetSt" value="1"></div></div></div>' +
+        '<div id="svcSimple"><div class="form-group"><label class="form-label">Miktar</label><input type="number" class="form-input" id="svcMiktar" value="1"></div></div>' +
+        '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitSvc()" style="flex:1; background:var(--success);">Hesapla ve Ekle</button>' +
+        '<button class="btn btn-secondary" onclick="closeServicePicker()">Iptal</button></div>';
 }
 
 function onSvcChange() {
     const sel = document.getElementById('svcId');
-    const opt = sel.options[sel.selectedIndex];
-    const olcum = opt.dataset.olcum;
-    const ax = opt.dataset.ax;
-    document.getElementById('svcInfo').textContent = ax ? ('Olcum: ' + olcum + ' | AX: ' + ax) : 'Bir hizmet secin';
+    const olcum = sel.options[sel.selectedIndex].dataset.olcum;
     const isSt = olcum === 'gun';
     document.getElementById('svcStorage').style.display = isSt ? 'block' : 'none';
     document.getElementById('svcSimple').style.display = isSt ? 'none' : 'block';
@@ -234,8 +154,7 @@ function onSvcChange() {
 async function submitSvc() {
     const svcId = parseInt(document.getElementById('svcId').value);
     if (!svcId) { alert('Hizmet secin'); return; }
-    const sel = document.getElementById('svcId');
-    const olcum = sel.options[sel.selectedIndex].dataset.olcum;
+    const olcum = document.getElementById('svcId').options[document.getElementById('svcId').selectedIndex].dataset.olcum;
     const isSt = olcum === 'gun';
     const p = {
         service_id: svcId,
@@ -263,155 +182,92 @@ async function submitSvc() {
         });
         const data = await res.json();
         if (res.ok) {
-            let msg = 'Kalem eklendi!\nTutar: $' + data.tutar_usd.toFixed(2);
-            if (data.detay && data.detay.length) msg += '\n\nDetay:\n' + data.detay.join('\n');
-            alert(msg);
+            alert('Eklendi! Tutar: $' + data.tutar_usd.toFixed(2));
             location.reload();
-        } else {
-            alert('Hata: ' + (data.detail || 'Bilinmiyor'));
-        }
-    } catch (e) {
-        alert('Hata: ' + e.message);
-    }
+        } else { alert('Hata: ' + (data.detail || 'Bilinmiyor')); }
+    } catch (e) { alert('Hata: ' + e.message); }
 }
 
-function closeServicePicker() {
-    document.getElementById('servicePickerModal').style.display = 'none';
-}
+function closeServicePicker() { document.getElementById('servicePickerModal').style.display = 'none'; }
 
-// MANIFEST PICKER
 async function showManifestPicker() {
-    const modal = document.getElementById('manifestPickerModal');
+    document.getElementById('manifestPickerModal').style.display = 'flex';
     const body = document.getElementById('manifestPickerBody');
-    modal.style.display = 'flex';
     body.innerHTML = '<em>Yukleniyor...</em>';
     try {
         const res = await fetch('/api/manifests/');
         const manifests = await res.json();
-        if (!manifests.length) {
-            body.innerHTML = '<div class="alert alert-info">Henuz manifesto yok.</div>';
-            return;
-        }
-        let opts = '<option value="">-- Manifesto sec --</option>';
+        if (!manifests.length) { body.innerHTML = 'Manifesto yok'; return; }
+        let opts = '<option value="">-- sec --</option>';
         manifests.forEach(function(m) {
-            opts += '<option value="' + m.id + '">' + (m.manifesto_no || '?') + ' - ' + (m.gemi_adi || '?') + ' (' + m.toplam_konteyner + ' kont)</option>';
+            opts += '<option value="' + m.id + '">' + (m.manifesto_no || '?') + ' - ' + (m.gemi_adi || '?') + '</option>';
         });
-        body.innerHTML = 
-            '<div class="form-grid-3">' +
-            '<div class="form-group"><label class="form-label">Manifesto</label><select class="form-select" id="manSel" onchange="loadManContainers()">' + opts + '</select></div>' +
+        body.innerHTML = '<div class="form-grid-3"><div class="form-group"><label class="form-label">Manifesto</label><select class="form-select" id="manSel" onchange="loadManContainers()">' + opts + '</select></div>' +
             '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="manIslem"><option value="bosalt" selected>Bosaltma</option><option value="yukle">Yukleme</option></select></div>' +
-            '<div class="form-group"><label class="form-label">Mode</label><select class="form-select" id="manMode"><option value="toplu" selected>Toplu (Gemi)</option><option value="detay">Detay</option></select></div>' +
-            '</div><div id="manList"><em>Manifesto secince konteynerler gelecek</em></div>';
-    } catch (e) {
-        body.innerHTML = '<div class="alert alert-error">Hata: ' + e.message + '</div>';
-    }
+            '<div class="form-group"><label class="form-label">Mode</label><select class="form-select" id="manMode"><option value="toplu" selected>Toplu</option><option value="detay">Detay</option></select></div></div><div id="manList"></div>';
+    } catch (e) { body.innerHTML = 'Hata: ' + e.message; }
 }
 
 async function loadManContainers() {
     const mId = document.getElementById('manSel').value;
     const list = document.getElementById('manList');
-    if (!mId) { list.innerHTML = '<em>Manifesto secin</em>'; return; }
+    if (!mId) { list.innerHTML = ''; return; }
     list.innerHTML = '<em>Yukleniyor...</em>';
     try {
         const res = await fetch('/api/manifests/' + mId + '/containers');
         const conts = await res.json();
-        if (!conts.length) { list.innerHTML = '<div class="alert alert-info">Konteyner yok</div>'; return; }
-        let html = '<div class="flex-between mb-1"><div><strong>' + conts.length + '</strong> konteyner (<span id="selCnt">0</span> secildi)</div>';
-        html += '<div class="flex gap-1">';
-        html += '<button class="btn btn-sm btn-secondary" onclick="manSelAll()">Tumu</button>';
-        html += '<button class="btn btn-sm btn-secondary" onclick="manSelNone()">Temizle</button>';
-        html += '<button class="btn btn-sm btn-secondary" onclick="manSelDurum(\'dolu\')">Dolu</button>';
-        html += '<button class="btn btn-sm btn-secondary" onclick="manSelDurum(\'bos\')">Bos</button>';
-        html += '</div></div>';
-        html += '<div style="max-height:400px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;"><table style="font-size:0.875rem;"><thead style="position:sticky;top:0;background:var(--mist);"><tr><th><input type="checkbox" onchange="manToggleAll(this)"></th><th>No</th><th>Tip</th><th>Durum</th><th>Yuk</th></tr></thead><tbody>';
+        let html = '<div><strong>' + conts.length + '</strong> konteyner (<span id="selCnt">0</span> secildi) ' +
+            '<button class="btn btn-sm btn-secondary" onclick="manSelAll()">Tumu</button> ' +
+            '<button class="btn btn-sm btn-secondary" onclick="manSelNone()">Temizle</button></div>' +
+            '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:1rem;"><table><thead><tr><th></th><th>No</th><th>Tip</th><th>Durum</th></tr></thead><tbody>';
         conts.forEach(function(c) {
-            const badge = c.durum === 'dolu' ? '<span class="badge badge-final">DOLU</span>' : '<span class="badge badge-draft">BOS</span>';
-            html += '<tr class="man-row" data-durum="' + c.durum + '">';
-            html += '<td><input type="checkbox" class="man-check" value="' + c.id + '" onchange="updSel()"></td>';
-            html += '<td style="font-family:monospace;">' + c.konteyner_no + '</td>';
-            html += '<td>' + c.tip + ' ' + (c.sinif || '').toUpperCase() + '</td>';
-            html += '<td>' + badge + '</td>';
-            html += '<td class="text-muted">' + (c.cargo_description || '-').substring(0,30) + '</td>';
-            html += '</tr>';
+            html += '<tr><td><input type="checkbox" class="man-check" value="' + c.id + '" onchange="updSel()"></td>' +
+                '<td>' + c.konteyner_no + '</td><td>' + c.tip + '</td><td>' + c.durum + '</td></tr>';
         });
-        html += '</tbody></table></div>';
-        html += '<div class="flex gap-1 mt-2">';
-        html += '<button class="btn btn-primary" id="manAddBtn" onclick="submitManAdd()" disabled style="flex:1;">0 Konteyner Ekle</button>';
-        html += '<button class="btn btn-secondary" onclick="closeManifestPicker()">Iptal</button>';
-        html += '</div>';
+        html += '</tbody></table></div><div class="flex gap-1 mt-2"><button class="btn btn-primary" id="manAddBtn" onclick="submitManAdd()" disabled style="flex:1;">0 Ekle</button>' +
+            '<button class="btn btn-secondary" onclick="closeManifestPicker()">Iptal</button></div>';
         list.innerHTML = html;
-    } catch (e) {
-        list.innerHTML = '<div class="alert alert-error">Hata: ' + e.message + '</div>';
-    }
+    } catch (e) { list.innerHTML = 'Hata: ' + e.message; }
 }
 
-function manToggleAll(cb) {
-    document.querySelectorAll('.man-check').forEach(function(c) { c.checked = cb.checked; });
-    updSel();
-}
-function manSelAll() {
-    document.querySelectorAll('.man-check').forEach(function(c) { c.checked = true; });
-    updSel();
-}
-function manSelNone() {
-    document.querySelectorAll('.man-check').forEach(function(c) { c.checked = false; });
-    updSel();
-}
-function manSelDurum(d) {
-    document.querySelectorAll('.man-row').forEach(function(r) {
-        r.querySelector('.man-check').checked = r.dataset.durum === d;
-    });
-    updSel();
-}
+function manSelAll() { document.querySelectorAll('.man-check').forEach(function(c) { c.checked = true; }); updSel(); }
+function manSelNone() { document.querySelectorAll('.man-check').forEach(function(c) { c.checked = false; }); updSel(); }
 function updSel() {
     const n = document.querySelectorAll('.man-check:checked').length;
     document.getElementById('selCnt').textContent = n;
     const btn = document.getElementById('manAddBtn');
-    btn.textContent = n + ' Konteyner Ekle';
+    btn.textContent = n + ' Ekle';
     btn.disabled = n === 0;
 }
 
 async function submitManAdd() {
     const ids = Array.from(document.querySelectorAll('.man-check:checked')).map(function(c) { return parseInt(c.value); });
     if (!ids.length) return;
-    if (!confirm(ids.length + ' konteyner eklensin mi?')) return;
-    const islem = document.getElementById('manIslem').value;
-    const mode = document.getElementById('manMode').value;
+    if (!confirm(ids.length + ' eklensin mi?')) return;
     try {
         const res = await fetch('/api/calculations/' + CALC_ID + '/bulk-add-from-manifest', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({container_ids: ids, islem: islem, mode: mode}),
+            body: JSON.stringify({container_ids: ids, islem: document.getElementById('manIslem').value, mode: document.getElementById('manMode').value}),
         });
         const data = await res.json();
-        if (res.ok) {
-            alert(data.added_count + ' konteyner eklendi!\nYeni toplam: $' + data.new_total_usd.toFixed(2));
-            location.reload();
-        } else {
-            alert('Hata: ' + (data.detail || 'Bilinmiyor'));
-        }
-    } catch (e) {
-        alert('Hata: ' + e.message);
-    }
+        if (res.ok) { alert(data.added_count + ' eklendi!'); location.reload(); }
+        else { alert('Hata: ' + data.detail); }
+    } catch (e) { alert('Hata: ' + e.message); }
 }
 
-function closeManifestPicker() {
-    document.getElementById('manifestPickerModal').style.display = 'none';
-}
+function closeManifestPicker() { document.getElementById('manifestPickerModal').style.display = 'none'; }
 
-// COMMON
-async function deleteItem(itemId) {
-    if (!confirm('Bu kalemi silmek istediginize emin misiniz?')) return;
-    const res = await fetch('/api/calculations/' + CALC_ID + '/items/' + itemId, {method: 'DELETE'});
-    if (res.ok) location.reload();
-    else alert('Silme hatasi');
+async function deleteItem(id) {
+    if (!confirm('Silinsin mi?')) return;
+    const res = await fetch('/api/calculations/' + CALC_ID + '/items/' + id, {method: 'DELETE'});
+    if (res.ok) location.reload(); else alert('Silme hatasi');
 }
 
 async function finalizeCalc() {
-    if (!confirm('Hesabi kesinlestirmek istediginize emin misiniz?')) return;
+    if (!confirm('Kesinlestirilsin mi?')) return;
     const res = await fetch('/api/calculations/' + CALC_ID + '/finalize', {method: 'POST'});
-    if (res.ok) location.reload();
-    else { const err = await res.json(); alert('Hata: ' + (err.detail || 'Bilinmiyor')); }
+    if (res.ok) location.reload(); else { const e = await res.json(); alert('Hata: ' + e.detail); }
 }
 </script>
 {% endblock %}

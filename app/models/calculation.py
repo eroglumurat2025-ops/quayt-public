@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Optional
 from sqlalchemy import (
     Column, Integer, String, Float, DateTime, 
-    ForeignKey, Text, Index
+    ForeignKey, Text, Index, JSON
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -137,7 +137,7 @@ class CalculationItem(Base):
     __table_args__ = (
         Index("idx_item_calc_sira", "calculation_id", "sira"),
     )
-
+    ek_bilgi = Column(JSON, nullable=True)
     def __repr__(self):
         return f"<CalculationItem({self.hizmet_adi}, ${self.tutar_usd})>"
 

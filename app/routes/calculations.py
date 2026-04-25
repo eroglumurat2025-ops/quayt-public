@@ -1085,6 +1085,7 @@ def add_service_based_item(
         tutar_usd=round(final_tutar, 2),
         tutar_tl=round(final_tutar * calc.kur_usd_tl, 2),
         aciklama=aciklama,
+        ek_bilgi={"donemler": detay, "aciklama_uzun": aciklama_hesap, "muafiyet_gun": data.muafiyet_gun, "ucretli_gun": gosterim_miktar if gosterim_birim == "gun" else None} if (detay or aciklama_hesap) else None,
     )
     db.add(item)
     db.commit()
