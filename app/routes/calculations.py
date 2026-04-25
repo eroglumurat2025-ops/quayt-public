@@ -902,7 +902,22 @@ def hesapla_service_tutar(
     giris: Optional[date_type] = None,
     cikis: Optional[date_type] = None,
     muafiyet_gun: int = 0,
+    kont_tip: Optional[str] = None,
+    kont_sinif: Optional[str] = None,
+    durum: Optional[str] = None,
 ) -> tuple:
+    # Filter rates by kont_tip/sinif/durum if provided
+    def _matches(r):
+        if kont_tip and r.kont_tip and r.kont_tip != kont_tip:
+            return False
+        if kont_sinif and r.kont_sinif and r.kont_sinif != kont_sinif:
+            return False
+        if durum and r.durum and r.durum != durum:
+            return False
+        return True
+    rates = [r for r in rates if _matches(r)]
+    if not rates:
+        raise HTTPException(400, f"Bu kombinasyon icin tarife yok (tip={kont_tip}, sinif={kont_sinif}, durum={durum})")
     """
     Calculate price for a service using its rates.
     Handles multi-tariff periods + tier-based pricing for storage.
@@ -1024,6 +1039,9 @@ def add_service_based_item(
         giris=data.giris_tarihi,
         cikis=data.cikis_tarihi,
         muafiyet_gun=data.muafiyet_gun,
+        kont_tip=data.kont_tip,
+        kont_sinif=data.kont_sinif,
+        durum=data.durum,
     )
     
     # Apply customer discount if applicable

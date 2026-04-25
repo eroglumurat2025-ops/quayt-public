@@ -116,12 +116,15 @@ class ServiceUpdate(BaseModel):
 
 
 class ServiceRateCreate(BaseModel):
-    yil: int
+    yil: Optional[int] = None
+    gecerlilik_basla: Optional[date_type] = None
+    gecerlilik_bitti: Optional[date_type] = None
     kont_tip: Optional[str] = None
     kont_sinif: Optional[str] = None
     durum: Optional[str] = None
     birim_fiyat_usd: float
     minimum_ucret_usd: Optional[float] = None
+    kademeli_json: Optional[list] = None
 
 
 # ============================================================
@@ -384,30 +387,40 @@ def add_service_rate(
     data: ServiceRateCreate,
     db: Session = Depends(get_db),
 ):
-    """Add a new yearly rate to a service."""
+    from datetime import timedelta
+    
     svc = db.query(Service).filter(Service.id == service_id).first()
     if not svc:
         raise HTTPException(404, "Hizmet bulunamadi")
     
-    # Check for duplicate (same service + yil + tip + sinif + durum)
-    existing = db.query(ServiceRate).filter(
+    yeni_basla = data.gecerlilik_basla or date_type.today()
+    
+    eskiler = db.query(ServiceRate).filter(
         ServiceRate.service_id == service_id,
-        ServiceRate.yil == data.yil,
         ServiceRate.kont_tip == data.kont_tip,
         ServiceRate.kont_sinif == data.kont_sinif,
         ServiceRate.durum == data.durum,
-    ).first()
-    if existing:
-        raise HTTPException(400, "Bu yil icin tarife zaten var")
+        ServiceRate.gecerlilik_bitti.is_(None),
+        ServiceRate.aktif == True,
+    ).all()
+    
+    kapatilan = []
+    for eski in eskiler:
+        if not eski.gecerlilik_basla or eski.gecerlilik_basla < yeni_basla:
+            eski.gecerlilik_bitti = yeni_basla - timedelta(days=1)
+            kapatilan.append(eski.id)
     
     rate = ServiceRate(
         service_id=service_id,
-        yil=data.yil,
+        yil=yeni_basla.year,
         kont_tip=data.kont_tip,
         kont_sinif=data.kont_sinif,
         durum=data.durum,
         birim_fiyat_usd=data.birim_fiyat_usd,
         minimum_ucret_usd=data.minimum_ucret_usd,
+        kademeli_json=data.kademeli_json,
+        gecerlilik_basla=yeni_basla,
+        gecerlilik_bitti=data.gecerlilik_bitti,
         aktif=True,
     )
     db.add(rate)
@@ -415,8 +428,8 @@ def add_service_rate(
     log = ServiceChangeLog(
         service_id=service_id,
         degisiklik_tipi="rate_added",
-        aciklama=f"{data.yil} yili tarifesi eklendi: ${data.birim_fiyat_usd}",
-        yeni_deger={"yil": data.yil, "fiyat": data.birim_fiyat_usd},
+        aciklama=f"Yeni tarife eklendi (gecerli {yeni_basla}): ${data.birim_fiyat_usd}" + (f", {len(kapatilan)} eski tarife otomatik kapatildi" if kapatilan else ""),
+        yeni_deger={"basla": str(yeni_basla), "fiyat": data.birim_fiyat_usd, "kapatilan_eskiler": kapatilan},
         kullanici="admin",
     )
     db.add(log)
@@ -424,6 +437,7 @@ def add_service_rate(
     db.refresh(rate)
     
     return ServiceRateResponse.model_validate(rate)
+
 
 
 
