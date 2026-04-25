@@ -27,33 +27,39 @@
         <button class="btn btn-primary btn-sm" onclick="showAddRate()">+ Yeni Tarife Ekle</button>
     </div>
     
-    <div style="padding:1rem; border-bottom:1px solid var(--border);">
-        <div class="form-grid-3">
-            <select class="form-select" id="filterTip" onchange="renderRates()">
-                <option value="">Tum Tipler</option>
-                <option value="20">20</option>
-                <option value="40">40</option>
-                <option value="45">45</option>
-            </select>
-            <select class="form-select" id="filterSinif" onchange="renderRates()">
-                <option value="">Tum Siniflar</option>
-                <option value="gp">GP</option>
-                <option value="rf">RF</option>
-                <option value="oog">OOG</option>
-                <option value="tk">TK</option>
-            </select>
-            <select class="form-select" id="filterDurum" onchange="renderRates()">
-                <option value="">Tum Durumlar</option>
-                <option value="dolu">Dolu</option>
-                <option value="bos">Bos</option>
-            </select>
-        </div>
+    <div style="padding:1rem; border-bottom:1px solid var(--border); display:grid; grid-template-columns:repeat(4, 1fr); gap:0.75rem;">
+        <select class="form-select" id="filterIslem" onchange="renderRates()">
+            <option value="">Tum Islemler</option>
+            <option value="bosalt">Bosaltma</option>
+            <option value="yukle">Yukleme</option>
+            <option value="yb">Bos Yuk/Bos</option>
+            <option value="tekrar">Tekrar Sevk</option>
+        </select>
+        <select class="form-select" id="filterTip" onchange="renderRates()">
+            <option value="">Tum Tipler</option>
+            <option value="20">20</option>
+            <option value="40">40</option>
+            <option value="45">45</option>
+        </select>
+        <select class="form-select" id="filterSinif" onchange="renderRates()">
+            <option value="">Tum Siniflar</option>
+            <option value="gp">GP</option>
+            <option value="rf">RF</option>
+            <option value="oog">OOG</option>
+            <option value="tk">TK</option>
+        </select>
+        <select class="form-select" id="filterDurum" onchange="renderRates()">
+            <option value="">Tum Durumlar</option>
+            <option value="dolu">Dolu</option>
+            <option value="bos">Bos</option>
+        </select>
     </div>
     
     <div id="ratesContainer" style="overflow-x:auto;">
         <table>
             <thead>
                 <tr>
+                    <th>Islem</th>
                     <th>Tip</th>
                     <th>Sinif</th>
                     <th>Durum</th>
@@ -82,6 +88,7 @@ window.RATES_DATA = [
     {% for rate in s.rates %}
     {
         id: {{ rate.id }},
+        islem: {{ rate.islem|tojson if rate.islem else 'null' }},
         kont_tip: {{ rate.kont_tip|tojson if rate.kont_tip else 'null' }},
         kont_sinif: {{ rate.kont_sinif|tojson if rate.kont_sinif else 'null' }},
         durum: {{ rate.durum|tojson if rate.durum else 'null' }},
@@ -103,11 +110,13 @@ function fmtDate(s) {
 }
 
 function renderRates() {
+    const islem = document.getElementById('filterIslem').value;
     const tip = document.getElementById('filterTip').value;
     const sinif = document.getElementById('filterSinif').value;
     const durum = document.getElementById('filterDurum').value;
     
     const filtered = window.RATES_DATA.filter(function(r) {
+        if (islem && r.islem !== islem) return false;
         if (tip && r.kont_tip !== tip) return false;
         if (sinif && r.kont_sinif !== sinif) return false;
         if (durum && r.durum !== durum) return false;
@@ -115,6 +124,7 @@ function renderRates() {
     });
     
     filtered.sort(function(a, b) {
+        if (a.islem !== b.islem) return (a.islem || '').localeCompare(b.islem || '');
         if (a.kont_tip !== b.kont_tip) return (a.kont_tip || '').localeCompare(b.kont_tip || '');
         if (a.kont_sinif !== b.kont_sinif) return (a.kont_sinif || '').localeCompare(b.kont_sinif || '');
         if (a.durum !== b.durum) return (a.durum || '').localeCompare(b.durum || '');
@@ -123,7 +133,7 @@ function renderRates() {
     
     const tbody = document.getElementById('ratesTbody');
     if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Tarife yok</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Tarife yok</td></tr>';
         return;
     }
     
@@ -137,7 +147,7 @@ function renderRates() {
             fiyatHtml = '<details><summary style="cursor:pointer; color:var(--ocean);">Kademeli (' + r.kademeli_json.length + ')</summary>';
             fiyatHtml += '<div style="font-family:monospace; font-size:0.75rem; padding:0.5rem;">';
             r.kademeli_json.forEach(function(k) {
-                fiyatHtml += k.den + '-' + (k.ke || '∞') + 'g: $' + k.fiyat + '<br>';
+                fiyatHtml += k.den + '-' + (k.ke || 'inf') + 'g: $' + k.fiyat + '<br>';
             });
             fiyatHtml += '</div></details>';
         } else {
@@ -154,10 +164,11 @@ function renderRates() {
             : '<span class="badge badge-cancelled">Sona</span>';
         
         html += '<tr style="' + rowBg + '">';
-        html += '<td class="text-bold">' + (r.kont_tip || '-') + '</td>';
+        html += '<td class="text-bold">' + (r.islem || '-') + '</td>';
+        html += '<td>' + (r.kont_tip || '-') + '</td>';
         html += '<td>' + (r.kont_sinif ? r.kont_sinif.toUpperCase() : '-') + '</td>';
         html += '<td>' + (r.durum || '-') + '</td>';
-        html += '<td style="font-size:0.813rem;">' + fmtDate(r.gecerlilik_basla) + ' → ' + (r.gecerlilik_bitti ? fmtDate(r.gecerlilik_bitti) : 'devam') + '</td>';
+        html += '<td style="font-size:0.813rem;">' + fmtDate(r.gecerlilik_basla) + ' - ' + (r.gecerlilik_bitti ? fmtDate(r.gecerlilik_bitti) : 'devam') + '</td>';
         html += '<td class="text-right">' + fiyatHtml + '</td>';
         html += '<td class="text-muted" style="font-size:0.813rem;">' + minMax + '</td>';
         html += '<td class="text-center">' + badge + '</td>';
@@ -170,21 +181,24 @@ function renderRates() {
 
 function showAddRate() {
     const today = new Date().toISOString().slice(0,10);
-    const html = '<h3 style="margin-bottom:1rem;">Yeni Tarife Ekle</h3>' +
-        '<div class="form-grid-3">' +
-        '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="newTip"><option value="">-</option><option value="20">20</option><option value="40">40</option><option value="45">45</option></select></div>' +
-        '<div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="newSinif"><option value="">-</option><option value="gp" selected>GP</option><option value="rf">RF</option><option value="oog">OOG</option><option value="tk">TK</option></select></div>' +
-        '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="newDurum"><option value="">-</option><option value="dolu">Dolu</option><option value="bos">Bos</option></select></div>' +
-        '</div>' +
-        '<div class="form-group"><label class="form-label">Gecerlilik Baslangic</label><input type="date" class="form-input" id="newBasla" value="' + today + '"></div>' +
-        '<div class="form-group"><label class="form-label">Tarife Tipi</label><select class="form-select" id="newTipi" onchange="toggleNewType()"><option value="sabit">Sabit Fiyat</option><option value="kademeli">Kademeli</option></select></div>' +
-        '<div id="newSabitForm"><div class="form-group"><label class="form-label">Birim Fiyat USD</label><input type="number" class="form-input" id="newFiyat" step="0.01" min="0"></div></div>' +
-        '<div id="newKademeliForm" style="display:none;"><div class="form-group"><label class="form-label">Kademeler</label><div id="newKademeRows">' +
-        '<div class="new-kademe-row" style="display:flex;gap:0.5rem;margin-bottom:0.5rem;"><input type="number" class="form-input new-den" placeholder="Den" value="1" style="flex:1;"><input type="number" class="form-input new-ke" placeholder="Ke" style="flex:1;"><input type="number" class="form-input new-fiyat" placeholder="Fiyat" step="0.01" style="flex:1;"><button class="btn btn-sm" style="background:var(--danger);color:white;" onclick="this.parentElement.remove()">X</button></div>' +
-        '</div><button class="btn btn-sm btn-secondary" onclick="addNewKademe()">+ Kademe</button></div></div>' +
-        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Min Ucret USD</label><input type="number" class="form-input" id="newMin" step="0.01" min="0"></div>' +
-        '<div class="form-group"><label class="form-label">Max Ucret USD</label><input type="number" class="form-input" id="newMax" step="0.01" min="0"></div></div>' +
-        '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNewRate()" style="flex:1;">Tarife Ekle</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
+    let html = '<h3 style="margin-bottom:1rem;">Yeni Tarife Ekle</h3>';
+    html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
+    html += '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="newIslem"><option value="">-</option><option value="bosalt">Bosaltma</option><option value="yukle">Yukleme</option><option value="yb">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>';
+    html += '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="newTip"><option value="">-</option><option value="20">20</option><option value="40">40</option><option value="45">45</option></select></div>';
+    html += '<div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="newSinif"><option value="">-</option><option value="gp" selected>GP</option><option value="rf">RF</option><option value="oog">OOG</option><option value="tk">TK</option></select></div>';
+    html += '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="newDurum"><option value="">-</option><option value="dolu">Dolu</option><option value="bos">Bos</option></select></div>';
+    html += '</div>';
+    html += '<div class="form-group"><label class="form-label">Gecerlilik Baslangic</label><input type="date" class="form-input" id="newBasla" value="' + today + '"></div>';
+    html += '<div class="form-group"><label class="form-label">Tarife Tipi</label><select class="form-select" id="newTipi" onchange="toggleNewType()"><option value="sabit">Sabit Fiyat</option><option value="kademeli">Kademeli</option></select></div>';
+    html += '<div id="newSabitForm"><div class="form-group"><label class="form-label">Birim Fiyat USD</label><input type="number" class="form-input" id="newFiyat" step="0.01" min="0"></div></div>';
+    html += '<div id="newKademeliForm" style="display:none;"><div class="form-group"><label class="form-label">Kademeler</label><div id="newKademeRows">';
+    html += '<div class="new-kademe-row" style="display:flex;gap:0.5rem;margin-bottom:0.5rem;"><input type="number" class="form-input new-den" placeholder="Den" value="1" style="flex:1;"><input type="number" class="form-input new-ke" placeholder="Ke" style="flex:1;"><input type="number" class="form-input new-fiyat" placeholder="Fiyat" step="0.01" style="flex:1;"><button class="btn btn-sm" style="background:var(--danger);color:white;" onclick="this.parentElement.remove()">X</button></div>';
+    html += '</div><button class="btn btn-sm btn-secondary" onclick="addNewKademe()">+ Kademe</button></div></div>';
+    html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
+    html += '<div class="form-group"><label class="form-label">Min Ucret USD</label><input type="number" class="form-input" id="newMin" step="0.01" min="0"></div>';
+    html += '<div class="form-group"><label class="form-label">Max Ucret USD</label><input type="number" class="form-input" id="newMax" step="0.01" min="0"></div>';
+    html += '</div>';
+    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNewRate()" style="flex:1;">Tarife Ekle</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
     document.getElementById('editModalBody').innerHTML = html;
     document.getElementById('editRateModal').style.display = 'flex';
 }
@@ -211,6 +225,7 @@ async function submitNewRate() {
     const tipi = document.getElementById('newTipi').value;
     const payload = {
         gecerlilik_basla: basla,
+        islem: document.getElementById('newIslem').value || null,
         kont_tip: document.getElementById('newTip').value || null,
         kont_sinif: document.getElementById('newSinif').value || null,
         durum: document.getElementById('newDurum').value || null,
@@ -276,8 +291,10 @@ function editRate(rateId) {
     }
     html += '</div><button class="btn btn-sm btn-secondary" onclick="addEditKademe()">+ Kademe</button></div></div>';
     
-    html += '<div class="form-grid-2"><div class="form-group"><label class="form-label">Min USD</label><input type="number" class="form-input" id="editMin" step="0.01" value="' + (rate.minimum_ucret_usd || '') + '"></div>';
-    html += '<div class="form-group"><label class="form-label">Max USD</label><input type="number" class="form-input" id="editMax" step="0.01" value="' + (rate.maksimum_ucret_usd || '') + '"></div></div>';
+    html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
+    html += '<div class="form-group"><label class="form-label">Min USD</label><input type="number" class="form-input" id="editMin" step="0.01" value="' + (rate.minimum_ucret_usd || '') + '"></div>';
+    html += '<div class="form-group"><label class="form-label">Max USD</label><input type="number" class="form-input" id="editMax" step="0.01" value="' + (rate.maksimum_ucret_usd || '') + '"></div>';
+    html += '</div>';
     
     html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="saveEditRate(' + rateId + ')" style="flex:1;">Kaydet</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
     
