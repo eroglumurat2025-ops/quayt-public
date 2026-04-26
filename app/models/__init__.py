@@ -9,6 +9,7 @@ from app.models.calculation import Calculation, CalculationItem, RefCounter
 from app.models.tariff_rate import TariffYear, TariffRate, TariffChangeLog
 from app.models.container import Manifesto, BL, Container, ContainerEvent
 from app.models.service import ServiceCategory, Service, ServiceRate, ServiceChangeLog
+from app.models.user import User
 
 __all__ = [
     # Vessels
@@ -23,4 +24,6 @@ __all__ = [
     "Manifesto", "BL", "Container", "ContainerEvent",
     # Services (new)
     "ServiceCategory", "Service", "ServiceRate", "ServiceChangeLog",
+    # Users (auth)
+    "User",
 ]

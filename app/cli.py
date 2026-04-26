@@ -1,0 +1,186 @@
+"""
+Quayt - CLI Module
+Komut satırı yönetim araçları.
+
+Kullanım:
+    python -m app.cli create_admin       -> İlk admin kullanıcı oluştur
+    python -m app.cli list_users         -> Tüm kullanıcıları listele
+    python -m app.cli reset_password     -> Bir kullanıcının parolasını sıfırla
+
+Tasarım:
+    - Komutlar interaktif (sorularak alınır), getpass ile parola gizli yazılır.
+    - Hassas işlemler (parola sıfırlama, admin oluşturma) sadece CLI'dan yapılır,
+      web arayüzünden ulaşılamaz (production güvenliği).
+"""
+
+import sys
+import getpass
+
+from app.database import SessionLocal, engine, Base
+from app.models import User
+from app.auth import hash_password
+
+
+VALID_ROLES = ("admin", "operator", "muhasebe")
+
+
+def _ensure_tables():
+    """User tablosu eksikse oluştur. init_db çağırmaktan basit."""
+    Base.metadata.create_all(bind=engine)
+
+
+def create_admin():
+    """İlk admin kullanıcısını veya yeni bir admin'i oluşturur."""
+    print("=" * 50)
+    print("Quayt - Yeni Kullanici Olustur")
+    print("=" * 50)
+
+    _ensure_tables()
+    db = SessionLocal()
+
+    try:
+        kullanici_adi = input("Kullanici adi: ").strip()
+        if not kullanici_adi:
+            print("HATA: Kullanici adi bos olamaz")
+            return 1
+
+        # Aynı kullanıcı adı var mı? (default tenant=1)
+        existing = db.query(User).filter(
+            User.tenant_id == 1,
+            User.kullanici_adi == kullanici_adi,
+        ).first()
+        if existing:
+            print(f"HATA: '{kullanici_adi}' zaten kayitli (id={existing.id}, rol={existing.rol})")
+            return 1
+
+        ad_soyad = input("Ad Soyad (opsiyonel): ").strip() or None
+        eposta = input("E-posta (opsiyonel): ").strip() or None
+
+        # E-posta unique kontrolü (eğer girildiyse)
+        if eposta:
+            existing_email = db.query(User).filter(
+                User.tenant_id == 1,
+                User.eposta == eposta,
+            ).first()
+            if existing_email:
+                print(f"HATA: '{eposta}' zaten kayitli")
+                return 1
+
+        # Rol seçimi
+        print(f"Roller: {', '.join(VALID_ROLES)}")
+        rol = input("Rol [admin]: ").strip() or "admin"
+        if rol not in VALID_ROLES:
+            print(f"HATA: Gecersiz rol. Olmasi gereken: {VALID_ROLES}")
+            return 1
+
+        # Parola — getpass ile gizli yazılır
+        parola = getpass.getpass("Parola (en az 8 karakter): ")
+        if len(parola) < 8:
+            print("HATA: Parola en az 8 karakter olmali")
+            return 1
+        parola_dogrulama = getpass.getpass("Parolayi tekrar girin: ")
+        if parola != parola_dogrulama:
+            print("HATA: Parolalar uyusmuyor")
+            return 1
+
+        # Kaydet
+        user = User(
+            tenant_id=1,
+            kullanici_adi=kullanici_adi,
+            eposta=eposta,
+            ad_soyad=ad_soyad,
+            rol=rol,
+            parola_hash=hash_password(parola),
+            aktif=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+        print()
+        print(f"BASARILI: Kullanici olusturuldu")
+        print(f"  id           : {user.id}")
+        print(f"  kullanici_adi: {user.kullanici_adi}")
+        print(f"  rol          : {user.rol}")
+        print(f"  aktif        : {user.aktif}")
+        return 0
+
+    finally:
+        db.close()
+
+
+def list_users():
+    """Tüm kullanıcıları listele."""
+    _ensure_tables()
+    db = SessionLocal()
+    try:
+        users = db.query(User).filter(User.tenant_id == 1).order_by(User.id).all()
+        if not users:
+            print("Kayitli kullanici yok.")
+            return 0
+
+        print(f"{'id':<4} {'kullanici_adi':<20} {'rol':<10} {'aktif':<6} {'eposta':<30}")
+        print("-" * 75)
+        for u in users:
+            aktif_str = "Evet" if u.aktif else "Hayir"
+            print(f"{u.id:<4} {u.kullanici_adi:<20} {u.rol:<10} {aktif_str:<6} {u.eposta or '-':<30}")
+        return 0
+    finally:
+        db.close()
+
+
+def reset_password():
+    """Bir kullanıcının parolasını sıfırla."""
+    _ensure_tables()
+    db = SessionLocal()
+    try:
+        kullanici_adi = input("Kullanici adi: ").strip()
+        user = db.query(User).filter(
+            User.tenant_id == 1,
+            User.kullanici_adi == kullanici_adi,
+        ).first()
+        if not user:
+            print(f"HATA: '{kullanici_adi}' bulunamadi")
+            return 1
+
+        parola = getpass.getpass("Yeni parola (en az 8 karakter): ")
+        if len(parola) < 8:
+            print("HATA: Parola en az 8 karakter olmali")
+            return 1
+        parola_dogrulama = getpass.getpass("Parolayi tekrar girin: ")
+        if parola != parola_dogrulama:
+            print("HATA: Parolalar uyusmuyor")
+            return 1
+
+        user.parola_hash = hash_password(parola)
+        db.commit()
+        print(f"BASARILI: '{kullanici_adi}' parolasi guncellendi")
+        return 0
+    finally:
+        db.close()
+
+
+COMMANDS = {
+    "create_admin": create_admin,
+    "list_users": list_users,
+    "reset_password": reset_password,
+}
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("Kullanim: python -m app.cli <komut>")
+        print(f"Komutlar: {', '.join(COMMANDS.keys())}")
+        return 1
+
+    cmd = sys.argv[1]
+    if cmd not in COMMANDS:
+        print(f"HATA: Bilinmeyen komut '{cmd}'")
+        print(f"Komutlar: {', '.join(COMMANDS.keys())}")
+        return 1
+
+    return COMMANDS[cmd]()
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

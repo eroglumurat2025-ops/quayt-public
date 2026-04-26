@@ -1,0 +1,78 @@
+"""
+Quayt - User Model
+Authentication: kullanıcılar, roller, çoklu kiracı (multi-tenant) hazır altyapı.
+
+Roller:
+    admin     -> her şeyi yapar (tarife yönetimi, kullanıcı yönetimi, sistem ayarları)
+    operator  -> hesap oluşturur, manifest yükler, müşteri yönetir
+    muhasebe  -> sadece okur ve hesap onaylar, başka değişiklik yapamaz
+
+Multi-tenant:
+    tenant_id alanı şu an default=1 (tek liman, tek kurulum).
+    Multi-tenant açılmak istendiğinde bu alan üzerinden filtreleme yapılır,
+    ek tablo eklemeye gerek yok.
+"""
+
+from datetime import datetime
+from sqlalchemy import (
+    Column, Integer, String, Boolean, DateTime, Index, UniqueConstraint
+)
+from sqlalchemy.orm import relationship
+
+from app.database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    # Multi-tenant: tek liman = 1, gelecekte farklı tenantlar için artar
+    tenant_id = Column(Integer, nullable=False, default=1, index=True)
+
+    # Giriş bilgileri
+    kullanici_adi = Column(String(50), nullable=False, index=True)
+    eposta = Column(String(200), nullable=True)
+    parola_hash = Column(String(200), nullable=False)
+
+    # Profil
+    ad_soyad = Column(String(200), nullable=True)
+
+    # Yetki — sadece şu üç değer kabul edilir: admin / operator / muhasebe
+    rol = Column(String(20), nullable=False, default="operator", index=True)
+
+    # Durum
+    aktif = Column(Boolean, nullable=False, default=True)
+    son_giris = Column(DateTime, nullable=True)
+
+    # Timestamp
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+    )
+
+    __table_args__ = (
+        # Aynı tenant içinde aynı kullanıcı adı bir kere olabilir
+        UniqueConstraint("tenant_id", "kullanici_adi", name="uq_user_tenant_username"),
+        # Email opsiyonel ama eğer varsa tenant içinde benzersiz
+        UniqueConstraint("tenant_id", "eposta", name="uq_user_tenant_email"),
+        Index("ix_user_tenant_aktif", "tenant_id", "aktif"),
+    )
+
+    def __repr__(self):
+        return f"<User id={self.id} kullanici_adi='{self.kullanici_adi}' rol='{self.rol}'>"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.rol == "admin"
+
+    @property
+    def is_operator(self) -> bool:
+        return self.rol in ("admin", "operator")  # admin operator+ yetkilerine de sahip
+
+    @property
+    def is_muhasebe(self) -> bool:
+        return self.rol in ("admin", "muhasebe")  # admin muhasebe yetkilerine de sahip

@@ -5,11 +5,13 @@ Main FastAPI application.
 
 from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse, JSONResponse
 
 from app.database import init_db
+from app.auth import decode_token, COOKIE_NAME
 from app.routes import vessels
 from app.routes import tariff
 from app.routes import customers
@@ -18,8 +20,31 @@ from app.routes import ui
 from app.routes import manifests
 from app.routes import containers
 from app.routes import services
+from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
+
+
+# Login zorunluluğu OLMAYAN yollar (whitelist).
+# Bu yolun dışında her yer login ister.
+PUBLIC_PATHS = {
+    "/login",
+    "/api/auth/login",
+    "/health",
+    "/favicon.ico",
+}
+PUBLIC_PREFIXES = (
+    "/static/",     # CSS, JS, resimler
+    "/docs",        # Swagger UI (dev için)
+    "/openapi",     # OpenAPI schema
+    "/redoc",       # ReDoc
+)
+
+
+def is_public_path(path: str) -> bool:
+    if path in PUBLIC_PATHS:
+        return True
+    return any(path.startswith(prefix) for prefix in PUBLIC_PREFIXES)
 
 
 @asynccontextmanager
@@ -34,9 +59,44 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Quayt",
     description="Intelligence that moves ports.",
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
+
+
+# --- Auth middleware ---
+# Her istek geliyor mu? Login zorunlu yoldaysa cookie kontrolü yap.
+@app.middleware("http")
+async def require_auth_middleware(request: Request, call_next):
+    path = request.url.path
+
+    # Public yollar serbest
+    if is_public_path(path):
+        return await call_next(request)
+
+    # Token kontrolü
+    token = request.cookies.get(COOKIE_NAME)
+    payload = decode_token(token) if token else None
+
+    if not payload:
+        # Login değil veya token geçersiz
+        if path.startswith("/api/"):
+            # API isteklerinde 401 JSON dön
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Giris gerekli"},
+            )
+        else:
+            # Sayfa isteklerinde /login'e yönlendir
+            return RedirectResponse(url="/login", status_code=302)
+
+    # Kullanıcı bilgilerini request.state'e yaz (template'lerde kullanılabilir)
+    request.state.user_id = payload["user_id"]
+    request.state.tenant_id = payload["tenant_id"]
+    request.state.rol = payload["rol"]
+
+    return await call_next(request)
+
 
 # CORS
 app.add_middleware(
@@ -55,6 +115,7 @@ app.mount(
 )
 
 # API routes
+app.include_router(auth_routes.router)
 app.include_router(vessels.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)
@@ -65,6 +126,7 @@ app.include_router(ui.router)
 app.include_router(manifests.router)
 app.include_router(containers.router)
 app.include_router(services.router)
+
 
 @app.get("/health")
 def health_check():

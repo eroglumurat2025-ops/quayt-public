@@ -20,6 +20,34 @@ router = APIRouter(tags=["ui"])
 
 
 # ============================================================
+# LOGIN / LOGOUT
+# ============================================================
+
+@router.get("/login", response_class=HTMLResponse)
+def login_page(request: Request):
+    """Login formu — JS ile POST /api/auth/login'e gönderilir."""
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={},
+    )
+
+
+@router.get("/logout")
+def logout_page(request: Request):
+    """Cookie'yi sil, /login'e yönlendir."""
+    from fastapi.responses import RedirectResponse
+    response = RedirectResponse(url="/login", status_code=302)
+    response.delete_cookie(
+        key="quayt_token",
+        path="/",
+        httponly=True,
+        samesite="lax",
+    )
+    return response
+
+
+# ============================================================
 # DASHBOARD
 # ============================================================
 

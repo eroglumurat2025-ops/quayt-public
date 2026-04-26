@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş - Quayt</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0A2540 0%, #163057 100%);
+            font-family: 'Inter', sans-serif;
+        }
+        .login-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 420px;
+        }
+        .login-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-bottom: 0.5rem;
+        }
+        .login-logo svg {
+            width: 48px;
+            height: 48px;
+        }
+        .login-logo .brand {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #0A2540;
+            letter-spacing: -0.02em;
+        }
+        .login-tagline {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.875rem;
+            margin-bottom: 2rem;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 0.375rem;
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.9375rem;
+            box-sizing: border-box;
+            transition: border-color 0.15s;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #00D4D8;
+            box-shadow: 0 0 0 3px rgba(0, 212, 216, 0.15);
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: #00D4D8;
+            color: #0A2540;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .login-btn:hover {
+            background: #00B8BC;
+        }
+        .login-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .error-message {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 0.625rem 0.875rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        .error-message.show {
+            display: block;
+        }
+        .login-footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            margin-top: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-logo">
+            <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" fill="none">
+                <circle cx="20" cy="20" r="18" stroke="#00D4D8" stroke-width="2"/>
+                <circle cx="20" cy="20" r="12" stroke="#00D4D8" stroke-width="1.5" opacity="0.6"/>
+                <circle cx="20" cy="20" r="6" stroke="#00D4D8" stroke-width="1" opacity="0.4"/>
+                <circle cx="20" cy="20" r="2.5" fill="#00D4D8"/>
+                <line x1="20" y1="20" x2="32" y2="12" stroke="#00D4D8" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="brand">Quayt</span>
+        </div>
+        <p class="login-tagline">Intelligence that moves ports</p>
+
+        <div id="errorBox" class="error-message"></div>
+
+        <div class="form-group">
+            <label for="kullanici_adi">Kullanıcı Adı</label>
+            <input type="text" id="kullanici_adi" class="form-control" autofocus autocomplete="username">
+        </div>
+
+        <div class="form-group">
+            <label for="parola">Parola</label>
+            <input type="password" id="parola" class="form-control" autocomplete="current-password">
+        </div>
+
+        <div class="checkbox-group">
+            <input type="checkbox" id="beni_hatirla">
+            <label for="beni_hatirla" style="margin:0; font-weight:normal;">Beni hatırla (30 gün)</label>
+        </div>
+
+        <button id="loginBtn" class="login-btn" onclick="doLogin()">Giriş Yap</button>
+
+        <p class="login-footer">© 2026 Quayt</p>
+    </div>
+
+    <script>
+        async function doLogin() {
+            const kullanici_adi = document.getElementById('kullanici_adi').value.trim();
+            const parola = document.getElementById('parola').value;
+            const beni_hatirla = document.getElementById('beni_hatirla').checked;
+            const errorBox = document.getElementById('errorBox');
+            const btn = document.getElementById('loginBtn');
+
+            errorBox.classList.remove('show');
+
+            if (!kullanici_adi || !parola) {
+                showError('Kullanıcı adı ve parola zorunlu');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Giriş yapılıyor...';
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({kullanici_adi, parola, beni_hatirla}),
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showError(err.detail || 'Giriş başarısız');
+                    btn.disabled = false;
+                    btn.textContent = 'Giriş Yap';
+                    return;
+                }
+
+                // Başarılı — dashboard'a yönlendir
+                window.location.href = '/';
+            } catch (e) {
+                showError('Bağlantı hatası: ' + e.message);
+                btn.disabled = false;
+                btn.textContent = 'Giriş Yap';
+            }
+        }
+
+        function showError(msg) {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.textContent = msg;
+            errorBox.classList.add('show');
+        }
+
+        // Enter ile gönder
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') doLogin();
+        });
+    </script>
+</body>
+</html>
