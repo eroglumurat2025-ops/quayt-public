@@ -165,7 +165,7 @@ class ServiceRate(Base):
     
     __table_args__ = (
         UniqueConstraint(
-            "service_id", "yil", "kont_tip", "kont_sinif", "durum",
+            "service_id", "yil", "kont_tip", "kont_sinif", "durum", "islem",
             name="uq_service_rate_unique",
         ),
         Index("ix_service_rate_lookup", "service_id", "yil", "aktif"),

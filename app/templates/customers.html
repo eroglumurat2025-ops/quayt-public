@@ -8,7 +8,7 @@
         <h1 class="page-title">Müşteriler</h1>
         <p class="page-subtitle">Cari hesap yönetimi ve imtiyazlı tarifeler</p>
     </div>
-    <a href="/customers/new" class="btn btn-primary">+ Yeni Müşteri</a>
+    <button class="btn btn-primary" onclick="showAddCustomer()">+ Yeni Müşteri</button>
 </div>
 
 <div class="card">
@@ -49,8 +49,113 @@
     <div class="empty-state">
         <h3>Henüz müşteri yok</h3>
         <p>İlk müşterini eklemek için düğmeye tıkla.</p>
-        <a href="/customers/new" class="btn btn-primary">+ Yeni Müşteri</a>
+        <button class="btn btn-primary" onclick="showAddCustomer()">+ Yeni Müşteri</button>
     </div>
     {% endif %}
 </div>
+
+<!-- Yeni Müşteri Modal -->
+<div id="addCustomerModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content" style="max-width:600px;">
+        <h3 style="margin-bottom:1rem;">Yeni Müşteri Ekle</h3>
+        <div class="form-group">
+            <label>Unvan *</label>
+            <input type="text" class="form-control" id="newUnvan" placeholder="Arkas Denizcilik A.Ş." autofocus>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+            <div class="form-group">
+                <label>Vergi No</label>
+                <input type="text" class="form-control" id="newVergiNo">
+            </div>
+            <div class="form-group">
+                <label>Vergi Dairesi</label>
+                <input type="text" class="form-control" id="newVergiDairesi">
+            </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+            <div class="form-group">
+                <label>Yetkili</label>
+                <input type="text" class="form-control" id="newYetkili">
+            </div>
+            <div class="form-group">
+                <label>Telefon</label>
+                <input type="text" class="form-control" id="newTelefon">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>E-posta</label>
+            <input type="email" class="form-control" id="newEposta">
+        </div>
+        <div class="form-group">
+            <label>Adres</label>
+            <textarea class="form-control" id="newAdres" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+            <label>Notlar</label>
+            <textarea class="form-control" id="newNotlar" rows="2"></textarea>
+        </div>
+        <div id="addCustomerError" style="color:#dc2626; margin-bottom:0.5rem; display:none;"></div>
+        <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+            <button class="btn btn-secondary" onclick="hideAddCustomer()">İptal</button>
+            <button class="btn btn-primary" onclick="saveNewCustomer()">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function showAddCustomer() {
+    document.getElementById('addCustomerModal').style.display = 'flex';
+    document.getElementById('newUnvan').focus();
+}
+function hideAddCustomer() {
+    document.getElementById('addCustomerModal').style.display = 'none';
+    document.getElementById('addCustomerError').style.display = 'none';
+    // formu temizle
+    ['newUnvan','newVergiNo','newVergiDairesi','newYetkili','newTelefon','newEposta','newAdres','newNotlar']
+        .forEach(id => document.getElementById(id).value = '');
+}
+async function saveNewCustomer() {
+    const unvan = document.getElementById('newUnvan').value.trim();
+    if (!unvan) {
+        showError('Unvan zorunlu');
+        return;
+    }
+    const data = {
+        unvan: unvan,
+        vergi_no: document.getElementById('newVergiNo').value.trim() || null,
+        vergi_dairesi: document.getElementById('newVergiDairesi').value.trim() || null,
+        yetkili: document.getElementById('newYetkili').value.trim() || null,
+        telefon: document.getElementById('newTelefon').value.trim() || null,
+        eposta: document.getElementById('newEposta').value.trim() || null,
+        adres: document.getElementById('newAdres').value.trim() || null,
+        notlar: document.getElementById('newNotlar').value.trim() || null,
+    };
+    try {
+        const res = await fetch('/api/customers/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showError(err.detail || 'Kayit basarisiz');
+            return;
+        }
+        const created = await res.json();
+        // Detay sayfasina yonlendir
+        window.location.href = `/customers/${created.id}`;
+    } catch (e) {
+        showError('Hata: ' + e.message);
+    }
+}
+function showError(msg) {
+    const el = document.getElementById('addCustomerError');
+    el.textContent = msg;
+    el.style.display = 'block';
+}
+// Esc ile kapat
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hideAddCustomer();
+});
+</script>
 {% endblock %}
