@@ -75,6 +75,44 @@ def customers_list(request: Request, db: Session = Depends(get_db)):
     )
 
 
+@router.get("/customers/{customer_id}", response_class=HTMLResponse)
+def customer_detail(customer_id: int, request: Request, db: Session = Depends(get_db)):
+    from app.models import CustomerTariff, Service
+
+    customer = db.query(Customer).filter(Customer.id == customer_id).first()
+    if not customer:
+        return HTMLResponse("<h1>Musteri bulunamadi</h1>", status_code=404)
+
+    # Active and cancelled tariffs separately
+    active_tariffs = db.query(CustomerTariff).filter(
+        CustomerTariff.customer_id == customer_id,
+        CustomerTariff.iptal_tarihi.is_(None),
+    ).order_by(CustomerTariff.created_at.desc()).all()
+
+    cancelled_tariffs = db.query(CustomerTariff).filter(
+        CustomerTariff.customer_id == customer_id,
+        CustomerTariff.iptal_tarihi.isnot(None),
+    ).order_by(CustomerTariff.iptal_tarihi.desc()).all()
+
+    # All services for the dropdown when adding a new tariff
+    services = db.query(Service).filter(Service.aktif == True).order_by(Service.hizmet_adi).all()
+    services_data = [
+        {"hizmet_kodu": s.hizmet_kodu, "hizmet_adi": s.hizmet_adi}
+        for s in services
+    ]
+
+    return templates.TemplateResponse(
+        request=request,
+        name="customer_detail.html",
+        context={
+            "customer": customer,
+            "active_tariffs": active_tariffs,
+            "cancelled_tariffs": cancelled_tariffs,
+            "services": services_data,
+        }
+    )
+
+
 # ============================================================
 # CALCULATIONS
 # ============================================================

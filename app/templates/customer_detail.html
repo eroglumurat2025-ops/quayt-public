@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+
+{% block title %}{{ customer.unvan }} - Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            {{ customer.unvan }}
+            {% if customer.aktif %}<span class="badge badge-final">Aktif</span>{% else %}<span class="badge badge-cancelled">Pasif</span>{% endif %}
+        </h1>
+        <p class="page-subtitle">
+            {% if customer.vergi_no %}Vergi No: {{ customer.vergi_no }}{% if customer.vergi_dairesi %} / {{ customer.vergi_dairesi }}{% endif %}{% endif %}
+        </p>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="showEditCustomer()" style="margin-right:0.5rem;">Musteriyi Duzenle</button>
+    <a href="/customers" class="btn btn-secondary">Geri</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ active_tariffs|length }}</div>
+        <div class="stat-label">Aktif Ozel Tarife</div>
+    </div>
+    <div class="stat-card" style="border-left-color: var(--warning);">
+        <div class="stat-value">{{ cancelled_tariffs|length }}</div>
+        <div class="stat-label">Iptal Edilmis</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="font-size:1rem;">{{ customer.telefon or '-' }}</div>
+        <div class="stat-label">Telefon</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value" style="font-size:1rem;">{{ customer.yetkili or '-' }}</div>
+        <div class="stat-label">Yetkili</div>
+    </div>
+</div>
+
+<!-- Customer info card -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Musteri Bilgileri</h2>
+    </div>
+    <div style="padding:1rem; display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+        <div>
+            <strong>Adres:</strong><br>
+            <span style="color:var(--text-muted);">{{ customer.adres or '-' }}</span>
+        </div>
+        <div>
+            <strong>E-posta:</strong> {{ customer.eposta or '-' }}<br>
+            <strong>Yetkili:</strong> {{ customer.yetkili or '-' }}<br>
+            <strong>Telefon:</strong> {{ customer.telefon or '-' }}
+        </div>
+        {% if customer.notlar %}
+        <div style="grid-column: 1 / -1;">
+            <strong>Notlar:</strong><br>
+            <span style="color:var(--text-muted);">{{ customer.notlar }}</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Active Tariffs -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Ozel Tarifeler (Aktif)</h2>
+        <button class="btn btn-primary btn-sm" onclick="showAddTariff()">+ Yeni Tarife Ekle</button>
+    </div>
+
+    {% if active_tariffs %}
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Hizmet Kodu</th>
+                    <th>Tip</th>
+                    <th class="text-right">Deger</th>
+                    <th>Aciklama</th>
+                    <th>Olusturma</th>
+                    <th>Islem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in active_tariffs %}
+                <tr>
+                    <td style="font-family:monospace;">{{ t.hizmet_kodu }}</td>
+                    <td>
+                        {% if t.indirim_turu == 'sabit' %}
+                            <span class="badge badge-final">Sabit Fiyat</span>
+                        {% else %}
+                            <span class="badge badge-draft">Yuzde Indirim</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right" style="font-weight:600;">
+                        {% if t.indirim_turu == 'sabit' %}
+                            ${{ "%.2f"|format(t.deger) }}
+                        {% else %}
+                            %{{ t.deger|int if t.deger == t.deger|int else t.deger }}
+                        {% endif %}
+                    </td>
+                    <td>{{ t.aciklama or '-' }}</td>
+                    <td style="font-size:0.85rem; color:var(--text-muted);">{{ t.created_at.strftime('%d.%m.%Y') if t.created_at else '-' }}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="cancelTariff({{ t.id }})">Iptal Et</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTariff({{ t.id }})">Sil</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="padding:2rem; text-align:center; color:var(--text-muted);">
+        Bu musteri icin henuz ozel tarife tanimlanmamis. Standart tarifeler uygulanir.
+    </div>
+    {% endif %}
+</div>
+
+<!-- Cancelled tariffs (collapsible-like) -->
+{% if cancelled_tariffs %}
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title" style="color:var(--text-muted);">Iptal Edilmis Tarifeler ({{ cancelled_tariffs|length }})</h2>
+    </div>
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Hizmet Kodu</th>
+                    <th>Tip</th>
+                    <th class="text-right">Deger</th>
+                    <th>Aciklama</th>
+                    <th>Iptal Tarihi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in cancelled_tariffs %}
+                <tr style="opacity:0.6;">
+                    <td style="font-family:monospace;">{{ t.hizmet_kodu }}</td>
+                    <td>{{ t.indirim_turu }}</td>
+                    <td class="text-right">
+                        {% if t.indirim_turu == 'sabit' %}${{ "%.2f"|format(t.deger) }}{% else %}%{{ t.deger|int if t.deger == t.deger|int else t.deger }}{% endif %}
+                    </td>
+                    <td>{{ t.aciklama or '-' }}</td>
+                    <td style="font-size:0.85rem;">{{ t.iptal_tarihi.strftime('%d.%m.%Y') if t.iptal_tarihi else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Add Tariff Modal -->
+<div id="addTariffModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:500px; width:95%;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Ozel Tarife</h2>
+        </div>
+        <div style="padding:1rem;">
+            <div class="form-group">
+                <label>Hizmet</label>
+                <select class="form-select" id="newTariffHizmet">
+                    <option value="">-- Hizmet Sec --</option>
+                    {% for s in services %}
+                    <option value="{{ s.hizmet_kodu }}">{{ s.hizmet_adi }} ({{ s.hizmet_kodu }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tip</label>
+                <select class="form-select" id="newTariffTuru">
+                    <option value="yuzde">Yuzde Indirim (% indirim standart fiyat uzerinden)</option>
+                    <option value="sabit">Sabit Fiyat (USD, standart fiyati ezer)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label id="newTariffDegerLabel">Deger (%)</label>
+                <input type="number" class="form-control" id="newTariffDeger" step="0.01" min="0" placeholder="20">
+                <small style="color:var(--text-muted); font-size:0.85rem;" id="newTariffDegerHint">Standart fiyat uzerinden uygulanacak yuzde indirim (orn: 20 = %20 indirim)</small>
+            </div>
+            <div class="form-group">
+                <label>Aciklama (opsiyonel)</label>
+                <input type="text" class="form-control" id="newTariffAciklama" placeholder="Sozlesme detayi, gecerlilik notu, vb.">
+            </div>
+            <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1rem;">
+                <button class="btn btn-secondary" onclick="hideAddTariff()">Iptal</button>
+                <button class="btn btn-primary" onclick="saveTariff()">Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Customer Modal (basic - opens existing PATCH endpoint) -->
+<div id="editCustomerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:500px; width:95%; max-height:90vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Musteri Bilgilerini Duzenle</h2>
+        </div>
+        <div style="padding:1rem;">
+            <div class="form-group">
+                <label>Unvan *</label>
+                <input type="text" class="form-control" id="editUnvan" value="{{ customer.unvan }}">
+            </div>
+            <div class="form-group">
+                <label>Vergi No</label>
+                <input type="text" class="form-control" id="editVergiNo" value="{{ customer.vergi_no or '' }}">
+            </div>
+            <div class="form-group">
+                <label>Vergi Dairesi</label>
+                <input type="text" class="form-control" id="editVergiDairesi" value="{{ customer.vergi_dairesi or '' }}">
+            </div>
+            <div class="form-group">
+                <label>Yetkili</label>
+                <input type="text" class="form-control" id="editYetkili" value="{{ customer.yetkili or '' }}">
+            </div>
+            <div class="form-group">
+                <label>Telefon</label>
+                <input type="text" class="form-control" id="editTelefon" value="{{ customer.telefon or '' }}">
+            </div>
+            <div class="form-group">
+                <label>E-posta</label>
+                <input type="email" class="form-control" id="editEposta" value="{{ customer.eposta or '' }}">
+            </div>
+            <div class="form-group">
+                <label>Adres</label>
+                <textarea class="form-control" id="editAdres" rows="2">{{ customer.adres or '' }}</textarea>
+            </div>
+            <div class="form-group">
+                <label>Notlar</label>
+                <textarea class="form-control" id="editNotlar" rows="2">{{ customer.notlar or '' }}</textarea>
+            </div>
+            <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1rem;">
+                <button class="btn btn-secondary" onclick="hideEditCustomer()">Iptal</button>
+                <button class="btn btn-primary" onclick="saveCustomer()">Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CUSTOMER_ID = {{ customer.id }};
+
+// ---------- Add Tariff Modal ----------
+function showAddTariff() {
+    document.getElementById('addTariffModal').style.display = 'flex';
+    document.getElementById('newTariffHizmet').value = '';
+    document.getElementById('newTariffTuru').value = 'yuzde';
+    document.getElementById('newTariffDeger').value = '';
+    document.getElementById('newTariffAciklama').value = '';
+    updateTariffLabel();
+}
+
+function hideAddTariff() {
+    document.getElementById('addTariffModal').style.display = 'none';
+}
+
+// Update label/hint based on selected type
+document.addEventListener('DOMContentLoaded', () => {
+    const turuSelect = document.getElementById('newTariffTuru');
+    if (turuSelect) {
+        turuSelect.addEventListener('change', updateTariffLabel);
+    }
+});
+
+function updateTariffLabel() {
+    const turu = document.getElementById('newTariffTuru').value;
+    const label = document.getElementById('newTariffDegerLabel');
+    const hint = document.getElementById('newTariffDegerHint');
+    const input = document.getElementById('newTariffDeger');
+    if (turu === 'sabit') {
+        label.textContent = 'Deger (USD)';
+        hint.textContent = 'Bu hizmet icin sabit USD fiyat. Standart tarifeyi (kademeli vs.) ezer.';
+        input.placeholder = '80';
+    } else {
+        label.textContent = 'Deger (%)';
+        hint.textContent = 'Standart fiyat uzerinden uygulanacak yuzde indirim (orn: 20 = %20 indirim)';
+        input.placeholder = '20';
+    }
+}
+
+async function saveTariff() {
+    const hizmet = document.getElementById('newTariffHizmet').value;
+    const turu = document.getElementById('newTariffTuru').value;
+    const deger = parseFloat(document.getElementById('newTariffDeger').value);
+    const aciklama = document.getElementById('newTariffAciklama').value;
+
+    if (!hizmet) {
+        alert('Lutfen bir hizmet secin.');
+        return;
+    }
+    if (isNaN(deger) || deger <= 0) {
+        alert('Lutfen gecerli bir deger girin (0\'dan buyuk).');
+        return;
+    }
+    if (turu === 'yuzde' && deger > 100) {
+        alert('Yuzde indirim 100\'den buyuk olamaz.');
+        return;
+    }
+
+    try {
+        const res = await fetch(`/api/customers/${CUSTOMER_ID}/tariffs`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                hizmet_kodu: hizmet,
+                indirim_turu: turu,
+                deger: deger,
+                aciklama: aciklama || null
+            })
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            alert('Hata: ' + (err.detail || res.statusText));
+            return;
+        }
+        location.reload();
+    } catch (e) {
+        alert('Baglanti hatasi: ' + e.message);
+    }
+}
+
+async function cancelTariff(tariffId) {
+    if (!confirm('Bu tarifeyi iptal etmek istiyor musunuz? (Soft delete - gecmiste kalir)')) return;
+    try {
+        const res = await fetch(`/api/customers/${CUSTOMER_ID}/tariffs/${tariffId}/cancel`, {
+            method: 'POST'
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            alert('Hata: ' + (err.detail || res.statusText));
+            return;
+        }
+        location.reload();
+    } catch (e) {
+        alert('Baglanti hatasi: ' + e.message);
+    }
+}
+
+async function deleteTariff(tariffId) {
+    if (!confirm('Bu tarifeyi KALICI olarak silmek istiyor musunuz? (Geri alinamaz)')) return;
+    try {
+        const res = await fetch(`/api/customers/${CUSTOMER_ID}/tariffs/${tariffId}`, {
+            method: 'DELETE'
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            alert('Hata: ' + (err.detail || res.statusText));
+            return;
+        }
+        location.reload();
+    } catch (e) {
+        alert('Baglanti hatasi: ' + e.message);
+    }
+}
+
+// ---------- Edit Customer Modal ----------
+function showEditCustomer() {
+    document.getElementById('editCustomerModal').style.display = 'flex';
+}
+
+function hideEditCustomer() {
+    document.getElementById('editCustomerModal').style.display = 'none';
+}
+
+async function saveCustomer() {
+    const data = {
+        unvan: document.getElementById('editUnvan').value,
+        vergi_no: document.getElementById('editVergiNo').value || null,
+        vergi_dairesi: document.getElementById('editVergiDairesi').value || null,
+        yetkili: document.getElementById('editYetkili').value || null,
+        telefon: document.getElementById('editTelefon').value || null,
+        eposta: document.getElementById('editEposta').value || null,
+        adres: document.getElementById('editAdres').value || null,
+        notlar: document.getElementById('editNotlar').value || null,
+    };
+    if (!data.unvan || data.unvan.trim().length < 2) {
+        alert('Unvan en az 2 karakter olmali.');
+        return;
+    }
+    try {
+        const res = await fetch(`/api/customers/${CUSTOMER_ID}`, {
+            method: 'PATCH',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            alert('Hata: ' + (err.detail || res.statusText));
+            return;
+        }
+        location.reload();
+    } catch (e) {
+        alert('Baglanti hatasi: ' + e.message);
+    }
+}
+</script>
+{% endblock %}
