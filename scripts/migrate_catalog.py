@@ -122,7 +122,7 @@ def main():
             insp = sa_inspect(pg_engine)
             pg_cols = {c["name"]: str(c["type"]).upper() for c in insp.get_columns(tbl)}
             bool_cols = {n for n, t in pg_cols.items() if "BOOL" in t}
-            json_cols = {n for n, t in pg_cols.items() if "JSON" in t}
+            {n for n, t in pg_cols.items() if "JSON" in t}
 
             insert_sql = text(f"INSERT INTO {tbl} ({cols_csv}) VALUES ({placeholders})")
 

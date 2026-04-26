@@ -80,9 +80,9 @@ def ana():
     except Exception:
         local_ip = '127.0.0.1'
 
-    print(f"\n  PortTrack — İzmir Alsancak Liman Sistemi")
+    print("\n  PortTrack — İzmir Alsancak Liman Sistemi")
     print(f"  Ağdaki diğer PC: http://{local_ip}:5000")
-    print(f"  Pencereyi kapatınca uygulama kapanır.\n")
+    print("  Pencereyi kapatınca uygulama kapanır.\n")
 
     # Native pencere aç
     pencere = webview.create_window(

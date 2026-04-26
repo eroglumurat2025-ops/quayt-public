@@ -5,7 +5,7 @@ Database models for vessels, positions, and tracking events.
 
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Float, DateTime, 
+    Integer, String, Float, DateTime, 
     ForeignKey, Boolean, Text, Index
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship

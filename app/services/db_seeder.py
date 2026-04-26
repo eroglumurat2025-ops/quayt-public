@@ -4,7 +4,6 @@ Populates the database with initial test data.
 4 vessels commonly operating at Alsancak Port.
 """
 
-from datetime import datetime
 
 from app.database import SessionLocal, init_db
 from app.models import Vessel, VesselSubscription

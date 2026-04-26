@@ -8,7 +8,6 @@ import json
 import os
 import io
 import base64
-from datetime import datetime
 
 
 QR_KLASOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'qr')

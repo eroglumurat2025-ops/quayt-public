@@ -2,7 +2,8 @@
 PortTrack — İzmir Alsancak Liman Hizmetleri Hesaplama Sistemi
 Flask uygulaması — ana dosya
 """
-import os, json
+import os
+import json
 from datetime import datetime, date
 from functools import wraps
 from flask import (Flask, render_template, request, redirect, url_for,
@@ -11,7 +12,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from config import Config
 from database import get_db, init_db, yeni_ref_no
-from tarife import hesapla_hesap, hesapla_kalem
+from tarife import hesapla_hesap
 import rapor as rpr
 
 from datetime import timedelta
@@ -1416,7 +1417,7 @@ def profil():
 @giris_gerekli
 @admin_gerekli
 def tarife_yonetimi():
-    from tarife_yonetici import tarife_bilgisi_listesi, _yukle
+    from tarife_yonetici import tarife_bilgisi_listesi
     tarifeler = tarife_bilgisi_listesi()
     aktif_yil = max(t['yil'] for t in tarifeler)
     return render_template('tarife_yonetim.html',
@@ -2563,8 +2564,8 @@ if __name__ == '__main__':
     print(f"  PortTrack — {Config.LIMAN_ADI}")
     print(f"  Tarife: {Config.GENELGE} · {Config.TARIFE_YILI}")
     print(f"{'='*55}")
-    print(f"  Bu bilgisayardan  : http://localhost:5000")
+    print("  Bu bilgisayardan  : http://localhost:5000")
     print(f"  Agdaki diger PC   : http://{local_ip}:5000")
-    print(f"  Varsayilan giris  : admin / admin123")
+    print("  Varsayilan giris  : admin / admin123")
     print(f"{'='*55}\n")
     app.run(host='0.0.0.0', port=5000, debug=True)

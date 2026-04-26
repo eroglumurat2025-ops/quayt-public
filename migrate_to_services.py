@@ -111,7 +111,7 @@ def migrate():
             
             try:
                 ax = generate_ax_kodu(db, cat.kod, adi, kont_tip=tip, kont_sinif=sinif, durum=durum, islem=islem)
-            except Exception as e:
+            except Exception:
                 ax = f"ALP-{cat.kod}-{kod_hiz[:8].upper()}"
             
             svc = Service(

@@ -98,7 +98,7 @@ def create_admin():
         db.refresh(user)
 
         print()
-        print(f"BASARILI: Kullanici olusturuldu")
+        print("BASARILI: Kullanici olusturuldu")
         print(f"  id           : {user.id}")
         print(f"  kullanici_adi: {user.kullanici_adi}")
         print(f"  rol          : {user.rol}")

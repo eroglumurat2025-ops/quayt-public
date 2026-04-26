@@ -4,8 +4,7 @@ Core entities for port operations.
 """
 
 from sqlalchemy import (
-    Column, Integer, String, Float, DateTime, Date, Boolean,
-    ForeignKey, Text, Index, UniqueConstraint
+    Column, Integer, String, Float, DateTime, Date, ForeignKey, Text, Index
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func

@@ -6,7 +6,6 @@ Parses Turkish Customs EDIFACT manifest files (TXT, PDF).
 import re
 import os
 import hashlib
-from typing import Optional
 
 
 def dosya_hash(filepath: str) -> str:

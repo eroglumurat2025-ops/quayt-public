@@ -5,7 +5,6 @@ Otomatik yedekleme modülü — PortTrack
 - Haftada bir dış lokasyona (Google Drive / USB) kopya hatırlatır
 """
 import os
-import shutil
 import sqlite3
 from datetime import datetime, timedelta
 

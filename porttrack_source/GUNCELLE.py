@@ -1,4 +1,8 @@
-import zipfile, os, shutil, glob, traceback
+import zipfile
+import os
+import shutil
+import glob
+import traceback
 
 try:
     hedef = os.path.dirname(os.path.abspath(__file__))
@@ -12,7 +16,7 @@ try:
     
     if not eslesen:
         print("  [HATA] porttrack_v*.zip bulunamadi!")
-        print(f"\n  Zip dosyasini su klasore kopyalayin:")
+        print("\n  Zip dosyasini su klasore kopyalayin:")
         print(f"  {hedef}")
     else:
         zip_dosya = eslesen[0]

@@ -80,7 +80,7 @@ def test():
     toplam_gun = (cikis - giris).days + 1
     ucretli_gun = max(0, toplam_gun - muafiyet)
     
-    print(f"\n--- TEST 2: Tarife Gecis Donemi ---")
+    print("\n--- TEST 2: Tarife Gecis Donemi ---")
     print(f"Giris: {giris}")
     print(f"Cikis: {cikis}")
     print(f"Toplam: {toplam_gun} gun, Muafiyet: {muafiyet} gun, Ucretli: {ucretli_gun} gun")
@@ -92,7 +92,7 @@ def test():
     # Split into tariff periods
     donemler = tarife_donem_bol(rates, ucretli_basla, cikis)
     
-    print(f"\nTarife donemleri:")
+    print("\nTarife donemleri:")
     for basla, bitti, rate in donemler:
         gun = (bitti - basla).days + 1
         print(f"  {basla} -> {bitti} ({gun} gun) - fiyat ${rate.birim_fiyat_usd}")
@@ -101,7 +101,7 @@ def test():
     total = 0.0
     gecen_gun = 0
     
-    print(f"\nHesaplama:")
+    print("\nHesaplama:")
     for basla, bitti, rate in donemler:
         gun = (bitti - basla).days + 1
         print(f"\n  DONEM: {basla} -> {bitti} ({gun} gun)")
@@ -116,7 +116,7 @@ def test():
             print(d)
         print(f"  Ara toplam: ${tutar:.2f}")
     
-    print(f"\n" + "=" * 70)
+    print("\n" + "=" * 70)
     print(f"*** GENEL TOPLAM: ${total:.2f} ***")
     print("=" * 70)
     

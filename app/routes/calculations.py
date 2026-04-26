@@ -1004,7 +1004,6 @@ def _apply_volume_discount(tutar: float, rate, miktar: float, aciklama: str) -> 
     if yuzde == 0:
         return tutar, aciklama
 
-    original = tutar
     indirim_tutari = tutar * (yuzde / 100.0)
     tutar = tutar - indirim_tutari
 

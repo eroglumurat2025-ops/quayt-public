@@ -6,7 +6,7 @@ Manages customer master data and customer-specific tariff agreements.
 from datetime import datetime
 from typing import Optional
 from sqlalchemy import (
-    Column, Integer, String, Float, DateTime, 
+    Integer, String, Float, DateTime, 
     ForeignKey, Boolean, Text, UniqueConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship

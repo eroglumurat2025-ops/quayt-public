@@ -614,7 +614,7 @@ def hesapla_kalem(kalem, kur_usd_tl=38.5, kur_eur_usd=1.08):
     elif kod in ('kont_shift_dolu','kont_shift_bos','gk_shift','dk_shift',
                  'gk_limbo','dk_limbo','kont_limbo'):
         if not hasattr(t, 'SHIFTING'):
-            sonuc['hata'] = f"Bu tarife için şifting/limbo tanımlı değil"
+            sonuc['hata'] = "Bu tarife için şifting/limbo tanımlı değil"
             return sonuc
         info  = t.SHIFTING.get(kod)
         if not info:

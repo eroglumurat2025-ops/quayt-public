@@ -63,13 +63,13 @@ def test():
     toplam_gun = (cikis - giris).days + 1
     ucretli_gun = max(0, toplam_gun - muafiyet)
     
-    print(f"\n--- TEST 1: Tek Tarife Donemi ---")
+    print("\n--- TEST 1: Tek Tarife Donemi ---")
     print(f"Giris: {giris}, Cikis: {cikis}")
     print(f"Toplam: {toplam_gun}g, Muafiyet: {muafiyet}g, Ucretli: {ucretli_gun}g")
     
     tutar, detay = hesapla_kademeli(rate.kademeli_json, ucretli_gun)
     
-    print(f"\nDetay:")
+    print("\nDetay:")
     for d in detay:
         print(f"  {d}")
     print(f"\n*** TOPLAM: ${tutar:.2f} ***")

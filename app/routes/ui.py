@@ -287,7 +287,7 @@ def manifest_upload_form(request: Request):
     )
 @router.get("/manifests/{manifest_id}", response_class=HTMLResponse)
 def manifest_detail(manifest_id: int, request: Request, db: Session = Depends(get_db)):
-    from app.models import Manifesto, BL, Container
+    from app.models import Manifesto
     
     m = db.query(Manifesto).filter(Manifesto.id == manifest_id).first()
     if not m:

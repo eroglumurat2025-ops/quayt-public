@@ -2,7 +2,10 @@
 PortTrack Güncelleme Yardımcısı
 Kullanim: python guncelle_yardimci.py porttrack_vX.X.zip
 """
-import zipfile, os, shutil, sys
+import zipfile
+import os
+import shutil
+import sys
 
 def guncelle(zip_dosya, hedef):
     KORU = {'porttrack.db', '.secret_key', 'raporlar',
@@ -11,7 +14,7 @@ def guncelle(zip_dosya, hedef):
     if not os.path.exists(zip_dosya):
         print(f"\n[HATA] ZIP bulunamadi: {zip_dosya}")
         print("\nYapmaniz gereken:")
-        print(f"  porttrack_v*.zip dosyasini su klasore kopyalayin:")
+        print("  porttrack_v*.zip dosyasini su klasore kopyalayin:")
         print(f"  {hedef}")
         input("\nCikmak icin Enter'a basin...")
         return False

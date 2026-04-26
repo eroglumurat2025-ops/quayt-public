@@ -63,7 +63,6 @@ def pdf_hesap_raporu(hesap, kalemler, dosya_yolu):
     from reportlab.platypus import (SimpleDocTemplate, Table, TableStyle,
                                     Paragraph, Spacer, HRFlowable)
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib.enums import TA_RIGHT
 
     os.makedirs(os.path.dirname(dosya_yolu), exist_ok=True)
     F, FB = _font_yukle()
@@ -93,7 +92,7 @@ def pdf_hesap_raporu(hesap, kalemler, dosya_yolu):
             qr_uret(dict(hesap))
         if os.path.exists(qr_dosya):
             qr_cell = Image(qr_dosya, width=2.5*cm, height=2.5*cm)
-    except Exception as e:
+    except Exception:
         qr_cell = ''
 
     baslik_sol = [
@@ -377,7 +376,7 @@ def excel_hesap_raporu(hesap, kalemler, dosya_yolu):
             img.width = 90
             img.height = 90
             ws.add_image(img, 'H1')
-    except Exception as e:
+    except Exception:
         pass
 
     grt=hesap.get('gemi_grt') or '—'; nrt=hesap.get('gemi_nrt') or '—'
@@ -451,7 +450,6 @@ def excel_hesap_raporu(hesap, kalemler, dosya_yolu):
 def excel_gun_sonu_raporu(tarih, hesaplar, kullanici_ozeti, dosya_yolu):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-    from openpyxl.utils import get_column_letter
 
     os.makedirs(os.path.dirname(dosya_yolu), exist_ok=True)
     wb=Workbook(); MAVI="185FA5"; GRI="F8F8F6"

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, or_
 
 from app.database import get_db
-from app.models import Container, BL, Manifesto
+from app.models import Container, BL
 
 
 router = APIRouter(prefix="/api/containers", tags=["containers"])
