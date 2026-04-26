@@ -129,7 +129,7 @@ function renderSvcForm() {
     });
     document.getElementById('servicePickerBody').innerHTML = 
         '<div class="form-group"><label class="form-label">Hizmet</label><select class="form-select" id="svcId" onchange="onSvcChange()">' + opts + '</select></div>' +
-        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Konteyner No</label><input class="form-input" id="svcKontNo"></div>' +
+        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Konteyner No <span id="svcKontNoInfo" style="font-size:0.8rem; color:var(--text-muted); margin-left:0.5rem;"></span></label><input class="form-input" id="svcKontNo" placeholder="Manifestodan otomatik doldurmak icin yazip TAB tusuna basin"></div>' +
         '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="svcKontTip"><option value="20">20</option><option value="40" selected>40</option></select></div></div>' +
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="svcKontSinif"><option value="gp" selected>GP</option><option value="rf">RF</option></select></div>' +
         '<div class="form-group"><label class="form-label">Islem (KYB icin)</label><select class="form-select" id="svcIslem"><option value="">-</option><option value="bosalt">Bosaltma</option><option value="yukle">Yukleme</option><option value="yb">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>' +
@@ -142,6 +142,96 @@ function renderSvcForm() {
         '<div id="svcSimple"><div class="form-group"><label class="form-label">Miktar</label><input type="number" class="form-input" id="svcMiktar" value="1"></div></div>' +
         '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitSvc()" style="flex:1; background:var(--success);">Hesapla ve Ekle</button>' +
         '<button class="btn btn-secondary" onclick="closeServicePicker()">Iptal</button></div>';
+
+    // Auto-fill konteyner_no -> tip/sinif/durum from latest manifest
+    const kontInput = document.getElementById('svcKontNo');
+    if (kontInput) {
+        kontInput.addEventListener('blur', lookupKonteyner);
+    }
+}
+
+async function lookupKonteyner() {
+    const input = document.getElementById('svcKontNo');
+    const info = document.getElementById('svcKontNoInfo');
+    const raw = input.value.trim().toUpperCase();
+    if (!raw || raw.length < 4) {
+        if (info) info.textContent = '';
+        return;
+    }
+    // Normalize input casing
+    input.value = raw;
+    if (info) {
+        info.textContent = 'Aratiliyor...';
+        info.style.color = 'var(--text-muted)';
+    }
+    try {
+        const res = await fetch('/api/containers/lookup?konteyner_no=' + encodeURIComponent(raw));
+        if (res.status === 404) {
+            if (info) {
+                info.textContent = 'Manifestoda bulunamadi (manuel doldurun)';
+                info.style.color = 'var(--warning, #f59e0b)';
+            }
+            return;
+        }
+        if (!res.ok) {
+            if (info) {
+                info.textContent = 'Hata: ' + res.statusText;
+                info.style.color = 'var(--danger, #dc2626)';
+            }
+            return;
+        }
+        const data = await res.json();
+
+        // Auto-fill tip/sinif/durum if matching options exist
+        const tipSel = document.getElementById('svcKontTip');
+        const sinifSel = document.getElementById('svcKontSinif');
+        const durumSel = document.getElementById('svcDurum');
+
+        let filled = [];
+
+        if (data.tip && tipSel) {
+            // Match against options; if not present, leave as-is
+            for (const opt of tipSel.options) {
+                if (opt.value === String(data.tip)) {
+                    tipSel.value = opt.value;
+                    filled.push('Tip:' + data.tip);
+                    break;
+                }
+            }
+        }
+        if (data.sinif && sinifSel) {
+            for (const opt of sinifSel.options) {
+                if (opt.value === String(data.sinif).toLowerCase()) {
+                    sinifSel.value = opt.value;
+                    filled.push('Sinif:' + data.sinif);
+                    break;
+                }
+            }
+        }
+        if (data.durum && durumSel) {
+            for (const opt of durumSel.options) {
+                if (opt.value === String(data.durum).toLowerCase()) {
+                    durumSel.value = opt.value;
+                    filled.push('Durum:' + data.durum);
+                    break;
+                }
+            }
+        }
+
+        const src = data.manifesto
+            ? (data.manifesto.gemi_adi || data.manifesto.manifesto_no || '#' + data.manifesto.id)
+            : 'manifestodan';
+        const blPart = data.bl ? ' / BL ' + data.bl.bl_no : '';
+        if (info) {
+            info.textContent = 'OK: ' + src + blPart + ' (' + filled.join(', ') + ')';
+            info.style.color = 'var(--success, #10b981)';
+        }
+    } catch (e) {
+        if (info) {
+            info.textContent = 'Baglanti hatasi';
+            info.style.color = 'var(--danger, #dc2626)';
+        }
+    }
 }
 
 function onSvcChange() {

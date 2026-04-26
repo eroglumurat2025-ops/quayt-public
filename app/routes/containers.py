@@ -93,6 +93,55 @@ def list_containers(
     return {"total": total, "containers": result}
 
 
+@router.get("/lookup")
+def lookup_container(
+    konteyner_no: str = Query(..., min_length=4, description="Container number to look up"),
+    db: Session = Depends(get_db),
+):
+    """
+    Auto-fill helper: find the most recent manifest entry for a container.
+    Used by Yeni Hesap / Service Ekle to pre-populate tip/sinif/durum/bl_no.
+
+    Returns the most recently created Container record matching konteyner_no.
+    Why "most recent": a container can appear in multiple manifests over time
+    (different voyages); for hesap creation the latest entry is almost
+    always the relevant one. If this turns out to be wrong, callers can
+    pass an explicit manifesto_id to /api/containers/?manifesto_id=...
+    """
+    konteyner_no = konteyner_no.strip().upper()
+    if not konteyner_no:
+        raise HTTPException(400, "Konteyner no bos olamaz")
+
+    c = (
+        db.query(Container)
+        .filter(Container.konteyner_no == konteyner_no)
+        .order_by(desc(Container.created_at))
+        .first()
+    )
+    if not c:
+        raise HTTPException(404, f"'{konteyner_no}' hicbir manifestoda bulunamadi")
+
+    return {
+        "konteyner_no": c.konteyner_no,
+        "iso_kod": c.iso_kod,
+        "tip": c.tip,
+        "sinif": c.sinif,
+        "durum": c.durum,
+        "muhur_no": c.muhur_no,
+        "net_agirlik_kg": c.net_agirlik_kg,
+        "bl": {
+            "id": c.bl.id,
+            "bl_no": c.bl.bl_no,
+        } if c.bl else None,
+        "manifesto": {
+            "id": c.manifesto.id,
+            "manifesto_no": c.manifesto.manifesto_no,
+            "gemi_adi": c.manifesto.gemi_adi,
+            "sefer_no": c.manifesto.sefer_no,
+        } if c.manifesto else None,
+    }
+
+
 @router.get("/{container_id}")
 def get_container(container_id: int, db: Session = Depends(get_db)):
     """Get container details with full BL and manifest info."""
