@@ -124,9 +124,12 @@ class ServiceRateCreate(BaseModel):
     kont_tip: Optional[str] = None
     kont_sinif: Optional[str] = None
     durum: Optional[str] = None
+    islem: Optional[str] = None
     birim_fiyat_usd: float
     minimum_ucret_usd: Optional[float] = None
+    maksimum_ucret_usd: Optional[float] = None
     kademeli_json: Optional[list] = None
+    hacim_indirimi_json: Optional[list] = None
 
 
 # ============================================================
@@ -650,31 +653,82 @@ def add_service_rate(
     ).all()
     
     kapatilan = []
+    inherit_kaynak = None  # the most recent closed rate to inherit non-pricing fields from
     for eski in eskiler:
         if not eski.gecerlilik_basla or eski.gecerlilik_basla < yeni_basla:
             eski.gecerlilik_bitti = yeni_basla - timedelta(days=1)
             kapatilan.append(eski.id)
-    
+            # Pick the latest-starting closed rate as the inheritance source
+            if (inherit_kaynak is None
+                    or (eski.gecerlilik_basla and inherit_kaynak.gecerlilik_basla
+                        and eski.gecerlilik_basla > inherit_kaynak.gecerlilik_basla)):
+                inherit_kaynak = eski
+
+    # Auto-inherit non-pricing fields from the closed predecessor when the
+    # payload didn't explicitly provide them. The user is creating a "new
+    # period" rate (e.g. yearly tariff renewal); they typically want min/max,
+    # tier discounts and kademeli structure to carry over unless they say
+    # otherwise. Pricing fields (birim_fiyat_usd, kademeli_json) are still
+    # taken from the payload because the whole point of a new rate is usually
+    # a price change. Defensive: only inherit when the payload field is None.
+    inherited_fields = []
+    minimum_ucret_usd = data.minimum_ucret_usd
+    maksimum_ucret_usd = data.maksimum_ucret_usd
+    hacim_indirimi_json = data.hacim_indirimi_json
+    kademeli_json = data.kademeli_json
+    islem = data.islem
+
+    if inherit_kaynak is not None:
+        if minimum_ucret_usd is None and inherit_kaynak.minimum_ucret_usd is not None:
+            minimum_ucret_usd = inherit_kaynak.minimum_ucret_usd
+            inherited_fields.append("min")
+        if maksimum_ucret_usd is None and inherit_kaynak.maksimum_ucret_usd is not None:
+            maksimum_ucret_usd = inherit_kaynak.maksimum_ucret_usd
+            inherited_fields.append("max")
+        if hacim_indirimi_json is None and inherit_kaynak.hacim_indirimi_json:
+            hacim_indirimi_json = inherit_kaynak.hacim_indirimi_json
+            inherited_fields.append("hacim")
+        if kademeli_json is None and inherit_kaynak.kademeli_json:
+            kademeli_json = inherit_kaynak.kademeli_json
+            inherited_fields.append("kademeli")
+        if islem is None and inherit_kaynak.islem is not None:
+            islem = inherit_kaynak.islem
+            inherited_fields.append("islem")
+
     rate = ServiceRate(
         service_id=service_id,
         yil=yeni_basla.year,
         kont_tip=data.kont_tip,
         kont_sinif=data.kont_sinif,
         durum=data.durum,
+        islem=islem,
         birim_fiyat_usd=data.birim_fiyat_usd,
-        minimum_ucret_usd=data.minimum_ucret_usd,
-        kademeli_json=data.kademeli_json,
+        minimum_ucret_usd=minimum_ucret_usd,
+        maksimum_ucret_usd=maksimum_ucret_usd,
+        kademeli_json=kademeli_json,
+        hacim_indirimi_json=hacim_indirimi_json,
         gecerlilik_basla=yeni_basla,
         gecerlilik_bitti=data.gecerlilik_bitti,
         aktif=True,
     )
     db.add(rate)
     
+    log_aciklama = f"Yeni tarife eklendi (gecerli {yeni_basla}): ${data.birim_fiyat_usd}"
+    if kapatilan:
+        log_aciklama += f", {len(kapatilan)} eski tarife otomatik kapatildi"
+    if inherited_fields:
+        log_aciklama += f", devralinan alanlar: {', '.join(inherited_fields)}"
+
     log = ServiceChangeLog(
         service_id=service_id,
         degisiklik_tipi="rate_added",
-        aciklama=f"Yeni tarife eklendi (gecerli {yeni_basla}): ${data.birim_fiyat_usd}" + (f", {len(kapatilan)} eski tarife otomatik kapatildi" if kapatilan else ""),
-        yeni_deger={"basla": str(yeni_basla), "fiyat": data.birim_fiyat_usd, "kapatilan_eskiler": kapatilan},
+        aciklama=log_aciklama,
+        yeni_deger={
+            "basla": str(yeni_basla),
+            "fiyat": data.birim_fiyat_usd,
+            "kapatilan_eskiler": kapatilan,
+            "inherited_fields": inherited_fields,
+        },
         kullanici="admin",
     )
     db.add(log)
