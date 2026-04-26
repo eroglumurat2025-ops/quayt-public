@@ -896,6 +896,66 @@ def hesapla_kademeli_tutar(kademeler: list, gun_sayisi: int, gecen_gun: int = 0)
     return toplam, detay
 
 
+def _apply_customer_discount(tutar: float, customer_discount, miktar: float, aciklama: str) -> tuple:
+    """
+    Apply customer-specific tariff (CustomerTariff) on the calculated total.
+    Returns (adjusted_tutar, updated_aciklama).
+
+    The `customer_discount` arg is a dict (or None):
+        {"turu": "yuzde", "deger": 20.0}    -> 20% discount on tutar
+        {"turu": "sabit", "deger": 80.0}    -> override: replace per-unit price with 80
+                                               and re-apply quantity (sabit price is per unit)
+
+    Rationale for "sabit": when a customer agrees a flat per-unit price (e.g.
+    "$80 per container regardless of standard tariff"), we replace the entire
+    calculated tutar with `deger * miktar`. This honors contracts where the
+    customer's negotiated price overrides the standard pricing entirely
+    (including kademeli/multi-period). Note that `miktar` here is the
+    container/unit count for service-based items (typically 1 for individual
+    containers, >1 for bulk). For storage scenarios where miktar represents
+    days, this still works because miktar is the multiplier applied to the
+    base unit price.
+
+    None / unrecognized turu / non-positive deger -> no change, no note.
+    """
+    if not customer_discount or not isinstance(customer_discount, dict):
+        return tutar, aciklama
+
+    turu = customer_discount.get("turu")
+    deger = customer_discount.get("deger")
+
+    try:
+        deger = float(deger) if deger is not None else None
+    except (TypeError, ValueError):
+        deger = None
+
+    if deger is None or deger <= 0:
+        return tutar, aciklama
+
+    original = tutar
+    note = None
+
+    if turu == "yuzde":
+        # Defensive: cap at 100%
+        yuzde = min(100.0, deger)
+        indirim = tutar * (yuzde / 100.0)
+        tutar = round(tutar - indirim, 2)
+        note = f"MUSTERI_INDIRIMI: %{yuzde:g} -> ${original:.2f} - ${indirim:.2f} = ${tutar:.2f}"
+    elif turu == "sabit":
+        # Override: customer's flat per-unit price * quantity
+        tutar = round(deger * (miktar or 1), 2)
+        note = (
+            f"MUSTERI_SABIT_FIYAT: ${deger:.2f}/birim x {miktar or 1:g} = ${tutar:.2f} "
+            f"(standart hesap ${original:.2f} ezildi)"
+        )
+    else:
+        # Unrecognized turu — silently skip
+        return tutar, aciklama
+
+    aciklama = f"{aciklama} | {note}" if aciklama else note
+    return tutar, aciklama
+
+
 def _apply_volume_discount(tutar: float, rate, miktar: float, aciklama: str) -> tuple:
     """
     Apply tier-based volume discount from a ServiceRate.
@@ -1017,6 +1077,7 @@ def hesapla_service_tutar(
     kont_sinif: Optional[str] = None,
     durum: Optional[str] = None,
     islem: Optional[str] = None,
+    customer_discount: Optional[dict] = None,
 ) -> tuple:
     def _matches(r):
         if islem and r.islem and r.islem != islem:
@@ -1095,6 +1156,12 @@ def hesapla_service_tutar(
         toplam = toplam * miktar  # Apply quantity (e.g., for multiple containers)
         aciklama = " | ".join(donem_aciklamalar)
 
+        # Customer-specific discount (CustomerTariff): applied FIRST, BEFORE
+        # volume discount and clamp. Rationale: customer contract is the
+        # baseline price, then volume tier rewards bulk, then clamp enforces
+        # port-wide floor/ceiling rules.
+        toplam, aciklama = _apply_customer_discount(toplam, customer_discount, miktar, aciklama)
+
         # Volume discount: applied BEFORE clamp
         # (rationale: discount is a normal pricing rule; clamp is the floor/ceiling
         # that overrides everything, so it must be the LAST step.)
@@ -1129,6 +1196,9 @@ def hesapla_service_tutar(
         
         tutar = miktar * active_rate.birim_fiyat_usd
         aciklama = f"{miktar} x ${active_rate.birim_fiyat_usd:.2f}"
+
+        # Customer discount applied first
+        tutar, aciklama = _apply_customer_discount(tutar, customer_discount, miktar, aciklama)
 
         # Volume discount before clamp
         tutar, aciklama = _apply_volume_discount(tutar, active_rate, miktar, aciklama)
@@ -1165,7 +1235,19 @@ def add_service_based_item(
     if not rates:
         raise HTTPException(400, "Bu hizmet icin tarife yok")
     
-    # Calculate
+    # Look up customer-specific tariff (if any) to pass into the engine
+    customer_discount = None
+    if calc.customer_id:
+        from app.models import CustomerTariff
+        ct = db.query(CustomerTariff).filter(
+            CustomerTariff.customer_id == calc.customer_id,
+            CustomerTariff.hizmet_kodu == service.hizmet_kodu,
+            CustomerTariff.iptal_tarihi.is_(None),
+        ).first()
+        if ct:
+            customer_discount = {"turu": ct.indirim_turu, "deger": float(ct.deger)}
+
+    # Calculate (engine handles: customer discount -> volume discount -> clamp)
     tutar_usd, aciklama_hesap, detay = hesapla_service_tutar(
         service=service,
         rates=rates,
@@ -1177,29 +1259,15 @@ def add_service_based_item(
         kont_sinif=data.kont_sinif,
         durum=data.durum,
         islem=data.islem,
+        customer_discount=customer_discount,
     )
-    
-    # Apply customer discount if applicable
+
     final_tutar = tutar_usd
-    indirim_aciklama = None
-    if calc.customer_id:
-        from app.models import CustomerTariff
-        ct = db.query(CustomerTariff).filter(
-            CustomerTariff.customer_id == calc.customer_id,
-            CustomerTariff.hizmet_kodu == service.hizmet_kodu,
-            CustomerTariff.iptal_tarihi.is_(None),
-        ).first()
-        if ct and ct.indirim_turu == "yuzde":
-            indirim = tutar_usd * (float(ct.deger) / 100)
-            final_tutar = round(tutar_usd - indirim, 2)
-            indirim_aciklama = f"%{ct.deger} musteri indirimi"
-    
+
     # Build aciklama
     parts = [aciklama_hesap]
     if data.konteyner_no:
         parts.insert(0, f"Konteyner: {data.konteyner_no}")
-    if indirim_aciklama:
-        parts.append(indirim_aciklama)
     if data.aciklama:
         parts.append(data.aciklama)
     aciklama = " | ".join(parts)
