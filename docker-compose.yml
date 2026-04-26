@@ -1,0 +1,53 @@
+# Quayt - Production Docker Compose
+#
+# İki servis:
+#   - postgres: PostgreSQL 18, persisted volume ile
+#   - app:      Quayt FastAPI uygulaması
+#
+# Hassas bilgiler (DB parolası, SECRET_KEY) .env dosyasından gelir.
+# .env dosyası repo'da YOK, sunucuda elle oluşturulur.
+#
+# Kullanım:
+#   docker compose up -d              # arka planda başlat
+#   docker compose logs -f app        # uygulama loglarını izle
+#   docker compose down               # durdur (data kalır)
+#   docker compose down -v            # durdur + volume sil (DİKKAT, data gider)
+#   docker compose pull && docker compose up -d --build   # güncelleme
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: quayt_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quayt_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-quayt}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quayt_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Postgres'i dış dünyaya AÇMIYORUZ - sadece app container'ı bağlanabilir
+    # ports satırı YOK kasıtlı
+
+  app:
+    build: .
+    container_name: quayt_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-quayt_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-quayt}
+      SECRET_KEY: ${SECRET_KEY}
+      ENVIRONMENT: production
+    ports:
+      - "8000:8000"
+    # Uygulama crash olursa otomatik yeniden başlasın
+
+volumes:
+  postgres_data:
+    name: quayt_postgres_data

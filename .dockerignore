@@ -1,0 +1,52 @@
+# Quayt - Docker build context'inden hariç tutulanlar
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual env
+venv/
+.venv/
+env/
+
+# Test ve geliştirme
+tests/
+test_*.py
+fix_*.py
+unify_*.py
+migrate_*.py
+
+# Eski/referans
+porttrack_source/
+
+# Build
+.git/
+.github/
+.vscode/
+.idea/
+*.bak
+
+# Local data
+*.db
+*.sqlite
+quayt_sqlite_backup_*.db
+cookies.txt
+ruff_*.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker'ın kendisi
+Dockerfile
+docker-compose.yml
+.dockerignore
+.env
