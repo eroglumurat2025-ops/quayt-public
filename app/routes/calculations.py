@@ -896,6 +896,68 @@ def hesapla_kademeli_tutar(kademeler: list, gun_sayisi: int, gecen_gun: int = 0)
     return toplam, detay
 
 
+def _apply_volume_discount(tutar: float, rate, miktar: float, aciklama: str) -> tuple:
+    """
+    Apply tier-based volume discount from a ServiceRate.
+    Returns (discounted_tutar, updated_aciklama).
+
+    The rate.hacim_indirimi_json field expects a list of tiers:
+        [
+            {"min_adet": 10, "indirim_yuzde": 5},
+            {"min_adet": 50, "indirim_yuzde": 10},
+            {"min_adet": 100, "indirim_yuzde": 15},
+        ]
+
+    Logic: pick the HIGHEST tier whose `min_adet` <= miktar. Apply that
+    tier's `indirim_yuzde` as a percentage discount on `tutar`.
+
+    - Empty list / None / non-list -> no discount, no note
+    - miktar below the smallest tier -> no discount
+    - Malformed tiers (missing keys, non-numeric) -> skipped silently
+    - Negative or > 100% discounts are clamped to 0..100 range defensively
+    - The aciklama is appended with an audit note when a discount fires
+    """
+    if rate is None:
+        return tutar, aciklama
+
+    tiers = getattr(rate, "hacim_indirimi_json", None)
+    if not tiers or not isinstance(tiers, list):
+        return tutar, aciklama
+
+    # Find applicable tier: highest min_adet that is <= miktar
+    best = None
+    for tier in tiers:
+        try:
+            min_adet = float(tier.get("min_adet", 0))
+            yuzde = float(tier.get("indirim_yuzde", 0))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if min_adet <= miktar:
+            if best is None or min_adet > best[0]:
+                best = (min_adet, yuzde)
+
+    if best is None or best[1] <= 0:
+        return tutar, aciklama
+
+    # Defensive clamp: 0..100
+    yuzde = max(0.0, min(100.0, best[1]))
+    if yuzde == 0:
+        return tutar, aciklama
+
+    original = tutar
+    indirim_tutari = tutar * (yuzde / 100.0)
+    tutar = tutar - indirim_tutari
+
+    note = (
+        f"HACIM_INDIRIMI: {miktar:g} adet >= {best[0]:g} esigi "
+        f"-> %{yuzde:g} indirim (-${indirim_tutari:.2f}) "
+        f"= ${tutar:.2f}"
+    )
+    aciklama = f"{aciklama} | {note}" if aciklama else note
+
+    return tutar, aciklama
+
+
 def _apply_service_clamp(tutar: float, rate, aciklama: str) -> tuple:
     """
     Apply service-level minimum/maximum charge clamp from a ServiceRate.
@@ -1033,11 +1095,17 @@ def hesapla_service_tutar(
         toplam = toplam * miktar  # Apply quantity (e.g., for multiple containers)
         aciklama = " | ".join(donem_aciklamalar)
 
+        # Volume discount: applied BEFORE clamp
+        # (rationale: discount is a normal pricing rule; clamp is the floor/ceiling
+        # that overrides everything, so it must be the LAST step.)
+        # Use the LAST period's rate for tiers — same convention as clamp.
+        last_rate = donemler[-1][2] if donemler else None
+        toplam, aciklama = _apply_volume_discount(toplam, last_rate, miktar, aciklama)
+
         # Service-level clamp: apply min/max from the LAST period's rate
         # (rationale: the rate active at cikis_tarihi reflects the current rule).
         # If miktar > 1 (multiple containers in one line), clamp is applied
         # to the aggregated amount — interpreted as "minimum charge per service line".
-        last_rate = donemler[-1][2] if donemler else None
         toplam, aciklama = _apply_service_clamp(toplam, last_rate, aciklama)
 
         return toplam, aciklama, all_detay
@@ -1061,6 +1129,9 @@ def hesapla_service_tutar(
         
         tutar = miktar * active_rate.birim_fiyat_usd
         aciklama = f"{miktar} x ${active_rate.birim_fiyat_usd:.2f}"
+
+        # Volume discount before clamp
+        tutar, aciklama = _apply_volume_discount(tutar, active_rate, miktar, aciklama)
 
         # Service-level clamp: apply min/max from the active rate
         tutar, aciklama = _apply_service_clamp(tutar, active_rate, aciklama)
