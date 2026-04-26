@@ -896,6 +896,54 @@ def hesapla_kademeli_tutar(kademeler: list, gun_sayisi: int, gecen_gun: int = 0)
     return toplam, detay
 
 
+def _apply_service_clamp(tutar: float, rate, aciklama: str) -> tuple:
+    """
+    Apply service-level minimum/maximum charge clamp from a ServiceRate.
+    Returns (clamped_tutar, updated_aciklama).
+
+    - rate.minimum_ucret_usd: if set and tutar < min, raise tutar to min
+    - rate.maksimum_ucret_usd: if set and tutar > max, cap tutar at max
+    - None / non-positive bounds are ignored (treated as "not set")
+    - If min > max (misconfigured tariff), clamp is skipped with a warning
+    - The aciklama is appended with an audit note when clamp fires,
+      so the operator can see why the final amount differs from the raw calculation.
+    """
+    if rate is None:
+        return tutar, aciklama
+
+    min_v = getattr(rate, "minimum_ucret_usd", None)
+    max_v = getattr(rate, "maksimum_ucret_usd", None)
+
+    # Defensive: ignore non-positive bounds
+    if min_v is not None and min_v <= 0:
+        min_v = None
+    if max_v is not None and max_v <= 0:
+        max_v = None
+
+    if min_v is None and max_v is None:
+        return tutar, aciklama
+
+    # Misconfigured: min > max
+    if min_v is not None and max_v is not None and min_v > max_v:
+        warn = f"UYARI: tarife min(${min_v:.2f}) > max(${max_v:.2f}), clamp atlandi"
+        return tutar, (f"{aciklama} | {warn}" if aciklama else warn)
+
+    original = tutar
+    note = None
+
+    if min_v is not None and tutar < min_v:
+        tutar = float(min_v)
+        note = f"MIN_UCRET: ${original:.2f} -> ${tutar:.2f} (min ${min_v:.2f})"
+    elif max_v is not None and tutar > max_v:
+        tutar = float(max_v)
+        note = f"MAX_UCRET: ${original:.2f} -> ${tutar:.2f} (max ${max_v:.2f})"
+
+    if note:
+        aciklama = f"{aciklama} | {note}" if aciklama else note
+
+    return tutar, aciklama
+
+
 def hesapla_service_tutar(
     service,
     rates: list,
@@ -984,6 +1032,14 @@ def hesapla_service_tutar(
         
         toplam = toplam * miktar  # Apply quantity (e.g., for multiple containers)
         aciklama = " | ".join(donem_aciklamalar)
+
+        # Service-level clamp: apply min/max from the LAST period's rate
+        # (rationale: the rate active at cikis_tarihi reflects the current rule).
+        # If miktar > 1 (multiple containers in one line), clamp is applied
+        # to the aggregated amount — interpreted as "minimum charge per service line".
+        last_rate = donemler[-1][2] if donemler else None
+        toplam, aciklama = _apply_service_clamp(toplam, last_rate, aciklama)
+
         return toplam, aciklama, all_detay
     
     # Simple multiplication (most services)
@@ -1005,6 +1061,10 @@ def hesapla_service_tutar(
         
         tutar = miktar * active_rate.birim_fiyat_usd
         aciklama = f"{miktar} x ${active_rate.birim_fiyat_usd:.2f}"
+
+        # Service-level clamp: apply min/max from the active rate
+        tutar, aciklama = _apply_service_clamp(tutar, active_rate, aciklama)
+
         return tutar, aciklama, []
 
 

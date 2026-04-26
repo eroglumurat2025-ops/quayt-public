@@ -696,6 +696,8 @@ def update_rate(service_id: int, rate_id: int, payload: dict, db: Session = Depe
         rate.birim_fiyat_usd = float(payload["birim_fiyat_usd"])
     if "minimum_ucret_usd" in payload:
         rate.minimum_ucret_usd = float(payload["minimum_ucret_usd"]) if payload["minimum_ucret_usd"] else None
+    if "maksimum_ucret_usd" in payload:
+        rate.maksimum_ucret_usd = float(payload["maksimum_ucret_usd"]) if payload["maksimum_ucret_usd"] else None
     if "kademeli_json" in payload:
         rate.kademeli_json = payload["kademeli_json"]
     if "aktif" in payload:
