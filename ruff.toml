@@ -1,0 +1,53 @@
+# Quayt - Ruff (linter) yapılandırması
+# Strateji: "Sıkı denetim sadece yeni kod için."
+#
+# Sadece gerçek bug'ları yakalayan kurallar açık:
+#   F  = pyflakes
+#   E9 = syntax errors
+#   B  = bugbear
+
+target-version = "py311"
+line-length = 120
+
+include = ["app/**/*.py", "tests/**/*.py", "scripts/**/*.py"]
+
+extend-exclude = [
+    "venv",
+    ".venv",
+    "__pycache__",
+    "*.bak",
+    "porttrack_source",
+    "migrate_tariff_to_db.py",
+    "fix_rates.py",
+    "test_ardiye*.py",
+    "unify_*.py",
+    "ais_simulator.py",
+    "sample_ais_data.py",
+]
+
+[lint]
+select = [
+    "F",
+    "E9",
+    "B",
+]
+
+ignore = [
+    "B008",
+    "B904",
+    "B011",
+    "F401",
+]
+
+[lint.per-file-ignores]
+"tests/**/*.py" = [
+    "F401", "F811",
+]
+"**/__init__.py" = ["F401"]
+# SQLAlchemy modelleri string forward reference kullanır (Mapped["Customer"])
+# - F821 (undefined name) burada false positive verir, susturuyoruz
+"app/models/**/*.py" = ["F821"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
