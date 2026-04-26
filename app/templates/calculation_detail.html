@@ -308,18 +308,66 @@ async function loadManContainers() {
     try {
         const res = await fetch('/api/manifests/' + mId + '/containers');
         const conts = await res.json();
-        let html = '<div><strong>' + conts.length + '</strong> konteyner (<span id="selCnt">0</span> secildi) ' +
-            '<button class="btn btn-sm btn-secondary" onclick="manSelAll()">Tumu</button> ' +
-            '<button class="btn btn-sm btn-secondary" onclick="manSelNone()">Temizle</button></div>' +
-            '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:1rem;"><table><thead><tr><th></th><th>No</th><th>Tip</th><th>Durum</th></tr></thead><tbody>';
-        conts.forEach(function(c) {
-            html += '<tr><td><input type="checkbox" class="man-check" value="' + c.id + '" onchange="updSel()"></td>' +
-                '<td>' + c.konteyner_no + '</td><td>' + c.tip + '</td><td>' + c.durum + '</td></tr>';
-        });
-        html += '</tbody></table></div><div class="flex gap-1 mt-2"><button class="btn btn-primary" id="manAddBtn" onclick="submitManAdd()" disabled style="flex:1;">0 Ekle</button>' +
-            '<button class="btn btn-secondary" onclick="closeManifestPicker()">Iptal</button></div>';
-        list.innerHTML = html;
+        // Cache all containers and current filter for re-rendering
+        window._manConts = conts;
+        window._manBlFilter = '';
+        renderManList();
     } catch (e) { list.innerHTML = 'Hata: ' + e.message; }
+}
+
+function renderManList() {
+    const list = document.getElementById('manList');
+    const all = window._manConts || [];
+    const flt = window._manBlFilter || '';
+
+    // Build distinct BL list with counts
+    const blMap = {};
+    all.forEach(function(c) {
+        const key = c.bl_no || '(BL yok)';
+        if (!blMap[key]) blMap[key] = 0;
+        blMap[key]++;
+    });
+    const blKeys = Object.keys(blMap).sort();
+
+    let blOpts = '<option value="">Tum BL\'ler (' + all.length + ')</option>';
+    blKeys.forEach(function(k) {
+        const sel = (k === flt) ? ' selected' : '';
+        blOpts += '<option value="' + k.replace(/"/g, '&quot;') + '"' + sel + '>' + k + ' (' + blMap[k] + ')</option>';
+    });
+
+    // Filter the list
+    const visible = flt
+        ? all.filter(function(c) { return (c.bl_no || '(BL yok)') === flt; })
+        : all;
+
+    let html = '<div class="form-grid-2" style="margin-bottom:0.5rem;">' +
+        '<div class="form-group"><label class="form-label">BL Filtresi</label>' +
+        '<select class="form-select" id="manBlFilter" onchange="onManBlChange()">' + blOpts + '</select></div>' +
+        '<div class="form-group" style="display:flex; align-items:flex-end; gap:0.5rem;">' +
+        '<button class="btn btn-sm btn-secondary" onclick="manSelAll()">Gorunur tumu sec</button> ' +
+        '<button class="btn btn-sm btn-secondary" onclick="manSelNone()">Temizle</button>' +
+        '</div></div>';
+
+    html += '<div><strong>' + visible.length + '</strong> konteyner gorunuyor (<span id="selCnt">0</span> secildi)</div>' +
+        '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;"><table><thead><tr><th></th><th>Konteyner No</th><th>BL No</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+    visible.forEach(function(c) {
+        html += '<tr><td><input type="checkbox" class="man-check" value="' + c.id + '" onchange="updSel()"></td>' +
+            '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
+            '<td style="font-family:monospace; font-size:0.9em;">' + (c.bl_no || '-') + '</td>' +
+            '<td>' + (c.tip || '') + '</td>' +
+            '<td>' + (c.sinif || '') + '</td>' +
+            '<td>' + (c.durum || '') + '</td></tr>';
+    });
+    html += '</tbody></table></div>' +
+        '<div class="flex gap-1 mt-2"><button class="btn btn-primary" id="manAddBtn" onclick="submitManAdd()" disabled style="flex:1;">0 Ekle</button>' +
+        '<button class="btn btn-secondary" onclick="closeManifestPicker()">Iptal</button></div>';
+    list.innerHTML = html;
+    updSel();
+}
+
+function onManBlChange() {
+    window._manBlFilter = document.getElementById('manBlFilter').value;
+    renderManList();
 }
 
 function manSelAll() { document.querySelectorAll('.man-check').forEach(function(c) { c.checked = true; }); updSel(); }

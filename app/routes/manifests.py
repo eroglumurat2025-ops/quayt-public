@@ -198,15 +198,20 @@ def get_manifest(manifest_id: int, db: Session = Depends(get_db)):
 
 @router.get("/{manifest_id}/containers")
 def get_manifest_containers(manifest_id: int, db: Session = Depends(get_db)):
-    """Get all containers in a manifest."""
-    containers = db.query(Container).filter(
-        Container.manifesto_id == manifest_id
-    ).all()
-    
+    """Get all containers in a manifest, with their BL number."""
+    # Outer join so containers without a BL still appear (defensive — should not happen)
+    rows = (
+        db.query(Container, BL.bl_no)
+        .outerjoin(BL, Container.bl_id == BL.id)
+        .filter(Container.manifesto_id == manifest_id)
+        .all()
+    )
+
     return [
         {
             "id": c.id,
             "bl_id": c.bl_id,
+            "bl_no": bl_no,
             "konteyner_no": c.konteyner_no,
             "iso_kod": c.iso_kod,
             "tip": c.tip,
@@ -218,7 +223,7 @@ def get_manifest_containers(manifest_id: int, db: Session = Depends(get_db)):
             "pol": c.pol,
             "pod": c.pod,
         }
-        for c in containers
+        for c, bl_no in rows
     ]
 
 
