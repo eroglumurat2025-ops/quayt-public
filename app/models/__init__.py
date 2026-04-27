@@ -10,6 +10,7 @@ from app.models.container import Manifesto, BL, Container, ContainerEvent
 from app.models.service import ServiceCategory, Service, ServiceRate, ServiceChangeLog
 from app.models.user import User
 from app.models.payment import Payment, CashRegister
+from app.models.invoice import Invoice, InvoiceItem
 
 __all__ = [
     # Vessels
@@ -28,4 +29,6 @@ __all__ = [
     "User",
     # Payments (vezne)
     "Payment", "CashRegister",
+    # Invoices
+    "Invoice", "InvoiceItem",
 ]

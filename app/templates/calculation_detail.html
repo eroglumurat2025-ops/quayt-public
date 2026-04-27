@@ -27,6 +27,8 @@
             {% if calc.durum == 'taslak' %}
             <button class="btn btn-secondary" onclick="openEditModal()">Duzenle</button>
             <button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>
+            {% else %}
+            <button class="btn btn-primary" onclick="openInvoiceModal()" style="background:#7c3aed;">Fatura Cikar</button>
             {% endif %}
         </div>
     </div>
@@ -100,6 +102,18 @@
     <div class="empty-state"><h3>Henuz kalem yok</h3></div>
     {% endif %}
 </div>
+
+{% if calc.durum != 'taslak' %}
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Faturalar</h2>
+        <button class="btn btn-sm btn-secondary" onclick="loadInvoices()">Yenile</button>
+    </div>
+    <div id="invoicesBody" style="padding:0.5rem 0;">
+        <em class="text-muted">Yukleniyor...</em>
+    </div>
+</div>
+{% endif %}
 
 <div id="servicePickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:700px; width:95%; max-height:90vh; overflow-y:auto;">
@@ -429,6 +443,139 @@ async function finalizeCalc() {
 }
 
 // ==========================================================
+// Faturalar - listele + olustur + indir
+// ==========================================================
+async function loadInvoices() {
+    const body = document.getElementById('invoicesBody');
+    if (!body) return;
+    body.innerHTML = '<em class="text-muted">Yukleniyor...</em>';
+    try {
+        const res = await fetch(`/api/invoices?calculation_id=${CALC_ID}`);
+        if (!res.ok) {
+            body.innerHTML = '<em class="text-muted">Yuklenemedi</em>';
+            return;
+        }
+        const list = await res.json();
+        if (list.length === 0) {
+            body.innerHTML = '<div style="padding:1.5rem; text-align:center; color:var(--slate);">Henuz fatura yok. Yukaridan "Fatura Cikar" ile fatura olusturun.</div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
+            + '<th style="text-align:left;">Fatura No</th>'
+            + '<th>Tarih</th>'
+            + '<th>Musteri</th>'
+            + '<th class="text-right">Kalem</th>'
+            + '<th class="text-right">USD</th>'
+            + '<th class="text-right">TL</th>'
+            + '<th>Durum</th>'
+            + '<th></th>'
+            + '</tr></thead><tbody>';
+        list.forEach(inv => {
+            const dt = new Date(inv.tarih);
+            const dtStr = dt.toLocaleDateString('tr-TR');
+            const badgeColor = inv.durum === 'iptal'
+                ? 'background:#FEE2E2;color:#991B1B;'
+                : 'background:#D1FAE5;color:#065F46;';
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${inv.fatura_no}</td>
+                <td>${dtStr}</td>
+                <td>${inv.musteri_unvan || '<span class="text-muted">-</span>'}</td>
+                <td class="text-right">${inv.item_count}</td>
+                <td class="text-right text-bold">$${inv.genel_toplam_usd.toFixed(2)}</td>
+                <td class="text-right text-muted">${inv.genel_toplam_tl.toFixed(2)} TL</td>
+                <td><span class="badge" style="${badgeColor} font-size:0.7rem;">${inv.durum.toUpperCase()}</span></td>
+                <td style="text-align:right;">
+                    <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary" style="margin-right:0.25rem;">PDF</a>
+                    <a href="/api/invoices/${inv.id}/excel" class="btn btn-sm btn-secondary">Excel</a>
+                </td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = `<em class="text-muted">Hata: ${e.message}</em>`;
+    }
+}
+
+function openInvoiceModal() {
+    const modal = document.getElementById('invoiceModal');
+    modal.style.display = 'flex';
+    document.getElementById('invoiceAciklama').value = '';
+    // All items selected by default
+    document.querySelectorAll('.inv-item-check').forEach(c => c.checked = true);
+    updateInvoicePreview();
+}
+
+function closeInvoiceModal() {
+    document.getElementById('invoiceModal').style.display = 'none';
+}
+
+function updateInvoicePreview() {
+    const checked = Array.from(document.querySelectorAll('.inv-item-check:checked'));
+    let totalUsd = 0;
+    checked.forEach(c => totalUsd += parseFloat(c.dataset.tutar) || 0);
+    const kdvPct = parseFloat(document.getElementById('invKdvPct').dataset.value) || 0;
+    const kurTl = parseFloat(document.getElementById('invKurTl').dataset.value) || 38.5;
+    const kdv = totalUsd * kdvPct / 100;
+    const genel = totalUsd + kdv;
+    const genelTl = genel * kurTl;
+    document.getElementById('invSelectedCount').textContent = checked.length;
+    document.getElementById('invAraToplam').textContent = '$' + totalUsd.toFixed(2);
+    document.getElementById('invKdvVal').textContent = '$' + kdv.toFixed(2);
+    document.getElementById('invGenelUsd').textContent = '$' + genel.toFixed(2);
+    document.getElementById('invGenelTl').textContent = genelTl.toFixed(2) + ' TL';
+    document.getElementById('invSubmitBtn').disabled = checked.length === 0;
+}
+
+function invSelectAll(checked) {
+    document.querySelectorAll('.inv-item-check').forEach(c => c.checked = checked);
+    updateInvoicePreview();
+}
+
+async function submitInvoice() {
+    const checked = Array.from(document.querySelectorAll('.inv-item-check:checked'));
+    if (checked.length === 0) { alert('En az 1 kalem secin'); return; }
+    const ids = checked.map(c => parseInt(c.value));
+    const allCount = document.querySelectorAll('.inv-item-check').length;
+    const aciklama = document.getElementById('invoiceAciklama').value.trim() || null;
+
+    const payload = {aciklama};
+    if (ids.length < allCount) payload.item_ids = ids;
+
+    const btn = document.getElementById('invSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Olusturuluyor...';
+
+    try {
+        const res = await fetch(`/api/calculations/${CALC_ID}/invoices`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            closeInvoiceModal();
+            // Open PDF in new tab
+            window.open(`/api/invoices/${data.id}/pdf`, '_blank');
+            await loadInvoices();
+        } else {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+            btn.disabled = false;
+            btn.textContent = 'Fatura Cikar';
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = 'Fatura Cikar';
+    }
+}
+
+// Auto-load invoices on page load (only if invoices section exists)
+if (document.getElementById('invoicesBody')) {
+    loadInvoices();
+}
+
+// ==========================================================
 // Barkod render (Code 128, ref_no)
 // ==========================================================
 (function renderBarcode() {
@@ -676,6 +823,92 @@ async function saveEdit() {
         <div id="editModalBody" style="padding:1rem;"><em>Yukleniyor...</em></div>
     </div>
 </div>
+
+<!-- Fatura Cikar Modal -->
+{% if calc.durum != 'taslak' and calc.kalemler %}
+<div id="invoiceModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:780px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Fatura Cikar</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeInvoiceModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.75rem;">
+                Faturaya alinacak kalemleri secin. Default tum kalemler secili olarak gelir.
+                <strong>Kismi secim</strong> yaparsaniz birden fazla fatura cikarabilirsiniz.
+            </div>
+
+            <div class="flex gap-1 mb-1">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="invSelectAll(true)">Tumunu sec</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="invSelectAll(false)">Hicbiri</button>
+            </div>
+
+            <div style="max-height:300px; overflow-y:auto; border:1px solid var(--border); border-radius:6px; margin-bottom:0.75rem;">
+                <table style="width:100%; font-size:0.875rem;">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>#</th>
+                            <th>Hizmet</th>
+                            <th class="text-right">Miktar</th>
+                            <th class="text-right">Tutar USD</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for it in calc.kalemler %}
+                        <tr>
+                            <td><input type="checkbox" class="inv-item-check" value="{{ it.id }}" data-tutar="{{ it.tutar_usd }}" checked onchange="updateInvoicePreview()"></td>
+                            <td class="text-muted">{{ it.sira }}</td>
+                            <td class="text-bold">{{ it.hizmet_adi }}</td>
+                            <td class="text-right">{{ it.miktar }} {{ it.miktar_birim }}</td>
+                            <td class="text-right">${{ "%.2f"|format(it.tutar_usd) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <span id="invKdvPct" data-value="{{ calc.kdv_pct }}" style="display:none;"></span>
+            <span id="invKurTl" data-value="{{ calc.kur_usd_tl }}" style="display:none;"></span>
+
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem; margin-bottom:0.75rem;">
+                <div class="summary-cell" style="background:var(--mist); padding:0.5rem; border-radius:6px;">
+                    <div style="font-size:0.7rem; color:var(--slate); text-transform:uppercase;">Secili</div>
+                    <div style="font-weight:600;"><span id="invSelectedCount">0</span> kalem</div>
+                </div>
+                <div class="summary-cell" style="background:var(--mist); padding:0.5rem; border-radius:6px;">
+                    <div style="font-size:0.7rem; color:var(--slate); text-transform:uppercase;">Ara Toplam</div>
+                    <div style="font-weight:600;" id="invAraToplam">$0.00</div>
+                </div>
+                <div class="summary-cell" style="background:var(--mist); padding:0.5rem; border-radius:6px;">
+                    <div style="font-size:0.7rem; color:var(--slate); text-transform:uppercase;">KDV (%{{ calc.kdv_pct|int }})</div>
+                    <div style="font-weight:600;" id="invKdvVal">$0.00</div>
+                </div>
+                <div class="summary-cell" style="background:#D1FAE5; padding:0.5rem; border-radius:6px;">
+                    <div style="font-size:0.7rem; color:#065F46; text-transform:uppercase;">Genel Toplam</div>
+                    <div style="font-weight:700; color:#065F46;" id="invGenelUsd">$0.00</div>
+                    <div style="font-size:0.75rem; color:#065F46;" id="invGenelTl">0.00 TL</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Fatura Aciklamasi (opsiyonel)</label>
+                <textarea class="form-input" id="invoiceAciklama" rows="2" placeholder="orn: Nisan donemi acente faturasi"></textarea>
+            </div>
+
+            <div style="background:#FEF3C7; color:#92400E; padding:0.625rem 0.75rem; border-radius:6px; margin-top:0.5rem; font-size:0.8rem;">
+                Dikkat: Fatura olusturulduktan sonra <strong>degistirilemez</strong> (snapshot).
+                Hatali ise iptal edilip yenisi cikarilir.
+            </div>
+
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="invSubmitBtn" onclick="submitInvoice()" style="flex:1; background:#7c3aed;">Fatura Cikar</button>
+                <button class="btn btn-secondary" onclick="closeInvoiceModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- Manuel Hizmet Modal -->
 <div id="manualModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
