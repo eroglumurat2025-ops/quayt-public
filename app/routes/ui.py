@@ -406,6 +406,19 @@ def services_page(request: Request):
 
 
 # ============================================================
+# YARD (Saha Yonetimi - Faz 2B.1)
+# ============================================================
+
+@router.get("/yard", response_class=HTMLResponse)
+def yard_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="yard.html",
+        context={}
+    )
+
+
+# ============================================================
 # VEZNE
 # ============================================================
 

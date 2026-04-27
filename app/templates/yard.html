@@ -1,0 +1,756 @@
+{% extends "base.html" %}
+
+{% block title %}Yard - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .yard-layout {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) {
+        .yard-layout { grid-template-columns: 1fr; }
+    }
+
+    .blocks-pane {
+        max-height: calc(100vh - 200px);
+        overflow-y: auto;
+    }
+
+    .block-card {
+        background: var(--white);
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .block-card:hover { border-color: var(--teal); }
+    .block-card.active {
+        border-color: var(--ocean);
+        background: var(--mist);
+        box-shadow: 0 0 0 3px rgba(10, 37, 64, 0.1);
+    }
+
+    .block-row1 {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 0.25rem;
+    }
+    .block-kod {
+        font-family: monospace;
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--ocean);
+    }
+    .block-tip {
+        font-size: 0.65rem;
+        font-weight: 600;
+        padding: 0.1rem 0.4rem;
+        border-radius: 3px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+    .tip-genel { background: #E0E7FF; color: #3730A3; }
+    .tip-reefer { background: #DBEAFE; color: #1E40AF; }
+    .tip-imo { background: #FEE2E2; color: #991B1B; }
+    .tip-oog { background: #FEF3C7; color: #92400E; }
+    .tip-bos { background: #F3F4F6; color: #4B5563; }
+
+    .block-ad {
+        font-size: 0.875rem;
+        color: var(--slate);
+        margin-bottom: 0.5rem;
+    }
+    .block-stats {
+        font-size: 0.75rem;
+        color: var(--slate);
+        display: flex;
+        justify-content: space-between;
+    }
+    .occupancy-bar {
+        height: 6px;
+        background: var(--mist);
+        border-radius: 3px;
+        margin-top: 0.4rem;
+        overflow: hidden;
+    }
+    .occupancy-fill {
+        height: 100%;
+        background: var(--success);
+        transition: width 0.3s;
+    }
+    .occupancy-fill.warn { background: #F59E0B; }
+    .occupancy-fill.full { background: var(--danger); }
+
+    .grid-pane {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem;
+        min-height: 400px;
+    }
+
+    .grid-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .level-tabs {
+        display: flex;
+        gap: 0.25rem;
+    }
+    .level-tab {
+        padding: 0.3rem 0.7rem;
+        border: 1px solid var(--border);
+        background: var(--white);
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.813rem;
+        color: var(--slate);
+    }
+    .level-tab.active {
+        background: var(--ocean);
+        color: var(--white);
+        border-color: var(--ocean);
+    }
+
+    .slot-grid {
+        display: grid;
+        gap: 4px;
+        font-family: monospace;
+    }
+
+    .slot-cell {
+        aspect-ratio: 1.5;
+        background: var(--mist);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        cursor: pointer;
+        transition: all 0.1s;
+        position: relative;
+        padding: 2px;
+        text-align: center;
+        user-select: none;
+    }
+    .slot-cell:hover {
+        border-color: var(--teal);
+        transform: scale(1.05);
+        z-index: 2;
+    }
+    .slot-cell.full {
+        background: var(--ocean);
+        color: var(--white);
+        border-color: var(--ocean);
+    }
+    .slot-cell.full:hover {
+        border-color: var(--danger);
+    }
+    .slot-cell.inactive {
+        background: repeating-linear-gradient(
+            45deg, #F3F4F6, #F3F4F6 4px, #E5E7EB 4px, #E5E7EB 8px
+        );
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .slot-pos {
+        font-size: 0.6rem;
+        color: var(--slate);
+    }
+    .slot-cell.full .slot-pos {
+        color: rgba(255,255,255,0.7);
+    }
+    .slot-cont {
+        font-size: 0.65rem;
+        font-weight: 600;
+        line-height: 1.1;
+        word-break: break-all;
+    }
+
+    .legend {
+        display: flex;
+        gap: 1rem;
+        font-size: 0.75rem;
+        color: var(--slate);
+        margin-top: 0.75rem;
+    }
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+    .legend-swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1px solid var(--border);
+    }
+    .swatch-empty { background: var(--mist); }
+    .swatch-full { background: var(--ocean); }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--slate);
+    }
+    .empty-state svg {
+        width: 56px;
+        height: 56px;
+        opacity: 0.4;
+        margin-bottom: 1rem;
+    }
+
+    .container-search-results {
+        max-height: 240px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin-top: 0.4rem;
+    }
+    .cont-result-row {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+        font-size: 0.85rem;
+    }
+    .cont-result-row:hover { background: var(--mist); }
+    .cont-result-row:last-child { border-bottom: none; }
+    .cont-result-row.selected { background: #DBEAFE; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Yard Yönetimi</h1>
+        <p class="page-subtitle">Saha bloklari, slot izgarasi ve konteyner pozisyonlari</p>
+    </div>
+    <div class="flex gap-1">
+        <button class="btn btn-primary" onclick="openNewBlockModal()">+ Yeni Blok</button>
+    </div>
+</div>
+
+<div id="alertBox" class="alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem;"></div>
+
+<div class="yard-layout">
+    <div class="blocks-pane">
+        <div id="blocksList">
+            <div class="empty-state" style="padding:1rem;"><em>Yukleniyor...</em></div>
+        </div>
+    </div>
+
+    <div class="grid-pane">
+        <div id="gridContent">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="3" width="7" height="7"/>
+                    <rect x="14" y="3" width="7" height="7"/>
+                    <rect x="3" y="14" width="7" height="7"/>
+                    <rect x="14" y="14" width="7" height="7"/>
+                </svg>
+                <h3>Bir blok secin</h3>
+                <p>Soldaki listeden bir blok secerek slot izgarasini goruntuleyin.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Yeni Blok Modal -->
+<div id="newBlockModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:560px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Blok Tanimla</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeNewBlockModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Kod *</label>
+                    <input class="form-input" id="nbKod" placeholder="A1, REEFER-1, IMO-A">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tip</label>
+                    <select class="form-select" id="nbTip">
+                        <option value="genel" selected>Genel</option>
+                        <option value="reefer">Reefer</option>
+                        <option value="imo">IMO (tehlikeli)</option>
+                        <option value="oog">OOG (proje yuk)</option>
+                        <option value="bos">Bos park</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Ad *</label>
+                <input class="form-input" id="nbAd" placeholder="A Bloku">
+            </div>
+            <div class="form-grid-3">
+                <div class="form-group">
+                    <label class="form-label">Sira (X)</label>
+                    <input type="number" class="form-input" id="nbSira" value="10" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kolon (Y)</label>
+                    <input type="number" class="form-input" id="nbKolon" value="6" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Yukseklik (Z)</label>
+                    <input type="number" class="form-input" id="nbYukseklik" value="3" min="1">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Aciklama (ops.)</label>
+                <textarea class="form-input" id="nbAciklama" rows="2"></textarea>
+            </div>
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.8rem; color:var(--slate);">
+                Blok olusturulduktan sonra slot izgarasi otomatik yaratilir.
+                <strong>Sira × Kolon × Yukseklik</strong> = toplam slot.
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="nbSubmitBtn" onclick="submitNewBlock()" style="flex:1;">Olustur</button>
+                <button class="btn btn-secondary" onclick="closeNewBlockModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Konteyner Atama Modal -->
+<div id="assignModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:560px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Konteyner Yerlestir</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeAssignModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <input type="hidden" id="asSlotId">
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem;">
+                <strong>Slot:</strong> <span id="asSlotKod" style="font-family:monospace;">-</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Konteyner No (en az 4 karakter ile arayin)</label>
+                <input class="form-input" id="asSearch" placeholder="orn: MRSU3561" autocomplete="off">
+                <div id="asResults" class="container-search-results" style="display:none;"></div>
+            </div>
+            <input type="hidden" id="asContainerId">
+            <div id="asSelected" style="display:none; background:#D1FAE5; color:#065F46; padding:0.5rem 0.75rem; border-radius:6px; font-size:0.85rem; margin-top:0.4rem;"></div>
+
+            <div class="form-group">
+                <label class="form-label">Aciklama (ops.)</label>
+                <textarea class="form-input" id="asAciklama" rows="2" placeholder="orn: Vinc 3 ile yerlestirildi"></textarea>
+            </div>
+
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="asSubmitBtn" onclick="submitAssign()" style="flex:1; background:var(--success);" disabled>Yerlestir</button>
+                <button class="btn btn-secondary" onclick="closeAssignModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tahliye (Release) Popover Modal -->
+<div id="releaseModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:480px; width:95%;">
+        <div class="card-header">
+            <h2 class="card-title">Slot Tahliyesi</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeReleaseModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <input type="hidden" id="rlAssignmentId">
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem;">
+                <strong>Slot:</strong> <span id="rlSlotKod" style="font-family:monospace;">-</span><br>
+                <strong>Konteyner:</strong> <span id="rlContainerNo" style="font-family:monospace;">-</span><br>
+                <strong>Gate-in:</strong> <span id="rlGateIn">-</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tahliye Notu (ops.)</label>
+                <textarea class="form-input" id="rlAciklama" rows="2" placeholder="orn: TIR ile cikis"></textarea>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="rlSubmitBtn" onclick="submitRelease()" style="flex:1; background:var(--danger);">Tahliye Et</button>
+                <button class="btn btn-secondary" onclick="closeReleaseModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let CURRENT_BLOCK = null;
+let CURRENT_LEVEL = 1;
+let BLOCKS_CACHE = [];
+
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    const styles = {
+        success: 'background:#D1FAE5;color:#065F46;border:1px solid #6EE7B7;',
+        error: 'background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;',
+        info: 'background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;',
+    };
+    a.textContent = msg;
+    a.style.cssText = `padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.875rem;${styles[type] || ''}`;
+    a.style.display = 'block';
+    if (type === 'success') {
+        setTimeout(() => { a.style.display = 'none'; }, 4000);
+    }
+}
+
+async function loadBlocks() {
+    try {
+        const res = await fetch('/api/yard/blocks');
+        if (!res.ok) {
+            document.getElementById('blocksList').innerHTML = '<em>Yuklenemedi</em>';
+            return;
+        }
+        BLOCKS_CACHE = await res.json();
+        renderBlocks();
+    } catch (e) {
+        document.getElementById('blocksList').innerHTML = `<em>Hata: ${e.message}</em>`;
+    }
+}
+
+function renderBlocks() {
+    if (BLOCKS_CACHE.length === 0) {
+        document.getElementById('blocksList').innerHTML =
+            '<div class="empty-state" style="padding:1rem;"><p>Henuz blok yok. Yukaridan "+ Yeni Blok" ile baslayin.</p></div>';
+        return;
+    }
+    const html = BLOCKS_CACHE.map(b => {
+        const isActive = CURRENT_BLOCK && CURRENT_BLOCK.id === b.id ? 'active' : '';
+        const fillClass = b.doluluk_pct >= 90 ? 'full' : (b.doluluk_pct >= 70 ? 'warn' : '');
+        return `
+            <div class="block-card ${isActive}" onclick="selectBlock(${b.id})">
+                <div class="block-row1">
+                    <span class="block-kod">${b.kod}</span>
+                    <span class="block-tip tip-${b.tip}">${b.tip}</span>
+                </div>
+                <div class="block-ad">${b.ad}</div>
+                <div class="block-stats">
+                    <span>${b.dolu_slot}/${b.slot_sayisi} dolu</span>
+                    <span>%${b.doluluk_pct.toFixed(1)}</span>
+                </div>
+                <div class="occupancy-bar"><div class="occupancy-fill ${fillClass}" style="width:${b.doluluk_pct}%"></div></div>
+            </div>
+        `;
+    }).join('');
+    document.getElementById('blocksList').innerHTML = html;
+}
+
+async function selectBlock(blockId) {
+    const blk = BLOCKS_CACHE.find(b => b.id === blockId);
+    if (!blk) return;
+    CURRENT_BLOCK = blk;
+    CURRENT_LEVEL = 1;
+    renderBlocks();
+    await renderGrid();
+}
+
+async function renderGrid() {
+    if (!CURRENT_BLOCK) return;
+    const blk = CURRENT_BLOCK;
+    const gc = document.getElementById('gridContent');
+    gc.innerHTML = '<em>Yukleniyor...</em>';
+
+    let slots;
+    try {
+        slots = await (await fetch(`/api/yard/blocks/${blk.id}/slots`)).json();
+    } catch (e) {
+        gc.innerHTML = `<em>Hata: ${e.message}</em>`;
+        return;
+    }
+
+    // Header
+    const header = `
+        <div class="grid-header">
+            <div>
+                <h2 style="margin:0; font-size:1.1rem;">${blk.kod} <small style="color:var(--slate); font-weight:400; font-size:0.85rem;">- ${blk.ad}</small></h2>
+                <div style="font-size:0.85rem; color:var(--slate); margin-top:0.2rem;">
+                    ${blk.max_sira} × ${blk.max_kolon} × ${blk.max_yukseklik}
+                    · ${blk.dolu_slot}/${blk.slot_sayisi} dolu (%${blk.doluluk_pct.toFixed(1)})
+                </div>
+            </div>
+            <div class="level-tabs">
+                ${Array.from({length: blk.max_yukseklik}, (_, i) => i + 1).map(k => `
+                    <button class="level-tab ${k === CURRENT_LEVEL ? 'active' : ''}" onclick="changeLevel(${k})">Kat ${k}</button>
+                `).join('')}
+            </div>
+        </div>
+    `;
+
+    const levelSlots = slots.filter(s => s.kat === CURRENT_LEVEL);
+    if (levelSlots.length === 0) {
+        gc.innerHTML = header +
+            '<div class="empty-state"><p>Bu kat icin slot yok. Bloga slot izgarasi atanmamis olabilir.</p></div>';
+        return;
+    }
+
+    // Build 2D grid: rows = sira, cols = kolon
+    const cols = blk.max_kolon;
+    const slotMap = {};
+    levelSlots.forEach(s => { slotMap[`${s.sira}-${s.kolon}`] = s; });
+
+    let gridHtml = `<div class="slot-grid" style="grid-template-columns: repeat(${cols}, minmax(48px, 1fr));">`;
+    for (let sira = 1; sira <= blk.max_sira; sira++) {
+        for (let kolon = 1; kolon <= cols; kolon++) {
+            const s = slotMap[`${sira}-${kolon}`];
+            if (!s) {
+                gridHtml += `<div class="slot-cell inactive" title="slot tanimsiz">${sira}-${kolon}</div>`;
+                continue;
+            }
+            const cls = s.dolu ? 'full' : (s.aktif ? '' : 'inactive');
+            const click = s.dolu
+                ? `onclick="onClickFull(${s.assignment_id}, '${s.kod}', '${s.container_no}')"`
+                : (s.aktif ? `onclick="onClickEmpty(${s.id}, '${s.kod}')"` : '');
+            const label = s.dolu
+                ? `<div class="slot-cont">${s.container_no || '?'}</div><div class="slot-pos">${sira}-${kolon}</div>`
+                : `<div class="slot-pos">${sira}-${kolon}</div>`;
+            gridHtml += `<div class="slot-cell ${cls}" ${click} title="${s.kod}${s.dolu ? ' · DOLU' : ''}">${label}</div>`;
+        }
+    }
+    gridHtml += '</div>';
+
+    const legend = `
+        <div class="legend">
+            <div class="legend-item"><div class="legend-swatch swatch-empty"></div> Bos</div>
+            <div class="legend-item"><div class="legend-swatch swatch-full"></div> Dolu (tikla > tahliye)</div>
+            <div class="legend-item" style="margin-left:auto;">Bos slota tikla > konteyner yerlestir</div>
+        </div>
+    `;
+
+    gc.innerHTML = header + gridHtml + legend;
+}
+
+function changeLevel(k) {
+    CURRENT_LEVEL = k;
+    renderGrid();
+}
+
+// ==========================================================
+// Yeni Blok Modal
+// ==========================================================
+function openNewBlockModal() {
+    document.getElementById('newBlockModal').style.display = 'flex';
+    ['nbKod', 'nbAd', 'nbAciklama'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('nbTip').value = 'genel';
+    document.getElementById('nbSira').value = 10;
+    document.getElementById('nbKolon').value = 6;
+    document.getElementById('nbYukseklik').value = 3;
+    setTimeout(() => document.getElementById('nbKod').focus(), 50);
+}
+function closeNewBlockModal() {
+    document.getElementById('newBlockModal').style.display = 'none';
+}
+async function submitNewBlock() {
+    const payload = {
+        kod: document.getElementById('nbKod').value.trim().toUpperCase(),
+        ad: document.getElementById('nbAd').value.trim(),
+        tip: document.getElementById('nbTip').value,
+        max_sira: parseInt(document.getElementById('nbSira').value) || 1,
+        max_kolon: parseInt(document.getElementById('nbKolon').value) || 1,
+        max_yukseklik: parseInt(document.getElementById('nbYukseklik').value) || 1,
+        aciklama: document.getElementById('nbAciklama').value.trim() || null,
+    };
+    if (!payload.kod || !payload.ad) { alert('Kod ve ad gerekli'); return; }
+
+    const btn = document.getElementById('nbSubmitBtn');
+    btn.disabled = true; btn.textContent = 'Olusturuluyor...';
+    try {
+        const r1 = await fetch('/api/yard/blocks', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const block = await r1.json();
+        if (!r1.ok) {
+            alert('Hata: ' + (block.detail || JSON.stringify(block)));
+            btn.disabled = false; btn.textContent = 'Olustur';
+            return;
+        }
+        // Slot grid yarat
+        const r2 = await fetch(`/api/yard/blocks/${block.id}/slots/bulk`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({}),
+        });
+        const grid = await r2.json();
+        closeNewBlockModal();
+        showAlert(`Blok ${block.kod} olusturuldu (${grid.added} slot).`, 'success');
+        await loadBlocks();
+        await selectBlock(block.id);
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false; btn.textContent = 'Olustur';
+    }
+}
+
+// ==========================================================
+// Konteyner atama modal
+// ==========================================================
+let asSearchTimer = null;
+
+function onClickEmpty(slotId, slotKod) {
+    document.getElementById('asSlotId').value = slotId;
+    document.getElementById('asSlotKod').textContent = slotKod;
+    document.getElementById('asSearch').value = '';
+    document.getElementById('asResults').innerHTML = '';
+    document.getElementById('asResults').style.display = 'none';
+    document.getElementById('asContainerId').value = '';
+    document.getElementById('asSelected').style.display = 'none';
+    document.getElementById('asAciklama').value = '';
+    document.getElementById('asSubmitBtn').disabled = true;
+    document.getElementById('assignModal').style.display = 'flex';
+    setTimeout(() => document.getElementById('asSearch').focus(), 50);
+}
+
+function closeAssignModal() {
+    document.getElementById('assignModal').style.display = 'none';
+}
+
+document.addEventListener('input', (e) => {
+    if (e.target.id === 'asSearch') {
+        clearTimeout(asSearchTimer);
+        asSearchTimer = setTimeout(searchContainers, 250);
+    }
+});
+
+async function searchContainers() {
+    const q = document.getElementById('asSearch').value.trim();
+    const box = document.getElementById('asResults');
+    if (q.length < 4) {
+        box.style.display = 'none';
+        return;
+    }
+    try {
+        const res = await fetch(`/api/containers/?konteyner_no=${encodeURIComponent(q)}&limit=10`);
+        const data = await res.json();
+        const list = data.containers || data;
+        if (!list.length) {
+            box.innerHTML = '<div class="cont-result-row"><em>Sonuc yok</em></div>';
+            box.style.display = 'block';
+            return;
+        }
+        box.innerHTML = list.map(c =>
+            `<div class="cont-result-row" onclick="pickContainer(${c.id}, '${c.konteyner_no}', '${c.tip || ''}', '${c.sinif || ''}', '${c.durum || ''}')">
+                <strong style="font-family:monospace;">${c.konteyner_no || '?'}</strong>
+                <span style="color:var(--slate); font-size:0.75rem; margin-left:0.5rem;">
+                    ${c.tip || '?'} ${(c.sinif || '').toUpperCase()} ${c.durum || ''}
+                </span>
+            </div>`
+        ).join('');
+        box.style.display = 'block';
+    } catch (e) {
+        box.innerHTML = `<div class="cont-result-row"><em>Hata: ${e.message}</em></div>`;
+        box.style.display = 'block';
+    }
+}
+
+function pickContainer(id, no, tip, sinif, durum) {
+    document.getElementById('asContainerId').value = id;
+    document.getElementById('asSearch').value = no;
+    document.getElementById('asResults').style.display = 'none';
+    const sel = document.getElementById('asSelected');
+    sel.innerHTML = `Secildi: <strong style="font-family:monospace;">${no}</strong> · ${tip} ${sinif.toUpperCase()} ${durum}`;
+    sel.style.display = 'block';
+    document.getElementById('asSubmitBtn').disabled = false;
+}
+
+async function submitAssign() {
+    const slotId = parseInt(document.getElementById('asSlotId').value);
+    const containerId = parseInt(document.getElementById('asContainerId').value);
+    const aciklama = document.getElementById('asAciklama').value.trim() || null;
+    if (!slotId || !containerId) { alert('Konteyner secin'); return; }
+
+    const btn = document.getElementById('asSubmitBtn');
+    btn.disabled = true; btn.textContent = 'Yerlestiriliyor...';
+    try {
+        const res = await fetch('/api/yard/assignments', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({slot_id: slotId, container_id: containerId, aciklama}),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+            btn.disabled = false; btn.textContent = 'Yerlestir';
+            return;
+        }
+        closeAssignModal();
+        showAlert(`Konteyner ${data.container_no} ${data.slot_kod}'e yerlestirildi.`, 'success');
+        await loadBlocks();
+        await renderGrid();
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false; btn.textContent = 'Yerlestir';
+    }
+}
+
+// ==========================================================
+// Tahliye modal
+// ==========================================================
+let _currentReleaseAssignment = null;
+
+async function onClickFull(assignmentId, slotKod, containerNo) {
+    // Get full assignment detail (gate_in)
+    document.getElementById('rlAssignmentId').value = assignmentId;
+    document.getElementById('rlSlotKod').textContent = slotKod;
+    document.getElementById('rlContainerNo').textContent = containerNo;
+    document.getElementById('rlAciklama').value = '';
+    document.getElementById('rlGateIn').textContent = '...';
+    document.getElementById('releaseModal').style.display = 'flex';
+    try {
+        // Use list endpoint as a quick fetch for the assignment detail
+        const list = await (await fetch(`/api/yard/assignments?active=true&block_id=${CURRENT_BLOCK.id}&limit=200`)).json();
+        const a = list.find(x => x.id === assignmentId);
+        if (a) {
+            const dt = new Date(a.gate_in_tarihi);
+            document.getElementById('rlGateIn').textContent = dt.toLocaleString('tr-TR');
+        }
+    } catch (e) { /* ignore */ }
+}
+
+function closeReleaseModal() {
+    document.getElementById('releaseModal').style.display = 'none';
+}
+
+async function submitRelease() {
+    const id = document.getElementById('rlAssignmentId').value;
+    const aciklama = document.getElementById('rlAciklama').value.trim() || null;
+    const btn = document.getElementById('rlSubmitBtn');
+    btn.disabled = true; btn.textContent = 'Tahliye ediliyor...';
+    try {
+        const res = await fetch(`/api/yard/assignments/${id}/release`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({aciklama}),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+            btn.disabled = false; btn.textContent = 'Tahliye Et';
+            return;
+        }
+        closeReleaseModal();
+        showAlert(`Slot ${data.slot_kod} tahliye edildi.`, 'success');
+        await loadBlocks();
+        await renderGrid();
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false; btn.textContent = 'Tahliye Et';
+    }
+}
+
+loadBlocks();
+</script>
+{% endblock %}
