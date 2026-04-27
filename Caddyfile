@@ -1,0 +1,34 @@
+# Quayt - Caddy Configuration
+# Otomatik HTTPS (Let's Encrypt) ile reverse proxy
+
+# Ana uygulama: tos.quayt.io
+tos.quayt.io {
+    # Tüm trafiği Quayt FastAPI container'ına yönlendir
+    reverse_proxy app:8000
+
+    # Güvenlik header'ları
+    header {
+        # Tarayıcı sadece HTTPS kullansın (1 yıl)
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        # Clickjacking koruması
+        X-Frame-Options "SAMEORIGIN"
+        # MIME-sniffing koruması
+        X-Content-Type-Options "nosniff"
+        # Referrer policy
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    # Sıkıştırma (daha hızlı yükleme)
+    encode gzip zstd
+
+    # Erişim logları
+    log {
+        output stdout
+        format json
+    }
+}
+
+# Kök domain quayt.io → tos.quayt.io'ya yönlendir (geçici, sonra landing page olacak)
+quayt.io, www.quayt.io {
+    redir https://tos.quayt.io{uri} permanent
+}

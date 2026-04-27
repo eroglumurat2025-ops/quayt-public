@@ -1,18 +1,14 @@
-# Quayt - Production Docker Compose
+# Quayt - Production Docker Compose with HTTPS (Caddy)
 #
-# İki servis:
-#   - postgres: PostgreSQL 18, persisted volume ile
-#   - app:      Quayt FastAPI uygulaması
+# Üç servis:
+#   - postgres: PostgreSQL 18 (sadece iç network'te)
+#   - app:      Quayt FastAPI (sadece iç network'te, port dışarı kapalı)
+#   - caddy:    Reverse proxy + otomatik HTTPS (port 80/443 dış dünyaya açık)
 #
-# Hassas bilgiler (DB parolası, SECRET_KEY) .env dosyasından gelir.
-# .env dosyası repo'da YOK, sunucuda elle oluşturulur.
+# Caddy, tos.quayt.io için Let's Encrypt'ten otomatik SSL alır.
+# 3 ayda bir kendiliğinden yeniler.
 #
-# Kullanım:
-#   docker compose up -d              # arka planda başlat
-#   docker compose logs -f app        # uygulama loglarını izle
-#   docker compose down               # durdur (data kalır)
-#   docker compose down -v            # durdur + volume sil (DİKKAT, data gider)
-#   docker compose pull && docker compose up -d --build   # güncelleme
+# Hassas bilgiler .env dosyasından gelir.
 
 services:
   postgres:
@@ -24,14 +20,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-quayt}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quayt_user}"]
       interval: 10s
       timeout: 5s
       retries: 5
-    # Postgres'i dış dünyaya AÇMIYORUZ - sadece app container'ı bağlanabilir
-    # ports satırı YOK kasıtlı
 
   app:
     build: .
@@ -44,10 +38,31 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-quayt_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-quayt}
       SECRET_KEY: ${SECRET_KEY}
       ENVIRONMENT: production
+    expose:
+      - "8000"
+    # ÖNEMLİ: ports kaldırıldı, sadece expose var.
+    # Yani app sadece iç Docker network'te erişilebilir, dış dünyaya kapalı.
+    # Tüm trafik Caddy üzerinden geçecek.
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: quayt_caddy
+    restart: unless-stopped
     ports:
-      - "8000:8000"
-    # Uygulama crash olursa otomatik yeniden başlasın
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3 için
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
 
 volumes:
   postgres_data:
     name: quayt_postgres_data
+  caddy_data:
+    name: quayt_caddy_data
+  caddy_config:
+    name: quayt_caddy_config
