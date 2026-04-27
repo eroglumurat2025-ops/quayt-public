@@ -11,6 +11,7 @@ from app.models.service import ServiceCategory, Service, ServiceRate, ServiceCha
 from app.models.user import User
 from app.models.payment import Payment, CashRegister
 from app.models.invoice import Invoice, InvoiceItem
+from app.models.yard import YardBlock, YardSlot, ContainerSlotAssignment
 
 __all__ = [
     # Vessels
@@ -31,4 +32,6 @@ __all__ = [
     "Payment", "CashRegister",
     # Invoices
     "Invoice", "InvoiceItem",
+    # Yard (Faz 2B.1)
+    "YardBlock", "YardSlot", "ContainerSlotAssignment",
 ]
