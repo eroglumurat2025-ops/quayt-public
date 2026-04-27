@@ -3,6 +3,8 @@
 {% block title %}{{ calc.ref_no }} - Quayt{% endblock %}
 
 {% block content %}
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
 <div class="page-header">
     <div>
         <h1 class="page-title">
@@ -16,9 +18,17 @@
             {% if calc.gemi_adi %} - {{ calc.gemi_adi }}{% endif %}
         </p>
     </div>
-    <div class="flex gap-1">
-        <a href="/calculations" class="btn btn-secondary">Geri</a>
-        {% if calc.durum == 'taslak' %}<button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>{% endif %}
+    <div style="display:flex; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <div class="barcode-wrap" title="Veznede barkod okutulabilir" style="background:white; padding:0.4rem 0.6rem 0.2rem; border:1px solid var(--border); border-radius:6px;">
+            <svg id="refBarcode"></svg>
+        </div>
+        <div class="flex gap-1">
+            <a href="/calculations" class="btn btn-secondary">Geri</a>
+            {% if calc.durum == 'taslak' %}
+            <button class="btn btn-secondary" onclick="openEditModal()">Duzenle</button>
+            <button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>
+            {% endif %}
+        </div>
     </div>
 </div>
 
@@ -411,7 +421,164 @@ async function finalizeCalc() {
     const res = await fetch('/api/calculations/' + CALC_ID + '/finalize', {method: 'POST'});
     if (res.ok) location.reload(); else { const e = await res.json(); alert('Hata: ' + e.detail); }
 }
+
+// ==========================================================
+// Barkod render (Code 128, ref_no)
+// ==========================================================
+(function renderBarcode() {
+    if (typeof JsBarcode === 'undefined') return;
+    try {
+        JsBarcode("#refBarcode", "{{ calc.ref_no }}", {
+            format: "CODE128",
+            width: 1.6,
+            height: 38,
+            fontSize: 11,
+            margin: 0,
+            displayValue: true,
+            font: "monospace",
+        });
+    } catch (e) {
+        console.warn('Barcode render failed:', e);
+    }
+})();
+
+// ==========================================================
+// Hesap bilgisi duzenleme (taslak)
+// ==========================================================
+async function openEditModal() {
+    const modal = document.getElementById('editModal');
+    modal.style.display = 'flex';
+    const body = document.getElementById('editModalBody');
+    body.innerHTML = '<em>Yukleniyor...</em>';
+    try {
+        const [custRes, calcRes] = await Promise.all([
+            fetch('/api/customers/?aktif_only=true&limit=500'),
+            fetch('/api/calculations/' + CALC_ID),
+        ]);
+        const customers = await custRes.json();
+        const calc = await calcRes.json();
+
+        let custOpts = '<option value="">(musteri yok)</option>';
+        customers.forEach(c => {
+            const sel = (c.id === calc.customer_id) ? ' selected' : '';
+            custOpts += '<option value="' + c.id + '"' + sel + '>' + (c.unvan || '') + '</option>';
+        });
+
+        const toLocal = (iso) => iso ? iso.slice(0, 16) : '';
+
+        body.innerHTML =
+            '<div class="form-group"><label class="form-label">Musteri</label>' +
+            '<select class="form-select" id="editCustomer">' + custOpts + '</select></div>' +
+
+            '<div class="form-grid-2">' +
+            '<div class="form-group"><label class="form-label">Gemi Adi</label>' +
+            '<input class="form-input" id="editGemi" value="' + (calc.gemi_adi || '').replace(/"/g, '&quot;') + '"></div>' +
+            '<div class="form-group"><label class="form-label">Sefer No</label>' +
+            '<input class="form-input" id="editSefer" value="' + (calc.sefer_no || '').replace(/"/g, '&quot;') + '"></div>' +
+            '</div>' +
+
+            '<div class="form-grid-2">' +
+            '<div class="form-group"><label class="form-label">Gemi Gelis</label>' +
+            '<input type="datetime-local" class="form-input" id="editGelis" value="' + toLocal(calc.gemi_gelis) + '"></div>' +
+            '<div class="form-group"><label class="form-label">Gemi Gidis</label>' +
+            '<input type="datetime-local" class="form-input" id="editGidis" value="' + toLocal(calc.gemi_gidis) + '"></div>' +
+            '</div>' +
+
+            '<div class="form-grid-2">' +
+            '<div class="form-group"><label class="form-label">GRT</label>' +
+            '<input type="number" class="form-input" id="editGrt" value="' + (calc.gemi_grt || '') + '"></div>' +
+            '<div class="form-group"><label class="form-label">NRT</label>' +
+            '<input type="number" class="form-input" id="editNrt" value="' + (calc.gemi_nrt || '') + '"></div>' +
+            '</div>' +
+
+            '<div class="form-grid-3">' +
+            '<div class="form-group"><label class="form-label">KDV %</label>' +
+            '<input type="number" step="0.01" class="form-input" id="editKdv" value="' + (calc.kdv_pct || 0) + '"></div>' +
+            '<div class="form-group"><label class="form-label">Kur USD/TL</label>' +
+            '<input type="number" step="0.0001" class="form-input" id="editKurTl" value="' + (calc.kur_usd_tl || 38.5) + '"></div>' +
+            '<div class="form-group"><label class="form-label">Kur EUR/USD</label>' +
+            '<input type="number" step="0.0001" class="form-input" id="editKurEur" value="' + (calc.kur_eur_usd || 1.08) + '"></div>' +
+            '</div>' +
+
+            '<div class="form-group"><label class="form-label">Aciklama</label>' +
+            '<textarea class="form-input" id="editAciklama" rows="3">' + (calc.aciklama || '') + '</textarea></div>' +
+
+            '<div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.8rem; color:var(--slate); margin-top:0.5rem;">' +
+            'Not: KDV ya da kur degisirse kalem tutarlari yeniden hesaplanir.</div>' +
+
+            '<div class="flex gap-1 mt-2">' +
+            '<button class="btn btn-primary" onclick="saveEdit()" style="flex:1;">Kaydet</button>' +
+            '<button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button>' +
+            '</div>';
+    } catch (e) {
+        body.innerHTML = 'Hata: ' + e.message;
+    }
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+async function saveEdit() {
+    const intOrNull = (id) => {
+        const v = document.getElementById(id).value;
+        return v ? parseInt(v) : null;
+    };
+    const floatOrZero = (id, def) => {
+        const v = parseFloat(document.getElementById(id).value);
+        return isNaN(v) ? def : v;
+    };
+    const strOrNull = (id) => {
+        const v = document.getElementById(id).value;
+        return v ? v : null;
+    };
+    const dtOrNull = (id) => {
+        const v = document.getElementById(id).value;
+        return v ? v : null;
+    };
+
+    const cust = document.getElementById('editCustomer').value;
+    const payload = {
+        customer_id: cust ? parseInt(cust) : null,
+        gemi_adi: strOrNull('editGemi'),
+        sefer_no: strOrNull('editSefer'),
+        gemi_gelis: dtOrNull('editGelis'),
+        gemi_gidis: dtOrNull('editGidis'),
+        gemi_grt: intOrNull('editGrt'),
+        gemi_nrt: intOrNull('editNrt'),
+        kdv_pct: floatOrZero('editKdv', 0),
+        kur_usd_tl: floatOrZero('editKurTl', 38.5),
+        kur_eur_usd: floatOrZero('editKurEur', 1.08),
+        aciklama: strOrNull('editAciklama'),
+    };
+
+    try {
+        const res = await fetch('/api/calculations/' + CALC_ID, {
+            method: 'PATCH',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+            location.reload();
+        } else {
+            const err = await res.json().catch(() => ({}));
+            alert('Hata: ' + (err.detail || res.statusText));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
 </script>
+
+<div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:640px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Hesap Bilgilerini Duzenle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeEditModal()">X</button>
+        </div>
+        <div id="editModalBody" style="padding:1rem;"><em>Yukleniyor...</em></div>
+    </div>
+</div>
 <!-- ============================================================ -->
 <!-- FAZ 2A.1 - Multi-Service Picker Modal                        -->
 <!-- ============================================================ -->

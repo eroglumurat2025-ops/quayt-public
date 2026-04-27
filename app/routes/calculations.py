@@ -158,9 +158,14 @@ class CalculationResponse(BaseModel):
     customer_unvan: Optional[str] = None
     gemi_adi: Optional[str] = None
     sefer_no: Optional[str] = None
+    gemi_gelis: Optional[datetime] = None
+    gemi_gidis: Optional[datetime] = None
+    gemi_grt: Optional[int] = None
+    gemi_nrt: Optional[int] = None
     durum: str
     kdv_pct: float
     kur_usd_tl: float
+    kur_eur_usd: float
     toplam_usd: float
     kdv_usd: float
     genel_toplam_usd: float
@@ -271,9 +276,14 @@ def get_calculation(calc_id: int, db: Session = Depends(get_db)):
         customer_unvan=calc.customer.unvan if calc.customer else None,
         gemi_adi=calc.gemi_adi,
         sefer_no=calc.sefer_no,
+        gemi_gelis=calc.gemi_gelis,
+        gemi_gidis=calc.gemi_gidis,
+        gemi_grt=calc.gemi_grt,
+        gemi_nrt=calc.gemi_nrt,
         durum=calc.durum,
         kdv_pct=calc.kdv_pct,
         kur_usd_tl=calc.kur_usd_tl,
+        kur_eur_usd=calc.kur_eur_usd,
         toplam_usd=calc.toplam_usd,
         kdv_usd=calc.kdv_usd,
         genel_toplam_usd=calc.genel_toplam_usd,
@@ -314,9 +324,14 @@ def create_calculation(data: CalculationCreate, db: Session = Depends(get_db)):
         customer_unvan=calc.customer.unvan if calc.customer else None,
         gemi_adi=calc.gemi_adi,
         sefer_no=calc.sefer_no,
+        gemi_gelis=calc.gemi_gelis,
+        gemi_gidis=calc.gemi_gidis,
+        gemi_grt=calc.gemi_grt,
+        gemi_nrt=calc.gemi_nrt,
         durum=calc.durum,
         kdv_pct=calc.kdv_pct,
         kur_usd_tl=calc.kur_usd_tl,
+        kur_eur_usd=calc.kur_eur_usd,
         toplam_usd=calc.toplam_usd,
         kdv_usd=calc.kdv_usd,
         genel_toplam_usd=calc.genel_toplam_usd,

@@ -189,8 +189,14 @@
         </div>
 
         <div class="lookup-bar">
-            <input id="lookupRef" type="text" placeholder="Hesap no (orn: ADM-2026-0002)" autocomplete="off" autofocus />
+            <input id="lookupRef" type="text" placeholder="Hesap no veya barkod (orn: ADM-2026-0002)" autocomplete="off" autofocus />
             <button class="btn btn-primary" onclick="doLookup()">Getir</button>
+        </div>
+        <div id="scanHint" style="display:flex; align-items:center; gap:0.4rem; font-size:0.78rem; color:var(--slate); margin-top:-0.5rem; margin-bottom:0.75rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 5v14M7 5v14M11 5v10M15 5v14M19 5v14"/>
+            </svg>
+            <span id="scanHintText">Barkod okutmaya hazir — sayfanin herhangi bir yerinde okutabilirsiniz</span>
         </div>
 
         <div id="alertBox" class="alert"></div>
@@ -576,6 +582,53 @@
     document.getElementById('lookupRef').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); doLookup(); }
     });
+
+    // ==========================================================
+    // Global barkod yakalama
+    // - Sayfanin herhangi bir yerinde yazi/scanner girisi varsa
+    //   ve aktif eleman input/textarea/select degilse,
+    //   karakterleri bekleyip Enter'da lookup tetikle.
+    // - USB barkod scanner'lari karakterleri cok hizli (<50ms) gonderir;
+    //   yine de manuel klavye girisinde de calisir (sadece odakta input
+    //   yokken devreye girer).
+    // ==========================================================
+    let scanBuffer = '';
+    let scanTimer = null;
+
+    function isInteractiveTarget(el) {
+        if (!el) return false;
+        const tag = el.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+        if (el.isContentEditable) return true;
+        return false;
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (isInteractiveTarget(e.target)) return;
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+        if (e.key === 'Enter') {
+            if (scanBuffer.length >= 3) {
+                document.getElementById('lookupRef').value = scanBuffer.toUpperCase();
+                scanBuffer = '';
+                doLookup();
+            }
+            return;
+        }
+        if (e.key.length === 1) {
+            scanBuffer += e.key;
+            clearTimeout(scanTimer);
+            scanTimer = setTimeout(() => { scanBuffer = ''; }, 200);
+        }
+    });
+
+    function refocusLookup() {
+        const inp = document.getElementById('lookupRef');
+        if (inp && document.activeElement !== inp && !isInteractiveTarget(document.activeElement)) {
+            inp.focus();
+        }
+    }
+    setInterval(refocusLookup, 1500);
 
     loadPayments();
 </script>
