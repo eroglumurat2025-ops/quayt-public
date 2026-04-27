@@ -35,6 +35,8 @@
         {% if calc.durum == 'taslak' %}
         <div class="flex gap-1">
             <button class="btn btn-primary btn-sm" onclick="showServicePicker()" style="background:var(--success);">+ Service Ekle</button>
+	    <button class="btn btn-primary btn-sm" onclick="showMultiPicker()" style="background:#6366f1;">+ Multi-Service (BL/Konteyner)</button>
+	    <button class="btn btn-primary btn-sm" onclick="showBulkPicker()" style="background:#dc2626;">★ Toplu Hizmet Ekle (YENİ)</button>
             <button class="btn btn-primary btn-sm" onclick="showManifestPicker()">Manifestodan Ekle</button>
         </div>
         {% endif %}
@@ -408,6 +410,601 @@ async function finalizeCalc() {
     if (!confirm('Kesinlestirilsin mi?')) return;
     const res = await fetch('/api/calculations/' + CALC_ID + '/finalize', {method: 'POST'});
     if (res.ok) location.reload(); else { const e = await res.json(); alert('Hata: ' + e.detail); }
+}
+</script>
+<!-- ============================================================ -->
+<!-- FAZ 2A.1 - Multi-Service Picker Modal                        -->
+<!-- ============================================================ -->
+<div id="multiPickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:800px; width:95%; max-height:90vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Multi-Service: BL veya Konteyner Bazli Hizmet Ekle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeMultiPicker()">X</button>
+        </div>
+        <div id="multiPickerBody" style="padding:1rem;">
+            <em>Yukleniyor...</em>
+        </div>
+    </div>
+</div>
+
+<script>
+let multiSvcs = [];
+let multiManifests = [];
+let multiBls = [];
+let multiContainers = [];
+
+async function showMultiPicker() {
+    document.getElementById('multiPickerModal').style.display = 'flex';
+    const body = document.getElementById('multiPickerBody');
+    body.innerHTML = '<em>Yukleniyor...</em>';
+
+    try {
+        // Load services and manifests in parallel
+        const [svcRes, manRes] = await Promise.all([
+            fetch('/api/services/?aktif_only=true&limit=200'),
+            fetch('/api/manifests/'),
+        ]);
+        multiSvcs = await svcRes.json();
+        multiManifests = await manRes.json();
+        renderMultiForm();
+    } catch (e) {
+        body.innerHTML = 'Hata: ' + e.message;
+    }
+}
+
+function renderMultiForm() {
+    // Group services by category
+    const grouped = {};
+    multiSvcs.forEach(s => {
+        const cat = s.category_ad || 'Diger';
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(s);
+    });
+
+    let svcOpts = '<option value="">-- Hizmet sec --</option>';
+    Object.keys(grouped).sort().forEach(cat => {
+        svcOpts += '<optgroup label="' + cat + '">';
+        grouped[cat].forEach(s => {
+            svcOpts += '<option value="' + s.id + '" data-olcum="' + s.olcum_birimi + '">'
+                + s.ax_kodu + ' - ' + s.hizmet_adi + '</option>';
+        });
+        svcOpts += '</optgroup>';
+    });
+
+    let manOpts = '<option value="">-- Manifest sec --</option>';
+    multiManifests.forEach(m => {
+        manOpts += '<option value="' + m.id + '">'
+            + (m.manifesto_no || '?') + ' - ' + (m.gemi_adi || '?')
+            + ' (' + (m.toplam_konteyner || 0) + ' kont)</option>';
+    });
+
+    document.getElementById('multiPickerBody').innerHTML =
+        '<div class="form-group"><label class="form-label">1. Hizmet</label>' +
+        '<select class="form-select" id="msSvcId" onchange="onMultiSvcChange()">' + svcOpts + '</select></div>' +
+
+        '<div class="form-grid-2">' +
+        '<div class="form-group"><label class="form-label">2. Islem (KYB icin)</label>' +
+        '<select class="form-select" id="msIslem">' +
+	'<optgroup label="KYB">' +
+	'<option value="bosalt" selected>Bosaltma (KYB)</option>' +
+	'<option value="yukle">Yukleme (KYB)</option>' +
+	'<option value="yb">Bos Yuk/Bos (KYB)</option>' +
+	'<option value="tekrar">Tekrar Sevk (KYB)</option>' +
+	'</optgroup>' +	
+	'<optgroup label="ELL">' +
+	'<option value="el_ind">Elleçleme Indirme</option>' +
+	'<option value="el_yuk">Elleçleme Yukleme</option>' +
+	'<option value="el_akt">Elleçleme Aktarma</option>' +
+	'</optgroup>' +
+	'</select></div>' +
+
+        '<div class="form-group"><label class="form-label">3. Manifest</label>' +
+        '<select class="form-select" id="msManId" onchange="onMultiManChange()">' + manOpts + '</select></div>' +
+        '</div>' +
+
+        '<div class="form-group"><label class="form-label">4. Kapsam</label>' +
+        '<select class="form-select" id="msKapsam" onchange="onMultiKapsamChange()">' +
+        '<option value="">-- Once manifest sec --</option>' +
+        '</select></div>' +
+
+        '<div id="msKapsamDetay"></div>' +
+
+        '<div id="msStorageBox" style="display:none;">' +
+        '<h4 style="margin:1rem 0 0.5rem;">Ardiye/Depolama Bilgileri</h4>' +
+        '<div class="form-grid-2">' +
+        '<div class="form-group"><label class="form-label">Giris Tarihi</label>' +
+        '<input type="date" class="form-input" id="msGiris"></div>' +
+        '<div class="form-group"><label class="form-label">Cikis Tarihi</label>' +
+        '<input type="date" class="form-input" id="msCikis"></div>' +
+        '</div>' +
+        '<div class="form-group"><label class="form-label">Muafiyet Gunu</label>' +
+        '<input type="number" class="form-input" id="msMuafiyet" value="3"></div>' +
+        '</div>' +
+
+        '<div class="flex gap-1 mt-2">' +
+        '<button class="btn btn-primary" onclick="submitMultiSvc()" style="flex:1; background:#6366f1;">Hesapla ve Ekle</button>' +
+        '<button class="btn btn-secondary" onclick="closeMultiPicker()">Iptal</button>' +
+        '</div>';
+}
+
+function onMultiSvcChange() {
+    const sel = document.getElementById('msSvcId');
+    if (!sel.value) return;
+    const olcum = sel.options[sel.selectedIndex].dataset.olcum;
+    const isStorage = olcum === 'gun';
+    document.getElementById('msStorageBox').style.display = isStorage ? 'block' : 'none';
+}
+
+async function onMultiManChange() {
+    const manId = document.getElementById('msManId').value;
+    const kapsamSel = document.getElementById('msKapsam');
+    document.getElementById('msKapsamDetay').innerHTML = '';
+    if (!manId) {
+        kapsamSel.innerHTML = '<option value="">-- Once manifest sec --</option>';
+        return;
+    }
+
+    kapsamSel.innerHTML = '<option value="">Yukleniyor...</option>';
+    try {
+        const res = await fetch('/api/calculations/manifests/' + manId + '/bls');
+        multiBls = await res.json();
+
+        let opts = '<option value="">-- Kapsam sec --</option>';
+        opts += '<option value="tum_konteynerler">Tum manifest (' + multiBls.reduce((a,b) => a + (b.konteyner_sayisi||0), 0) + ' kont)</option>';
+        multiBls.forEach(bl => {
+            opts += '<option value="bl_' + bl.id + '">BL ' + bl.bl_no + ' (' + bl.konteyner_sayisi + ' kont)</option>';
+        });
+        opts += '<option value="secili">Secili konteynerler...</option>';
+        kapsamSel.innerHTML = opts;
+    } catch (e) {
+        kapsamSel.innerHTML = '<option value="">Hata</option>';
+    }
+}
+
+async function onMultiKapsamChange() {
+    const val = document.getElementById('msKapsam').value;
+    const detay = document.getElementById('msKapsamDetay');
+    detay.innerHTML = '';
+
+    if (val === 'secili') {
+        // Show container picker for selected manifest
+        const manId = document.getElementById('msManId').value;
+        if (!manId) return;
+        detay.innerHTML = '<em>Konteynerler yukleniyor...</em>';
+        try {
+            const res = await fetch('/api/manifests/' + manId + '/containers');
+            multiContainers = await res.json();
+            renderMultiContainerList();
+        } catch (e) {
+            detay.innerHTML = 'Hata: ' + e.message;
+        }
+    } else if (val.startsWith('bl_')) {
+        // Show containers in selected BL
+        const blId = parseInt(val.replace('bl_', ''));
+        detay.innerHTML = '<em>BL konteynerleri yukleniyor...</em>';
+        try {
+            const res = await fetch('/api/calculations/bls/' + blId + '/containers');
+            const conts = await res.json();
+            multiContainers = conts;
+	    renderMultiContainerList();
+        } catch (e) {
+            detay.innerHTML = 'Hata: ' + e.message;
+        }
+    } else if (val === 'tum_konteynerler') {
+        detay.innerHTML = '<div style="background:var(--mist); padding:0.75rem; border-radius:6px; margin-top:0.5rem;">' +
+            '<strong>Tum manifest:</strong> Tum BL ve konteynerler dahil edilecek</div>';
+    }
+}
+
+function renderMultiContainerList() {
+    const detay = document.getElementById('msKapsamDetay');
+    let html = '<div style="margin-top:0.5rem;"><strong>' + multiContainers.length + '</strong> konteyner ' +
+        '(<span id="msSelCnt">0</span> secildi)</div>' +
+        '<div class="flex gap-1 mt-1">' +
+        '<button class="btn btn-sm btn-secondary" onclick="msSelAll()">Tumunu sec</button>' +
+        '<button class="btn btn-sm btn-secondary" onclick="msSelNone()">Temizle</button>' +
+        '</div>' +
+        '<div style="max-height:300px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;">' +
+        '<table><thead><tr><th></th><th>Konteyner</th><th>BL</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+    multiContainers.forEach(c => {
+        html += '<tr><td><input type="checkbox" class="ms-check" value="' + c.id + '" onchange="msUpdSel()"></td>' +
+            '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
+            '<td>' + (c.bl_no || '-') + '</td>' +
+            '<td>' + (c.tip || '') + '</td>' +
+            '<td>' + (c.sinif || '') + '</td>' +
+            '<td>' + (c.durum || '') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    detay.innerHTML = html;
+}
+
+function msSelAll() { document.querySelectorAll('.ms-check').forEach(c => c.checked = true); msUpdSel(); }
+function msSelNone() { document.querySelectorAll('.ms-check').forEach(c => c.checked = false); msUpdSel(); }
+function msUpdSel() {
+    const n = document.querySelectorAll('.ms-check:checked').length;
+    const el = document.getElementById('msSelCnt');
+    if (el) el.textContent = n;
+}
+
+async function submitMultiSvc() {
+    const svcId = parseInt(document.getElementById('msSvcId').value);
+    if (!svcId) { alert('Hizmet secin'); return; }
+
+    const manId = parseInt(document.getElementById('msManId').value);
+    if (!manId) { alert('Manifest secin'); return; }
+
+    const kapsam = document.getElementById('msKapsam').value;
+    if (!kapsam) { alert('Kapsam secin'); return; }
+
+    let payload = {
+        service_id: svcId,
+        islem: document.getElementById('msIslem').value,
+    };
+
+    if (kapsam === 'tum_konteynerler') {
+        payload.kapsam_tipi = 'tum_konteynerler';
+        payload.manifesto_id = manId;
+    } else if (kapsam.startsWith('bl_')) {
+        const ids = Array.from(document.querySelectorAll('.ms-check:checked')).map(c => parseInt(c.value));
+        if (!ids.length) { alert('Konteyner secin (en az 1)'); return; }
+        const totalConts = multiContainers.length;
+        if (ids.length === totalConts) {
+            payload.kapsam_tipi = 'tum_bl';
+            payload.bl_id = parseInt(kapsam.replace('bl_', ''));
+        } else {
+            payload.kapsam_tipi = 'secili_konteynerler';
+            payload.secili_konteynerler = ids;
+        }
+        } else if (kapsam === 'secili') {
+        const ids = Array.from(document.querySelectorAll('.ms-check:checked')).map(c => parseInt(c.value));
+        if (!ids.length) { alert('Konteyner secin'); return; }
+        payload.kapsam_tipi = 'secili_konteynerler';
+        payload.secili_konteynerler = ids;
+    }
+
+    // Storage / ardiye fields
+    const olcum = document.getElementById('msSvcId').options[document.getElementById('msSvcId').selectedIndex].dataset.olcum;
+    if (olcum === 'gun') {
+        const g = document.getElementById('msGiris').value;
+        const c = document.getElementById('msCikis').value;
+        if (!g || !c) { alert('Tarihler gerekli'); return; }
+        payload.giris_tarihi = g;
+        payload.cikis_tarihi = c;
+        payload.muafiyet_gun = parseInt(document.getElementById('msMuafiyet').value) || 0;
+    }
+
+    try {
+        const res = await fetch('/api/calculations/' + CALC_ID + '/items/multi-service', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            let msg = 'Eklendi!\nTutar: $' + data.tutar_usd.toFixed(2) + '\nKonteyner: ' + data.uyumlu_konteyner_sayisi;
+            if (data.uyumsuz_konteynerler && data.uyumsuz_konteynerler.length) {
+                msg += '\n\nUYARI: ' + data.uyumsuz_konteynerler.length + ' konteyner uyumsuz (atlandi)';
+            }
+            alert(msg);
+            location.reload();
+        } else {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
+
+function closeMultiPicker() {
+    document.getElementById('multiPickerModal').style.display = 'none';
+}
+</script>
+<!-- ============================================================ -->
+<!-- FAZ 2A.1 - BULK Multi-Service Modal (Toplu Hizmet)          -->
+<!-- ============================================================ -->
+<div id="bulkPickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:1100px; width:95%; max-height:95vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">★ Toplu Hizmet Ekle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeBulkPicker()">X</button>
+        </div>
+        <div id="bulkPickerBody" style="padding:1rem;">
+            <em>Yukleniyor...</em>
+        </div>
+    </div>
+</div>
+
+<script>
+let bulkSvcs = [];
+let bulkManifests = [];
+let bulkBls = [];
+let bulkContainers = [];
+let bulkSelectedSvcs = {};  // {service_id: {islem, giris, cikis, muafiyet}}
+
+async function showBulkPicker() {
+    document.getElementById('bulkPickerModal').style.display = 'flex';
+    const body = document.getElementById('bulkPickerBody');
+    body.innerHTML = '<em>Yukleniyor...</em>';
+    bulkSelectedSvcs = {};
+
+    try {
+        const [svcRes, manRes] = await Promise.all([
+            fetch('/api/services/?aktif_only=true&limit=200'),
+            fetch('/api/manifests/'),
+        ]);
+        bulkSvcs = await svcRes.json();
+        bulkManifests = await manRes.json();
+        renderBulkForm();
+    } catch (e) {
+        body.innerHTML = 'Hata: ' + e.message;
+    }
+}
+
+function renderBulkForm() {
+    let manOpts = '<option value="">-- Manifest sec --</option>';
+    bulkManifests.forEach(m => {
+        manOpts += '<option value="' + m.id + '">' + (m.manifesto_no || '?') + ' - ' + (m.gemi_adi || '?') + ' (' + (m.toplam_konteyner || 0) + ' kont)</option>';
+    });
+
+    document.getElementById('bulkPickerBody').innerHTML =
+        '<div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">' +
+        // SOL: Kapsam
+        '<div>' +
+        '<h4 style="margin-bottom:0.75rem; color:var(--ocean);">1. KAPSAM SECIMI</h4>' +
+        '<div class="form-group"><label class="form-label">Manifest</label>' +
+        '<select class="form-select" id="bkManId" onchange="onBulkManChange()">' + manOpts + '</select></div>' +
+        '<div class="form-group"><label class="form-label">BL</label>' +
+        '<select class="form-select" id="bkBlId" onchange="onBulkBlChange()">' +
+        '<option value="">-- Once manifest sec --</option>' +
+        '</select></div>' +
+        '<div id="bkContList" style="margin-top:0.5rem;"></div>' +
+        '</div>' +
+        // SAG: Hizmetler
+        '<div>' +
+        '<h4 style="margin-bottom:0.75rem; color:var(--ocean);">2. HIZMETLER</h4>' +
+        '<div id="bkSvcList" style="max-height:500px; overflow-y:auto; border:1px solid var(--border); padding:0.5rem;"></div>' +
+        '</div>' +
+        '</div>' +
+        // ALT: Submit
+        '<div class="flex gap-1 mt-2" style="border-top:2px solid var(--ocean); padding-top:1rem; margin-top:1.5rem;">' +
+        '<button class="btn btn-primary" onclick="submitBulk()" id="bkSubmitBtn" style="flex:1; background:#dc2626; font-size:1rem; font-weight:bold;">Hesapla ve Ekle (0 hizmet)</button>' +
+        '<button class="btn btn-secondary" onclick="closeBulkPicker()">Iptal</button>' +
+        '</div>';
+
+    renderBulkSvcList();
+}
+
+function renderBulkSvcList() {
+    const grouped = {};
+    bulkSvcs.forEach(s => {
+        const cat = s.category_ad || 'Diger';
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(s);
+    });
+
+    let html = '';
+    Object.keys(grouped).sort().forEach(cat => {
+        html += '<div style="font-weight:bold; padding:0.5rem 0; color:var(--ocean); border-bottom:1px solid var(--border);">' + cat + '</div>';
+        grouped[cat].forEach(s => {
+            const isStorage = s.olcum_birimi === 'gun';
+            html += '<div class="bk-svc-row" data-svc-id="' + s.id + '" data-storage="' + isStorage + '" style="padding:0.5rem; border-bottom:1px solid var(--border);">' +
+                '<label style="display:flex; align-items:center; cursor:pointer; font-weight:600;">' +
+                '<input type="checkbox" class="bk-svc-check" value="' + s.id + '" data-name="' + (s.hizmet_adi || '') + '" data-storage="' + isStorage + '" onchange="onBulkSvcToggle(this)" style="margin-right:0.5rem;">' +
+                (s.ax_kodu ? s.ax_kodu + ' - ' : '') + s.hizmet_adi +
+                '</label>' +
+                '<div class="bk-svc-detail" id="bkSvcDetail_' + s.id + '" style="display:none; margin-left:1.5rem; margin-top:0.5rem;"></div>' +
+                '</div>';
+        });
+    });
+    document.getElementById('bkSvcList').innerHTML = html;
+}
+
+async function onBulkSvcToggle(checkbox) {
+    const svcId = parseInt(checkbox.value);
+    const detailEl = document.getElementById('bkSvcDetail_' + svcId);
+    const isStorage = checkbox.dataset.storage === 'true';
+
+    if (checkbox.checked) {
+        // Show details
+        detailEl.style.display = 'block';
+        detailEl.innerHTML = '<em>Yukleniyor...</em>';
+        bulkSelectedSvcs[svcId] = { islem: null, giris: null, cikis: null, muafiyet: 3 };
+
+        try {
+            const res = await fetch('/api/calculations/services/' + svcId + '/islem-options');
+            const islemOpts = await res.json();
+
+            let html = '';
+            if (islemOpts.length > 0) {
+                let opts = '';
+                islemOpts.forEach(o => {
+                    opts += '<option value="' + o.islem + '">' + o.label + '</option>';
+                });
+                html += '<div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.5rem;">' +
+                    '<label style="font-size:0.85em; color:var(--text-muted);">Islem:</label>' +
+                    '<select class="form-select" style="padding:0.25rem; font-size:0.85em;" onchange="bulkSelectedSvcs[' + svcId + '].islem=this.value">' + opts + '</select>' +
+                    '</div>';
+                bulkSelectedSvcs[svcId].islem = islemOpts[0].islem;
+            }
+
+            if (isStorage) {
+                const today = new Date().toISOString().split('T')[0];
+                html += '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">' +
+                    '<div><label style="font-size:0.75em; color:var(--text-muted);">Giris</label><input type="date" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="' + today + '" onchange="bulkSelectedSvcs[' + svcId + '].giris=this.value"></div>' +
+                    '<div><label style="font-size:0.75em; color:var(--text-muted);">Cikis</label><input type="date" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="' + today + '" onchange="bulkSelectedSvcs[' + svcId + '].cikis=this.value"></div>' +
+                    '<div><label style="font-size:0.75em; color:var(--text-muted);">Muafiyet</label><input type="number" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="3" onchange="bulkSelectedSvcs[' + svcId + '].muafiyet=parseInt(this.value)||0"></div>' +
+                    '</div>';
+                bulkSelectedSvcs[svcId].giris = today;
+                bulkSelectedSvcs[svcId].cikis = today;
+            }
+
+            if (!html) html = '<em style="font-size:0.85em; color:var(--text-muted);">Ek parametre yok</em>';
+            detailEl.innerHTML = html;
+        } catch (e) {
+            detailEl.innerHTML = 'Hata: ' + e.message;
+        }
+    } else {
+        detailEl.style.display = 'none';
+        detailEl.innerHTML = '';
+        delete bulkSelectedSvcs[svcId];
+    }
+
+    bulkUpdateSubmitBtn();
+}
+
+function bulkUpdateSubmitBtn() {
+    const n = Object.keys(bulkSelectedSvcs).length;
+    const btn = document.getElementById('bkSubmitBtn');
+    btn.textContent = 'Hesapla ve Ekle (' + n + ' hizmet)';
+    btn.disabled = n === 0;
+}
+
+async function onBulkManChange() {
+    const manId = document.getElementById('bkManId').value;
+    const blSel = document.getElementById('bkBlId');
+    document.getElementById('bkContList').innerHTML = '';
+    if (!manId) {
+        blSel.innerHTML = '<option value="">-- Once manifest sec --</option>';
+        return;
+    }
+    blSel.innerHTML = '<option value="">Yukleniyor...</option>';
+    try {
+        const res = await fetch('/api/calculations/manifests/' + manId + '/bls');
+        bulkBls = await res.json();
+        let opts = '<option value="">-- BL sec --</option>';
+        opts += '<option value="all">Tum manifest (' + bulkBls.reduce((a, b) => a + (b.konteyner_sayisi || 0), 0) + ' kont)</option>';
+        bulkBls.forEach(bl => {
+            opts += '<option value="' + bl.id + '">BL ' + bl.bl_no + ' (' + bl.konteyner_sayisi + ' kont)</option>';
+        });
+        blSel.innerHTML = opts;
+    } catch (e) {
+        blSel.innerHTML = '<option value="">Hata</option>';
+    }
+}
+
+async function onBulkBlChange() {
+    const blVal = document.getElementById('bkBlId').value;
+    const list = document.getElementById('bkContList');
+    if (!blVal) {
+        list.innerHTML = '';
+        bulkContainers = [];
+        return;
+    }
+
+    list.innerHTML = '<em>Konteynerler yukleniyor...</em>';
+    try {
+        if (blVal === 'all') {
+            const manId = document.getElementById('bkManId').value;
+            const res = await fetch('/api/manifests/' + manId + '/containers');
+            bulkContainers = await res.json();
+        } else {
+            const res = await fetch('/api/calculations/bls/' + blVal + '/containers');
+            bulkContainers = await res.json();
+        }
+        renderBulkContList();
+    } catch (e) {
+        list.innerHTML = 'Hata: ' + e.message;
+    }
+}
+
+function renderBulkContList() {
+    let html = '<div style="font-weight:bold; margin-bottom:0.5rem;">Konteynerler (<span id="bkSelCnt">' + bulkContainers.length + '</span>/' + bulkContainers.length + ' secili)</div>' +
+        '<div class="flex gap-1 mb-1">' +
+        '<button class="btn btn-sm btn-secondary" onclick="bkSelAll()">Tumu</button>' +
+        '<button class="btn btn-sm btn-secondary" onclick="bkSelNone()">Hicbiri</button>' +
+        '</div>' +
+        '<div style="max-height:300px; overflow-y:auto; border:1px solid var(--border);">' +
+        '<table style="width:100%; font-size:0.85em;"><thead><tr><th></th><th>No</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+    bulkContainers.forEach(c => {
+        html += '<tr><td><input type="checkbox" class="bk-cont-check" value="' + c.id + '" checked onchange="bkUpdSel()"></td>' +
+            '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
+            '<td>' + (c.tip || '') + '</td>' +
+            '<td>' + (c.sinif || '') + '</td>' +
+            '<td>' + (c.durum || '') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    document.getElementById('bkContList').innerHTML = html;
+}
+
+function bkSelAll() { document.querySelectorAll('.bk-cont-check').forEach(c => c.checked = true); bkUpdSel(); }
+function bkSelNone() { document.querySelectorAll('.bk-cont-check').forEach(c => c.checked = false); bkUpdSel(); }
+function bkUpdSel() {
+    const n = document.querySelectorAll('.bk-cont-check:checked').length;
+    document.getElementById('bkSelCnt').textContent = n;
+}
+
+async function submitBulk() {
+    const blVal = document.getElementById('bkBlId').value;
+    if (!blVal) { alert('BL secin'); return; }
+    if (Object.keys(bulkSelectedSvcs).length === 0) { alert('En az 1 hizmet secin'); return; }
+
+    const checkedConts = Array.from(document.querySelectorAll('.bk-cont-check:checked')).map(c => parseInt(c.value));
+    if (!checkedConts.length) { alert('En az 1 konteyner secin'); return; }
+
+    let payload = {
+        services: Object.keys(bulkSelectedSvcs).map(svcId => ({
+            service_id: parseInt(svcId),
+            islem: bulkSelectedSvcs[svcId].islem,
+            giris_tarihi: bulkSelectedSvcs[svcId].giris,
+            cikis_tarihi: bulkSelectedSvcs[svcId].cikis,
+            muafiyet_gun: bulkSelectedSvcs[svcId].muafiyet || 0,
+        })),
+    };
+
+    if (blVal === 'all') {
+        const manId = document.getElementById('bkManId').value;
+        payload.manifesto_id = parseInt(manId);
+        if (checkedConts.length === bulkContainers.length) {
+            payload.kapsam_tipi = 'tum_konteynerler';
+        } else {
+            payload.kapsam_tipi = 'secili_konteynerler';
+            payload.secili_konteynerler = checkedConts;
+        }
+    } else {
+        payload.bl_id = parseInt(blVal);
+        if (checkedConts.length === bulkContainers.length) {
+            payload.kapsam_tipi = 'tum_bl';
+        } else {
+            payload.kapsam_tipi = 'secili_konteynerler';
+            payload.secili_konteynerler = checkedConts;
+        }
+    }
+
+    const btn = document.getElementById('bkSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Hesaplaniyor...';
+
+    try {
+        const res = await fetch('/api/calculations/' + CALC_ID + '/items/bulk-multi-service', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            let msg = data.added_count + ' hizmet eklendi!';
+            if (data.error_count > 0) {
+                msg += '\n\n' + data.error_count + ' hata:\n';
+                data.errors.forEach(e => {
+                    msg += '- Servis #' + e.service_id + ': ' + (typeof e.error === 'string' ? e.error : JSON.stringify(e.error)) + '\n';
+                });
+            }
+            alert(msg);
+            location.reload();
+        } else {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+            btn.disabled = false;
+            bulkUpdateSubmitBtn();
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false;
+        bulkUpdateSubmitBtn();
+    }
+}
+
+function closeBulkPicker() {
+    document.getElementById('bulkPickerModal').style.display = 'none';
 }
 </script>
 {% endblock %}

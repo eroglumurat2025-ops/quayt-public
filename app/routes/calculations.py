@@ -1325,3 +1325,367 @@ def add_service_based_item(
         "detay": detay,
         "new_calc_total": calc.genel_toplam_usd,
     }
+# ============================================================
+# FAZ 2A.1 - TEST: Helper endpoints (BLs + Containers)
+# ============================================================
+
+@router.get("/manifests/{manifesto_id}/bls")
+def get_manifest_bls_test(manifesto_id: int, db: Session = Depends(get_db)):
+    from app.models import BL, Container
+    from sqlalchemy import func
+
+    bls = db.query(BL).filter(BL.manifesto_id == manifesto_id).all()
+    if not bls:
+        return []
+
+    result = []
+    for bl in bls:
+        cont_count = db.query(func.count(Container.id)).filter(
+            Container.bl_id == bl.id
+        ).scalar() or 0
+        result.append({
+            "id": bl.id,
+            "bl_no": bl.bl_no,
+            "shipper": bl.shipper,
+            "consignee": bl.consignee,
+            "konteyner_sayisi": cont_count,
+            "rejim": bl.rejim,
+        })
+    return result
+
+
+@router.get("/bls/{bl_id}/containers")
+def get_bl_containers_test(bl_id: int, db: Session = Depends(get_db)):
+    from app.models import Container
+
+    containers = db.query(Container).filter(Container.bl_id == bl_id).all()
+    return [
+        {
+            "id": c.id,
+            "konteyner_no": c.konteyner_no,
+            "tip": c.tip,
+            "sinif": c.sinif,
+            "durum": c.durum,
+            "rejim": c.rejim,
+        }
+        for c in containers
+    ]
+# ============================================================
+# FAZ 2A.1 - MULTI-SERVICE ITEM (Çoklu konteyner tek kalem)
+# ============================================================
+
+
+class MultiServiceItemCreate(BaseModel):
+    service_id: int
+    bl_id: Optional[int] = None
+    manifesto_id: Optional[int] = None
+    kapsam_tipi: str = Field(
+        default="manuel",
+        pattern="^(tum_bl|tum_konteynerler|secili_konteynerler|manuel)$",
+    )
+    secili_konteynerler: Optional[list[int]] = None
+    giris_tarihi: Optional[date_type] = None
+    cikis_tarihi: Optional[date_type] = None
+    muafiyet_gun: int = 0
+    islem: Optional[str] = None
+    miktar: Optional[float] = None
+    kont_tip: Optional[str] = None
+    kont_sinif: Optional[str] = None
+    durum: Optional[str] = None
+    aciklama: Optional[str] = None
+
+
+def _resolve_containers(db, kapsam_tipi, bl_id, manifesto_id, secili_konteynerler):
+    from app.models import Container
+    if kapsam_tipi == "tum_bl":
+        if not bl_id:
+            raise HTTPException(400, "BL secimi gerekli")
+        cs = db.query(Container).filter(Container.bl_id == bl_id).all()
+        if not cs:
+            raise HTTPException(404, "Konteyner yok")
+        return cs
+    if kapsam_tipi == "tum_konteynerler":
+        if not manifesto_id:
+            raise HTTPException(400, "Manifest secimi gerekli")
+        cs = db.query(Container).filter(Container.manifesto_id == manifesto_id).all()
+        if not cs:
+            raise HTTPException(404, "Konteyner yok")
+        return cs
+    if kapsam_tipi == "secili_konteynerler":
+        if not secili_konteynerler:
+            raise HTTPException(400, "ID listesi gerekli")
+        cs = db.query(Container).filter(Container.id.in_(secili_konteynerler)).all()
+        if not cs:
+            raise HTTPException(404, "Konteyner bulunamadi")
+        return cs
+    return []
+
+
+def _filter_compatible(containers, rates, islem=None):
+    uyumlu, uyumsuz = [], []
+    for c in containers:
+        matched = False
+        for r in rates:
+            if not r.aktif:
+                continue
+            if r.kont_tip and r.kont_tip != c.tip:
+                continue
+            ks = (c.sinif or "gp").lower()
+            if r.kont_sinif and r.kont_sinif.lower() != ks:
+                continue
+            if r.durum and c.durum and r.durum.lower() != c.durum.lower():
+                continue
+            if islem and r.islem and r.islem != islem:
+                continue
+            matched = True
+            break
+        if matched:
+            uyumlu.append(c)
+        else:
+            uyumsuz.append({
+                "konteyner_no": c.konteyner_no,
+                "tip": c.tip,
+                "neden": "Uygun tarife yok",
+            })
+    return uyumlu, uyumsuz
+
+
+def _build_kapsam_acikla(containers, kapsam_tipi, bl_no=None):
+    if not containers:
+        return "Manuel"
+    grupla = {}
+    for c in containers:
+        key = (c.tip, (c.sinif or "gp").lower(), (c.durum or "").lower())
+        grupla.setdefault(key, []).append(c.konteyner_no or f"#{c.id}")
+    parts = []
+    for (t, s, d), ks in grupla.items():
+        sample = ", ".join(ks[:3]) + ("..." if len(ks) > 3 else "")
+        parts.append(f"{len(ks)} adet {t}' {d} {s.upper()} ({sample})")
+    detail = " + ".join(parts)
+    if kapsam_tipi == "tum_bl" and bl_no:
+        return f"Tum BL ({bl_no}) - {detail}"
+    if kapsam_tipi == "tum_konteynerler":
+        return f"Tum manifest - {detail}"
+    if kapsam_tipi == "secili_konteynerler":
+        return f"Secili - {detail}"
+    return detail
+
+
+@router.post("/{calc_id}/items/multi-service", status_code=201)
+def add_multi_service_item(calc_id: int, data: MultiServiceItemCreate, db: Session = Depends(get_db)):
+    from app.models import Service, ServiceRate, BL, CustomerTariff
+
+    calc = _get_editable_calculation(calc_id, db)
+    service = db.query(Service).filter(Service.id == data.service_id).first()
+    if not service:
+        raise HTTPException(404, "Hizmet bulunamadi")
+    rates = db.query(ServiceRate).filter(
+        ServiceRate.service_id == service.id,
+        ServiceRate.aktif == True,
+    ).all()
+    if not rates:
+        raise HTTPException(400, "Tarife yok")
+
+    containers = _resolve_containers(db, data.kapsam_tipi, data.bl_id, data.manifesto_id, data.secili_konteynerler)
+
+    bl_no = None
+    if data.bl_id:
+        bl = db.query(BL).filter(BL.id == data.bl_id).first()
+        if bl:
+            bl_no = bl.bl_no
+
+    if containers:
+        uyumlu, uyumsuz = _filter_compatible(containers, rates, islem=data.islem)
+        if not uyumlu:
+            raise HTTPException(400, f"Hicbir konteyner uyumlu degil: {uyumsuz}")
+        first = uyumlu[0]
+        eff_tip = first.tip
+        eff_sinif = (first.sinif or "gp").lower()
+        eff_durum = (first.durum or "").lower() or None
+        eff_miktar = float(len(uyumlu))
+    else:
+        uyumlu, uyumsuz = [], []
+        eff_tip, eff_sinif, eff_durum = data.kont_tip, data.kont_sinif, data.durum
+        eff_miktar = float(data.miktar or 1.0)
+
+    customer_discount = None
+    if calc.customer_id:
+        ct = db.query(CustomerTariff).filter(
+            CustomerTariff.customer_id == calc.customer_id,
+            CustomerTariff.hizmet_kodu == service.hizmet_kodu,
+            CustomerTariff.iptal_tarihi.is_(None),
+        ).first()
+        if ct:
+            customer_discount = {"turu": ct.indirim_turu, "deger": float(ct.deger)}
+
+    tutar_usd, aciklama_hesap, detay = hesapla_service_tutar(
+        service=service, rates=rates, miktar=eff_miktar,
+        giris=data.giris_tarihi, cikis=data.cikis_tarihi,
+        muafiyet_gun=data.muafiyet_gun,
+        kont_tip=eff_tip, kont_sinif=eff_sinif,
+        durum=eff_durum, islem=data.islem,
+        customer_discount=customer_discount,
+    )
+
+    kapsam_acikla = _build_kapsam_acikla(uyumlu, data.kapsam_tipi, bl_no=bl_no)
+
+    if data.giris_tarihi and data.cikis_tarihi:
+        tg = (data.cikis_tarihi - data.giris_tarihi).days + 1
+        ug = max(0, tg - data.muafiyet_gun)
+        gm, gb = ug, "gun"
+        gf = round(tutar_usd / ug, 4) if ug else 0
+    else:
+        gm, gb = eff_miktar, "adet"
+        gf = round(tutar_usd / eff_miktar, 4) if eff_miktar else 0
+
+    aciklama = " | ".join([aciklama_hesap, kapsam_acikla] + ([data.aciklama] if data.aciklama else []))
+    sira = len(calc.items) + 1
+    sk_ids = [c.id for c in uyumlu] if data.kapsam_tipi == "secili_konteynerler" else None
+
+    item = CalculationItem(
+        calculation_id=calc.id,
+        sira=sira,
+        kategori=service.category.kod.lower() if service.category else "diger",
+        hizmet_kodu=service.hizmet_kodu,
+        hizmet_adi=service.hizmet_adi,
+        kont_tip=eff_tip, kont_sinif=eff_sinif, durum=eff_durum,
+        miktar=gm, miktar_birim=gb,
+        giris_tarihi=datetime.combine(data.giris_tarihi, datetime.min.time()) if data.giris_tarihi else None,
+        cikis_tarihi=datetime.combine(data.cikis_tarihi, datetime.min.time()) if data.cikis_tarihi else None,
+        gun_sayisi=(data.cikis_tarihi - data.giris_tarihi).days + 1 if (data.giris_tarihi and data.cikis_tarihi) else None,
+        muafiyet_gun=data.muafiyet_gun,
+        ucretli_gun=gm if gb == "gun" else None,
+        birim_fiyat=gf,
+        tutar_usd=round(tutar_usd, 2),
+        tutar_tl=round(tutar_usd * calc.kur_usd_tl, 2),
+        aciklama=aciklama,
+        kapsam_tipi=data.kapsam_tipi,
+        secili_konteynerler=sk_ids,
+        kapsam_aciklamasi=kapsam_acikla,
+        ek_bilgi={"donemler": detay, "aciklama_uzun": aciklama_hesap, "konteyner_sayisi": len(uyumlu), "uyumsuz_sayisi": len(uyumsuz)} if (detay or uyumlu) else None,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    _recalculate_totals(calc, db)
+
+    return {
+        "id": item.id, "sira": item.sira, "hizmet_adi": item.hizmet_adi,
+        "tutar_usd": item.tutar_usd, "miktar": item.miktar,
+        "birim_fiyat": item.birim_fiyat, "kapsam_tipi": item.kapsam_tipi,
+        "kapsam_aciklamasi": item.kapsam_aciklamasi,
+        "uyumlu_konteyner_sayisi": len(uyumlu),
+        "uyumsuz_konteynerler": uyumsuz,
+        "new_calc_total": calc.genel_toplam_usd,
+    }
+# ============================================================
+# FAZ 2A.1 - Service islem options (UI helper)
+# ============================================================
+
+@router.get("/services/{service_id}/islem-options")
+def get_service_islem_options(service_id: int, db: Session = Depends(get_db)):
+    """Get distinct 'islem' values for a service's active rates."""
+    from app.models import ServiceRate
+
+    rows = db.query(ServiceRate.islem).filter(
+        ServiceRate.service_id == service_id,
+        ServiceRate.aktif == True,
+    ).distinct().all()
+
+    islem_labels = {
+        "bosalt": "Bosaltma",
+        "yukle": "Yukleme",
+        "yb": "Bos Yuk/Bos",
+        "tekrar": "Tekrar Sevk",
+        "el_ind": "Ellecleme Indirme",
+        "el_yuk": "Ellecleme Yukleme",
+        "el_akt": "Ellecleme Aktarma",
+        "stuf": "Stuffing",
+        "strip": "Stripping",
+        "wash": "Yikama",
+        "muayene": "Muayene",
+    }
+
+    result = []
+    for row in rows:
+        islem = row[0]
+        if islem:
+            result.append({
+                "islem": islem,
+                "label": islem_labels.get(islem, islem),
+            })
+
+    return result
+
+
+# ============================================================
+# FAZ 2A.1 - BULK Multi-Service (toplu hizmet ekle)
+# ============================================================
+
+
+class BulkServiceLine(BaseModel):
+    """Single service in a bulk-multi request."""
+    service_id: int
+    islem: Optional[str] = None
+    giris_tarihi: Optional[date_type] = None
+    cikis_tarihi: Optional[date_type] = None
+    muafiyet_gun: int = 0
+
+
+class BulkMultiServicePayload(BaseModel):
+    """Bulk-add multiple services to same scope."""
+    bl_id: Optional[int] = None
+    manifesto_id: Optional[int] = None
+    kapsam_tipi: str = Field(..., pattern="^(tum_bl|tum_konteynerler|secili_konteynerler)$")
+    secili_konteynerler: Optional[list[int]] = None
+    services: list[BulkServiceLine] = Field(..., min_length=1)
+
+
+@router.post("/{calc_id}/items/bulk-multi-service", status_code=201)
+def add_bulk_multi_service(
+    calc_id: int,
+    payload: BulkMultiServicePayload,
+    db: Session = Depends(get_db),
+):
+    """
+    Add multiple service items to a calculation, all with same container scope.
+    Returns: list of results per service (success/error).
+    """
+    added = []
+    errors = []
+
+    for line in payload.services:
+        try:
+            single_data = MultiServiceItemCreate(
+                service_id=line.service_id,
+                bl_id=payload.bl_id,
+                manifesto_id=payload.manifesto_id,
+                kapsam_tipi=payload.kapsam_tipi,
+                secili_konteynerler=payload.secili_konteynerler,
+                islem=line.islem,
+                giris_tarihi=line.giris_tarihi,
+                cikis_tarihi=line.cikis_tarihi,
+                muafiyet_gun=line.muafiyet_gun,
+            )
+            result = add_multi_service_item(calc_id, single_data, db)
+            added.append({
+                "service_id": line.service_id,
+                "result": result,
+            })
+        except HTTPException as e:
+            errors.append({
+                "service_id": line.service_id,
+                "error": e.detail,
+            })
+        except Exception as e:
+            errors.append({
+                "service_id": line.service_id,
+                "error": str(e),
+            })
+
+    return {
+        "added_count": len(added),
+        "error_count": len(errors),
+        "added": added,
+        "errors": errors,
+    }
