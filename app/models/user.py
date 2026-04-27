@@ -6,6 +6,7 @@ Roller:
     admin     -> her şeyi yapar (tarife yönetimi, kullanıcı yönetimi, sistem ayarları)
     operator  -> hesap oluşturur, manifest yükler, müşteri yönetir
     muhasebe  -> sadece okur ve hesap onaylar, başka değişiklik yapamaz
+    veznedar  -> vezne işlemleri (hesap sorgulama, tahsilat, kasa raporu)
 
 Multi-tenant:
     tenant_id alanı şu an default=1 (tek liman, tek kurulum).
@@ -37,7 +38,7 @@ class User(Base):
     # Profil
     ad_soyad = Column(String(200), nullable=True)
 
-    # Yetki — sadece şu üç değer kabul edilir: admin / operator / muhasebe
+    # Yetki — sadece şu dört değer kabul edilir: admin / operator / muhasebe / veznedar
     rol = Column(String(20), nullable=False, default="operator", index=True)
 
     # Durum
@@ -75,3 +76,7 @@ class User(Base):
     @property
     def is_muhasebe(self) -> bool:
         return self.rol in ("admin", "muhasebe")  # admin muhasebe yetkilerine de sahip
+
+    @property
+    def is_veznedar(self) -> bool:
+        return self.rol in ("admin", "veznedar")  # admin veznedar yetkilerine de sahip

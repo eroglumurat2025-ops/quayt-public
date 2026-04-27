@@ -226,3 +226,16 @@ def require_operator(current_user = Depends(get_current_user)):
             detail="Bu islem icin operator veya admin yetkisi gerekli",
         )
     return current_user
+
+
+def require_veznedar(current_user = Depends(get_current_user)):
+    """
+    Veznedar+ erişimi (veznedar veya admin).
+    Örn: tahsilat yapma, kasa raporu, hesap sorgulama (vezne tarafı).
+    """
+    if current_user.rol not in ("admin", "veznedar"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bu islem icin veznedar veya admin yetkisi gerekli",
+        )
+    return current_user

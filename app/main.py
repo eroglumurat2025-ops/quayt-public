@@ -20,6 +20,7 @@ from app.routes import ui
 from app.routes import manifests
 from app.routes import containers
 from app.routes import services
+from app.routes import cashier
 from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -126,6 +127,7 @@ app.include_router(ui.router)
 app.include_router(manifests.router)
 app.include_router(containers.router)
 app.include_router(services.router)
+app.include_router(cashier.router)
 
 
 @app.get("/health")

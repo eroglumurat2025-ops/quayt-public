@@ -97,6 +97,12 @@ class Calculation(Base):
         cascade="all, delete-orphan",
         order_by="CalculationItem.sira",
     )
+    payments: Mapped[list["Payment"]] = relationship(
+        "Payment",
+        back_populates="calculation",
+        cascade="all, delete-orphan",
+        order_by="Payment.tahsilat_tarihi",
+    )
 
     def __repr__(self):
         return f"<Calculation(ref_no='{self.ref_no}', durum='{self.durum}', total=${self.genel_toplam_usd})>"

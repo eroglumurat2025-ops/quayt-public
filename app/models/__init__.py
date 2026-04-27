@@ -2,7 +2,6 @@
 Quayt models package.
 All SQLAlchemy models are defined here.
 """
-
 from app.models.vessel import Vessel, VesselPosition, VesselSubscription, VesselEvent
 from app.models.customer import Customer, CustomerTariff
 from app.models.calculation import Calculation, CalculationItem, RefCounter
@@ -10,6 +9,7 @@ from app.models.tariff_rate import TariffYear, TariffRate, TariffChangeLog
 from app.models.container import Manifesto, BL, Container, ContainerEvent
 from app.models.service import ServiceCategory, Service, ServiceRate, ServiceChangeLog
 from app.models.user import User
+from app.models.payment import Payment, CashRegister
 
 __all__ = [
     # Vessels
@@ -26,4 +26,6 @@ __all__ = [
     "ServiceCategory", "Service", "ServiceRate", "ServiceChangeLog",
     # Users (auth)
     "User",
+    # Payments (vezne)
+    "Payment", "CashRegister",
 ]

@@ -403,6 +403,29 @@ def services_page(request: Request):
         name="services.html",
         context={}
     )
+
+
+# ============================================================
+# VEZNE
+# ============================================================
+
+@router.get("/vezne", response_class=HTMLResponse)
+def vezne_page(request: Request, db: Session = Depends(get_db)):
+    from app.auth import get_current_user_optional
+
+    user = get_current_user_optional(request, db)
+    if not user or user.rol not in ("admin", "veznedar"):
+        return HTMLResponse(
+            "<h1>Yetki yok</h1><p>Bu sayfa sadece veznedar veya admin icin.</p>"
+            "<p><a href='/'>Ana sayfaya don</a></p>",
+            status_code=403,
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="vezne.html",
+        context={}
+    )
 @router.get("/services/{service_id}", response_class=HTMLResponse)
 def service_detail(service_id: int, request: Request, db: Session = Depends(get_db)):
     from app.models import Service, ServiceRate

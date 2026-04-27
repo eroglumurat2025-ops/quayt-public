@@ -1,0 +1,582 @@
+{% extends "base.html" %}
+
+{% block title %}Vezne - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .vezne-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) {
+        .vezne-grid { grid-template-columns: 1fr; }
+    }
+
+    .lookup-bar {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .lookup-bar input {
+        flex: 1;
+        padding: 0.625rem 0.875rem;
+        font-size: 1rem;
+        font-family: 'Inter', monospace;
+        letter-spacing: 0.5px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        outline: none;
+        text-transform: uppercase;
+    }
+    .lookup-bar input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,212,216,0.15); }
+
+    .summary {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    .summary-cell {
+        background: var(--mist);
+        padding: 0.75rem;
+        border-radius: 6px;
+        border-left: 3px solid var(--border);
+    }
+    .summary-cell .lbl {
+        font-size: 0.75rem;
+        color: var(--slate);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-bottom: 0.25rem;
+    }
+    .summary-cell .val {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: var(--ocean);
+        font-variant-numeric: tabular-nums;
+    }
+    .summary-cell.balance { border-left-color: var(--danger); }
+    .summary-cell.balance.zero { border-left-color: var(--success); }
+    .summary-cell.balance .val { color: var(--danger); }
+    .summary-cell.balance.zero .val { color: var(--success); }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+    .form-row.full { grid-template-columns: 1fr; }
+
+    .field { display: flex; flex-direction: column; gap: 0.25rem; }
+    .field label {
+        font-size: 0.75rem;
+        color: var(--slate);
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+    .field input, .field select, .field textarea {
+        padding: 0.5rem 0.625rem;
+        font-size: 0.938rem;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        outline: none;
+        font-family: inherit;
+        background: var(--white);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+        border-color: var(--teal);
+    }
+    .field input:disabled, .field select:disabled {
+        background: var(--mist);
+        color: var(--slate);
+    }
+
+    .amount-input {
+        font-size: 1.5rem !important;
+        font-weight: 700 !important;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .quick-amounts {
+        display: flex;
+        gap: 0.375rem;
+        flex-wrap: wrap;
+        margin-top: 0.375rem;
+    }
+    .quick-amounts button {
+        padding: 0.25rem 0.625rem;
+        font-size: 0.813rem;
+        background: var(--mist);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        cursor: pointer;
+        color: var(--ocean);
+    }
+    .quick-amounts button:hover {
+        background: var(--teal);
+        color: var(--white);
+        border-color: var(--teal);
+    }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        margin-bottom: 1rem;
+        font-size: 0.875rem;
+        display: none;
+    }
+    .alert.show { display: block; }
+    .alert.error { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .alert.success { background: #D1FAE5; color: #065F46; border: 1px solid #6EE7B7; }
+    .alert.info { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--slate);
+    }
+    .empty-state svg {
+        width: 64px;
+        height: 64px;
+        opacity: 0.4;
+        margin-bottom: 1rem;
+    }
+
+    .payments-table { font-size: 0.875rem; }
+    .payments-table .pay-tipi {
+        display: inline-block;
+        padding: 0.125rem 0.5rem;
+        background: var(--mist);
+        border-radius: 4px;
+        font-size: 0.75rem;
+        text-transform: capitalize;
+        font-weight: 500;
+    }
+    .pay-tipi.nakit { background: #FEF3C7; color: #92400E; }
+    .pay-tipi.havale, .pay-tipi.eft { background: #DBEAFE; color: #1E40AF; }
+    .pay-tipi.cek { background: #E0E7FF; color: #3730A3; }
+    .pay-tipi.kredi_karti { background: #FCE7F3; color: #9D174D; }
+
+    .badge-tahsil { background: #D1FAE5; color: #065F46; }
+    .badge-kismi { background: #FEF3C7; color: #92400E; }
+
+    .ref-display {
+        font-family: 'Inter', monospace;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--ocean);
+        letter-spacing: 0.5px;
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Vezne</h1>
+        <p class="page-subtitle">Hesap goruntuleme ve tahsilat</p>
+    </div>
+</div>
+
+<div class="vezne-grid">
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Hesap Sorgulama</h2>
+        </div>
+
+        <div class="lookup-bar">
+            <input id="lookupRef" type="text" placeholder="Hesap no (orn: ADM-2026-0002)" autocomplete="off" autofocus />
+            <button class="btn btn-primary" onclick="doLookup()">Getir</button>
+        </div>
+
+        <div id="alertBox" class="alert"></div>
+
+        <div id="calcCard" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+                <span class="ref-display" id="calcRef">-</span>
+                <span class="badge" id="calcBadge">-</span>
+            </div>
+
+            <div style="margin-bottom:0.75rem; color:var(--slate); font-size:0.875rem;">
+                <span id="calcMusteri">-</span>
+                <span id="calcGemi"></span>
+                <span style="float:right;"><span id="calcKalem">0</span> kalem</span>
+            </div>
+
+            <div class="summary">
+                <div class="summary-cell">
+                    <div class="lbl">Genel Toplam</div>
+                    <div class="val" id="calcToplam">$0.00</div>
+                </div>
+                <div class="summary-cell">
+                    <div class="lbl">Odenen</div>
+                    <div class="val" id="calcOdenen">$0.00</div>
+                </div>
+                <div class="summary-cell balance" id="calcBalanceCell">
+                    <div class="lbl">Bakiye</div>
+                    <div class="val" id="calcBakiye">$0.00</div>
+                </div>
+            </div>
+
+            <div style="font-size:0.813rem; color:var(--slate); margin-bottom:0.5rem;">
+                Kur: 1 USD = <span id="calcKurTL">38.50</span> TL,
+                1 EUR = <span id="calcKurEUR">1.08</span> USD
+            </div>
+        </div>
+
+        <div id="emptyCalc" class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <div>Hesap no girip "Getir" basin</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Tahsilat</h2>
+        </div>
+
+        <form id="collectForm" onsubmit="doCollect(event)">
+            <input type="hidden" id="payCalcId" />
+
+            <div class="form-row">
+                <div class="field">
+                    <label>Para Birimi</label>
+                    <select id="payBirim" required disabled>
+                        <option value="USD">USD - Dolar</option>
+                        <option value="TL">TL - Lira</option>
+                        <option value="EUR">EUR - Euro</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Odeme Tipi</label>
+                    <select id="payTipi" required disabled onchange="onPayTipiChange()">
+                        <option value="nakit">Nakit</option>
+                        <option value="havale">Havale</option>
+                        <option value="eft">EFT</option>
+                        <option value="cek">Cek</option>
+                        <option value="kredi_karti">Kredi Karti</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="field">
+                    <label>Tutar (<span id="payBirimLabel">USD</span>)</label>
+                    <input type="number" step="0.01" min="0.01" id="payTutar" class="amount-input" placeholder="0.00" required disabled />
+                    <div class="quick-amounts">
+                        <button type="button" onclick="setQuickAmount('full')">Bakiyeyi tam</button>
+                        <button type="button" onclick="setQuickAmount('half')">Yarisi</button>
+                        <button type="button" onclick="setQuickAmount('clear')">Temizle</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cekFields" style="display:none;">
+                <div class="form-row">
+                    <div class="field">
+                        <label>Cek No *</label>
+                        <input type="text" id="payCekNo" placeholder="Cek seri no" />
+                    </div>
+                    <div class="field">
+                        <label>Banka</label>
+                        <input type="text" id="payCekBanka" placeholder="Banka adi" />
+                    </div>
+                </div>
+                <div class="form-row full">
+                    <div class="field">
+                        <label>Vade Tarihi</label>
+                        <input type="date" id="payCekVade" />
+                    </div>
+                </div>
+            </div>
+
+            <div id="havaleFields" style="display:none;">
+                <div class="form-row">
+                    <div class="field">
+                        <label>Referans No *</label>
+                        <input type="text" id="payHavaleRef" placeholder="Banka referans no" />
+                    </div>
+                    <div class="field">
+                        <label>Banka</label>
+                        <input type="text" id="payHavaleBanka" placeholder="Banka adi" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="field">
+                    <label>Aciklama (opsiyonel)</label>
+                    <textarea id="payAciklama" rows="2" placeholder="Notlar..."></textarea>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
+                <button type="submit" class="btn btn-primary" id="payBtn" disabled style="flex:1; background:var(--success); padding:0.75rem;">
+                    Tahsilat Yap
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Son Tahsilatlar</h2>
+        <button class="btn btn-sm btn-secondary" onclick="loadPayments()">Yenile</button>
+    </div>
+
+    <table class="payments-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Hesap</th>
+                <th>Tip</th>
+                <th class="text-right">USD</th>
+                <th class="text-right">TL</th>
+                <th>Veznedar</th>
+                <th>Tarih</th>
+                <th>Durum</th>
+            </tr>
+        </thead>
+        <tbody id="paymentsBody">
+            <tr><td colspan="8" class="text-center text-muted">Yukleniyor...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    let currentCalc = null;
+
+    function showAlert(msg, type) {
+        const a = document.getElementById('alertBox');
+        a.textContent = msg;
+        a.className = 'alert show ' + type;
+        if (type === 'success') {
+            setTimeout(() => { a.classList.remove('show'); }, 4000);
+        }
+    }
+    function hideAlert() {
+        document.getElementById('alertBox').classList.remove('show');
+    }
+
+    async function doLookup() {
+        const ref = document.getElementById('lookupRef').value.trim().toUpperCase();
+        if (!ref) {
+            showAlert('Hesap no gerekli', 'error');
+            return;
+        }
+        document.getElementById('lookupRef').value = ref;
+        hideAlert();
+
+        try {
+            const res = await fetch(`/api/cashier/lookup?ref=${encodeURIComponent(ref)}`);
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                showAlert(err.detail || `Hesap bulunamadi: ${ref}`, 'error');
+                hideCalc();
+                return;
+            }
+            const data = await res.json();
+            renderCalc(data);
+        } catch (e) {
+            showAlert('Baglanti hatasi: ' + e.message, 'error');
+        }
+    }
+
+    function renderCalc(c) {
+        currentCalc = c;
+        document.getElementById('emptyCalc').style.display = 'none';
+        document.getElementById('calcCard').style.display = 'block';
+
+        document.getElementById('calcRef').textContent = c.ref_no;
+        document.getElementById('calcMusteri').textContent = c.musteri_unvan || '(musterisiz hesap)';
+        document.getElementById('calcGemi').textContent = c.gemi_adi ? ' • ' + c.gemi_adi : '';
+        document.getElementById('calcKalem').textContent = c.kalem_sayisi;
+        document.getElementById('calcToplam').textContent = '$' + c.genel_toplam_usd.toFixed(2);
+        document.getElementById('calcOdenen').textContent = '$' + c.odenen_tutar_usd.toFixed(2);
+        document.getElementById('calcBakiye').textContent = '$' + c.bakiye_usd.toFixed(2);
+        document.getElementById('calcKurTL').textContent = c.kur_usd_tl.toFixed(2);
+        document.getElementById('calcKurEUR').textContent = c.kur_eur_usd.toFixed(2);
+
+        const balanceCell = document.getElementById('calcBalanceCell');
+        balanceCell.classList.toggle('zero', c.bakiye_usd <= 0.01);
+
+        const badge = document.getElementById('calcBadge');
+        if (c.durum === 'tahsil_edildi') {
+            badge.className = 'badge badge-tahsil';
+            badge.textContent = 'Tahsil Edildi';
+        } else if (c.durum === 'kesinlesmis') {
+            badge.className = c.odenen_tutar_usd > 0 ? 'badge badge-kismi' : 'badge badge-final';
+            badge.textContent = c.odenen_tutar_usd > 0 ? 'Kismi Tahsil' : 'Kesinlesmis';
+        } else {
+            badge.className = 'badge';
+            badge.textContent = c.durum;
+        }
+
+        document.getElementById('payCalcId').value = c.id;
+
+        const canCollect = c.durum === 'kesinlesmis' && c.bakiye_usd > 0.01;
+        ['payBirim', 'payTipi', 'payTutar', 'payBtn'].forEach(id => {
+            document.getElementById(id).disabled = !canCollect;
+        });
+
+        if (canCollect) {
+            document.getElementById('payTutar').focus();
+        } else if (c.bakiye_usd <= 0.01 && c.durum === 'tahsil_edildi') {
+            showAlert('Hesap tamamen tahsil edilmis.', 'info');
+        }
+    }
+
+    function hideCalc() {
+        currentCalc = null;
+        document.getElementById('calcCard').style.display = 'none';
+        document.getElementById('emptyCalc').style.display = 'block';
+        document.getElementById('payCalcId').value = '';
+        ['payBirim', 'payTipi', 'payTutar', 'payBtn'].forEach(id => {
+            document.getElementById(id).disabled = true;
+        });
+    }
+
+    function onPayTipiChange() {
+        const tipi = document.getElementById('payTipi').value;
+        document.getElementById('cekFields').style.display = tipi === 'cek' ? 'block' : 'none';
+        document.getElementById('havaleFields').style.display = (tipi === 'havale' || tipi === 'eft') ? 'block' : 'none';
+    }
+
+    document.getElementById('payBirim').addEventListener('change', () => {
+        document.getElementById('payBirimLabel').textContent = document.getElementById('payBirim').value;
+    });
+
+    function setQuickAmount(kind) {
+        if (!currentCalc) return;
+        const birim = document.getElementById('payBirim').value;
+
+        let bakiyeUsd = currentCalc.bakiye_usd;
+        let tutar;
+        if (birim === 'USD') {
+            tutar = bakiyeUsd;
+        } else if (birim === 'TL') {
+            tutar = bakiyeUsd * currentCalc.kur_usd_tl;
+        } else {
+            tutar = bakiyeUsd / currentCalc.kur_eur_usd;
+        }
+
+        if (kind === 'half') tutar = tutar / 2;
+        if (kind === 'clear') tutar = '';
+        else tutar = tutar.toFixed(2);
+
+        document.getElementById('payTutar').value = tutar;
+    }
+
+    async function doCollect(ev) {
+        ev.preventDefault();
+        if (!currentCalc) return;
+        hideAlert();
+
+        const tipi = document.getElementById('payTipi').value;
+        const body = {
+            calculation_id: parseInt(document.getElementById('payCalcId').value),
+            odeme_birimi: document.getElementById('payBirim').value,
+            odeme_tipi: tipi,
+            odenen_tutar: parseFloat(document.getElementById('payTutar').value),
+            aciklama: document.getElementById('payAciklama').value || null,
+        };
+        if (tipi === 'cek') {
+            body.cek_no = document.getElementById('payCekNo').value || null;
+            body.cek_banka = document.getElementById('payCekBanka').value || null;
+            body.cek_vade_tarihi = document.getElementById('payCekVade').value || null;
+            if (!body.cek_no) { showAlert('Cek no gerekli', 'error'); return; }
+        }
+        if (tipi === 'havale' || tipi === 'eft') {
+            body.havale_referans = document.getElementById('payHavaleRef').value || null;
+            body.havale_banka = document.getElementById('payHavaleBanka').value || null;
+            if (!body.havale_referans) { showAlert('Referans no gerekli', 'error'); return; }
+        }
+
+        const btn = document.getElementById('payBtn');
+        btn.disabled = true;
+        btn.textContent = 'Isleniyor...';
+
+        try {
+            const res = await fetch('/api/cashier/collect', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body),
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAlert(data.detail || 'Tahsilat hatasi', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Tahsilat Yap';
+                return;
+            }
+
+            showAlert(
+                `Tahsilat basarili! $${data.tutar_usd.toFixed(2)} alindi. ` +
+                `Yeni bakiye: $${data.yeni_bakiye_usd.toFixed(2)}` +
+                (data.hesap_durum === 'tahsil_edildi' ? ' • Hesap KAPANDI.' : ''),
+                'success'
+            );
+
+            document.getElementById('collectForm').reset();
+            onPayTipiChange();
+            await doLookup();
+            loadPayments();
+        } catch (e) {
+            showAlert('Baglanti hatasi: ' + e.message, 'error');
+            btn.disabled = false;
+            btn.textContent = 'Tahsilat Yap';
+        }
+    }
+
+    async function loadPayments() {
+        try {
+            const res = await fetch('/api/cashier/payments?limit=20');
+            if (!res.ok) {
+                document.getElementById('paymentsBody').innerHTML =
+                    '<tr><td colspan="8" class="text-center text-muted">Yuklenemedi</td></tr>';
+                return;
+            }
+            const list = await res.json();
+            if (list.length === 0) {
+                document.getElementById('paymentsBody').innerHTML =
+                    '<tr><td colspan="8" class="text-center text-muted">Henuz tahsilat yok</td></tr>';
+                return;
+            }
+            const rows = list.map(p => {
+                const dt = new Date(p.tahsilat_tarihi);
+                const dtStr = dt.toLocaleString('tr-TR', {dateStyle: 'short', timeStyle: 'short'});
+                return `<tr>
+                    <td class="text-muted">${p.id}</td>
+                    <td class="text-bold">${p.ref_no}</td>
+                    <td><span class="pay-tipi ${p.odeme_tipi}">${p.odeme_tipi}</span></td>
+                    <td class="text-right">$${p.tutar_usd.toFixed(2)}</td>
+                    <td class="text-right text-muted">${p.tutar_tl.toFixed(2)}</td>
+                    <td>${p.veznedar}</td>
+                    <td class="text-muted">${dtStr}</td>
+                    <td><span class="badge badge-tahsil">${p.durum}</span></td>
+                </tr>`;
+            }).join('');
+            document.getElementById('paymentsBody').innerHTML = rows;
+        } catch (e) {
+            document.getElementById('paymentsBody').innerHTML =
+                `<tr><td colspan="8" class="text-center text-muted">Hata: ${e.message}</td></tr>`;
+        }
+    }
+
+    document.getElementById('lookupRef').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); doLookup(); }
+    });
+
+    loadPayments();
+</script>
+{% endblock %}
