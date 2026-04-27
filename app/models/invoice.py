@@ -69,7 +69,7 @@ class Invoice(Base):
     genel_toplam_usd: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     genel_toplam_tl: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
-    # Status: kesinlesmis / iptal
+    # Local status: kesinlesmis / iptal (Quayt ic kayit durumu)
     durum: Mapped[str] = mapped_column(
         String(20), default="kesinlesmis", nullable=False, index=True
     )
@@ -77,6 +77,19 @@ class Invoice(Base):
     iptal_tarihi: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     iptal_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     iptal_yapan: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
+    # ERP entegrasyon durumu (dis fatura programi):
+    # 'beklemede' (default) -> 'gonderildi' -> 'fatura_kesildi' / 'reddedildi'
+    erp_durum: Mapped[str] = mapped_column(
+        String(20), default="beklemede", nullable=False, index=True
+    )
+    # ERP'den donen resmi fatura no (e-fatura UUID veya seri-sira no)
+    erp_fatura_no: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    erp_gonderim_tarihi: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    # Batch / transaction reference for the ERP call
+    erp_referans: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    # Last response/error message from ERP
+    erp_yanit: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     aciklama: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 

@@ -28,7 +28,7 @@
             <button class="btn btn-secondary" onclick="openEditModal()">Duzenle</button>
             <button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>
             {% else %}
-            <button class="btn btn-primary" onclick="openInvoiceModal()" style="background:#7c3aed;">Fatura Cikar</button>
+            <button class="btn btn-primary" onclick="openInvoiceModal()" style="background:#7c3aed;">Tahakkuk Olustur</button>
             {% endif %}
         </div>
     </div>
@@ -106,7 +106,7 @@
 {% if calc.durum != 'taslak' %}
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Faturalar</h2>
+        <h2 class="card-title">Tahakkuklar</h2>
         <button class="btn btn-sm btn-secondary" onclick="loadInvoices()">Yenile</button>
     </div>
     <div id="invoicesBody" style="padding:0.5rem 0;">
@@ -457,25 +457,45 @@ async function loadInvoices() {
         }
         const list = await res.json();
         if (list.length === 0) {
-            body.innerHTML = '<div style="padding:1.5rem; text-align:center; color:var(--slate);">Henuz fatura yok. Yukaridan "Fatura Cikar" ile fatura olusturun.</div>';
+            body.innerHTML = '<div style="padding:1.5rem; text-align:center; color:var(--slate);">Henuz tahakkuk yok. Yukaridan "Tahakkuk Olustur" ile olusturun.</div>';
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th style="text-align:left;">Fatura No</th>'
+            + '<th style="text-align:left;">Tahakkuk No</th>'
             + '<th>Tarih</th>'
             + '<th>Musteri</th>'
             + '<th class="text-right">Kalem</th>'
             + '<th class="text-right">USD</th>'
             + '<th class="text-right">TL</th>'
             + '<th>Durum</th>'
+            + '<th>ERP Durumu</th>'
             + '<th></th>'
             + '</tr></thead><tbody>';
         list.forEach(inv => {
             const dt = new Date(inv.tarih);
             const dtStr = dt.toLocaleDateString('tr-TR');
-            const badgeColor = inv.durum === 'iptal'
+            const localBadge = inv.durum === 'iptal'
                 ? 'background:#FEE2E2;color:#991B1B;'
                 : 'background:#D1FAE5;color:#065F46;';
+            const erpDurum = inv.erp_durum || 'beklemede';
+            const erpStyle = ({
+                beklemede: 'background:#FEF3C7;color:#92400E;',
+                gonderildi: 'background:#DBEAFE;color:#1E40AF;',
+                fatura_kesildi: 'background:#D1FAE5;color:#065F46;',
+                reddedildi: 'background:#FEE2E2;color:#991B1B;',
+            })[erpDurum] || 'background:var(--mist);color:var(--slate);';
+            const erpLabel = ({
+                beklemede: 'BEKLEMEDE',
+                gonderildi: 'GONDERILDI',
+                fatura_kesildi: 'FATURA KESILDI',
+                reddedildi: 'REDDEDILDI',
+            })[erpDurum] || erpDurum.toUpperCase();
+            const erpExtra = inv.erp_fatura_no ? `<div style="font-size:0.7rem; color:var(--slate); font-family:monospace; margin-top:0.15rem;">${inv.erp_fatura_no}</div>` : '';
+
+            const sendBtn = (erpDurum === 'beklemede' || erpDurum === 'reddedildi')
+                ? `<button class="btn btn-sm" style="background:#DBEAFE; color:#1E40AF; border:1px solid #93C5FD; margin-right:0.25rem;" onclick="openMarkSentModal(${inv.id}, '${inv.fatura_no}')">ERP'ye Gonderildi</button>`
+                : '';
+
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${inv.fatura_no}</td>
                 <td>${dtStr}</td>
@@ -483,8 +503,10 @@ async function loadInvoices() {
                 <td class="text-right">${inv.item_count}</td>
                 <td class="text-right text-bold">$${inv.genel_toplam_usd.toFixed(2)}</td>
                 <td class="text-right text-muted">${inv.genel_toplam_tl.toFixed(2)} TL</td>
-                <td><span class="badge" style="${badgeColor} font-size:0.7rem;">${inv.durum.toUpperCase()}</span></td>
-                <td style="text-align:right;">
+                <td><span class="badge" style="${localBadge} font-size:0.7rem;">${inv.durum.toUpperCase()}</span></td>
+                <td><span class="badge" style="${erpStyle} font-size:0.7rem;">${erpLabel}</span>${erpExtra}</td>
+                <td style="text-align:right; white-space:nowrap;">
+                    ${sendBtn}
                     <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary" style="margin-right:0.25rem;">PDF</a>
                     <a href="/api/invoices/${inv.id}/excel" class="btn btn-sm btn-secondary">Excel</a>
                 </td>
@@ -494,6 +516,55 @@ async function loadInvoices() {
         body.innerHTML = html;
     } catch (e) {
         body.innerHTML = `<em class="text-muted">Hata: ${e.message}</em>`;
+    }
+}
+
+// ==========================================================
+// "ERP'ye Gonderildi" - manuel transition modal
+// ==========================================================
+function openMarkSentModal(invoiceId, faturaNo) {
+    document.getElementById('markSentModal').style.display = 'flex';
+    document.getElementById('markSentInvoiceId').value = invoiceId;
+    document.getElementById('markSentInfo').textContent = faturaNo;
+    document.getElementById('markSentErpFatNo').value = '';
+    document.getElementById('markSentRef').value = '';
+    document.getElementById('markSentNot').value = '';
+    setTimeout(() => document.getElementById('markSentErpFatNo').focus(), 50);
+}
+
+function closeMarkSentModal() {
+    document.getElementById('markSentModal').style.display = 'none';
+}
+
+async function submitMarkSent() {
+    const id = document.getElementById('markSentInvoiceId').value;
+    const payload = {
+        erp_fatura_no: document.getElementById('markSentErpFatNo').value.trim() || null,
+        erp_referans: document.getElementById('markSentRef').value.trim() || null,
+        not: document.getElementById('markSentNot').value.trim() || null,
+    };
+    const btn = document.getElementById('markSentSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Isleniyor...';
+    try {
+        const res = await fetch(`/api/invoices/${id}/mark-sent`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            closeMarkSentModal();
+            await loadInvoices();
+        } else {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+            btn.disabled = false;
+            btn.textContent = 'Onayla';
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = 'Onayla';
     }
 }
 
@@ -824,18 +895,19 @@ async function saveEdit() {
     </div>
 </div>
 
-<!-- Fatura Cikar Modal -->
+<!-- Tahakkuk Olustur Modal -->
 {% if calc.durum != 'taslak' and calc.kalemler %}
 <div id="invoiceModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:780px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Fatura Cikar</h2>
+            <h2 class="card-title">Tahakkuk Olustur</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeInvoiceModal()">X</button>
         </div>
         <div style="padding:1rem;">
             <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.75rem;">
-                Faturaya alinacak kalemleri secin. Default tum kalemler secili olarak gelir.
-                <strong>Kismi secim</strong> yaparsaniz birden fazla fatura cikarabilirsiniz.
+                Tahakkuka alinacak kalemleri secin. Default tum kalemler secili olarak gelir.
+                <strong>Kismi secim</strong> yaparsaniz birden fazla tahakkuk olusturabilirsiniz
+                (orn. acente faturasi vs konsinye faturasi ayri).
             </div>
 
             <div class="flex gap-1 mb-1">
@@ -892,18 +964,58 @@ async function saveEdit() {
             </div>
 
             <div class="form-group">
-                <label class="form-label">Fatura Aciklamasi (opsiyonel)</label>
-                <textarea class="form-input" id="invoiceAciklama" rows="2" placeholder="orn: Nisan donemi acente faturasi"></textarea>
+                <label class="form-label">Tahakkuk Aciklamasi (opsiyonel)</label>
+                <textarea class="form-input" id="invoiceAciklama" rows="2" placeholder="orn: Nisan donemi acente tahakkuk"></textarea>
             </div>
 
             <div style="background:#FEF3C7; color:#92400E; padding:0.625rem 0.75rem; border-radius:6px; margin-top:0.5rem; font-size:0.8rem;">
-                Dikkat: Fatura olusturulduktan sonra <strong>degistirilemez</strong> (snapshot).
-                Hatali ise iptal edilip yenisi cikarilir.
+                Bu tahakkuk Quayt'ta <strong>kesinlesmis</strong> (degistirilemez) olarak kaydedilir.
+                ERP durumu <strong>BEKLEMEDE</strong> baslar — fatura programina elle veya
+                entegrasyon yapildiginda otomatik gonderilir.
             </div>
 
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" id="invSubmitBtn" onclick="submitInvoice()" style="flex:1; background:#7c3aed;">Fatura Cikar</button>
+                <button class="btn btn-primary" id="invSubmitBtn" onclick="submitInvoice()" style="flex:1; background:#7c3aed;">Tahakkuk Olustur</button>
                 <button class="btn btn-secondary" onclick="closeInvoiceModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ERP'ye Gonderildi (mark-sent) modal -->
+<div id="markSentModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:520px; width:95%;">
+        <div class="card-header">
+            <h2 class="card-title">ERP'ye Gonderildi olarak Isaretle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeMarkSentModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <input type="hidden" id="markSentInvoiceId">
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem;">
+                <strong>Tahakkuk No:</strong> <span id="markSentInfo" style="font-family:monospace;">-</span>
+            </div>
+            <div style="background:#DBEAFE; color:#1E40AF; padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.8rem;">
+                Bu tahakkuku fatura programina gonderdigimi onayliyorum. Otomatik ERP entegrasyonu
+                yazilana kadar, ERP'den donen fatura no ve referansi asagiya yazabilirsiniz
+                (opsiyonel).
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">ERP Fatura No (opsiyonel)</label>
+                <input class="form-input" id="markSentErpFatNo" placeholder="orn: e-Fatura ETTN veya seri-sira">
+            </div>
+            <div class="form-group">
+                <label class="form-label">ERP Referans / Batch No (opsiyonel)</label>
+                <input class="form-input" id="markSentRef" placeholder="orn: 2026-04-27-001">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Not (opsiyonel)</label>
+                <textarea class="form-input" id="markSentNot" rows="2" placeholder="orn: Manuel olarak Logo'ya girildi, fatura no sonra eklendi"></textarea>
+            </div>
+
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="markSentSubmitBtn" onclick="submitMarkSent()" style="flex:1;">Onayla</button>
+                <button class="btn btn-secondary" onclick="closeMarkSentModal()">Iptal</button>
             </div>
         </div>
     </div>

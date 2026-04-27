@@ -76,6 +76,11 @@ class InvoiceResponse(BaseModel):
     genel_toplam_usd: float
     genel_toplam_tl: float
     durum: str
+    erp_durum: str = "beklemede"
+    erp_fatura_no: Optional[str] = None
+    erp_gonderim_tarihi: Optional[datetime] = None
+    erp_referans: Optional[str] = None
+    erp_yanit: Optional[str] = None
     aciklama: Optional[str] = None
     olusturan_kullanici: Optional[str] = None
     created_at: datetime
@@ -95,7 +100,19 @@ class InvoiceSummary(BaseModel):
     genel_toplam_usd: float
     genel_toplam_tl: float
     durum: str
+    erp_durum: str = "beklemede"
+    erp_fatura_no: Optional[str] = None
+    erp_gonderim_tarihi: Optional[datetime] = None
     item_count: int
+
+
+class MarkSentRequest(BaseModel):
+    """ERP'ye gonderildigini manuel olarak isaretle (entegrasyon yapilana kadar)."""
+    erp_fatura_no: Optional[str] = None
+    erp_referans: Optional[str] = None
+    not_: Optional[str] = Field(default=None, alias="not")
+
+    model_config = {"populate_by_name": True}
 
 
 # ============================================================
@@ -291,6 +308,9 @@ def list_invoices(
             genel_toplam_usd=inv.genel_toplam_usd,
             genel_toplam_tl=inv.genel_toplam_tl,
             durum=inv.durum,
+            erp_durum=inv.erp_durum or "beklemede",
+            erp_fatura_no=inv.erp_fatura_no,
+            erp_gonderim_tarihi=inv.erp_gonderim_tarihi,
             item_count=len(inv.items),
         ))
     return result
@@ -306,6 +326,50 @@ def get_invoice(
     inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not inv:
         raise HTTPException(404, "Fatura bulunamadi")
+    return InvoiceResponse.model_validate(inv)
+
+
+# ============================================================
+# ERP integration — manual transitions (until integration is wired)
+# ============================================================
+
+
+@router.post("/{invoice_id}/mark-sent", response_model=InvoiceResponse)
+def mark_invoice_sent(
+    invoice_id: int,
+    data: MarkSentRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Tahakkuku ERP'ye gonderildi olarak isaretle (manuel).
+    Otomatik ERP entegrasyonu yazilana kadar bu endpoint kullanilir.
+    Tahakkuk durumu 'beklemede' -> 'gonderildi' olur; opsiyonel olarak
+    ERP'den donen fatura no ve referans yazilabilir.
+    """
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+
+    if inv.durum == "iptal":
+        raise HTTPException(400, "Iptal edilmis tahakkuk gonderilemez")
+
+    if inv.erp_durum not in ("beklemede", "reddedildi"):
+        raise HTTPException(400, f"ERP durumu zaten '{inv.erp_durum}'")
+
+    inv.erp_durum = "gonderildi"
+    inv.erp_gonderim_tarihi = datetime.utcnow()
+    if data.erp_fatura_no:
+        inv.erp_fatura_no = data.erp_fatura_no
+    if data.erp_referans:
+        inv.erp_referans = data.erp_referans
+    if data.not_:
+        inv.erp_yanit = f"Manuel isaret ({current_user.kullanici_adi}): {data.not_}"
+    else:
+        inv.erp_yanit = f"Manuel olarak gonderildi olarak isaretlendi ({current_user.kullanici_adi})"
+
+    db.commit()
+    db.refresh(inv)
     return InvoiceResponse.model_validate(inv)
 
 
@@ -330,7 +394,7 @@ def _render_invoice_pdf(invoice: Invoice) -> bytes:
         buf, pagesize=A4,
         leftMargin=15 * mm, rightMargin=15 * mm,
         topMargin=15 * mm, bottomMargin=15 * mm,
-        title=f"Fatura {invoice.fatura_no}",
+        title=f"Tahakkuk {invoice.fatura_no}",
     )
 
     styles = getSampleStyleSheet()
@@ -342,14 +406,21 @@ def _render_invoice_pdf(invoice: Invoice) -> bytes:
 
     flow = []
 
-    # Header: title + invoice no/date
+    # Header: title + tahakkuk no/date
+    erp_line = ""
+    if invoice.erp_fatura_no:
+        erp_line = f"<br/><b>Fatura No (ERP):</b> {invoice.erp_fatura_no}"
+    elif invoice.erp_durum == "beklemede":
+        erp_line = "<br/><font size='8' color='#92400E'>(ERP'ye henuz gonderilmedi)</font>"
+
     header_data = [
         [
-            Paragraph("<b>FATURA</b><br/><font size='8' color='#64748B'>QUAYT - Terminal Operating System</font>", h1),
+            Paragraph("<b>TAHAKKUK</b><br/><font size='8' color='#64748B'>QUAYT - Terminal Operating System</font>", h1),
             Paragraph(
-                f"<b>Fatura No:</b> {invoice.fatura_no}<br/>"
+                f"<b>Tahakkuk No:</b> {invoice.fatura_no}<br/>"
                 f"<b>Tarih:</b> {invoice.tarih.strftime('%d.%m.%Y')}<br/>"
-                f"<b>Hesap Ref:</b> {invoice.ref_no or '-'}",
+                f"<b>Hesap Ref:</b> {invoice.ref_no or '-'}"
+                f"{erp_line}",
                 right,
             ),
         ]
@@ -441,9 +512,18 @@ def _render_invoice_pdf(invoice: Invoice) -> bytes:
     flow.append(Spacer(1, 6 * mm))
 
     # Footer
+    erp_info = ""
+    if invoice.erp_durum == "gonderildi" and invoice.erp_gonderim_tarihi:
+        erp_info = f" ERP'ye gonderildi: {invoice.erp_gonderim_tarihi.strftime('%d.%m.%Y %H:%M')}."
+    elif invoice.erp_durum == "fatura_kesildi":
+        erp_info = " ERP fatura kesildi."
+    elif invoice.erp_durum == "reddedildi":
+        erp_info = " ERP tarafindan reddedildi."
+
     flow.append(Paragraph(
-        f"Bu fatura {invoice.olusturan_kullanici or '-'} tarafindan "
-        f"{invoice.created_at.strftime('%d.%m.%Y %H:%M')} tarihinde olusturulmustur. "
+        f"Bu tahakkuk {invoice.olusturan_kullanici or '-'} tarafindan "
+        f"{invoice.created_at.strftime('%d.%m.%Y %H:%M')} tarihinde olusturulmustur."
+        f"{erp_info} "
         f"Kur: 1 USD = {invoice.kur_usd_tl:.4f} TL, 1 EUR = {invoice.kur_eur_usd:.4f} USD.",
         small,
     ))
@@ -489,7 +569,7 @@ def _render_invoice_excel(invoice: Invoice) -> bytes:
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "Fatura"
+    ws.title = "Tahakkuk"
 
     bold = Font(bold=True)
     header_fill = PatternFill("solid", fgColor="0A2540")
@@ -499,11 +579,14 @@ def _render_invoice_excel(invoice: Invoice) -> bytes:
     box = Border(left=border, right=border, top=border, bottom=border)
 
     row = 1
-    ws.cell(row=row, column=1, value="FATURA").font = Font(bold=True, size=18)
+    ws.cell(row=row, column=1, value="TAHAKKUK").font = Font(bold=True, size=18)
     row += 1
-    ws.cell(row=row, column=1, value=f"Fatura No: {invoice.fatura_no}").font = bold
+    ws.cell(row=row, column=1, value=f"Tahakkuk No: {invoice.fatura_no}").font = bold
     ws.cell(row=row, column=4, value=f"Tarih: {invoice.tarih.strftime('%d.%m.%Y')}")
     row += 1
+    if invoice.erp_fatura_no:
+        ws.cell(row=row, column=1, value=f"Fatura No (ERP): {invoice.erp_fatura_no}").font = bold
+        row += 1
     if invoice.ref_no:
         ws.cell(row=row, column=1, value=f"Hesap Ref: {invoice.ref_no}")
         row += 1
@@ -572,10 +655,16 @@ def _render_invoice_excel(invoice: Invoice) -> bytes:
 
     # Footer
     row += 2
+    erp_info = ""
+    if invoice.erp_durum == "gonderildi" and invoice.erp_gonderim_tarihi:
+        erp_info = f" • ERP gonderim: {invoice.erp_gonderim_tarihi.strftime('%d.%m.%Y %H:%M')}"
+    elif invoice.erp_durum == "beklemede":
+        erp_info = " • ERP'ye gonderilmedi"
     ws.cell(row=row, column=1, value=(
         f"Olusturan: {invoice.olusturan_kullanici or '-'} • "
         f"{invoice.created_at.strftime('%d.%m.%Y %H:%M')} • "
         f"Kur 1 USD = {invoice.kur_usd_tl:.4f} TL"
+        f"{erp_info}"
     )).font = Font(size=8, italic=True, color="64748B")
 
     buf = BytesIO()
