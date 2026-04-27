@@ -12,7 +12,7 @@
         <button class="btn btn-secondary" onclick="window.location.href='/api/services/export-excel'">Excel Indir</button>
         <button class="btn btn-secondary" onclick="document.getElementById('excelFileInput').click()">Excel Yukle</button>
         <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none;" onchange="uploadExcel(this.files[0])">
-        <a href="/services/new" class="btn btn-primary">+ Yeni Hizmet</a>
+        <button class="btn btn-primary" onclick="openServiceCreateModal()">+ Yeni Hizmet</button>
     </div>
 </div>
 
@@ -288,6 +288,205 @@ async function uploadExcel(file) {
         alert('Hata: ' + e.message);
     }
 }
+
+// ==========================================================
+// + Yeni Hizmet modal
+// ==========================================================
+async function openServiceCreateModal() {
+    document.getElementById('svcCreateModal').style.display = 'flex';
+
+    // Kategorileri yukle
+    const sel = document.getElementById('svcNewCategory');
+    sel.innerHTML = '<option value="">Yukleniyor...</option>';
+    try {
+        const res = await fetch('/api/services/categories');
+        const cats = await res.json();
+        let opts = '<option value="">-- Kategori sec --</option>';
+        cats.filter(c => c.aktif).forEach(c => {
+            opts += `<option value="${c.id}">${c.kod} - ${c.ad}</option>`;
+        });
+        sel.innerHTML = opts;
+    } catch (e) {
+        sel.innerHTML = '<option value="">Hata</option>';
+    }
+
+    // Reset diger alanlar
+    document.getElementById('svcNewAdi').value = '';
+    document.getElementById('svcNewAciklama').value = '';
+    document.getElementById('svcNewOlcum').value = 'adet';
+    document.getElementById('svcNewKapsam').value = 'gemi_ve_musteri';
+    document.getElementById('svcNewKdv').value = '18';
+    document.getElementById('svcNewAxHesap').value = '';
+    document.getElementById('svcNewIlkFiyat').value = '';
+    ['svcNewSadeceDolu', 'svcNewSadeceBos', 'svcNewSadeceRf', 'svcNewSadeceOog', 'svcNewSadeceImo'].forEach(
+        id => document.getElementById(id).checked = false
+    );
+
+    setTimeout(() => document.getElementById('svcNewAdi').focus(), 50);
+}
+
+function closeServiceCreateModal() {
+    document.getElementById('svcCreateModal').style.display = 'none';
+}
+
+async function submitServiceCreate() {
+    const hizmet_adi = document.getElementById('svcNewAdi').value.trim();
+    const category_id = document.getElementById('svcNewCategory').value;
+
+    if (!hizmet_adi) { alert('Hizmet adi gerekli'); return; }
+    if (!category_id) { alert('Kategori secin'); return; }
+
+    const payload = {
+        hizmet_adi,
+        category_id: parseInt(category_id),
+        aciklama: document.getElementById('svcNewAciklama').value.trim() || null,
+        olcum_birimi: document.getElementById('svcNewOlcum').value,
+        kapsam: document.getElementById('svcNewKapsam').value,
+        formul_tipi: 'carpim',
+        kdv_orani: parseFloat(document.getElementById('svcNewKdv').value) || 0,
+        ax_hesap_kodu: document.getElementById('svcNewAxHesap').value.trim() || null,
+        sadece_dolu: document.getElementById('svcNewSadeceDolu').checked,
+        sadece_bos: document.getElementById('svcNewSadeceBos').checked,
+        sadece_rf: document.getElementById('svcNewSadeceRf').checked,
+        sadece_oog: document.getElementById('svcNewSadeceOog').checked,
+        sadece_imo: document.getElementById('svcNewSadeceImo').checked,
+    };
+
+    const ilkFiyat = parseFloat(document.getElementById('svcNewIlkFiyat').value);
+
+    const btn = document.getElementById('svcNewSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Kaydediliyor...';
+
+    try {
+        const res = await fetch('/api/services/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+            btn.disabled = false;
+            btn.textContent = 'Kaydet';
+            return;
+        }
+
+        // Opsiyonel: ilk yil tarifesi ekle
+        if (!isNaN(ilkFiyat) && ilkFiyat > 0) {
+            const yil = new Date().getFullYear();
+            const rateRes = await fetch(`/api/services/${data.id}/rates`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({yil, birim_fiyat_usd: ilkFiyat}),
+            });
+            if (!rateRes.ok) {
+                const e = await rateRes.json().catch(() => ({}));
+                alert(`Hizmet olusturuldu (${data.hizmet_kodu}, AX: ${data.ax_kodu}) ama tarife hatasi: ${e.detail || rateRes.status}`);
+                location.reload();
+                return;
+            }
+        }
+
+        alert(`Hizmet eklendi.\nKod: ${data.hizmet_kodu}\nAX: ${data.ax_kodu}`);
+        location.reload();
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = 'Kaydet';
+    }
+}
 </script>
+
+<!-- + Yeni Hizmet Modal -->
+<div id="svcCreateModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:680px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Hizmet Ekle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeServiceCreateModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div class="form-group">
+                <label class="form-label">Hizmet Adi *</label>
+                <input class="form-input" id="svcNewAdi" placeholder="orn: Konteyner Reefer Plug, Ozel temizlik">
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Kategori *</label>
+                    <select class="form-select" id="svcNewCategory">
+                        <option value="">Yukleniyor...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Olcum Birimi</label>
+                    <select class="form-select" id="svcNewOlcum">
+                        <option value="adet" selected>Adet</option>
+                        <option value="gun">Gun</option>
+                        <option value="saat">Saat</option>
+                        <option value="kg">Kilogram</option>
+                        <option value="ton">Ton</option>
+                        <option value="m3">Metrekup (m³)</option>
+                        <option value="km">Kilometre</option>
+                        <option value="sabit">Sabit (1 hizmet)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Kapsam</label>
+                    <select class="form-select" id="svcNewKapsam">
+                        <option value="gemi_ve_musteri" selected>Gemi ve Musteri</option>
+                        <option value="gemi_hesabi">Sadece Gemi Hesabi</option>
+                        <option value="musteri_hesabi">Sadece Musteri Hesabi</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">KDV Orani (%)</label>
+                    <input type="number" class="form-input" id="svcNewKdv" value="18" step="0.5" min="0" max="100">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Muhasebe Hesap Kodu (ops.)</label>
+                    <input class="form-input" id="svcNewAxHesap" placeholder="orn: 600.01.001">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ilk Tarife - Birim Fiyat USD (ops.)</label>
+                    <input type="number" class="form-input" id="svcNewIlkFiyat" placeholder="0.00" step="0.01" min="0">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Aciklama (ops.)</label>
+                <textarea class="form-input" id="svcNewAciklama" rows="2" placeholder="Hizmet aciklamasi..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Konteyner Filtreleri (ops.)</label>
+                <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:0.5rem; font-size:0.875rem;">
+                    <label><input type="checkbox" id="svcNewSadeceDolu"> Sadece Dolu</label>
+                    <label><input type="checkbox" id="svcNewSadeceBos"> Sadece Bos</label>
+                    <label><input type="checkbox" id="svcNewSadeceRf"> Sadece RF</label>
+                    <label><input type="checkbox" id="svcNewSadeceOog"> Sadece OOG</label>
+                    <label><input type="checkbox" id="svcNewSadeceImo"> Sadece IMO</label>
+                </div>
+            </div>
+
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-top:0.5rem; font-size:0.8rem; color:var(--slate);">
+                Not: Hizmet kodu ve AX kodu otomatik uretilir.
+                Ilk tarife alani doldurulursa aktuel yil icin tarife kaydi da olusur,
+                aksi halde hizmeti olusturduktan sonra detay sayfasindan tarife eklemeniz gerekir.
+            </div>
+
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="svcNewSubmitBtn" onclick="submitServiceCreate()" style="flex:1;">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeServiceCreateModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock %}
