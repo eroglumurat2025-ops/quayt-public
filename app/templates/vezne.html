@@ -179,6 +179,9 @@
         <h1 class="page-title">Vezne</h1>
         <p class="page-subtitle">Hesap goruntuleme ve tahsilat</p>
     </div>
+    <div class="flex gap-1">
+        <button class="btn btn-secondary" onclick="openCashReport()">Kasa Raporu</button>
+    </div>
 </div>
 
 <div class="vezne-grid">
@@ -350,12 +353,69 @@
                 <th>Veznedar</th>
                 <th>Tarih</th>
                 <th>Durum</th>
+                <th id="paymentsActionTh" style="display:none;">Aksiyon</th>
             </tr>
         </thead>
         <tbody id="paymentsBody">
             <tr><td colspan="8" class="text-center text-muted">Yukleniyor...</td></tr>
         </tbody>
     </table>
+</div>
+
+<!-- Refund Modal (admin only) -->
+<div id="refundModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:480px; width:95%;">
+        <div class="card-header">
+            <h2 class="card-title">Iade Et</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeRefundModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <input type="hidden" id="refundPaymentId">
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem;">
+                <strong>Tahsilat:</strong> <span id="refundInfo">-</span>
+            </div>
+            <div class="field">
+                <label>Iade Sebebi *</label>
+                <textarea id="refundSebep" rows="3" placeholder="orn: Yanlis hesaba kesildi, musteri iptal etti, ..." style="padding:0.5rem; border:1px solid var(--border); border-radius:5px; font-family:inherit;"></textarea>
+            </div>
+            <div style="background:#FEF3C7; color:#92400E; padding:0.625rem 0.75rem; border-radius:6px; margin-top:0.75rem; font-size:0.8rem;">
+                Dikkat: Iade geri alinamaz. Hesap bakiyesi yeniden olusur ve tahsil edilebilir hale gelir.
+            </div>
+            <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
+                <button class="btn btn-primary" id="refundSubmitBtn" onclick="submitRefund()" style="flex:1; background:var(--danger);">Iade Et</button>
+                <button class="btn btn-secondary" onclick="closeRefundModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cash Report Modal -->
+<div id="cashReportModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:1000px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Kasa Raporu</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeCashReport()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div style="display:grid; grid-template-columns:200px 1fr auto; gap:0.5rem; margin-bottom:1rem; align-items:end;">
+                <div class="field">
+                    <label>Tarih</label>
+                    <input type="date" id="crTarih" onchange="loadCashReport()" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+                </div>
+                <div id="crVeznedarBox" class="field" style="display:none;">
+                    <label>Veznedar (bos = tum)</label>
+                    <input type="text" id="crVeznedar" placeholder="orn: KASIYER" onchange="loadCashReport()" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+                </div>
+                <div>
+                    <button class="btn btn-secondary" onclick="loadCashReport()">Yenile</button>
+                </div>
+            </div>
+
+            <div id="crSummary"><em>Yukleniyor...</em></div>
+            <div id="crBreakdown"></div>
+            <div id="crMovements"></div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -544,24 +604,51 @@
         }
     }
 
+    let IS_ADMIN = false;
+
+    async function detectRole() {
+        try {
+            const res = await fetch('/api/auth/me');
+            if (res.ok) {
+                const me = await res.json();
+                IS_ADMIN = me.rol === 'admin';
+            }
+        } catch (e) { /* ignore */ }
+        // Show iade column header only for admins
+        const th = document.getElementById('paymentsActionTh');
+        if (th) th.style.display = IS_ADMIN ? '' : 'none';
+    }
+
     async function loadPayments() {
+        const colSpan = IS_ADMIN ? 9 : 8;
         try {
             const res = await fetch('/api/cashier/payments?limit=20');
             if (!res.ok) {
                 document.getElementById('paymentsBody').innerHTML =
-                    '<tr><td colspan="8" class="text-center text-muted">Yuklenemedi</td></tr>';
+                    `<tr><td colspan="${colSpan}" class="text-center text-muted">Yuklenemedi</td></tr>`;
                 return;
             }
             const list = await res.json();
             if (list.length === 0) {
                 document.getElementById('paymentsBody').innerHTML =
-                    '<tr><td colspan="8" class="text-center text-muted">Henuz tahsilat yok</td></tr>';
+                    `<tr><td colspan="${colSpan}" class="text-center text-muted">Henuz tahsilat yok</td></tr>`;
                 return;
             }
             const rows = list.map(p => {
                 const dt = new Date(p.tahsilat_tarihi);
                 const dtStr = dt.toLocaleString('tr-TR', {dateStyle: 'short', timeStyle: 'short'});
-                return `<tr>
+                const iade = p.durum === 'iade_edildi';
+                const rowStyle = iade ? 'style="opacity:0.6; text-decoration:line-through;"' : '';
+                const durumBadge = iade
+                    ? '<span class="badge" style="background:#FEE2E2; color:#991B1B;">IADE</span>'
+                    : '<span class="badge badge-tahsil">tahsil</span>';
+                let aksiyon = '';
+                if (IS_ADMIN) {
+                    aksiyon = iade
+                        ? '<td class="text-muted" style="font-size:0.75rem;">iade edildi</td>'
+                        : `<td><button class="btn btn-sm" style="background:transparent; color:var(--danger); border:1px solid var(--danger);" onclick="openRefundModal(${p.id}, '${p.ref_no}', ${p.tutar_usd}, '${p.odeme_tipi}')">Iade Et</button></td>`;
+                }
+                return `<tr ${rowStyle}>
                     <td class="text-muted">${p.id}</td>
                     <td class="text-bold">${p.ref_no}</td>
                     <td><span class="pay-tipi ${p.odeme_tipi}">${p.odeme_tipi}</span></td>
@@ -569,13 +656,167 @@
                     <td class="text-right text-muted">${p.tutar_tl.toFixed(2)}</td>
                     <td>${p.veznedar}</td>
                     <td class="text-muted">${dtStr}</td>
-                    <td><span class="badge badge-tahsil">${p.durum}</span></td>
+                    <td>${durumBadge}</td>
+                    ${aksiyon}
                 </tr>`;
             }).join('');
             document.getElementById('paymentsBody').innerHTML = rows;
         } catch (e) {
             document.getElementById('paymentsBody').innerHTML =
-                `<tr><td colspan="8" class="text-center text-muted">Hata: ${e.message}</td></tr>`;
+                `<tr><td colspan="${colSpan}" class="text-center text-muted">Hata: ${e.message}</td></tr>`;
+        }
+    }
+
+    // ==========================================================
+    // Iade (refund) — admin only
+    // ==========================================================
+    function openRefundModal(paymentId, refNo, tutarUsd, odemeTipi) {
+        document.getElementById('refundModal').style.display = 'flex';
+        document.getElementById('refundPaymentId').value = paymentId;
+        document.getElementById('refundInfo').textContent =
+            `#${paymentId} • ${refNo} • $${tutarUsd.toFixed(2)} (${odemeTipi})`;
+        document.getElementById('refundSebep').value = '';
+        setTimeout(() => document.getElementById('refundSebep').focus(), 50);
+    }
+
+    function closeRefundModal() {
+        document.getElementById('refundModal').style.display = 'none';
+    }
+
+    async function submitRefund() {
+        const paymentId = document.getElementById('refundPaymentId').value;
+        const sebep = document.getElementById('refundSebep').value.trim();
+        if (sebep.length < 3) { alert('Iade sebebi en az 3 karakter olmali'); return; }
+
+        const btn = document.getElementById('refundSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Islem yapiliyor...';
+
+        try {
+            const res = await fetch(`/api/cashier/payments/${paymentId}/refund`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({iade_sebebi: sebep}),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                closeRefundModal();
+                showAlert(`Iade tamamlandi. Hesap durumu: ${data.hesap_durum || '?'}`, 'success');
+                loadPayments();
+                if (currentCalc && currentCalc.id === data.hesap_id) {
+                    doLookup();
+                }
+            } else {
+                alert('Hata: ' + (data.detail || res.statusText));
+                btn.disabled = false;
+                btn.textContent = 'Iade Et';
+            }
+        } catch (e) {
+            alert('Hata: ' + e.message);
+            btn.disabled = false;
+            btn.textContent = 'Iade Et';
+        }
+    }
+
+    // ==========================================================
+    // Kasa Raporu
+    // ==========================================================
+    function openCashReport() {
+        const modal = document.getElementById('cashReportModal');
+        modal.style.display = 'flex';
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('crTarih').value = today;
+        document.getElementById('crVeznedar').value = '';
+        document.getElementById('crVeznedarBox').style.display = IS_ADMIN ? 'block' : 'none';
+        document.getElementById('crSummary').innerHTML = '<em>Yukleniyor...</em>';
+        document.getElementById('crBreakdown').innerHTML = '';
+        document.getElementById('crMovements').innerHTML = '';
+        loadCashReport();
+    }
+
+    function closeCashReport() {
+        document.getElementById('cashReportModal').style.display = 'none';
+    }
+
+    async function loadCashReport() {
+        const tarih = document.getElementById('crTarih').value;
+        const vez = document.getElementById('crVeznedar').value.trim();
+        const params = new URLSearchParams();
+        if (tarih) params.set('tarih', tarih);
+        if (IS_ADMIN && vez) params.set('veznedar', vez);
+
+        document.getElementById('crSummary').innerHTML = '<em>Yukleniyor...</em>';
+
+        try {
+            const res = await fetch('/api/cashier/cash-report?' + params.toString());
+            if (!res.ok) {
+                document.getElementById('crSummary').innerHTML = 'Hata: ' + res.status;
+                return;
+            }
+            const r = await res.json();
+
+            const subtitle = (r.veznedar ? r.veznedar : 'Tum veznedarlar') + ' • ' + r.tarih;
+
+            document.getElementById('crSummary').innerHTML = `
+                <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem; margin-bottom:0.75rem;">
+                    <div class="summary-cell"><div class="lbl">Tahsilat</div><div class="val">${r.tahsilat_adet}</div></div>
+                    <div class="summary-cell"><div class="lbl">Iade</div><div class="val" style="color:#991B1B;">${r.iade_adet}</div></div>
+                    <div class="summary-cell"><div class="lbl">Toplam USD</div><div class="val">$${r.toplam_usd.toFixed(2)}</div></div>
+                    <div class="summary-cell"><div class="lbl">Toplam TL</div><div class="val">${r.toplam_tl.toFixed(2)}</div></div>
+                </div>
+                <div style="font-size:0.85rem; color:var(--slate); margin-bottom:0.75rem;">${subtitle}</div>
+            `;
+
+            // Kirilim
+            if (r.ozet.length === 0) {
+                document.getElementById('crBreakdown').innerHTML = '<p class="text-muted text-center">Bu tarihte hareket yok.</p>';
+            } else {
+                let bd = '<h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;">Para Birimi / Odeme Tipi Kirilimi</h3>';
+                bd += '<table style="font-size:0.85rem;"><thead><tr><th>Birim</th><th>Tip</th><th class="text-right">Adet</th><th class="text-right">Orijinal</th><th class="text-right">USD</th><th class="text-right">TL</th></tr></thead><tbody>';
+                r.ozet.forEach(o => {
+                    bd += `<tr>
+                        <td class="text-bold">${o.para_birimi}</td>
+                        <td><span class="pay-tipi ${o.odeme_tipi}">${o.odeme_tipi}</span></td>
+                        <td class="text-right">${o.adet}</td>
+                        <td class="text-right">${o.tutar_orijinal.toFixed(2)}</td>
+                        <td class="text-right">$${o.tutar_usd.toFixed(2)}</td>
+                        <td class="text-right text-muted">${o.tutar_tl.toFixed(2)}</td>
+                    </tr>`;
+                });
+                bd += '</tbody></table>';
+                document.getElementById('crBreakdown').innerHTML = bd;
+            }
+
+            // Hareketler
+            if (r.hareketler.length === 0) {
+                document.getElementById('crMovements').innerHTML = '';
+            } else {
+                let mv = '<h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;">Hareketler</h3>';
+                mv += '<table style="font-size:0.8rem;"><thead><tr><th>#</th><th>Saat</th><th>Hesap</th><th>Veznedar</th><th>Tip</th><th class="text-right">USD</th><th class="text-right">TL</th><th>Durum</th></tr></thead><tbody>';
+                r.hareketler.forEach(h => {
+                    const dt = new Date(h.tahsilat_tarihi);
+                    const t = dt.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
+                    const iade = h.durum === 'iade_edildi';
+                    const rowStyle = iade ? 'style="opacity:0.6;"' : '';
+                    const durum = iade
+                        ? '<span class="badge" style="background:#FEE2E2; color:#991B1B; font-size:0.65rem;">IADE</span>'
+                        : '<span class="badge" style="background:#D1FAE5; color:#065F46; font-size:0.65rem;">OK</span>';
+                    mv += `<tr ${rowStyle}>
+                        <td class="text-muted">${h.id}</td>
+                        <td>${t}</td>
+                        <td class="text-bold">${h.ref_no || '?'}</td>
+                        <td>${h.veznedar}</td>
+                        <td><span class="pay-tipi ${h.odeme_tipi}" style="font-size:0.7rem;">${h.odeme_tipi}</span></td>
+                        <td class="text-right">$${h.tutar_usd.toFixed(2)}</td>
+                        <td class="text-right text-muted">${h.tutar_tl.toFixed(2)}</td>
+                        <td>${durum}${iade && h.iade_sebebi ? `<div style="font-size:0.7rem; color:var(--slate); margin-top:0.15rem;" title="${h.iade_sebebi}">${(h.iade_sebebi||'').slice(0,40)}${(h.iade_sebebi||'').length > 40 ? '…' : ''}</div>` : ''}</td>
+                    </tr>`;
+                });
+                mv += '</tbody></table>';
+                document.getElementById('crMovements').innerHTML = mv;
+            }
+        } catch (e) {
+            document.getElementById('crSummary').innerHTML = 'Hata: ' + e.message;
         }
     }
 
@@ -630,6 +871,9 @@
     }
     setInterval(refocusLookup, 1500);
 
-    loadPayments();
+    (async () => {
+        await detectRole();
+        loadPayments();
+    })();
 </script>
 {% endblock %}

@@ -18,10 +18,11 @@ from datetime import datetime, date as date_type
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from pydantic import BaseModel, Field
 
 from app.database import get_db
-from app.auth import require_veznedar
+from app.auth import require_veznedar, require_admin
 from app.models import Calculation, CalculationItem, Payment, User, Customer
 
 router = APIRouter(prefix="/api/cashier", tags=["cashier"])
@@ -272,4 +273,154 @@ def finalize_calculation(
         "ref_no": calc.ref_no,
         "durum": calc.durum,
         "genel_toplam_usd": float(calc.genel_toplam_usd or 0),
+    }
+
+
+# ============================================================
+# Refund (Iade) — admin only
+# ============================================================
+
+
+class RefundRequest(BaseModel):
+    iade_sebebi: str = Field(..., min_length=3, max_length=500)
+
+
+@router.post("/payments/{payment_id}/refund")
+def refund_payment(
+    payment_id: int,
+    data: RefundRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """
+    Tahsilati iade et — sadece admin yetkisi.
+    Payment durumu 'iade_edildi' olur; iade_sebebi/iade_yapan/iade_tarihi
+    kaydedilir. Ilgili hesap tamamen iade edilirse 'tahsil_edildi' durumundan
+    'kesinlesmis' durumuna geri doner (vezne yeniden tahsil edebilir).
+    """
+    payment = db.query(Payment).filter(Payment.id == payment_id).first()
+    if not payment:
+        raise HTTPException(404, "Tahsilat bulunamadi")
+
+    if payment.durum == "iade_edildi":
+        tarih_str = payment.iade_tarihi.date().isoformat() if payment.iade_tarihi else "?"
+        raise HTTPException(400, f"Bu tahsilat zaten iade edilmis ({tarih_str})")
+
+    payment.durum = "iade_edildi"
+    payment.iade_sebebi = data.iade_sebebi
+    payment.iade_yapan = current_user.kullanici_adi
+    payment.iade_tarihi = datetime.utcnow()
+
+    # Hesap durumu yeniden hesapla
+    calc = db.query(Calculation).filter(Calculation.id == payment.calculation_id).first()
+    if calc and calc.durum == "tahsil_edildi":
+        toplam_aktif = sum(
+            p.tutar_usd for p in calc.payments if p.durum == "tahsil_edildi"
+        )
+        if toplam_aktif < float(calc.genel_toplam_usd or 0) - 0.01:
+            calc.durum = "kesinlesmis"
+
+    db.commit()
+    db.refresh(payment)
+
+    return {
+        "payment_id": payment.id,
+        "durum": payment.durum,
+        "iade_yapan": payment.iade_yapan,
+        "iade_tarihi": payment.iade_tarihi.isoformat(),
+        "iade_sebebi": payment.iade_sebebi,
+        "hesap_id": calc.id if calc else None,
+        "hesap_durum": calc.durum if calc else None,
+    }
+
+
+# ============================================================
+# Cash report (Kasa Raporu) — gunluk veznedar ozeti
+# ============================================================
+
+
+@router.get("/cash-report")
+def cash_report(
+    tarih: Optional[date_type] = None,
+    veznedar: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_veznedar),
+):
+    """
+    Belirli bir tarih (default bugun) icin veznedar kasa raporu.
+    - Veznedar rolu: yalnizca kendi raporunu goruntuleyebilir
+    - Admin: 'veznedar' parametresiyle istenen kullanicinin raporu
+            (parametre verilmezse tum veznedarlar gelir)
+    """
+    if tarih is None:
+        tarih = date_type.today()
+
+    # Veznedar kendi adina kilitlenir
+    if current_user.rol != "admin":
+        veznedar = current_user.kullanici_adi
+
+    q = db.query(Payment).filter(func.date(Payment.tahsilat_tarihi) == tarih)
+    if veznedar:
+        q = q.filter(Payment.veznedar_kullanici == veznedar)
+
+    payments = q.order_by(Payment.tahsilat_tarihi).all()
+
+    aktif = [p for p in payments if p.durum == "tahsil_edildi"]
+    iade = [p for p in payments if p.durum == "iade_edildi"]
+
+    # (para_birimi, odeme_tipi) kirilimi
+    by_key: dict[tuple[str, str], dict] = {}
+    for p in aktif:
+        key = (p.odeme_birimi, p.odeme_tipi)
+        if key not in by_key:
+            by_key[key] = {"adet": 0, "tutar_orijinal": 0.0, "tutar_usd": 0.0, "tutar_tl": 0.0}
+        by_key[key]["adet"] += 1
+        by_key[key]["tutar_orijinal"] += p.odenen_tutar
+        by_key[key]["tutar_usd"] += p.tutar_usd
+        by_key[key]["tutar_tl"] += p.tutar_tl
+
+    ozet = []
+    for (birim, tipi), v in sorted(by_key.items()):
+        ozet.append({
+            "para_birimi": birim,
+            "odeme_tipi": tipi,
+            "adet": v["adet"],
+            "tutar_orijinal": round(v["tutar_orijinal"], 2),
+            "tutar_usd": round(v["tutar_usd"], 2),
+            "tutar_tl": round(v["tutar_tl"], 2),
+        })
+
+    hareketler = []
+    for p in payments:
+        ref_no = None
+        if p.calculation:
+            ref_no = p.calculation.ref_no
+        hareketler.append({
+            "id": p.id,
+            "tahsilat_tarihi": p.tahsilat_tarihi.isoformat(),
+            "calculation_id": p.calculation_id,
+            "ref_no": ref_no,
+            "veznedar": p.veznedar_kullanici,
+            "odeme_birimi": p.odeme_birimi,
+            "odeme_tipi": p.odeme_tipi,
+            "odenen_tutar": p.odenen_tutar,
+            "tutar_usd": p.tutar_usd,
+            "tutar_tl": p.tutar_tl,
+            "durum": p.durum,
+            "iade_tarihi": p.iade_tarihi.isoformat() if p.iade_tarihi else None,
+            "iade_yapan": p.iade_yapan,
+            "iade_sebebi": p.iade_sebebi,
+        })
+
+    return {
+        "tarih": tarih.isoformat(),
+        "veznedar": veznedar,
+        "tahsilat_adet": len(aktif),
+        "iade_adet": len(iade),
+        "toplam_usd": round(sum(p.tutar_usd for p in aktif), 2),
+        "toplam_tl": round(sum(p.tutar_tl for p in aktif), 2),
+        "iade_toplam_usd": round(sum(p.tutar_usd for p in iade), 2),
+        "iade_toplam_tl": round(sum(p.tutar_tl for p in iade), 2),
+        "ozet": ozet,
+        "hareketler": hareketler,
     }
