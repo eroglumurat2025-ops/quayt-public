@@ -225,6 +225,16 @@ class TerminalServiceItemCreate(BaseModel):
     islem_tarihi: Optional[date_type] = None
 
 
+class ManualItemCreate(BaseModel):
+    """Add an ad-hoc line item not tied to the service catalog."""
+    hizmet_adi: str = Field(..., min_length=1, max_length=200)
+    birim_fiyat: float = Field(..., gt=0)
+    para_birimi: str = Field(default="USD", pattern="^(USD|TL)$")
+    miktar: float = Field(default=1.0, gt=0)
+    miktar_birim: str = Field(default="adet", max_length=20)
+    aciklama: Optional[str] = None
+
+
 # -------------------------------------------------------------------
 # Calculation Endpoints
 # -------------------------------------------------------------------
@@ -682,6 +692,63 @@ def add_terminal_service_item(
     db.commit()
     db.refresh(item)
     
+    _recalculate_totals(calc, db)
+    return item
+
+
+@router.post(
+    "/{calc_id}/items/manual",
+    response_model=CalculationItemResponse,
+    status_code=201,
+)
+def add_manual_item(
+    calc_id: int,
+    data: ManualItemCreate,
+    db: Session = Depends(get_db),
+):
+    """
+    Add a manual (ad-hoc) line item to a calculation.
+    Useful for services not in the service catalog (special charges, agent fees, etc).
+    Birim fiyat USD veya TL girilebilir; sistemde USD olarak saklanir.
+    """
+    calc = _get_editable_calculation(calc_id, db)
+
+    kur = calc.kur_usd_tl or 38.5
+    if data.para_birimi == "TL":
+        birim_fiyat_usd = data.birim_fiyat / kur
+    else:
+        birim_fiyat_usd = data.birim_fiyat
+
+    tutar_usd = round(birim_fiyat_usd * data.miktar, 2)
+    tutar_tl = round(tutar_usd * kur, 2)
+
+    sira = len(calc.items) + 1
+
+    item = CalculationItem(
+        calculation_id=calc.id,
+        sira=sira,
+        kategori="manuel",
+        hizmet_kodu="MANUEL",
+        hizmet_adi=data.hizmet_adi,
+        kapsam_tipi="manuel",
+        kapsam_aciklamasi=f"Manuel kalem ({data.miktar} {data.miktar_birim})",
+        miktar=data.miktar,
+        miktar_birim=data.miktar_birim,
+        birim_fiyat=round(birim_fiyat_usd, 4),
+        tutar_usd=tutar_usd,
+        tutar_tl=tutar_tl,
+        aciklama=data.aciklama,
+        ek_bilgi={
+            "manuel": True,
+            "para_birimi_giris": data.para_birimi,
+            "birim_fiyat_giris": data.birim_fiyat,
+            "kur_kullanilan": kur if data.para_birimi == "TL" else None,
+        },
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+
     _recalculate_totals(calc, db)
     return item
 
