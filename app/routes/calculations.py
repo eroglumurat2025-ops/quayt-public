@@ -696,6 +696,128 @@ def add_terminal_service_item(
     return item
 
 
+def _get_or_create_manual_category(db: Session):
+    """Get or create the 'Manuel Hizmetler' service category."""
+    from app.models import ServiceCategory
+    cat = db.query(ServiceCategory).filter(ServiceCategory.kod == "MAN").first()
+    if cat:
+        return cat
+    cat = ServiceCategory(
+        kod="MAN",
+        ad="Manuel Hizmetler",
+        aciklama="Hesap detayinda manuel olarak eklenen ad-hoc hizmetler.",
+        ikon="📝",
+        renk="#0EA5E9",
+        sira=99,
+        aktif=True,
+    )
+    db.add(cat)
+    db.flush()
+    return cat
+
+
+def _next_manual_codes(db: Session) -> tuple[str, str]:
+    """
+    Generate the next sequential codes for a new manual service.
+    Returns (hizmet_kodu, ax_kodu) like ('MAN-001', '600.99.001').
+    """
+    from app.models import Service
+    last = (
+        db.query(Service)
+        .filter(Service.hizmet_kodu.like("MAN-%"))
+        .order_by(Service.hizmet_kodu.desc())
+        .first()
+    )
+    n = 1
+    if last and last.hizmet_kodu.startswith("MAN-"):
+        try:
+            n = int(last.hizmet_kodu.split("-", 1)[1]) + 1
+        except (ValueError, IndexError):
+            n = (
+                db.query(Service)
+                .filter(Service.hizmet_kodu.like("MAN-%"))
+                .count()
+                + 1
+            )
+    return f"MAN-{n:03d}", f"600.99.{n:03d}"
+
+
+def _get_or_create_manual_service(
+    db: Session,
+    hizmet_adi: str,
+    olcum_birimi: str,
+    birim_fiyat_usd: float,
+    olusturan: str = "manuel",
+):
+    """
+    Find existing manual Service by name (case-insensitive), or create a new one.
+    Also upserts a ServiceRate for the current year so that the price is
+    available the next time this service is selected from the catalog.
+    """
+    from app.models import Service, ServiceRate
+    from datetime import date as date_type
+
+    norm_name = hizmet_adi.strip()
+    cat = _get_or_create_manual_category(db)
+
+    svc = (
+        db.query(Service)
+        .filter(
+            Service.category_id == cat.id,
+            Service.hizmet_adi.ilike(norm_name),
+        )
+        .first()
+    )
+
+    if not svc:
+        hizmet_kodu, ax_kodu = _next_manual_codes(db)
+        svc = Service(
+            hizmet_kodu=hizmet_kodu,
+            hizmet_adi=norm_name,
+            aciklama="Otomatik kayit (hesap detayindan manuel girildi).",
+            category_id=cat.id,
+            olcum_birimi=olcum_birimi,
+            kapsam="gemi_ve_musteri",
+            formul_tipi="carpim",
+            ax_kodu=ax_kodu,
+            ax_hesap_kodu=ax_kodu,
+            kdv_orani=0.0,
+            aktif=True,
+            olusturan_kullanici=olusturan,
+        )
+        db.add(svc)
+        db.flush()
+
+    # Upsert ServiceRate for current year
+    bugun = date_type.today()
+    rate = (
+        db.query(ServiceRate)
+        .filter(
+            ServiceRate.service_id == svc.id,
+            ServiceRate.yil == bugun.year,
+            ServiceRate.kont_tip.is_(None),
+            ServiceRate.kont_sinif.is_(None),
+            ServiceRate.durum.is_(None),
+            ServiceRate.islem.is_(None),
+        )
+        .first()
+    )
+    if rate:
+        rate.birim_fiyat_usd = round(birim_fiyat_usd, 4)
+    else:
+        db.add(
+            ServiceRate(
+                service_id=svc.id,
+                yil=bugun.year,
+                birim_fiyat_usd=round(birim_fiyat_usd, 4),
+                aktif=True,
+            )
+        )
+    db.flush()
+
+    return svc
+
+
 @router.post(
     "/{calc_id}/items/manual",
     response_model=CalculationItemResponse,
@@ -709,7 +831,11 @@ def add_manual_item(
     """
     Add a manual (ad-hoc) line item to a calculation.
     Useful for services not in the service catalog (special charges, agent fees, etc).
+
     Birim fiyat USD veya TL girilebilir; sistemde USD olarak saklanir.
+    Hizmet ayni zamanda Manuel Hizmetler kataloguna otomatik kaydedilir
+    (otomatik hizmet_kodu MAN-XXX ve muhasebe kodu 600.99.XXX).
+    Ayni hizmet adi daha once girilmisse mevcut katalog kaydi yeniden kullanilir.
     """
     calc = _get_editable_calculation(calc_id, db)
 
@@ -722,14 +848,22 @@ def add_manual_item(
     tutar_usd = round(birim_fiyat_usd * data.miktar, 2)
     tutar_tl = round(tutar_usd * kur, 2)
 
+    # Auto-register in service catalog (idempotent on hizmet_adi)
+    svc = _get_or_create_manual_service(
+        db,
+        hizmet_adi=data.hizmet_adi,
+        olcum_birimi=data.miktar_birim,
+        birim_fiyat_usd=birim_fiyat_usd,
+    )
+
     sira = len(calc.items) + 1
 
     item = CalculationItem(
         calculation_id=calc.id,
         sira=sira,
         kategori="manuel",
-        hizmet_kodu="MANUEL",
-        hizmet_adi=data.hizmet_adi,
+        hizmet_kodu=svc.hizmet_kodu,
+        hizmet_adi=svc.hizmet_adi,
         kapsam_tipi="manuel",
         kapsam_aciklamasi=f"Manuel kalem ({data.miktar} {data.miktar_birim})",
         miktar=data.miktar,
@@ -743,6 +877,9 @@ def add_manual_item(
             "para_birimi_giris": data.para_birimi,
             "birim_fiyat_giris": data.birim_fiyat,
             "kur_kullanilan": kur if data.para_birimi == "TL" else None,
+            "service_id": svc.id,
+            "ax_kodu": svc.ax_kodu,
+            "ax_hesap_kodu": svc.ax_hesap_kodu,
         },
     )
     db.add(item)

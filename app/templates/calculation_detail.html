@@ -63,7 +63,7 @@
                 <td class="text-bold">
                     {{ item.hizmet_adi }}
                     {% if item.kategori == 'manuel' %}
-                    <span style="display:inline-block; font-size:0.65rem; font-weight:600; background:#0ea5e9; color:white; padding:0.1rem 0.4rem; border-radius:3px; margin-left:0.25rem; vertical-align:middle; letter-spacing:0.5px;">MANUEL</span>
+                    <span title="Manuel hizmet — kataloga otomatik kaydedildi" style="display:inline-block; font-size:0.65rem; font-weight:600; background:#0ea5e9; color:white; padding:0.1rem 0.4rem; border-radius:3px; margin-left:0.25rem; vertical-align:middle; letter-spacing:0.5px; font-family:monospace;">{{ item.hizmet_kodu }}</span>
                     {% endif %}
                 </td>
                 <td style="font-size:0.813rem;">
@@ -599,6 +599,10 @@ async function submitManualItem() {
         });
         const data = await res.json();
         if (res.ok) {
+            const ax = data.ek_bilgi?.ax_kodu;
+            if (ax) {
+                console.log(`Manuel hizmet kataloga eklendi: ${data.hizmet_kodu} (muhasebe ${ax})`);
+            }
             location.reload();
         } else {
             alert('Hata: ' + (data.detail || JSON.stringify(data)));
