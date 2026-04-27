@@ -21,7 +21,7 @@ from app.models import User
 from app.auth import hash_password
 
 
-VALID_ROLES = ("admin", "operator", "muhasebe")
+VALID_ROLES = ("admin", "operator", "muhasebe", "veznedar")
 
 
 def _ensure_tables():
@@ -160,10 +160,40 @@ def reset_password():
         db.close()
 
 
+def migrate_invoice_erp():
+    """
+    Faz 2A.3 migration: invoices tablosuna ERP entegrasyon alanlarini ekle.
+
+    Idempotent (IF NOT EXISTS) — production'da git pull sonrasi calistirilir:
+        docker exec quayt_app python -m app.cli migrate_invoice_erp
+    """
+    from sqlalchemy import text
+
+    statements = [
+        "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS erp_durum VARCHAR(20) NOT NULL DEFAULT 'beklemede'",
+        "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS erp_fatura_no VARCHAR(100)",
+        "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS erp_gonderim_tarihi TIMESTAMP WITHOUT TIME ZONE",
+        "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS erp_referans VARCHAR(100)",
+        "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS erp_yanit TEXT",
+        "CREATE INDEX IF NOT EXISTS ix_invoices_erp_durum ON invoices (erp_durum)",
+    ]
+
+    print("=" * 50)
+    print("Migration: invoice ERP alanlari")
+    print("=" * 50)
+    with engine.begin() as conn:
+        for s in statements:
+            print(f"-> {s[:90]}{'...' if len(s) > 90 else ''}")
+            conn.execute(text(s))
+    print("Migration tamamlandi.")
+    return 0
+
+
 COMMANDS = {
     "create_admin": create_admin,
     "list_users": list_users,
     "reset_password": reset_password,
+    "migrate_invoice_erp": migrate_invoice_erp,
 }
 
 
