@@ -485,6 +485,19 @@ def gate_page(request: Request):
 
 
 # ============================================================
+# BERTH (Iskele/Rihtim - Faz 2B.3)
+# ============================================================
+
+@router.get("/berth", response_class=HTMLResponse)
+def berth_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="berth.html",
+        context={}
+    )
+
+
+# ============================================================
 # VEZNE
 # ============================================================
 

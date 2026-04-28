@@ -1,0 +1,864 @@
+{% extends "base.html" %}
+
+{% block title %}Berth / Rihtim - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .berth-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.625rem 0.875rem;
+        margin-bottom: 1rem;
+    }
+    .berth-toolbar > * { font-size: 0.875rem; }
+    .toolbar-group {
+        display: flex;
+        gap: 0.25rem;
+        background: var(--mist);
+        border-radius: 6px;
+        padding: 2px;
+    }
+    .toolbar-tab {
+        padding: 0.3rem 0.7rem;
+        border: 0;
+        background: transparent;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        color: var(--slate);
+    }
+    .toolbar-tab.active {
+        background: var(--ocean);
+        color: white;
+    }
+    .toolbar-divider {
+        border-left: 1px solid var(--border);
+        height: 24px;
+        margin: 0 0.4rem;
+    }
+
+    .gantt-wrap {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: auto;
+        margin-bottom: 1rem;
+    }
+
+    .gantt-table {
+        display: grid;
+        min-width: 100%;
+    }
+
+    .gantt-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: grid;
+        background: var(--mist);
+        border-bottom: 2px solid var(--border);
+    }
+    .gantt-header .day {
+        border-right: 1px solid var(--border);
+        padding: 0.4rem 0.5rem;
+        font-size: 0.78rem;
+        color: var(--ocean);
+        font-weight: 600;
+        text-align: center;
+    }
+    .gantt-header .day-sub {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        font-size: 0.65rem;
+        color: var(--slate);
+        margin-top: 0.15rem;
+        font-weight: 400;
+    }
+
+    .gantt-row {
+        display: grid;
+        border-bottom: 1px solid var(--border);
+        position: relative;
+        min-height: 48px;
+    }
+    .gantt-row:nth-child(odd) { background: #FAFBFC; }
+    .gantt-row:hover { background: #F1F5F9; }
+
+    .berth-label {
+        position: sticky;
+        left: 0;
+        z-index: 4;
+        background: var(--white);
+        border-right: 2px solid var(--ocean);
+        padding: 0.5rem 0.75rem;
+        font-weight: 700;
+        color: var(--ocean);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        font-size: 0.85rem;
+    }
+    .berth-row .berth-label { background: inherit; }
+    .berth-label .ad {
+        font-size: 0.7rem;
+        color: var(--slate);
+        font-weight: 400;
+        margin-top: 0.1rem;
+    }
+    .berth-label .tip-badge {
+        font-size: 0.6rem;
+        background: var(--mist);
+        color: var(--slate);
+        padding: 0.1rem 0.35rem;
+        border-radius: 3px;
+        text-transform: uppercase;
+        align-self: flex-start;
+        margin-top: 0.2rem;
+    }
+    .berth-label.demir { color: #92400E; border-right-color: #F59E0B; }
+    .berth-label.peron { color: #1E40AF; border-right-color: #1E40AF; }
+    .berth-label.sivi { color: #065F46; border-right-color: #10B981; }
+
+    .alloc-bar {
+        position: absolute;
+        top: 6px;
+        bottom: 6px;
+        background: linear-gradient(180deg, #94A3B8 0%, #64748B 100%);
+        color: white;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 0.75rem;
+        line-height: 1.2;
+        cursor: pointer;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        border: 1px solid rgba(0,0,0,0.1);
+        transition: filter 0.15s;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .alloc-bar:hover { filter: brightness(1.1); z-index: 3; }
+    .alloc-bar .vname {
+        font-weight: 700;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+    .alloc-bar .meta {
+        font-size: 0.65rem;
+        opacity: 0.85;
+        text-overflow: ellipsis;
+        overflow: hidden;
+    }
+
+    /* Servis tipi renkleri */
+    .alloc-bar.svc-konteyner { background: linear-gradient(180deg, #6366F1, #4338CA); }
+    .alloc-bar.svc-genel_yuk { background: linear-gradient(180deg, #14B8A6, #0F766E); }
+    .alloc-bar.svc-sivi { background: linear-gradient(180deg, #10B981, #059669); }
+    .alloc-bar.svc-roro { background: linear-gradient(180deg, #F59E0B, #D97706); }
+    .alloc-bar.svc-ropax { background: linear-gradient(180deg, #EC4899, #BE185D); }
+    .alloc-bar.svc-tren { background: linear-gradient(180deg, #06B6D4, #0E7490); }
+    .alloc-bar.svc-proje { background: linear-gradient(180deg, #8B5CF6, #6D28D9); }
+
+    /* Durum bandi */
+    .alloc-bar.durum-yanasti { box-shadow: inset 0 -3px 0 #10B981; }
+    .alloc-bar.durum-tamamlandi { opacity: 0.55; box-shadow: inset 0 -3px 0 #64748B; }
+    .alloc-bar.durum-demir { background: linear-gradient(180deg, #DC2626, #991B1B); }
+
+    .now-line {
+        position: absolute;
+        top: 0; bottom: 0;
+        border-left: 2px dashed #DC2626;
+        z-index: 2;
+        pointer-events: none;
+    }
+    .now-line::before {
+        content: 'Şimdi';
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        font-size: 0.65rem;
+        background: #DC2626;
+        color: white;
+        padding: 1px 4px;
+        border-radius: 3px;
+    }
+
+    .legend {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        font-size: 0.78rem;
+        color: var(--slate);
+        padding: 0.5rem 0.875rem;
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+    }
+    .legend-swatch {
+        display: inline-block;
+        width: 12px; height: 12px;
+        border-radius: 3px;
+        margin-right: 0.3rem;
+        vertical-align: middle;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--slate);
+    }
+
+    /* Wallboard mode */
+    body.wallboard nav.navbar,
+    body.wallboard footer.footer,
+    body.wallboard .page-header > div:first-child,
+    body.wallboard .berth-toolbar { display: none !important; }
+    body.wallboard .main-container { max-width: 100% !important; padding: 0.5rem !important; }
+    body.wallboard .gantt-wrap { font-size: 1.1rem; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Berth / Rıhtım Planlama</h1>
+        <p class="page-subtitle">Gemi yanaşma takvimi (Gantt görünümü)</p>
+    </div>
+    <div class="flex gap-1">
+        <button class="btn btn-secondary" onclick="toggleWallboard()" id="wbBtn">📺 Farklı Ekran</button>
+        <button class="btn btn-primary" onclick="openNewAllocModal()" style="background:#7C3AED;">+ Yeni Yanaşma</button>
+    </div>
+</div>
+
+<div id="alertBox" class="alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem;"></div>
+
+<div class="berth-toolbar">
+    <div class="toolbar-group" id="viewTabs">
+        <button class="toolbar-tab" data-view="day">Günlük</button>
+        <button class="toolbar-tab active" data-view="week">Haftalık</button>
+        <button class="toolbar-tab" data-view="month">Aylık</button>
+    </div>
+
+    <div class="toolbar-divider"></div>
+
+    <button class="btn btn-sm btn-secondary" onclick="navigate(-1)">◀</button>
+    <input type="date" id="anchorDate" style="padding:0.3rem; border:1px solid var(--border); border-radius:5px; font-size:0.85rem;">
+    <button class="btn btn-sm btn-secondary" onclick="navigate(1)">▶</button>
+    <button class="btn btn-sm btn-secondary" onclick="goToday()">Bugün</button>
+
+    <div class="toolbar-divider"></div>
+
+    <label style="font-size:0.85rem; color:var(--slate); display:flex; align-items:center; gap:0.4rem;">
+        Servis:
+        <select id="serviceFilter" style="padding:0.2rem; border:1px solid var(--border); border-radius:4px;">
+            <option value="">Tümü</option>
+            <option value="konteyner">Konteyner</option>
+            <option value="genel_yuk">Genel Yük</option>
+            <option value="sivi">Sıvı</option>
+            <option value="roro">RoRo</option>
+            <option value="ropax">RoPax</option>
+            <option value="tren">Tren</option>
+            <option value="proje">Proje</option>
+        </select>
+    </label>
+
+    <button class="btn btn-sm btn-secondary" onclick="loadTimeline()" style="margin-left:auto;">🔄 Yenile</button>
+    <button class="btn btn-sm btn-secondary" onclick="openBerthMgmt()">Rıhtım Yönetimi</button>
+</div>
+
+<div id="ganttRoot">
+    <div class="empty-state">Yükleniyor...</div>
+</div>
+
+<div class="legend">
+    <span><strong>Servis:</strong></span>
+    <span><span class="legend-swatch" style="background:linear-gradient(180deg,#6366F1,#4338CA);"></span>Konteyner</span>
+    <span><span class="legend-swatch" style="background:linear-gradient(180deg,#14B8A6,#0F766E);"></span>Genel Yük</span>
+    <span><span class="legend-swatch" style="background:linear-gradient(180deg,#10B981,#059669);"></span>Sıvı</span>
+    <span><span class="legend-swatch" style="background:linear-gradient(180deg,#F59E0B,#D97706);"></span>RoRo</span>
+    <span><span class="legend-swatch" style="background:linear-gradient(180deg,#EC4899,#BE185D);"></span>RoPax</span>
+    <span><span class="legend-swatch" style="background:linear-gradient(180deg,#06B6D4,#0E7490);"></span>Tren</span>
+    <span><span class="legend-swatch" style="background:linear-gradient(180deg,#DC2626,#991B1B);"></span>Demirde</span>
+    <span style="margin-left:auto;"><strong>Durum:</strong> alt çizgi yeşil = yanaşmış · soluk = tamamlandı</span>
+</div>
+
+<!-- Yeni / Düzen Atama Modalı -->
+<div id="allocModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:640px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title" id="allocTitle">Yeni Yanaşma Atama</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeAllocModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <input type="hidden" id="allocId">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Rıhtım *</label>
+                    <select class="form-select" id="allocBerth"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Servis Tipi</label>
+                    <select class="form-select" id="allocServis">
+                        <option value="">—</option>
+                        <option value="konteyner">Konteyner</option>
+                        <option value="genel_yuk">Genel Yük</option>
+                        <option value="sivi">Sıvı</option>
+                        <option value="roro">RoRo</option>
+                        <option value="ropax">RoPax</option>
+                        <option value="tren">Tren</option>
+                        <option value="proje">Proje</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Gemi Adı *</label>
+                    <input class="form-input" id="allocVesselName" placeholder="MS QUAYT EXPRESS">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sefer No</label>
+                    <input class="form-input" id="allocSeferNo" placeholder="V2026-04">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">IMO</label>
+                    <input type="number" class="form-input" id="allocImo" placeholder="9999999">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Acente</label>
+                    <input class="form-input" id="allocAcente" placeholder="ARKAS">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Yanaşma Başlangıç *</label>
+                    <input type="datetime-local" class="form-input" id="allocBasla">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Yanaşma Bitiş *</label>
+                    <input type="datetime-local" class="form-input" id="allocBitis">
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">ETA</label>
+                    <input type="datetime-local" class="form-input" id="allocEta">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">ETD</label>
+                    <input type="datetime-local" class="form-input" id="allocEtd">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Durum</label>
+                <select class="form-select" id="allocDurum">
+                    <option value="planli" selected>Planlı</option>
+                    <option value="yanasti">Yanaştı</option>
+                    <option value="tamamlandi">Tamamlandı</option>
+                    <option value="demir">Demirde</option>
+                    <option value="iptal">İptal</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Açıklama</label>
+                <textarea class="form-input" id="allocAciklama" rows="2"></textarea>
+            </div>
+
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="allocSubmitBtn" onclick="submitAlloc()" style="flex:1;">Kaydet</button>
+                <button id="allocDeleteBtn" class="btn btn-secondary" onclick="deleteAlloc()" style="display:none; background:var(--danger); color:white; border-color:var(--danger);">Sil</button>
+                <button class="btn btn-secondary" onclick="closeAllocModal()">İptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rıhtım Yönetimi Modalı -->
+<div id="berthMgmtModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:720px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Rıhtım Yönetimi</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeBerthMgmt()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div id="berthList" style="margin-bottom:1rem;"></div>
+            <h3 style="font-size:0.95rem; margin:0.75rem 0 0.5rem;">+ Yeni Rıhtım</h3>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Kod *</label>
+                    <input class="form-input" id="newBerthKod" placeholder="PIER-08">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tip</label>
+                    <select class="form-select" id="newBerthTip">
+                        <option value="rihtim">Rıhtım</option>
+                        <option value="demir">Demir alanı</option>
+                        <option value="peron">Peron (RoRo)</option>
+                        <option value="sivi">Sıvı yük</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Ad *</label>
+                <input class="form-input" id="newBerthAd" placeholder="Pier 08">
+            </div>
+            <div class="form-grid-3">
+                <div class="form-group"><label class="form-label">Uzunluk (m)</label><input type="number" step="1" class="form-input" id="newBerthLen"></div>
+                <div class="form-group"><label class="form-label">Derinlik (m)</label><input type="number" step="0.1" class="form-input" id="newBerthDepth"></div>
+                <div class="form-group"><label class="form-label">Sıra</label><input type="number" class="form-input" id="newBerthSira" value="0"></div>
+            </div>
+            <button class="btn btn-primary" onclick="createBerth()" style="width:100%;">Rıhtım Ekle</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let CURRENT_VIEW = 'week'; // day / week / month
+let ANCHOR = new Date();
+ANCHOR.setHours(0, 0, 0, 0);
+let BERTHS_CACHE = [];
+
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.style.cssText = `padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.875rem;${
+        type==='error'?'background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;'
+        :type==='success'?'background:#D1FAE5;color:#065F46;border:1px solid #6EE7B7;'
+        :'background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;'
+    }`;
+    a.style.display = 'block';
+    if (type === 'success') setTimeout(() => a.style.display = 'none', 4000);
+}
+
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+// =============================================================
+// View / range helpers
+// =============================================================
+
+function getRange() {
+    const a = new Date(ANCHOR);
+    const start = new Date(a);
+    const end = new Date(a);
+    if (CURRENT_VIEW === 'day') {
+        end.setDate(start.getDate() + 1);
+    } else if (CURRENT_VIEW === 'week') {
+        end.setDate(start.getDate() + 7);
+    } else if (CURRENT_VIEW === 'month') {
+        end.setMonth(start.getMonth() + 1);
+    }
+    return { start, end };
+}
+
+function navigate(delta) {
+    if (CURRENT_VIEW === 'day') ANCHOR.setDate(ANCHOR.getDate() + delta);
+    else if (CURRENT_VIEW === 'week') ANCHOR.setDate(ANCHOR.getDate() + delta * 7);
+    else if (CURRENT_VIEW === 'month') ANCHOR.setMonth(ANCHOR.getMonth() + delta);
+    syncAnchorInput();
+    loadTimeline();
+}
+
+function goToday() {
+    ANCHOR = new Date();
+    ANCHOR.setHours(0, 0, 0, 0);
+    syncAnchorInput();
+    loadTimeline();
+}
+
+function syncAnchorInput() {
+    document.getElementById('anchorDate').value = ANCHOR.toISOString().slice(0, 10);
+}
+
+document.getElementById('anchorDate').addEventListener('change', e => {
+    ANCHOR = new Date(e.target.value);
+    ANCHOR.setHours(0, 0, 0, 0);
+    loadTimeline();
+});
+
+document.querySelectorAll('#viewTabs .toolbar-tab').forEach(b => {
+    b.addEventListener('click', () => {
+        document.querySelectorAll('#viewTabs .toolbar-tab').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        CURRENT_VIEW = b.dataset.view;
+        loadTimeline();
+    });
+});
+
+document.getElementById('serviceFilter').addEventListener('change', loadTimeline);
+
+// =============================================================
+// Timeline load + render
+// =============================================================
+
+async function loadTimeline() {
+    const { start, end } = getRange();
+    const params = new URLSearchParams({
+        from_date: start.toISOString().slice(0, 10),
+        to_date: new Date(end - 1).toISOString().slice(0, 10),
+    });
+    const sf = document.getElementById('serviceFilter').value;
+    if (sf) params.set('servis_tipi', sf);
+
+    const root = document.getElementById('ganttRoot');
+    root.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    try {
+        const res = await fetch('/api/berth/timeline?' + params.toString());
+        if (!res.ok) {
+            root.innerHTML = '<div class="empty-state">Yüklenemedi</div>';
+            return;
+        }
+        const data = await res.json();
+        BERTHS_CACHE = data.berths;
+        renderGantt(data.berths, start, end);
+    } catch (e) {
+        root.innerHTML = `<div class="empty-state">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderGantt(berths, rangeStart, rangeEnd) {
+    if (berths.length === 0) {
+        document.getElementById('ganttRoot').innerHTML =
+            '<div class="empty-state"><h3>Rıhtım yok</h3><p>"Rıhtım Yönetimi" ile yeni rıhtım ekleyin.</p></div>';
+        return;
+    }
+
+    const totalMs = rangeEnd - rangeStart;
+    // Day cell width — view'a göre
+    const dayCount = Math.round(totalMs / (24 * 3600 * 1000));
+    const labelW = 160;  // sol etiket sütunu (px)
+    const dayPx = CURRENT_VIEW === 'day' ? 720 : (CURRENT_VIEW === 'week' ? 180 : 60);
+    const totalContentW = dayCount * dayPx;
+    const gridCols = `${labelW}px repeat(${dayCount}, ${dayPx}px)`;
+
+    // Header
+    const fmt = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short', weekday: 'short' });
+    let header = `<div class="gantt-header" style="grid-template-columns: ${gridCols};">
+        <div class="berth-label" style="background:var(--mist);">RIHTIM</div>`;
+    for (let i = 0; i < dayCount; i++) {
+        const d = new Date(rangeStart);
+        d.setDate(d.getDate() + i);
+        const subTime = CURRENT_VIEW === 'day' ? '<div class="day-sub"><span>00</span><span>12</span></div>' : '';
+        header += `<div class="day">${fmt.format(d)}${subTime}</div>`;
+    }
+    header += `</div>`;
+
+    // Rows
+    let rows = '';
+    berths.forEach(b => {
+        const tipCls = b.tip || 'rihtim';
+        rows += `<div class="gantt-row" style="grid-template-columns: ${gridCols};">
+            <div class="berth-label ${tipCls}">
+                <div>${escapeHtml(b.kod)}</div>
+                <div class="ad">${escapeHtml(b.ad)}</div>
+                ${b.tip && b.tip !== 'rihtim' ? `<span class="tip-badge">${escapeHtml(b.tip)}</span>` : ''}
+            </div>`;
+        // Day cells (transparent backgrounds for visual)
+        for (let i = 0; i < dayCount; i++) {
+            const isWknd = ((rangeStart.getDay() + i) % 7 === 0 || (rangeStart.getDay() + i) % 7 === 6);
+            rows += `<div style="border-right:1px solid var(--border); ${isWknd?'background:rgba(0,0,0,0.015);':''}"></div>`;
+        }
+        // Allocation bars (absolutely positioned within row)
+        b.allocations.forEach(a => {
+            const aS = new Date(a.basla);
+            const aE = new Date(a.bitis);
+            // Clip to range
+            const s = aS < rangeStart ? rangeStart : aS;
+            const e = aE > rangeEnd ? rangeEnd : aE;
+            if (e <= s) return;
+            const leftPct = ((s - rangeStart) / totalMs) * totalContentW;
+            const widthPct = Math.max(60, ((e - s) / totalMs) * totalContentW); // min 60px
+            const svc = a.servis_tipi ? `svc-${a.servis_tipi}` : '';
+            const dur = a.durum ? `durum-${a.durum}` : '';
+            const seferStr = a.sefer_no ? ` · ${escapeHtml(a.sefer_no)}` : '';
+            rows += `<div class="alloc-bar ${svc} ${dur}"
+                style="left:${labelW + leftPct}px; width:${widthPct}px;"
+                title="${escapeHtml(a.vessel_name)} ${escapeHtml(a.sefer_no || '')} · ${a.durum} · ${aS.toLocaleString('tr-TR')} → ${aE.toLocaleString('tr-TR')}"
+                onclick="openEditAlloc(${a.id})">
+                <div class="vname">${escapeHtml(a.vessel_name)}</div>
+                <div class="meta">${seferStr}${a.acente ? ' · ' + escapeHtml(a.acente) : ''}</div>
+            </div>`;
+        });
+        rows += `</div>`;
+    });
+
+    // 'Şimdi' line (sadece su an aralikta ise)
+    const now = new Date();
+    let nowLine = '';
+    if (now >= rangeStart && now <= rangeEnd) {
+        const leftPx = labelW + ((now - rangeStart) / totalMs) * totalContentW;
+        nowLine = `<div class="now-line" style="left:${leftPx}px;"></div>`;
+    }
+
+    document.getElementById('ganttRoot').innerHTML = `
+        <div class="gantt-wrap" style="position:relative;">
+            <div class="gantt-table">
+                ${header}
+                ${rows}
+            </div>
+            ${nowLine}
+        </div>
+    `;
+}
+
+// =============================================================
+// Yeni / Düzenle Atama
+// =============================================================
+
+async function openNewAllocModal() {
+    document.getElementById('allocId').value = '';
+    document.getElementById('allocTitle').textContent = 'Yeni Yanaşma Atama';
+    document.getElementById('allocDeleteBtn').style.display = 'none';
+    document.getElementById('allocSubmitBtn').textContent = 'Kaydet';
+
+    // Berth dropdown
+    await fillBerthSelect();
+
+    // Default: bugün 08:00 - 16:00
+    const start = new Date();
+    start.setHours(8, 0, 0, 0);
+    const end = new Date(start);
+    end.setHours(16);
+    document.getElementById('allocBasla').value = toLocal(start);
+    document.getElementById('allocBitis').value = toLocal(end);
+
+    ['allocVesselName', 'allocSeferNo', 'allocImo', 'allocAcente', 'allocAciklama'].forEach(id => {
+        document.getElementById(id).value = '';
+    });
+    document.getElementById('allocServis').value = '';
+    document.getElementById('allocDurum').value = 'planli';
+
+    document.getElementById('allocModal').style.display = 'flex';
+    setTimeout(() => document.getElementById('allocVesselName').focus(), 50);
+}
+
+async function openEditAlloc(id) {
+    const list = await (await fetch(`/api/berth/allocations?limit=200`)).json();
+    const a = list.find(x => x.id === id);
+    if (!a) { showAlert('Atama bulunamadı', 'error'); return; }
+
+    document.getElementById('allocId').value = id;
+    document.getElementById('allocTitle').textContent = `Yanaşma Düzenle: ${a.vessel_name}`;
+    document.getElementById('allocDeleteBtn').style.display = 'inline-block';
+    document.getElementById('allocSubmitBtn').textContent = 'Güncelle';
+
+    await fillBerthSelect();
+    document.getElementById('allocBerth').value = a.berth_id;
+    document.getElementById('allocVesselName').value = a.vessel_name;
+    document.getElementById('allocSeferNo').value = a.sefer_no || '';
+    document.getElementById('allocImo').value = a.imo || '';
+    document.getElementById('allocAcente').value = a.acente || '';
+    document.getElementById('allocBasla').value = toLocal(new Date(a.basla));
+    document.getElementById('allocBitis').value = toLocal(new Date(a.bitis));
+    document.getElementById('allocEta').value = a.eta ? toLocal(new Date(a.eta)) : '';
+    document.getElementById('allocEtd').value = a.etd ? toLocal(new Date(a.etd)) : '';
+    document.getElementById('allocDurum').value = a.durum;
+    document.getElementById('allocServis').value = a.servis_tipi || '';
+    document.getElementById('allocAciklama').value = a.aciklama || '';
+
+    document.getElementById('allocModal').style.display = 'flex';
+}
+
+function closeAllocModal() {
+    document.getElementById('allocModal').style.display = 'none';
+}
+
+function toLocal(d) {
+    const off = d.getTimezoneOffset();
+    const local = new Date(d.getTime() - off * 60000);
+    return local.toISOString().slice(0, 16);
+}
+
+async function fillBerthSelect() {
+    const sel = document.getElementById('allocBerth');
+    if (sel.options.length > 0) return; // cached
+    const list = await (await fetch('/api/berth/berths')).json();
+    sel.innerHTML = list.map(b =>
+        `<option value="${b.id}">${escapeHtml(b.kod)} — ${escapeHtml(b.ad)}${b.tip !== 'rihtim' ? ' (' + b.tip + ')' : ''}</option>`
+    ).join('');
+}
+
+async function submitAlloc() {
+    const id = document.getElementById('allocId').value;
+    const payload = {
+        berth_id: parseInt(document.getElementById('allocBerth').value),
+        vessel_name: document.getElementById('allocVesselName').value.trim(),
+        sefer_no: document.getElementById('allocSeferNo').value.trim() || null,
+        imo: parseInt(document.getElementById('allocImo').value) || null,
+        acente: document.getElementById('allocAcente').value.trim() || null,
+        basla: document.getElementById('allocBasla').value,
+        bitis: document.getElementById('allocBitis').value,
+        eta: document.getElementById('allocEta').value || null,
+        etd: document.getElementById('allocEtd').value || null,
+        durum: document.getElementById('allocDurum').value,
+        servis_tipi: document.getElementById('allocServis').value || null,
+        aciklama: document.getElementById('allocAciklama').value.trim() || null,
+    };
+    if (!payload.vessel_name) { showAlert('Gemi adı gerekli', 'error'); return; }
+    if (!payload.basla || !payload.bitis) { showAlert('Tarih aralığı gerekli', 'error'); return; }
+
+    const btn = document.getElementById('allocSubmitBtn');
+    btn.disabled = true;
+    try {
+        let res;
+        if (id) {
+            res = await fetch(`/api/berth/allocations/${id}`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload),
+            });
+        } else {
+            res = await fetch('/api/berth/allocations', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload),
+            });
+        }
+        const data = await res.json();
+        if (!res.ok) {
+            showAlert('Hata: ' + (data.detail || JSON.stringify(data)), 'error');
+            btn.disabled = false;
+            return;
+        }
+        closeAllocModal();
+        showAlert(id ? 'Atama güncellendi.' : 'Yanaşma eklendi.', 'success');
+        await loadTimeline();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+        btn.disabled = false;
+    }
+}
+
+async function deleteAlloc() {
+    const id = document.getElementById('allocId').value;
+    if (!id) return;
+    if (!confirm('Bu atama silinsin mi? (Sadece planlı veya iptal silinebilir)')) return;
+    try {
+        const res = await fetch(`/api/berth/allocations/${id}`, {method: 'DELETE'});
+        if (res.status === 204) {
+            closeAllocModal();
+            showAlert('Atama silindi.', 'success');
+            await loadTimeline();
+        } else {
+            const data = await res.json();
+            showAlert('Hata: ' + (data.detail || res.statusText), 'error');
+        }
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+// =============================================================
+// Berth yönetimi
+// =============================================================
+
+async function openBerthMgmt() {
+    document.getElementById('berthMgmtModal').style.display = 'flex';
+    await loadBerthMgmt();
+}
+
+function closeBerthMgmt() {
+    document.getElementById('berthMgmtModal').style.display = 'none';
+    // Berth select cache'i temizle (yeni berth eklendiyse)
+    document.getElementById('allocBerth').innerHTML = '';
+}
+
+async function loadBerthMgmt() {
+    const list = await (await fetch('/api/berth/berths?aktif_only=false')).json();
+    let html = '';
+    if (list.length === 0) {
+        html = '<p class="empty-state">Henüz rıhtım yok.</p>';
+    } else {
+        html = '<table style="width:100%; font-size:0.85rem;"><thead><tr><th>Kod</th><th>Ad</th><th>Tip</th><th class="text-right">Sıra</th><th>Durum</th><th class="text-right">Atama</th></tr></thead><tbody>';
+        list.forEach(b => {
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(b.kod)}</td>
+                <td>${escapeHtml(b.ad)}</td>
+                <td>${escapeHtml(b.tip)}</td>
+                <td class="text-right">${b.sira}</td>
+                <td>${b.aktif ? '✅' : '❌'}</td>
+                <td class="text-right">${b.aktif_atama_sayisi}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+    }
+    document.getElementById('berthList').innerHTML = html;
+}
+
+async function createBerth() {
+    const payload = {
+        kod: document.getElementById('newBerthKod').value.trim().toUpperCase(),
+        ad: document.getElementById('newBerthAd').value.trim(),
+        tip: document.getElementById('newBerthTip').value,
+        uzunluk_m: parseFloat(document.getElementById('newBerthLen').value) || null,
+        derinlik_m: parseFloat(document.getElementById('newBerthDepth').value) || null,
+        sira: parseInt(document.getElementById('newBerthSira').value) || 0,
+    };
+    if (!payload.kod || !payload.ad) { showAlert('Kod ve ad gerekli', 'error'); return; }
+    try {
+        const res = await fetch('/api/berth/berths', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showAlert('Hata: ' + (data.detail || JSON.stringify(data)), 'error');
+            return;
+        }
+        showAlert(`Rıhtım ${payload.kod} eklendi.`, 'success');
+        ['newBerthKod', 'newBerthAd', 'newBerthLen', 'newBerthDepth'].forEach(id =>
+            document.getElementById(id).value = '');
+        await loadBerthMgmt();
+        await loadTimeline();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+// =============================================================
+// Wallboard
+// =============================================================
+
+function toggleWallboard() {
+    document.body.classList.toggle('wallboard');
+    const on = document.body.classList.contains('wallboard');
+    document.getElementById('wbBtn').textContent = on ? '↩ Normal Görünüm' : '📺 Farklı Ekran';
+    if (on) {
+        if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        }
+    } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+}
+
+// =============================================================
+// Init
+// =============================================================
+
+syncAnchorInput();
+loadTimeline();
+
+// 60sn'de bir otomatik refresh (input odaklanmamissa)
+setInterval(() => {
+    if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    loadTimeline();
+}, 60000);
+</script>
+{% endblock %}

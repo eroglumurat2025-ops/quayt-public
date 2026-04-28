@@ -13,6 +13,7 @@ from app.models.payment import Payment, CashRegister
 from app.models.invoice import Invoice, InvoiceItem
 from app.models.yard import YardBlock, YardSlot, ContainerSlotAssignment
 from app.models.gate import GateEvent
+from app.models.berth import Berth, BerthAllocation
 
 __all__ = [
     # Vessels
@@ -37,4 +38,6 @@ __all__ = [
     "YardBlock", "YardSlot", "ContainerSlotAssignment",
     # Gate (Faz 2B.2)
     "GateEvent",
+    # Berth (Faz 2B.3)
+    "Berth", "BerthAllocation",
 ]
