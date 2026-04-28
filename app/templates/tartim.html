@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}Tartim / Kantar - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .tartim-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 1000px) { .tartim-grid { grid-template-columns: 1fr; } }
+
+    .tartim-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .tartim-card-header {
+        padding: 0.85rem 1.1rem;
+        font-weight: 700;
+        font-size: 1.05rem;
+        background: linear-gradient(90deg, #0EA5E9, #0284C7);
+        color: white;
+    }
+    .tartim-card-body { padding: 1rem; }
+
+    .field { display:flex; flex-direction:column; gap:0.3rem; margin-bottom:0.6rem; }
+    .field label {
+        font-size: 0.72rem; color: var(--slate);
+        text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600;
+    }
+    .field input, .field select, .field textarea {
+        padding: 0.55rem 0.7rem; font-size: 0.95rem;
+        border: 1px solid var(--border); border-radius: 6px;
+        outline: none; font-family: inherit;
+    }
+    .field input.plaka {
+        text-transform: uppercase; letter-spacing: 1px;
+        font-family: monospace; font-size: 1.1rem; font-weight: 700;
+    }
+    .field input.weight {
+        font-family: monospace; font-size: 1.4rem;
+        font-weight: 700; text-align: right;
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+    .net-display {
+        background: linear-gradient(135deg, #10B981, #059669);
+        color: white;
+        padding: 0.75rem 1rem; border-radius: 8px;
+        text-align: center; margin: 0.75rem 0;
+    }
+    .net-display .lbl { font-size: 0.75rem; opacity: 0.9; text-transform: uppercase; }
+    .net-display .v {
+        font-size: 1.8rem; font-weight: 700; font-family: monospace;
+        margin-top: 0.2rem;
+    }
+
+    .alert {
+        padding: 0.6rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;
+        font-size: 0.875rem; display: none;
+    }
+    .alert.show { display:block; }
+    .alert.error { background:#FEE2E2; color:#991B1B; }
+    .alert.success { background:#D1FAE5; color:#065F46; }
+
+    .day-summary {
+        background: linear-gradient(135deg, #0A2540, #1E3A5F);
+        color: white; border-radius: 10px;
+        padding: 1rem 1.25rem; margin-bottom: 1rem;
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 1rem;
+    }
+    .ds-stat .lbl { font-size: 0.7rem; opacity: 0.8; text-transform: uppercase; }
+    .ds-stat .v {
+        font-size: 1.5rem; font-weight: 700; color: #00D4D8;
+        font-family: monospace; margin-top: 0.2rem;
+    }
+
+    .records-table {
+        width: 100%; font-size: 0.85rem;
+    }
+    .yon-pill {
+        display: inline-block; padding: 0.15rem 0.5rem;
+        font-size: 0.7rem; border-radius: 4px;
+        font-weight: 600; text-transform: uppercase;
+    }
+    .yon-pill.giris { background: #D1FAE5; color: #065F46; }
+    .yon-pill.cikis { background: #FEF3C7; color: #92400E; }
+    .yon-pill.bos_giris { background: #DBEAFE; color: #1E40AF; }
+    .yon-pill.dolu_cikis { background: #FCE7F3; color: #9D174D; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tartım / Kantar</h1>
+        <p class="page-subtitle">Tır + konteyner kantar tartısı kayıtları</p>
+    </div>
+    <button class="btn btn-secondary" onclick="loadAll()">Yenile</button>
+</div>
+
+<div id="alertBox" class="alert"></div>
+
+<div id="daySummary" class="day-summary"><em style="opacity:0.7;">Yükleniyor...</em></div>
+
+<div class="tartim-grid">
+    <!-- TARTI EKLEME FORMU -->
+    <div class="tartim-card">
+        <div class="tartim-card-header">⚖ Yeni Tartı Kaydı</div>
+        <div class="tartim-card-body">
+            <div class="field">
+                <label>Tır Plaka *</label>
+                <input id="wPlaka" class="plaka" placeholder="34 ABC 123" autocomplete="off">
+            </div>
+            <div class="form-row">
+                <div class="field">
+                    <label>Sürücü</label>
+                    <input id="wSurucu" placeholder="Ad Soyad">
+                </div>
+                <div class="field">
+                    <label>Nakliye Firması</label>
+                    <input id="wNakliye" placeholder="Firma adı">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Konteyner No (opsiyonel, en az 4 karakter)</label>
+                <input id="wKonteynerNo" placeholder="orn: MRSU3561" autocomplete="off" style="text-transform:uppercase; font-family:monospace;">
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label>Brüt (Gross) kg *</label>
+                    <input type="number" step="1" id="wGross" class="weight" placeholder="0">
+                </div>
+                <div class="field">
+                    <label>Dara kg (ops.)</label>
+                    <input type="number" step="1" id="wDara" class="weight" placeholder="0">
+                </div>
+            </div>
+
+            <div id="netDisplay" class="net-display" style="display:none;">
+                <div class="lbl">Net Yük (Gross − Dara)</div>
+                <div class="v" id="netValue">0</div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label>Yön</label>
+                    <select id="wYon">
+                        <option value="giris">Giriş (yüklü girdi)</option>
+                        <option value="cikis">Çıkış (boş çıktı)</option>
+                        <option value="bos_giris">Boş giriş</option>
+                        <option value="dolu_cikis">Dolu çıkış</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Yük Tipi</label>
+                    <select id="wYukTipi">
+                        <option value="">—</option>
+                        <option value="genel_kargo">Genel Kargo</option>
+                        <option value="dokme">Dökme</option>
+                        <option value="konteyner">Konteyner</option>
+                        <option value="proje">Proje</option>
+                        <option value="bos">Boş</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label>Kantar No</label>
+                    <input id="wKantar" value="kantar1">
+                </div>
+                <div class="field">
+                    <label>Hesap ID (ops.)</label>
+                    <input type="number" id="wCalcId" placeholder="0 = bağlama">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Açıklama</label>
+                <textarea id="wAciklama" rows="1"></textarea>
+            </div>
+
+            <button class="btn btn-primary" id="wSubmit" onclick="submitWeighing()" style="background:#0EA5E9; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;">⚖ Tartıyı Kaydet</button>
+        </div>
+    </div>
+
+    <!-- SON KAYITLAR -->
+    <div class="tartim-card">
+        <div class="tartim-card-header" style="background:linear-gradient(90deg, #0A2540, #1E3A5F);">📋 Bugünkü Tartı Kayıtları</div>
+        <div class="tartim-card-body" id="recordsBody" style="padding:0.5rem; max-height:600px; overflow-y:auto;">
+            <em style="color:var(--slate);">Yükleniyor...</em>
+        </div>
+    </div>
+</div>
+
+<script>
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.className = 'alert show ' + type;
+    if (type === 'success') setTimeout(() => a.classList.remove('show'), 4000);
+}
+
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+function updateNet() {
+    const g = parseFloat(document.getElementById('wGross').value) || 0;
+    const d = parseFloat(document.getElementById('wDara').value) || 0;
+    const disp = document.getElementById('netDisplay');
+    if (g > 0 && d > 0) {
+        const net = g - d;
+        document.getElementById('netValue').textContent = net.toLocaleString('tr-TR') + ' kg';
+        disp.style.display = 'block';
+        if (net < 0) {
+            disp.style.background = 'linear-gradient(135deg, #DC2626, #991B1B)';
+        } else {
+            disp.style.background = 'linear-gradient(135deg, #10B981, #059669)';
+        }
+    } else {
+        disp.style.display = 'none';
+    }
+}
+
+['wGross', 'wDara'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updateNet)
+);
+
+async function submitWeighing() {
+    const plaka = document.getElementById('wPlaka').value.trim().toUpperCase();
+    const gross = parseFloat(document.getElementById('wGross').value);
+    if (!plaka) { showAlert('Plaka gerekli', 'error'); return; }
+    if (!gross || gross <= 0) { showAlert('Brüt ağırlık gerekli', 'error'); return; }
+    document.getElementById('wPlaka').value = plaka;
+
+    const dara = parseFloat(document.getElementById('wDara').value) || null;
+    const calcId = parseInt(document.getElementById('wCalcId').value) || null;
+    const kontNo = document.getElementById('wKonteynerNo').value.trim().toUpperCase() || null;
+
+    const payload = {
+        tir_plaka: plaka,
+        surucu_ad: document.getElementById('wSurucu').value.trim() || null,
+        nakliye_firmasi: document.getElementById('wNakliye').value.trim() || null,
+        konteyner_no: kontNo,
+        gross_kg: gross,
+        dara_kg: dara,
+        yon: document.getElementById('wYon').value,
+        yuk_tipi: document.getElementById('wYukTipi').value || null,
+        kantar_no: document.getElementById('wKantar').value.trim() || 'kantar1',
+        calculation_id: calcId,
+        aciklama: document.getElementById('wAciklama').value.trim() || null,
+    };
+
+    const btn = document.getElementById('wSubmit');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+    try {
+        const res = await fetch('/api/weighing', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showAlert('Hata: ' + (data.detail || JSON.stringify(data)), 'error');
+            btn.disabled = false; btn.textContent = '⚖ Tartıyı Kaydet';
+            return;
+        }
+        showAlert(`Tartı kaydedildi: ${data.tarti_no} (${gross.toLocaleString('tr-TR')} kg)`, 'success');
+        ['wPlaka', 'wSurucu', 'wNakliye', 'wKonteynerNo', 'wGross', 'wDara', 'wCalcId', 'wAciklama'].forEach(id =>
+            document.getElementById(id).value = '');
+        updateNet();
+        await loadAll();
+        document.getElementById('wPlaka').focus();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+        btn.disabled = false; btn.textContent = '⚖ Tartıyı Kaydet';
+    }
+}
+
+async function loadDailySummary() {
+    try {
+        const r = await fetch('/api/weighing/report/daily');
+        if (!r.ok) return;
+        const d = await r.json();
+        const tot = (d.toplam_gross_kg || 0).toLocaleString('tr-TR');
+        const net = (d.toplam_net_kg || 0).toLocaleString('tr-TR');
+        const yonCount = Object.keys(d.yon_bazinda || {}).length;
+        document.getElementById('daySummary').innerHTML = `
+            <div class="ds-stat"><div class="lbl">Bugünkü Tartı</div><div class="v">${d.toplam_kayit}</div></div>
+            <div class="ds-stat"><div class="lbl">Toplam Brüt</div><div class="v">${tot} kg</div></div>
+            <div class="ds-stat"><div class="lbl">Toplam Net</div><div class="v">${net} kg</div></div>
+            <div class="ds-stat"><div class="lbl">Yön Çeşidi</div><div class="v">${yonCount}</div></div>
+        `;
+    } catch (e) { /* ignore */ }
+}
+
+async function loadRecords() {
+    try {
+        const today = new Date().toISOString().slice(0, 10);
+        const r = await fetch('/api/weighing?tarih=' + today + '&limit=50');
+        if (!r.ok) {
+            document.getElementById('recordsBody').innerHTML = '<em>Yüklenemedi</em>';
+            return;
+        }
+        const list = await r.json();
+        if (!list.length) {
+            document.getElementById('recordsBody').innerHTML = '<em style="color:var(--slate); padding:1rem; display:block;">Bugün kayıt yok.</em>';
+            return;
+        }
+        let html = '<table class="records-table"><thead><tr>'
+            + '<th>Tartı No</th><th>Saat</th><th>Plaka</th><th>Konteyner</th>'
+            + '<th class="text-right">Brüt</th><th class="text-right">Net</th><th>Yön</th>'
+            + '</tr></thead><tbody>';
+        list.forEach(r => {
+            const z = new Date(r.zaman);
+            html += `<tr>
+                <td style="font-family:monospace; font-size:0.78rem;" class="text-bold">${escapeHtml(r.tarti_no)}</td>
+                <td class="text-muted">${z.toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit'})}</td>
+                <td style="font-family:monospace;">${escapeHtml(r.tir_plaka)}</td>
+                <td style="font-family:monospace; font-size:0.78rem;">${escapeHtml(r.konteyner_no || '-')}</td>
+                <td class="text-right" style="font-family:monospace;">${(r.gross_kg||0).toLocaleString('tr-TR')}</td>
+                <td class="text-right text-bold" style="font-family:monospace;">${r.net_kg !== null ? r.net_kg.toLocaleString('tr-TR') : '-'}</td>
+                <td><span class="yon-pill ${r.yon}">${r.yon}</span></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('recordsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('recordsBody').innerHTML = '<em>Hata: ' + escapeHtml(e.message) + '</em>';
+    }
+}
+
+async function loadAll() {
+    await Promise.all([loadDailySummary(), loadRecords()]);
+}
+
+loadAll();
+setInterval(() => {
+    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    loadAll();
+}, 30000);
+</script>
+{% endblock %}

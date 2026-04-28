@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Ekipman - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .eq-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    .eq-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--ocean);
+        border-radius: 8px;
+        padding: 0.875rem 1rem;
+    }
+    .eq-card.bakimda { border-left-color: #F59E0B; background: #FFFBEB; }
+    .eq-card.arizali { border-left-color: var(--danger); background: #FEF2F2; }
+    .eq-card.hizmetdisi { border-left-color: var(--slate); opacity: 0.65; }
+
+    .eq-card .row1 {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 0.4rem;
+    }
+    .eq-card .kod {
+        font-family: monospace; font-weight: 700;
+        font-size: 1rem; color: var(--ocean);
+    }
+    .eq-tip {
+        font-size: 0.65rem; padding: 0.15rem 0.5rem;
+        border-radius: 4px; font-weight: 600; text-transform: uppercase;
+        background: var(--mist); color: var(--slate);
+    }
+    .eq-card .ad { font-size: 0.875rem; color: var(--slate); margin-bottom: 0.5rem; }
+    .eq-card .meta {
+        font-size: 0.75rem; color: var(--slate);
+        display: flex; gap: 0.5rem; flex-wrap: wrap;
+    }
+    .durum-badge {
+        font-size: 0.7rem; padding: 0.2rem 0.5rem;
+        border-radius: 4px; font-weight: 600; text-transform: uppercase;
+    }
+    .durum-aktif { background: #D1FAE5; color: #065F46; }
+    .durum-bakimda { background: #FEF3C7; color: #92400E; }
+    .durum-arizali { background: #FEE2E2; color: #991B1B; }
+    .durum-hizmetdisi { background: #F3F4F6; color: #4B5563; }
+
+    .filter-bar {
+        background: var(--white); border: 1px solid var(--border);
+        border-radius: 8px; padding: 0.625rem 0.875rem;
+        margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .alert {
+        padding: 0.6rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;
+        font-size: 0.875rem; display: none;
+    }
+    .alert.show { display: block; }
+    .alert.success { background: #D1FAE5; color: #065F46; }
+    .alert.error { background: #FEE2E2; color: #991B1B; }
+
+    .empty-state { text-align: center; padding: 3rem; color: var(--slate); }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Ekipman</h1>
+        <p class="page-subtitle">RTG, RMG, forklift, çekici, vinç envanteri ve bakım takibi</p>
+    </div>
+    <button class="btn btn-primary" onclick="openNewEqModal()" style="background:#7C3AED;">+ Yeni Ekipman</button>
+</div>
+
+<div id="alertBox" class="alert"></div>
+
+<div class="filter-bar">
+    <label style="font-size:0.85rem; color:var(--slate);">Tip:
+        <select id="filterTip" onchange="loadEquipment()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
+            <option value="">Tümü</option>
+            <option value="rtg">RTG</option>
+            <option value="rmg">RMG</option>
+            <option value="forklift">Forklift</option>
+            <option value="cekici">Çekici</option>
+            <option value="vinc">Vinç</option>
+            <option value="kepce">Kepçe</option>
+            <option value="kantar">Kantar</option>
+            <option value="diger">Diğer</option>
+        </select>
+    </label>
+    <label style="font-size:0.85rem; color:var(--slate);">Durum:
+        <select id="filterDurum" onchange="loadEquipment()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
+            <option value="">Tümü</option>
+            <option value="aktif">Aktif</option>
+            <option value="bakimda">Bakımda</option>
+            <option value="arizali">Arızalı</option>
+            <option value="hizmetdisi">Hizmet dışı</option>
+        </select>
+    </label>
+    <button class="btn btn-sm btn-secondary" onclick="loadEquipment()" style="margin-left:auto;">Yenile</button>
+</div>
+
+<div id="eqRoot" class="eq-grid"><div class="empty-state">Yükleniyor...</div></div>
+
+<!-- Yeni Ekipman Modal -->
+<div id="newEqModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:560px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Ekipman</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeNewEqModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Kod *</label>
+                    <input class="form-input" id="neKod" placeholder="orn: RTG-01">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tip *</label>
+                    <select class="form-select" id="neTip">
+                        <option value="rtg">RTG</option>
+                        <option value="rmg">RMG</option>
+                        <option value="forklift">Forklift</option>
+                        <option value="cekici">Çekici</option>
+                        <option value="vinc">Vinç</option>
+                        <option value="kepce">Kepçe</option>
+                        <option value="kantar">Kantar</option>
+                        <option value="diger">Diğer</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Ad *</label>
+                <input class="form-input" id="neAd" placeholder="orn: RTG 01 - Liebherr">
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Marka</label><input class="form-input" id="neMarka"></div>
+                <div class="form-group"><label class="form-label">Model</label><input class="form-input" id="neModel"></div>
+            </div>
+            <div class="form-grid-3">
+                <div class="form-group"><label class="form-label">Seri No</label><input class="form-input" id="neSeri"></div>
+                <div class="form-group"><label class="form-label">Üretim Yılı</label><input type="number" class="form-input" id="neYil"></div>
+                <div class="form-group"><label class="form-label">Kapasite</label><input type="number" step="0.1" class="form-input" id="neKap"></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Açıklama</label>
+                <textarea class="form-input" id="neAciklama" rows="2"></textarea>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="submitEq()" id="neSubmit" style="flex:1;">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeNewEqModal()">İptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.className = 'alert show ' + type;
+    if (type === 'success') setTimeout(() => a.classList.remove('show'), 3500);
+}
+
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+async function loadEquipment() {
+    const params = new URLSearchParams({aktif_only: 'false'});
+    const tip = document.getElementById('filterTip').value;
+    const durum = document.getElementById('filterDurum').value;
+    if (tip) params.set('tip', tip);
+    if (durum) params.set('durum', durum);
+
+    const root = document.getElementById('eqRoot');
+    root.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    try {
+        const res = await fetch('/api/equipment?' + params.toString());
+        if (!res.ok) {
+            root.innerHTML = '<div class="empty-state">Yüklenemedi</div>';
+            return;
+        }
+        const list = await res.json();
+        if (!list.length) {
+            root.innerHTML = '<div class="empty-state"><h3>Ekipman yok</h3><p>"+ Yeni Ekipman" ile başlayın.</p></div>';
+            return;
+        }
+        root.innerHTML = list.map(e => {
+            const kapStr = e.kapasite ? `${e.kapasite} ${e.kapasite_birimi || ''}` : '';
+            const sonBakim = e.son_bakim_tarihi ? new Date(e.son_bakim_tarihi).toLocaleDateString('tr-TR') : null;
+            return `<div class="eq-card ${e.durum}">
+                <div class="row1">
+                    <span class="kod">${escapeHtml(e.kod)}</span>
+                    <span class="durum-badge durum-${e.durum}">${e.durum}</span>
+                </div>
+                <div class="ad">${escapeHtml(e.ad)}</div>
+                <div class="meta">
+                    <span class="eq-tip">${escapeHtml(e.tip)}</span>
+                    ${e.marka ? `<span>${escapeHtml(e.marka)} ${escapeHtml(e.model || '')}</span>` : ''}
+                    ${kapStr ? `<span>${escapeHtml(kapStr)}</span>` : ''}
+                    ${e.uretim_yili ? `<span>${e.uretim_yili}</span>` : ''}
+                </div>
+                ${sonBakim ? `<div style="font-size:0.7rem; color:var(--slate); margin-top:0.4rem;">Son bakım: ${sonBakim}</div>` : ''}
+            </div>`;
+        }).join('');
+    } catch (e) {
+        root.innerHTML = `<div class="empty-state">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function openNewEqModal() {
+    ['neKod', 'neAd', 'neMarka', 'neModel', 'neSeri', 'neYil', 'neKap', 'neAciklama'].forEach(id =>
+        document.getElementById(id).value = '');
+    document.getElementById('neTip').value = 'rtg';
+    document.getElementById('newEqModal').style.display = 'flex';
+    setTimeout(() => document.getElementById('neKod').focus(), 50);
+}
+
+function closeNewEqModal() {
+    document.getElementById('newEqModal').style.display = 'none';
+}
+
+async function submitEq() {
+    const payload = {
+        kod: document.getElementById('neKod').value.trim().toUpperCase(),
+        ad: document.getElementById('neAd').value.trim(),
+        tip: document.getElementById('neTip').value,
+        marka: document.getElementById('neMarka').value.trim() || null,
+        model: document.getElementById('neModel').value.trim() || null,
+        seri_no: document.getElementById('neSeri').value.trim() || null,
+        uretim_yili: parseInt(document.getElementById('neYil').value) || null,
+        kapasite: parseFloat(document.getElementById('neKap').value) || null,
+        aciklama: document.getElementById('neAciklama').value.trim() || null,
+    };
+    if (!payload.kod || !payload.ad) { showAlert('Kod ve ad gerekli', 'error'); return; }
+
+    const btn = document.getElementById('neSubmit');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/equipment', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showAlert('Hata: ' + (data.detail || JSON.stringify(data)), 'error');
+            btn.disabled = false;
+            return;
+        }
+        closeNewEqModal();
+        showAlert(`Ekipman ${payload.kod} eklendi`, 'success');
+        await loadEquipment();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+        btn.disabled = false;
+    }
+}
+
+loadEquipment();
+</script>
+{% endblock %}

@@ -14,6 +14,7 @@ from app.models.invoice import Invoice, InvoiceItem
 from app.models.yard import YardBlock, YardSlot, ContainerSlotAssignment
 from app.models.gate import GateEvent
 from app.models.berth import Berth, BerthAllocation
+from app.models.equipment import Equipment, EquipmentEvent, WeighingRecord
 
 __all__ = [
     # Vessels
@@ -40,4 +41,6 @@ __all__ = [
     "GateEvent",
     # Berth (Faz 2B.3)
     "Berth", "BerthAllocation",
+    # Equipment + Weighing (Faz 2B.4)
+    "Equipment", "EquipmentEvent", "WeighingRecord",
 ]

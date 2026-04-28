@@ -498,6 +498,28 @@ def berth_page(request: Request):
 
 
 # ============================================================
+# EQUIPMENT + TARTIM (Faz 2B.4)
+# ============================================================
+
+@router.get("/equipment", response_class=HTMLResponse)
+def equipment_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="equipment.html",
+        context={}
+    )
+
+
+@router.get("/tartim", response_class=HTMLResponse)
+def tartim_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="tartim.html",
+        context={}
+    )
+
+
+# ============================================================
 # VEZNE
 # ============================================================
 
