@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Entegrasyonlar - Quayt{% endblock %}
+{% block content %}
+<style>
+.int-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; }
+.int-card {
+    background:var(--white); border:1px solid var(--border); border-radius:10px;
+    padding:1rem 1.25rem; position:relative;
+}
+.int-card h3 { margin:0 0 0.4rem; font-size:1.05rem; display:flex; align-items:center; gap:0.5rem; }
+.int-card .badge { font-size:0.7rem; padding:0.15rem 0.5rem; border-radius:8px; font-weight:600; }
+.int-card .badge.aktif { background:#D1FAE5; color:#065F46; }
+.int-card .badge.mock { background:#FEF3C7; color:#92400E; }
+.int-card p { font-size:0.85rem; color:var(--slate); margin:0.4rem 0 0.75rem; }
+.int-card .actions { display:flex; gap:0.4rem; flex-wrap:wrap; }
+
+#alertBox { padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none; }
+#alertBox.show { display:block; }
+#alertBox.success { background:#D1FAE5; color:#065F46; }
+#alertBox.error { background:#FEE2E2; color:#991B1B; }
+#alertBox.info { background:#DBEAFE; color:#1E40AF; }
+
+.demo-card { background:linear-gradient(135deg, #1E293B 0%, #0F172A 100%); color:white; padding:1.25rem 1.5rem; border-radius:12px; margin-bottom:1.25rem; }
+.demo-card h2 { margin:0 0 0.4rem; }
+.demo-card p { opacity:0.85; margin:0 0 0.85rem; }
+.demo-card button { background:#10B981; color:white; padding:0.5rem 1rem; border:none; border-radius:6px; cursor:pointer; font-weight:600; margin-right:0.5rem; }
+.demo-card button.danger { background:#EF4444; }
+.demo-card button:hover { opacity:0.9; }
+
+pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-radius:8px; font-family:ui-monospace,monospace; font-size:0.78rem; max-height:300px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Entegrasyonlar</h1>
+        <p class="page-subtitle">Baplie EDI, gümrük, vinç (CCS), demo veri</p>
+    </div>
+    <div class="flex gap-1"><a href="/" class="btn btn-secondary">← Ana Menü</a></div>
+</div>
+
+<div id="alertBox"></div>
+
+<!-- Demo veri yükleyici -->
+<div class="demo-card">
+    <h2>🎲 Demo Verisi</h2>
+    <p>Sistemi tüm modülleriyle test etmek için sentetik liman verisi yükle. 5 müşteri, 8 gemi, 30 konteyner, 60+ slot, 10 hesap, 4 GYT, 6 CFS, 3 sıvı op, 8 talep, 12 puantor, 50 page-visit. Tek tıkla.</p>
+    <button onclick="seedDemo()">+ Demo Verisi Yükle</button>
+    <button class="danger" onclick="wipeDemo()" title="Sadece DEMO- prefix kayıtları">🗑 Demo Verisini Sil</button>
+</div>
+
+<div class="int-grid">
+    <!-- Baplie EDI -->
+    <div class="int-card">
+        <h3>📦 Baplie EDI <span class="badge aktif">aktif</span></h3>
+        <p>UN/EDIFACT D:95B konteyner stowage planı. Parse, üretim ve içe aktarma.</p>
+        <div class="actions">
+            <button class="btn btn-sm btn-primary" onclick="loadSample()">Örnek Üret</button>
+            <button class="btn btn-sm btn-secondary" onclick="window.location.href='/api/integrations/baplie/export'">Yard'dan Export</button>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('baplieFile').click()">Dosya Yükle (Parse)</button>
+            <input type="file" id="baplieFile" accept=".edi,.txt,*" style="display:none;" onchange="parseBaplie(this.files[0])">
+        </div>
+        <div id="baplieResult" style="margin-top:0.75rem;"></div>
+    </div>
+
+    <!-- Gümrük -->
+    <div class="int-card">
+        <h3>🛂 Gümrük (BİLGE/GÜMSİS) <span class="badge mock">mock</span></h3>
+        <p>Konteyner gümrük durum sorgusu. Production'da BİLGE/GÜMSİS adapter'a bağlanır.</p>
+        <div class="actions">
+            <input id="customsKont" placeholder="Konteyner no (CCCU1234567)" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; flex:1;">
+            <button class="btn btn-sm btn-primary" onclick="customsInquire()">Sorgula</button>
+        </div>
+        <div id="customsResult" style="margin-top:0.5rem;"></div>
+    </div>
+
+    <!-- Vinç -->
+    <div class="int-card">
+        <h3>🏗 Vinç (CCS Bridge) <span class="badge mock">mock</span></h3>
+        <p>Vinç kontrol sistemine komut. Production'da TCP/WebSocket bridge çalışır.</p>
+        <div class="actions">
+            <input id="craneVinc" placeholder="Vinç kodu (RTG-3)" value="RTG-3" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; width:120px;">
+            <select id="craneCommand" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+                <option value="pickup">Kaldır (pickup)</option>
+                <option value="drop">İndir (drop)</option>
+                <option value="move">Hareket (move)</option>
+            </select>
+            <button class="btn btn-sm btn-primary" onclick="craneCommand()">Komut Gönder</button>
+        </div>
+        <div id="craneResult" style="margin-top:0.5rem;"></div>
+    </div>
+</div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function showAlert(msg, type='info') {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.className = 'show ' + type;
+    setTimeout(() => a.classList.remove('show'), 4500);
+}
+
+async function seedDemo() {
+    if (!confirm('Demo verisi yüklenecek. Devam edilsin mi?')) return;
+    showAlert('Yukleniyor...', 'info');
+    const r = await fetch('/api/admin/seed-demo', {method:'POST'});
+    if (!r.ok) { showAlert('Hata: ' + r.status + ' ' + await r.text(), 'error'); return; }
+    const d = await r.json();
+    const ozet = Object.entries(d.yuklenen).map(([k,v]) => `${k}=${v}`).join(', ');
+    showAlert(`Demo veri yüklendi: ${d.toplam} kayit (${ozet})`, 'success');
+}
+
+async function wipeDemo() {
+    if (!confirm('TÜM demo verisi silinecek (DEMO- prefix). Emin misin?')) return;
+    const r = await fetch('/api/admin/wipe-demo', {method:'POST'});
+    if (!r.ok) { showAlert('Hata: ' + r.status, 'error'); return; }
+    const d = await r.json();
+    showAlert(`Silindi: ${d.toplam} kayit`, 'success');
+}
+
+async function loadSample() {
+    const r = await fetch('/api/integrations/baplie/sample');
+    const text = await r.text();
+    document.getElementById('baplieResult').innerHTML = `
+        <div style="font-size:0.78rem; color:var(--slate); margin-bottom:0.4rem;">Örnek Baplie içeriği (5 konteyner):</div>
+        <pre class="edi-box">${escapeHtml(text)}</pre>
+        <button class="btn btn-sm btn-secondary" onclick="importSample(\`${text.replace(/\\/g,'\\\\').replace(/`/g,'\\`')}\`)" style="margin-top:0.4rem;">Bu içeriği Quayt'a İçe Aktar</button>
+    `;
+}
+
+async function importSample(content) {
+    const r = await fetch('/api/integrations/baplie/import', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({icerik: content}),
+    });
+    if (!r.ok) { showAlert('İçe aktarma hatası: ' + r.status, 'error'); return; }
+    const d = await r.json();
+    showAlert(`İçe aktarıldı: ${d.olusturulan_konteyner} konteyner, ${d.olusturulan_atama} yard ataması`, 'success');
+    document.getElementById('baplieResult').innerHTML += `
+        <div style="margin-top:0.5rem; font-size:0.85rem; color:#065F46;">
+            <strong>Sonuç:</strong> ${d.olusturulan_konteyner} konteyner + ${d.olusturulan_atama} atama
+            ${d.notlar.length ? '<br><em>Notlar: ' + d.notlar.join(' | ') + '</em>' : ''}
+        </div>`;
+}
+
+async function parseBaplie(file) {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch('/api/integrations/baplie/parse', {method:'POST', body:fd});
+    if (!r.ok) { showAlert('Parse hatası: ' + r.status, 'error'); return; }
+    const d = await r.json();
+    document.getElementById('baplieResult').innerHTML = `
+        <div style="font-size:0.85rem; margin-bottom:0.4rem;">
+            <strong>Parse OK:</strong> ${escapeHtml(d.versiyon)} ·
+            ${escapeHtml(d.sender||'-')} → ${escapeHtml(d.receiver||'-')} ·
+            <strong>${d.konteyner_sayisi}</strong> konteyner
+        </div>
+        <pre class="edi-box">${d.konteynerler.slice(0,10).map(c => `${c.konteyner_no}  ${c.iso_kod}  bay=${c.bay} row=${c.row} tier=${c.tier}  ${c.agirlik_kg||'-'}kg`).join('\n')}</pre>
+    `;
+}
+
+async function customsInquire() {
+    const k = document.getElementById('customsKont').value.trim().toUpperCase();
+    if (!k) { showAlert('Konteyner no gerekli', 'error'); return; }
+    const r = await fetch('/api/integrations/customs/inquire', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({konteyner_no: k}),
+    });
+    if (!r.ok) { showAlert('Hata: ' + r.status, 'error'); return; }
+    const d = await r.json();
+    document.getElementById('customsResult').innerHTML = `
+        <div style="background:var(--mist); padding:0.6rem 0.85rem; border-radius:6px; font-size:0.85rem; margin-top:0.4rem;">
+            <strong>${escapeHtml(d.konteyner_no)}</strong> · <span style="color:#10B981;">${escapeHtml(d.durum)}</span>
+            ${d.tescil_no ? '<br>Tescil: <strong>' + escapeHtml(d.tescil_no) + '</strong> · ' + escapeHtml(d.tescil_tarihi||'-') : ''}
+            ${d.gumruk_mudurlugu ? '<br><span style="color:var(--slate);">' + escapeHtml(d.gumruk_mudurlugu) + '</span>' : ''}
+            ${d.mock ? '<br><em style="color:#92400E; font-size:0.78rem;">⚠ Mock yanıt</em>' : ''}
+        </div>`;
+}
+
+async function craneCommand() {
+    const v = document.getElementById('craneVinc').value.trim();
+    const c = document.getElementById('craneCommand').value;
+    if (!v) { showAlert('Vinç kodu gerekli', 'error'); return; }
+    const r = await fetch('/api/integrations/crane/command', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({vinc_kod: v, komut: c}),
+    });
+    if (!r.ok) { showAlert('Hata: ' + r.status, 'error'); return; }
+    const d = await r.json();
+    document.getElementById('craneResult').innerHTML = `
+        <div style="background:var(--mist); padding:0.6rem 0.85rem; border-radius:6px; font-size:0.85rem; margin-top:0.4rem;">
+            <strong>${escapeHtml(d.vinc_kod)}</strong> ${escapeHtml(d.komut)} → <span style="color:#10B981;">${escapeHtml(d.durum)}</span>
+            <br>İş No: <strong>${escapeHtml(d.is_no||'-')}</strong>
+            ${d.mock ? '<br><em style="color:#92400E; font-size:0.78rem;">⚠ Mock yanıt</em>' : ''}
+        </div>`;
+}
+</script>
+{% endblock %}

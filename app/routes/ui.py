@@ -101,6 +101,14 @@ def wallboard(request: Request):
     )
 
 
+@router.get("/integrations", response_class=HTMLResponse)
+def integrations_page(request: Request):
+    """Entegrasyonlar hub — Baplie EDI, gümrük, vinç, demo veri."""
+    return templates.TemplateResponse(
+        request=request, name="integrations.html", context={},
+    )
+
+
 @router.get("/reports", response_class=HTMLResponse)
 def reports_hub(request: Request):
     """Raporlar hub — kategorize rapor listesi."""

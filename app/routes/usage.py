@@ -34,6 +34,7 @@ PATH_LABELS = {
     "/containers": "Konteynerler",
     "/yard": "Yard",
     "/reports": "Raporlar",
+    "/integrations": "Entegrasyonlar",
     "/yard/raporlar": "Yard Raporlari",
     "/gate": "Gate",
     "/berth": "Berth",
