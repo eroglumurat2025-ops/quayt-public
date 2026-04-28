@@ -24,6 +24,10 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Uygulama kodu
 COPY app/ ./app/
 
+# Alembic migration dosyalari (production migration icin gerekli)
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
+
 # Sağlık kontrolü endpoint'i için curl
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
