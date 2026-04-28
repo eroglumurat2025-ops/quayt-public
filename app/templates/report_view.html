@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Rapor - Quayt{% endblock %}
+{% block content %}
+<style>
+.rv-bar {
+    background:var(--white); border:1px solid var(--border); border-radius:8px;
+    padding:0.7rem 1rem; margin-bottom:0.75rem;
+    display:flex; gap:0.5rem; align-items:flex-end; flex-wrap:wrap;
+}
+.rv-field { display:flex; flex-direction:column; min-width:140px; }
+.rv-field label { font-size:0.7rem; color:var(--slate); margin-bottom:0.15rem; font-weight:500; }
+.rv-field input, .rv-field select {
+    padding:0.4rem 0.55rem; border:1px solid var(--border); border-radius:5px; font-size:0.85rem;
+}
+.rv-actions { display:flex; gap:0.4rem; margin-left:auto; }
+.rv-summary { background:var(--mist); border-radius:8px; padding:0.55rem 0.85rem; margin-bottom:0.75rem;
+    display:flex; gap:1.25rem; flex-wrap:wrap; font-size:0.85rem; }
+.rv-summary > div { display:flex; gap:0.4rem; align-items:baseline; }
+.rv-summary strong { color:var(--ocean); font-size:0.95rem; }
+.rv-summary .l { color:var(--slate); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.4px; }
+
+.rv-table { width:100%; font-size:0.86rem; border-collapse:collapse; }
+.rv-table th { background:var(--mist); text-align:left; padding:0.45rem 0.6rem; border-bottom:1px solid var(--border); font-size:0.77rem; text-transform:uppercase; letter-spacing:0.4px; color:var(--slate); }
+.rv-table td { padding:0.45rem 0.6rem; border-bottom:1px solid var(--border); }
+.rv-table tr:hover td { background:rgba(0,212,216,0.04); }
+.rv-table .r { text-align:right; font-variant-numeric:tabular-nums; }
+.rv-table .c { text-align:center; }
+
+.badge-pill { display:inline-block; padding:0.1rem 0.5rem; border-radius:10px; font-size:0.72rem; font-weight:600; }
+.badge-pill.taslak { background:#FEF3C7; color:#92400E; }
+.badge-pill.kesinlesmis { background:#D1FAE5; color:#065F46; }
+.badge-pill.iptal { background:#FEE2E2; color:#991B1B; }
+.badge-pill.tahsil_edildi { background:#D1FAE5; color:#065F46; }
+.badge-pill.iade_edildi { background:#FEE2E2; color:#991B1B; }
+.badge-pill.gate_in { background:#D1FAE5; color:#065F46; }
+.badge-pill.gate_out { background:#FFEDD5; color:#9A3412; }
+.badge-pill.beklemede { background:#FEF3C7; color:#92400E; }
+.badge-pill.gonderildi { background:#DBEAFE; color:#1E40AF; }
+.badge-pill.onaylandi { background:#D1FAE5; color:#065F46; }
+.badge-pill.hata { background:#FEE2E2; color:#991B1B; }
+.badge-pill.acil { background:#FEE2E2; color:#991B1B; }
+.badge-pill.yuksek { background:#FFEDD5; color:#9A3412; }
+.badge-pill.normal { background:#DBEAFE; color:#1E40AF; }
+.badge-pill.dusuk { background:#F1F5F9; color:#334155; }
+.badge-pill.danger { background:#FEE2E2; color:#991B1B; }
+.badge-pill.warning { background:#FEF3C7; color:#92400E; }
+.badge-pill.success { background:#D1FAE5; color:#065F46; }
+.badge-pill.info { background:#DBEAFE; color:#1E40AF; }
+.badge-pill.hasarli { background:#FEE2E2; color:#991B1B; }
+.badge-pill.saglam { background:#D1FAE5; color:#065F46; }
+.badge-pill.eksik, .badge-pill.fazla { background:#FEF3C7; color:#92400E; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title" id="rvTitle">Rapor</h1>
+        <p class="page-subtitle" id="rvSubtitle">Yukleniyor...</p>
+    </div>
+    <div class="flex gap-1"><a href="/reports" class="btn btn-secondary">← Raporlar</a></div>
+</div>
+
+<div class="rv-bar" id="rvBar">
+    <em>Yukleniyor...</em>
+</div>
+
+<div id="rvSummary"></div>
+
+<div class="card">
+    <div id="rvTableWrap" style="overflow-x:auto;">
+        <em>Yukleniyor...</em>
+    </div>
+</div>
+
+<script>
+const REPORT_KEY = "{{ report_key }}";
+let META = null;
+
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
+
+function fmt(val, type) {
+    if (val === null || val === undefined || val === '') return '-';
+    if (type === 'money') return '$' + Number(val).toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+    if (type === 'number') return Number(val).toLocaleString('tr-TR');
+    if (type === 'badge') return `<span class="badge-pill ${escapeHtml(String(val))}">${escapeHtml(String(val))}</span>`;
+    return escapeHtml(String(val));
+}
+
+function buildFilterBar(meta) {
+    const bar = document.getElementById('rvBar');
+    if (!meta.filtreler.length) {
+        bar.innerHTML = '<div style="color:var(--slate);font-size:0.85rem;">Bu raporda filtre yok.</div>'
+            + `<div class="rv-actions">
+                <button class="btn btn-sm btn-primary" onclick="loadReport()">Yenile</button>
+                <button class="btn btn-sm btn-secondary" onclick="exportFile('excel')">Excel</button>
+                <button class="btn btn-sm btn-secondary" onclick="exportFile('csv')">CSV</button>
+            </div>`;
+        return;
+    }
+    let html = '';
+    meta.filtreler.forEach(f => {
+        html += `<div class="rv-field"><label>${escapeHtml(f.label)}</label>`;
+        if (f.type === 'select') {
+            html += `<select id="ff_${escapeHtml(f.key)}">`;
+            f.options.forEach(o => {
+                html += `<option value="${escapeHtml(o)}">${escapeHtml(o || '— Tümü —')}</option>`;
+            });
+            html += `</select>`;
+        } else if (f.type === 'date') {
+            html += `<input type="date" id="ff_${escapeHtml(f.key)}">`;
+        } else if (f.type === 'number') {
+            html += `<input type="number" id="ff_${escapeHtml(f.key)}">`;
+        } else {
+            html += `<input type="text" id="ff_${escapeHtml(f.key)}" placeholder="${escapeHtml(f.label)}">`;
+        }
+        html += '</div>';
+    });
+    html += `<div class="rv-actions">
+        <button class="btn btn-sm btn-primary" onclick="loadReport()">Çalıştır</button>
+        <button class="btn btn-sm btn-secondary" onclick="exportFile('excel')">Excel</button>
+        <button class="btn btn-sm btn-secondary" onclick="exportFile('csv')">CSV</button>
+    </div>`;
+    bar.innerHTML = html;
+}
+
+function getFilters() {
+    if (!META) return new URLSearchParams();
+    const p = new URLSearchParams();
+    META.filtreler.forEach(f => {
+        const el = document.getElementById('ff_' + f.key);
+        if (el && el.value) p.set(f.key, el.value);
+    });
+    return p;
+}
+
+async function loadReport() {
+    const tableWrap = document.getElementById('rvTableWrap');
+    tableWrap.innerHTML = '<em>Calisiyor...</em>';
+    const params = getFilters();
+    try {
+        const r = await fetch(`/api/reports/${REPORT_KEY}/run?${params.toString()}`);
+        if (!r.ok) {
+            tableWrap.innerHTML = `<div style="color:#EF4444;padding:1rem;">Hata: ${r.status} ${escapeHtml(await r.text())}</div>`;
+            return;
+        }
+        const d = await r.json();
+        document.getElementById('rvTitle').textContent = d.ad;
+        document.getElementById('rvSubtitle').textContent = `${d.title} · ${d.row_count} satır`;
+        // Ozet
+        const summaryEl = document.getElementById('rvSummary');
+        if (d.summary && Object.keys(d.summary).length) {
+            let sh = '<div class="rv-summary">';
+            for (const k in d.summary) {
+                let v = d.summary[k];
+                if (typeof v === 'number') {
+                    if (k.toLowerCase().includes('usd')) v = '$' + v.toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+                    else v = v.toLocaleString('tr-TR');
+                }
+                sh += `<div><span class="l">${escapeHtml(k)}:</span><strong>${escapeHtml(String(v))}</strong></div>`;
+            }
+            sh += '</div>';
+            summaryEl.innerHTML = sh;
+        } else {
+            summaryEl.innerHTML = '';
+        }
+        // Tablo
+        if (!d.rows.length) {
+            tableWrap.innerHTML = '<div style="padding:2rem; text-align:center; color:var(--slate);">Sonuç yok.</div>';
+            return;
+        }
+        let h = '<table class="rv-table"><thead><tr>';
+        d.columns.forEach(c => {
+            h += `<th class="${c.align==='right'?'r':c.align==='center'?'c':''}">${escapeHtml(c.label)}</th>`;
+        });
+        h += '</tr></thead><tbody>';
+        d.rows.forEach(row => {
+            h += '<tr>';
+            d.columns.forEach(c => {
+                h += `<td class="${c.align==='right'?'r':c.align==='center'?'c':''}">${fmt(row[c.key], c.fmt)}</td>`;
+            });
+            h += '</tr>';
+        });
+        h += '</tbody></table>';
+        tableWrap.innerHTML = h;
+    } catch (e) {
+        tableWrap.innerHTML = `<div style="color:#EF4444;padding:1rem;">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function exportFile(format) {
+    const params = getFilters();
+    window.location.href = `/api/reports/${REPORT_KEY}/${format}?${params.toString()}`;
+}
+
+(async () => {
+    const all = await (await fetch('/api/reports')).json();
+    META = all.find(r => r.key === REPORT_KEY);
+    if (!META) {
+        document.getElementById('rvBar').innerHTML = '<div style="color:#EF4444;padding:1rem;">Rapor bulunamadi.</div>';
+        return;
+    }
+    document.getElementById('rvTitle').textContent = META.ad;
+    buildFilterBar(META);
+    loadReport();
+})();
+</script>
+{% endblock %}

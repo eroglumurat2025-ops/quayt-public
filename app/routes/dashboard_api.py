@@ -186,7 +186,7 @@ def active_vessels(db: Session = Depends(get_db)):
             "id": ba.id,
             "berth_kod": berth.kod,
             "berth_ad": berth.ad,
-            "gemi_adi": ba.gemi_adi,
+            "gemi_adi": ba.vessel_name,
             "durum": ba.durum,
             "eta": ba.eta.isoformat() if ba.eta else None,
             "etd": ba.etd.isoformat() if ba.etd else None,

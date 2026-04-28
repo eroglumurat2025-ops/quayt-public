@@ -101,6 +101,23 @@ def wallboard(request: Request):
     )
 
 
+@router.get("/reports", response_class=HTMLResponse)
+def reports_hub(request: Request):
+    """Raporlar hub — kategorize rapor listesi."""
+    return templates.TemplateResponse(
+        request=request, name="reports_hub.html", context={},
+    )
+
+
+@router.get("/reports/{report_key}", response_class=HTMLResponse)
+def report_view(report_key: str, request: Request):
+    """Tek rapor sayfasi — filter + dinamik tablo + Excel/CSV export."""
+    return templates.TemplateResponse(
+        request=request, name="report_view.html",
+        context={"report_key": report_key},
+    )
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, db: Session = Depends(get_db)):
     """
@@ -472,11 +489,9 @@ def yard_page(request: Request):
 
 @router.get("/yard/raporlar", response_class=HTMLResponse)
 def yard_reports_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="yard_reports.html",
-        context={}
-    )
+    """Eski yard raporlari sayfasi — yeni rapor merkezine yonlendirir."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/reports/yard-doluluk", status_code=302)
 
 
 # ============================================================

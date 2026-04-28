@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Raporlar - Quayt{% endblock %}
+{% block content %}
+<style>
+.r-cat { margin-bottom:1.25rem; }
+.r-cat-title { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.7px; color:var(--slate); font-weight:700; margin:0.5rem 0 0.55rem; }
+.r-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:0.75rem; }
+.r-card {
+    background:var(--white); border:1px solid var(--border); border-radius:10px;
+    padding:0.85rem 1rem; text-decoration:none; color:var(--ocean);
+    transition:all 0.15s; position:relative; overflow:hidden;
+    display:flex; flex-direction:column; gap:0.3rem; min-height:110px;
+}
+.r-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(10,37,64,0.08); border-color:var(--teal); }
+.r-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--c, var(--teal)); }
+.r-card.fin { --c:#10B981; }
+.r-card.op  { --c:#0EA5E9; }
+.r-card.op2 { --c:#7C3AED; }
+.r-card.audit { --c:#F59E0B; }
+.r-title { font-size:0.95rem; font-weight:700; line-height:1.2; }
+.r-desc { font-size:0.78rem; color:var(--slate); flex-grow:1; line-height:1.35; }
+.r-foot { font-size:0.7rem; color:var(--teal); font-weight:600; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Raporlar</h1>
+        <p class="page-subtitle">Kasa, yard, gate, tahakkuk, operasyon, audit raporları</p>
+    </div>
+    <div class="flex gap-1"><a href="/" class="btn btn-secondary">← Ana Menu</a></div>
+</div>
+
+<div id="reportsList"><em>Yukleniyor...</em></div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+const KAT_CLASS = {
+    "Finans": "fin",
+    "Operasyon": "op",
+    "Operasyon (2C)": "op2",
+    "Audit": "audit",
+};
+
+(async () => {
+    const list = await (await fetch('/api/reports')).json();
+    const byKat = {};
+    list.forEach(r => {
+        (byKat[r.kategori] = byKat[r.kategori] || []).push(r);
+    });
+    const order = ["Finans", "Operasyon", "Operasyon (2C)", "Audit"];
+    let html = '';
+    order.forEach(k => {
+        if (!byKat[k]) return;
+        html += `<div class="r-cat"><div class="r-cat-title">${escapeHtml(k)}</div><div class="r-grid">`;
+        byKat[k].forEach(r => {
+            const cls = KAT_CLASS[r.kategori] || 'op';
+            html += `<a href="/reports/${escapeHtml(r.key)}" class="r-card ${cls}">
+                <div class="r-title">${escapeHtml(r.ad)}</div>
+                <div class="r-desc">${escapeHtml(r.aciklama)}</div>
+                <div class="r-foot">${r.filtreler.length} filtre · Excel/CSV →</div>
+            </a>`;
+        });
+        html += '</div></div>';
+    });
+    document.getElementById('reportsList').innerHTML = html || '<em>Hic rapor yok.</em>';
+})();
+</script>
+{% endblock %}
