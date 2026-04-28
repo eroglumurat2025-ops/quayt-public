@@ -192,6 +192,129 @@ def _slot_kod(block_kod: str, sira: int, kolon: int, kat: int) -> str:
     return f"{block_kod}-{sira:02d}-{kolon:02d}-{kat:02d}"
 
 
+# ===== Stacking (yer cekimi) kontrolleri =====
+# Konteyner havada kalmaz: ust katta slot/atama varsa, alt kati silmek
+# veya alt kat dolu olmadan ust kata atama yapmak yasaktir.
+
+def _check_stacking_for_delete(db: Session, slot: YardSlot) -> Optional[str]:
+    """
+    Slot silinmeden once: bu sira/kolon'da daha ust kat'larda
+    slot var mi? Varsa konteyner havada kalir, silme reddedilir.
+
+    None = OK, str = hata mesaji.
+    """
+    upper_slots = (
+        db.query(YardSlot)
+        .filter(
+            YardSlot.block_id == slot.block_id,
+            YardSlot.sira == slot.sira,
+            YardSlot.kolon == slot.kolon,
+            YardSlot.kat > slot.kat,
+        )
+        .order_by(YardSlot.kat)
+        .all()
+    )
+    if not upper_slots:
+        return None
+
+    # Ust katlarda atama (gecmis veya aktif) var mi?
+    upper_ids = [s.id for s in upper_slots]
+    has_upper_asg = (
+        db.query(ContainerSlotAssignment)
+        .filter(ContainerSlotAssignment.slot_id.in_(upper_ids))
+        .first()
+    )
+    upper_kat_list = [str(s.kat) for s in upper_slots]
+    if has_upper_asg:
+        return (
+            f"Üst katlarda (kat {', '.join(upper_kat_list)}) konteyner var; "
+            f"alt destek (kat {slot.kat}) silinemez. "
+            f"Önce üst katları boşaltın."
+        )
+    return (
+        f"Üst katlarda (kat {', '.join(upper_kat_list)}) slot tanımlı; "
+        f"alt destek silinirse stacking bozulur. "
+        f"Önce üst katlardaki slotları silin."
+    )
+
+
+def _check_stacking_for_assignment(db: Session, slot: YardSlot) -> Optional[str]:
+    """
+    Konteyner yerlestirilmeden once: bu sira/kolon'da alt kat'ta
+    DOLU slot var mi? Yoksa konteyner havada kalir.
+
+    Kat 1 (zemin) icin her zaman OK.
+    None = OK, str = hata mesaji.
+    """
+    if slot.kat <= 1:
+        return None  # Zemin kat — destek gerekmiyor
+
+    # Hemen alt kat'ta ayni sira/kolon'da slot var mi?
+    lower_slot = (
+        db.query(YardSlot)
+        .filter(
+            YardSlot.block_id == slot.block_id,
+            YardSlot.sira == slot.sira,
+            YardSlot.kolon == slot.kolon,
+            YardSlot.kat == slot.kat - 1,
+        )
+        .first()
+    )
+    if not lower_slot:
+        return (
+            f"Alt katta (kat {slot.kat - 1}) sıra {slot.sira} kolon {slot.kolon} "
+            f"slot yok — konteyner havada kalır. Önce zemin kata slot ekleyin."
+        )
+
+    # Alt slot dolu mu (aktif atama)?
+    has_active = (
+        db.query(ContainerSlotAssignment)
+        .filter(
+            ContainerSlotAssignment.slot_id == lower_slot.id,
+            ContainerSlotAssignment.gate_out_tarihi.is_(None),
+        )
+        .first()
+    )
+    if not has_active:
+        return (
+            f"Alt kat ({lower_slot.kod}) boş — konteyner havada kalır. "
+            f"Önce alt kata konteyner yerleştirin."
+        )
+    return None
+
+
+def _check_stacking_for_release(db: Session, slot: YardSlot) -> Optional[str]:
+    """
+    Konteyner tahliye edilmeden once: ustunde dolu konteyner var mi?
+    Varsa tahliye reddedilir (ust havada kalir).
+
+    None = OK, str = hata mesaji.
+    """
+    upper_full = (
+        db.query(YardSlot)
+        .join(
+            ContainerSlotAssignment,
+            ContainerSlotAssignment.slot_id == YardSlot.id,
+        )
+        .filter(
+            YardSlot.block_id == slot.block_id,
+            YardSlot.sira == slot.sira,
+            YardSlot.kolon == slot.kolon,
+            YardSlot.kat > slot.kat,
+            ContainerSlotAssignment.gate_out_tarihi.is_(None),
+        )
+        .order_by(YardSlot.kat)
+        .all()
+    )
+    if not upper_full:
+        return None
+    kats = [str(s.kat) for s in upper_full]
+    return (
+        f"Üst katlarda (kat {', '.join(kats)}) dolu konteyner var — "
+        f"alt destek tahliye edilemez. Önce üst katları boşaltın."
+    )
+
+
 def _block_summary(block: YardBlock, db: Session) -> YardBlockSummary:
     """Compute occupancy stats for a block."""
     slot_count = db.query(YardSlot).filter(YardSlot.block_id == block.id).count()
@@ -508,6 +631,12 @@ def delete_slot(
             400,
             "Bu slotun atama gecmisi var; silmek yerine PATCH ile aktif=false yapin.",
         )
+
+    # Stacking kontrolu: ust katta slot varsa havada kalir
+    stacking_err = _check_stacking_for_delete(db, s)
+    if stacking_err:
+        raise HTTPException(400, f"Stacking kuralı: {stacking_err}")
+
     db.delete(s)
     db.commit()
     return None
@@ -517,21 +646,69 @@ def delete_slot(
 def renumber_row(
     block_id: int,
     sira: int,
-    kat: int,
+    kat: int = None,  # opsiyonel — verilmezse tum katlar birlikte renumber
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
     """
-    Bir sira+kat'taki slotlari kompakt yeniden numarala.
+    Bir siradaki slotlari kompakt yeniden numarala.
 
     Ornek: kolonlar [1, 3, 5] -> [1, 2, 3] (boslukları kapatir).
-    Atama geçmisli slotlar dahil hepsi yeniden numaralanır;
-    slot.id sabit kalır, sadece kolon ve kod degisir — assignment FK'leri etkilenmez.
+
+    Stacking integrity: kat verilmezse (default), o sıradaki TÜM katlar
+    birlikte renumber edilir — boylelikle stacking bozulmaz.
+    Kat verilirse sadece o kat etkilenir (DİKKAT: stacking bozulabilir).
+
+    Slot.id sabit kalır, sadece kolon ve kod degisir — assignment FK'leri etkilenmez.
     """
     block = db.query(YardBlock).filter(YardBlock.id == block_id).first()
     if not block:
         raise HTTPException(404, "Blok bulunamadi")
 
+    if kat is None:
+        # TUM katlari senkronize renumber et — stacking korunur
+        # Once tum kolonlari topla (her kat icin)
+        all_slots = (
+            db.query(YardSlot)
+            .filter(YardSlot.block_id == block_id, YardSlot.sira == sira)
+            .order_by(YardSlot.kolon, YardSlot.kat, YardSlot.id)
+            .all()
+        )
+        if not all_slots:
+            return {"ok": True, "renumbered": 0, "toplam_slot": 0, "sira": sira}
+
+        # Distinct eski kolon -> yeni kolon eslesmesi
+        old_kolons = sorted(set(s.kolon for s in all_slots))
+        kolon_map = {old: new for new, old in enumerate(old_kolons, 1)}
+
+        # PostgreSQL unique cakismasini onlemek icin: once tum kolonlari
+        # negatif gecici degerlere ata, sonra hedeflere
+        changed = 0
+        for s in all_slots:
+            new_kolon = kolon_map[s.kolon]
+            if s.kolon != new_kolon:
+                s.kolon = -s.kolon  # gecici negatif (cakisma engelle)
+        db.flush()
+
+        for s in all_slots:
+            target = kolon_map[-s.kolon] if s.kolon < 0 else s.kolon
+            if s.kolon != target:
+                s.kolon = target
+                s.kod = _slot_kod(block.kod, s.sira, target, s.kat)
+                changed += 1
+
+        # max_kolon guncelle
+        actual_max = max(s.kolon for s in all_slots)
+        if block.max_kolon < actual_max:
+            block.max_kolon = actual_max
+
+        db.commit()
+        return {
+            "ok": True, "renumbered": changed, "toplam_slot": len(all_slots),
+            "sira": sira, "tum_katlar": True,
+        }
+
+    # Belirli bir kat'i renumber et (stacking dikkat!)
     slots = (
         db.query(YardSlot)
         .filter(
@@ -546,21 +723,21 @@ def renumber_row(
         return {"ok": True, "renumbered": 0, "toplam_slot": 0, "sira": sira, "kat": kat}
 
     changed = 0
-    new_codes_used = set()  # uniqueness icin
+    # Once gecici negatif degerlere ata (unique cakisma onleme)
+    for s in slots:
+        s.kolon = -s.kolon
+    db.flush()
 
-    # Iki gecmemeli — once tum slot.kolon'lari INT_MAX'tan baslat ki
-    # unique constraint cakismasin (varsa)
     for i, s in enumerate(slots):
-        # Kolon = i+1 (1-based)
         new_kolon = i + 1
-        if s.kolon == new_kolon:
-            continue
-        s.kolon = new_kolon
-        s.kod = _slot_kod(block.kod, sira, new_kolon, kat)
-        changed += 1
-        new_codes_used.add(s.kod)
+        original_kolon = -s.kolon
+        if original_kolon != new_kolon:
+            s.kolon = new_kolon
+            s.kod = _slot_kod(block.kod, sira, new_kolon, kat)
+            changed += 1
+        else:
+            s.kolon = new_kolon  # yine de pozitife geri dondur
 
-    # max_kolon'i guncelle (kompakt sonrasinda azaldiysa hep ayni kalir)
     actual_max = max(s.kolon for s in slots)
     if block.max_kolon < actual_max:
         block.max_kolon = actual_max
@@ -780,6 +957,11 @@ def create_assignment(
             f"Konteyner zaten yerlesik (atama #{cur.id} slot={cur.slot.kod if cur.slot else '?'})",
         )
 
+    # Stacking kontrolu: ust kata yerlestirilirken alt kat dolu mu?
+    stacking_err = _check_stacking_for_assignment(db, slot)
+    if stacking_err:
+        raise HTTPException(400, f"Stacking kuralı: {stacking_err}")
+
     a = ContainerSlotAssignment(
         container_id=container.id,
         slot_id=slot.id,
@@ -817,6 +999,12 @@ def release_assignment(
         raise HTTPException(404, "Atama bulunamadi")
     if a.gate_out_tarihi is not None:
         raise HTTPException(400, f"Bu atama zaten tahliye edilmis ({a.gate_out_tarihi})")
+
+    # Stacking kontrolu: bu slotun ustunde dolu konteyner varsa tahliye edilemez
+    if a.slot:
+        stacking_err = _check_stacking_for_release(db, a.slot)
+        if stacking_err:
+            raise HTTPException(400, f"Stacking kuralı: {stacking_err}")
 
     a.gate_out_tarihi = data.gate_out_tarihi or now_utc()
     a.cikis_kullanici = current_user.kullanici_adi
