@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}CFS - Container Freight Station{% endblock %}
+{% block content %}
+<style>
+.tip-stuffing{background:#DBEAFE;color:#1E40AF;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:700;}
+.tip-stripping{background:#FEF3C7;color:#92400E;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:700;}
+.tip-transit{background:#F3F4F6;color:#4B5563;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:700;}
+.alert{padding:0.6rem 1rem;border-radius:6px;margin-bottom:0.75rem;font-size:0.875rem;display:none;}
+.alert.show{display:block;}
+.alert.success{background:#D1FAE5;color:#065F46;}
+.alert.error{background:#FEE2E2;color:#991B1B;}
+</style>
+<div class="page-header">
+    <div><h1 class="page-title">CFS — Container Freight Station</h1>
+    <p class="page-subtitle">Stuffing (yük → konteyner), stripping (konteyner → yük), transit</p></div>
+    <button class="btn btn-primary" onclick="openNew()" style="background:#0EA5E9;">+ Yeni CFS Talebi</button>
+</div>
+<div id="alertBox" class="alert"></div>
+<div class="card">
+    <div id="listBody"><em class="text-muted">Yükleniyor...</em></div>
+</div>
+
+<div id="cfsModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
+    <div class="card" style="max-width:560px;width:95%;">
+        <div class="card-header"><h2 class="card-title">Yeni CFS</h2><button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button></div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Tip *</label>
+                    <select class="form-select" id="fTip">
+                        <option value="stuffing">Stuffing (yük → konteyner)</option>
+                        <option value="stripping">Stripping (konteyner → yük)</option>
+                        <option value="transit">Transit</option>
+                    </select>
+                </div>
+                <div class="form-group"><label class="form-label">Konteyner No</label><input class="form-input" id="fKont" style="text-transform:uppercase;font-family:monospace;"></div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Acente</label><input class="form-input" id="fAcente"></div>
+                <div class="form-group"><label class="form-label">Rejim</label>
+                    <select class="form-select" id="fRejim"><option value="">—</option><option value="ihrac">İhraç</option><option value="ithal">İthal</option><option value="transit">Transit</option></select>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Toplam Ağırlık (kg)</label><input type="number" class="form-input" id="fAgirlik"></div>
+                <div class="form-group"><label class="form-label">Paket Sayısı</label><input type="number" class="form-input" id="fPaket"></div>
+            </div>
+            <div class="form-group"><label class="form-label">Yük Açıklaması</label><textarea class="form-input" id="fYuk" rows="2"></textarea></div>
+            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Oluştur</button><button class="btn btn-secondary" onclick="closeModal()">İptal</button></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
+function showAlert(m,t){const a=document.getElementById('alertBox');a.textContent=m;a.className='alert show '+t;if(t==='success')setTimeout(()=>a.classList.remove('show'),3500);}
+async function loadList(){
+    const list=await(await fetch('/api/cfs/requests?limit=100')).json();
+    if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">CFS talebi yok.</div>';return;}
+    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Talep No</th><th>Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right">Ağırlık</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>';
+    list.forEach(r=>{
+        const tt=new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
+        let actions='';
+        if(r.durum==='acik') actions=`<button class="btn btn-sm" onclick="approve(${r.id})" style="background:#10B981;color:white;">Onayla</button>`;
+        else if(r.durum==='onaylandi') actions=`<button class="btn btn-sm" onclick="start(${r.id})">Başlat</button>`;
+        else if(r.durum==='operasyonda') actions=`<button class="btn btn-sm" onclick="complete(${r.id})" style="background:#10B981;color:white;">Tamamla</button>`;
+        html+=`<tr><td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td><td><span class="tip-${r.tip}">${r.tip}</span></td><td style="font-family:monospace;">${escapeHtml(r.konteyner_no||'-')}</td><td>${escapeHtml(r.acente||'-')}</td><td class="text-right">${r.toplam_agirlik_kg?r.toplam_agirlik_kg.toLocaleString('tr-TR')+' kg':'-'}</td><td>${r.durum}</td><td class="text-muted">${tt}</td><td>${actions}</td></tr>`;
+    });
+    html+='</tbody></table>';
+    document.getElementById('listBody').innerHTML=html;
+}
+function openNew(){document.getElementById('cfsModal').style.display='flex';['fKont','fAcente','fAgirlik','fPaket','fYuk'].forEach(i=>document.getElementById(i).value='');}
+function closeModal(){document.getElementById('cfsModal').style.display='none';}
+async function submitNew(){
+    const payload={
+        tip:document.getElementById('fTip').value,
+        konteyner_no:document.getElementById('fKont').value.trim().toUpperCase()||null,
+        acente:document.getElementById('fAcente').value.trim()||null,
+        rejim:document.getElementById('fRejim').value||null,
+        toplam_agirlik_kg:parseFloat(document.getElementById('fAgirlik').value)||null,
+        paket_sayisi:parseInt(document.getElementById('fPaket').value)||null,
+        yuk_aciklama:document.getElementById('fYuk').value.trim()||null,
+    };
+    const r=await fetch('/api/cfs/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();
+    if(!r.ok){showAlert('Hata: '+(d.detail||''),'error');return;}
+    showAlert(`CFS ${d.talep_no} olusturuldu`,'success');closeModal();loadList();
+}
+async function approve(id){if(!confirm('Onayla?'))return;const r=await fetch(`/api/cfs/requests/${id}/approve`,{method:'POST'});if(r.ok){showAlert('Onaylandı','success');loadList();}}
+async function start(id){const r=await fetch(`/api/cfs/requests/${id}/start`,{method:'POST'});if(r.ok){showAlert('Başlatıldı','success');loadList();}}
+async function complete(id){if(!confirm('Tamamla?'))return;const r=await fetch(`/api/cfs/requests/${id}/complete`,{method:'POST'});if(r.ok){showAlert('Tamamlandı','success');loadList();}}
+loadList();
+</script>
+{% endblock %}

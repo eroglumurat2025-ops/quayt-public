@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Sıvı Yük Operasyonu{% endblock %}
+{% block content %}
+<style>
+.tank-card{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:1rem;}
+.tank-bar{height:14px;background:var(--mist);border-radius:7px;overflow:hidden;margin:0.5rem 0;}
+.tank-fill{height:100%;background:linear-gradient(90deg,#10B981,#059669);transition:width 0.3s;}
+.tank-fill.warn{background:linear-gradient(90deg,#F59E0B,#D97706);}
+.tank-fill.full{background:linear-gradient(90deg,#EF4444,#991B1B);}
+.alert{padding:0.6rem 1rem;border-radius:6px;margin-bottom:0.75rem;font-size:0.875rem;display:none;}
+.alert.show{display:block;}
+.alert.success{background:#D1FAE5;color:#065F46;}
+.alert.error{background:#FEE2E2;color:#991B1B;}
+</style>
+<div class="page-header">
+    <div><h1 class="page-title">Sıvı Yük Operasyonu</h1>
+    <p class="page-subtitle">Tank stoku + tahliye/yükleme operasyonları</p></div>
+    <div class="flex gap-1">
+        <button class="btn btn-secondary" onclick="openTankModal()">+ Tank</button>
+        <button class="btn btn-primary" onclick="openOpModal()" style="background:#10B981;">+ Yeni Operasyon</button>
+    </div>
+</div>
+<div id="alertBox" class="alert"></div>
+
+<h3 style="font-size:1rem; margin-bottom:0.5rem;">Tanklar</h3>
+<div id="tanksGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
+
+<h3 style="font-size:1rem; margin-bottom:0.5rem;">Operasyonlar</h3>
+<div class="card"><div id="opsBody"><em>Yükleniyor...</em></div></div>
+
+<!-- Tank modal -->
+<div id="tankModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
+    <div class="card" style="max-width:480px;width:95%;">
+        <div class="card-header"><h2 class="card-title">Yeni Tank</h2><button class="btn btn-sm btn-secondary" onclick="closeTankModal()">X</button></div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Kod *</label><input class="form-input" id="tKod"></div>
+                <div class="form-group"><label class="form-label">Akışkan *</label>
+                    <select class="form-select" id="tTip"><option value="petrol_urunleri">Petrol Ürünleri</option><option value="kimyasal">Kimyasal</option><option value="lpg">LPG</option><option value="lng">LNG</option><option value="bitkisel_yag">Bitkisel Yağ</option><option value="diger">Diğer</option></select>
+                </div>
+            </div>
+            <div class="form-group"><label class="form-label">Ad *</label><input class="form-input" id="tAd"></div>
+            <div class="form-group"><label class="form-label">Kapasite (m³) *</label><input type="number" step="1" class="form-input" id="tKap"></div>
+            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitTank()" style="flex:1;">Oluştur</button><button class="btn btn-secondary" onclick="closeTankModal()">İptal</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- Op modal -->
+<div id="opModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
+    <div class="card" style="max-width:560px;width:95%;">
+        <div class="card-header"><h2 class="card-title">Yeni Sıvı Operasyon</h2><button class="btn btn-sm btn-secondary" onclick="closeOpModal()">X</button></div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Yön *</label>
+                    <select class="form-select" id="oYon"><option value="tahliye">Tahliye (gemi → tank)</option><option value="yukleme">Yükleme (tank → gemi)</option></select>
+                </div>
+                <div class="form-group"><label class="form-label">Tank *</label><select class="form-select" id="oTank"></select></div>
+            </div>
+            <div class="form-group"><label class="form-label">Gemi Adı *</label><input class="form-input" id="oGemi"></div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Akışkan Tipi *</label>
+                    <select class="form-select" id="oAkiskan"><option value="petrol_urunleri">Petrol</option><option value="kimyasal">Kimyasal</option><option value="lpg">LPG</option><option value="lng">LNG</option><option value="bitkisel_yag">Bitkisel Yağ</option><option value="diger">Diğer</option></select>
+                </div>
+                <div class="form-group"><label class="form-label">Plan Miktar (m³) *</label><input type="number" step="1" class="form-input" id="oMiktar"></div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Plan Başla</label><input type="datetime-local" class="form-input" id="oBasla"></div>
+                <div class="form-group"><label class="form-label">Plan Bitiş</label><input type="datetime-local" class="form-input" id="oBitis"></div>
+            </div>
+            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitOp()" style="flex:1; background:#10B981;">Operasyon Aç</button><button class="btn btn-secondary" onclick="closeOpModal()">İptal</button></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
+function showAlert(m,t){const a=document.getElementById('alertBox');a.textContent=m;a.className='alert show '+t;if(t==='success')setTimeout(()=>a.classList.remove('show'),3500);}
+
+async function loadTanks(){
+    const list=await(await fetch('/api/liquid/tanks')).json();
+    if(!list.length){document.getElementById('tanksGrid').innerHTML='<em class="text-muted">Tank yok</em>';return;}
+    document.getElementById('tanksGrid').innerHTML=list.map(t=>{
+        const cls=t.doluluk_pct>=90?'full':(t.doluluk_pct>=70?'warn':'');
+        return `<div class="tank-card">
+            <div style="display:flex; justify-content:space-between;"><strong style="font-family:monospace;">${escapeHtml(t.kod)}</strong><span style="font-size:0.7rem; background:var(--mist); padding:0.15rem 0.4rem; border-radius:3px;">${t.akiskan_tipi}</span></div>
+            <div style="font-size:0.85rem; color:var(--slate); margin-top:0.25rem;">${escapeHtml(t.ad)}</div>
+            <div class="tank-bar"><div class="tank-fill ${cls}" style="width:${t.doluluk_pct}%;"></div></div>
+            <div style="font-size:0.78rem; color:var(--slate);">${t.mevcut_m3.toLocaleString('tr-TR')} / ${t.kapasite_m3.toLocaleString('tr-TR')} m³ (%${t.doluluk_pct})</div>
+        </div>`;
+    }).join('');
+}
+
+async function loadOps(){
+    const list=await(await fetch('/api/liquid/operations?limit=50')).json();
+    if(!list.length){document.getElementById('opsBody').innerHTML='<em class="text-muted">Operasyon yok</em>';return;}
+    let html='<table style="width:100%; font-size:0.875rem;"><thead><tr><th>Op No</th><th>Yön</th><th>Tank</th><th>Gemi</th><th>Akışkan</th><th class="text-right">Plan m³</th><th class="text-right">Gerçek</th><th>Durum</th><th></th></tr></thead><tbody>';
+    list.forEach(op=>{
+        let actions='';
+        if(op.durum==='planli')actions=`<button class="btn btn-sm" onclick="startOp(${op.id})">Başlat</button>`;
+        else if(op.durum==='basladi')actions=`<button class="btn btn-sm" onclick="completeOp(${op.id})" style="background:#10B981;color:white;">Tamamla</button>`;
+        html+=`<tr><td class="text-bold" style="font-family:monospace;">${escapeHtml(op.operasyon_no)}</td><td>${op.yon}</td><td>${escapeHtml(op.tank_kod||'-')}</td><td>${escapeHtml(op.gemi_adi)}</td><td>${op.akiskan_tipi}</td><td class="text-right">${op.plan_miktar_m3}</td><td class="text-right">${op.gerceklesen_m3||'-'}</td><td>${op.durum}</td><td>${actions}</td></tr>`;
+    });
+    html+='</tbody></table>';
+    document.getElementById('opsBody').innerHTML=html;
+}
+
+function openTankModal(){document.getElementById('tankModal').style.display='flex';['tKod','tAd','tKap'].forEach(i=>document.getElementById(i).value='');}
+function closeTankModal(){document.getElementById('tankModal').style.display='none';}
+async function submitTank(){
+    const payload={kod:document.getElementById('tKod').value.trim().toUpperCase(),ad:document.getElementById('tAd').value.trim(),akiskan_tipi:document.getElementById('tTip').value,kapasite_m3:parseFloat(document.getElementById('tKap').value)};
+    if(!payload.kod||!payload.ad||!payload.kapasite_m3){showAlert('Tüm alanlar zorunlu','error');return;}
+    const r=await fetch('/api/liquid/tanks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();if(!r.ok){showAlert('Hata: '+d.detail,'error');return;}
+    showAlert('Tank eklendi','success');closeTankModal();loadTanks();
+}
+
+async function openOpModal(){
+    const tanks=await(await fetch('/api/liquid/tanks')).json();
+    document.getElementById('oTank').innerHTML=tanks.map(t=>`<option value="${t.id}">${escapeHtml(t.kod)} (${t.doluluk_pct}%)</option>`).join('');
+    document.getElementById('opModal').style.display='flex';
+}
+function closeOpModal(){document.getElementById('opModal').style.display='none';}
+async function submitOp(){
+    const payload={
+        yon:document.getElementById('oYon').value,
+        tank_id:parseInt(document.getElementById('oTank').value),
+        gemi_adi:document.getElementById('oGemi').value.trim(),
+        akiskan_tipi:document.getElementById('oAkiskan').value,
+        plan_miktar_m3:parseFloat(document.getElementById('oMiktar').value),
+        plan_basla:document.getElementById('oBasla').value||null,
+        plan_bitis:document.getElementById('oBitis').value||null,
+    };
+    if(!payload.gemi_adi||!payload.plan_miktar_m3){showAlert('Gemi adı ve miktar zorunlu','error');return;}
+    const r=await fetch('/api/liquid/operations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();if(!r.ok){showAlert('Hata: '+d.detail,'error');return;}
+    showAlert(`Operasyon ${d.operasyon_no} olustu`,'success');closeOpModal();loadOps();
+}
+async function startOp(id){const r=await fetch(`/api/liquid/operations/${id}/start`,{method:'POST'});if(r.ok){showAlert('Başlatıldı','success');loadOps();}}
+async function completeOp(id){
+    const m=prompt('Gerçekleşen miktar (m³):');
+    if(!m||parseFloat(m)<=0)return;
+    const r=await fetch(`/api/liquid/operations/${id}/complete`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gerceklesen_m3:parseFloat(m)})});
+    if(r.ok){showAlert('Tamamlandı','success');loadOps();loadTanks();}
+}
+
+loadTanks();loadOps();
+</script>
+{% endblock %}

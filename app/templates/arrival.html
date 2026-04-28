@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}GYT - Gemi/Tren Yanaşma Talepleri{% endblock %}
+
+{% block content %}
+<style>
+    .gyt-toolbar {
+        display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;
+        background:var(--white); border:1px solid var(--border);
+        border-radius:8px; padding:0.625rem 0.875rem;
+        margin-bottom:1rem;
+    }
+    .durum-pill {
+        display:inline-block; padding:0.15rem 0.55rem;
+        border-radius:4px; font-size:0.7rem; font-weight:700;
+        text-transform:uppercase; letter-spacing:0.4px;
+    }
+    .durum-acik { background:#FEF3C7; color:#92400E; }
+    .durum-onaylandi { background:#DBEAFE; color:#1E40AF; }
+    .durum-operasyonda { background:#D1FAE5; color:#065F46; }
+    .durum-tamamlandi { background:#F3F4F6; color:#4B5563; }
+    .durum-iptal { background:#FEE2E2; color:#991B1B; }
+    .servis-pill {
+        font-family:monospace; font-size:0.7rem;
+        padding:0.1rem 0.4rem; border-radius:3px;
+        background:var(--mist); color:var(--ocean);
+    }
+    .alert { padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none; }
+    .alert.show { display:block; }
+    .alert.success { background:#D1FAE5; color:#065F46; }
+    .alert.error { background:#FEE2E2; color:#991B1B; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">GYT — Gemi/Tren Yanaşma Talepleri</h1>
+        <p class="page-subtitle">Acente yanaşma talepleri, onay → berth ataması</p>
+    </div>
+    <button class="btn btn-primary" onclick="openNewModal()" style="background:#7C3AED;">+ Yeni GYT</button>
+</div>
+
+<div id="alertBox" class="alert"></div>
+
+<div class="gyt-toolbar">
+    <label style="font-size:0.85rem;">Durum:
+        <select id="filterDurum" onchange="loadList()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
+            <option value="">Tümü</option>
+            <option value="acik">Açık</option>
+            <option value="onaylandi">Onaylandı</option>
+            <option value="operasyonda">Operasyonda</option>
+            <option value="tamamlandi">Tamamlandı</option>
+            <option value="iptal">İptal</option>
+        </select>
+    </label>
+    <label style="font-size:0.85rem;">Servis:
+        <select id="filterServis" onchange="loadList()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
+            <option value="">Tümü</option>
+            <option value="konteyner">Konteyner</option>
+            <option value="roro">RoRo</option>
+            <option value="ropax">RoPax</option>
+            <option value="genel_yuk">Genel Yük</option>
+            <option value="sivi_yuk">Sıvı Yük</option>
+            <option value="tren">Tren</option>
+            <option value="proje">Proje</option>
+        </select>
+    </label>
+    <button class="btn btn-sm btn-secondary" onclick="loadList()" style="margin-left:auto;">Yenile</button>
+</div>
+
+<div class="card">
+    <div id="listBody"><em class="text-muted">Yükleniyor...</em></div>
+</div>
+
+<!-- Yeni / Detay Modal -->
+<div id="gytModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:680px; width:95%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title" id="modalTitle">Yeni GYT</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button>
+        </div>
+        <div style="padding:1rem;" id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg; a.className = 'alert show ' + type;
+    if (type === 'success') setTimeout(() => a.classList.remove('show'), 3500);
+}
+
+async function loadList() {
+    const params = new URLSearchParams();
+    const d = document.getElementById('filterDurum').value;
+    const s = document.getElementById('filterServis').value;
+    if (d) params.set('durum', d);
+    if (s) params.set('servis_tipi', s);
+    try {
+        const list = await (await fetch('/api/arrival/requests?' + params.toString())).json();
+        if (!list.length) {
+            document.getElementById('listBody').innerHTML = '<div style="padding:2rem; text-align:center; color:var(--slate);">GYT yok.</div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
+            + '<th>Talep No</th><th>Gemi</th><th>Servis</th>'
+            + '<th>Acente</th><th>ETA</th>'
+            + '<th>Durum</th><th>Berth</th><th>Talep Tarihi</th>'
+            + '</tr></thead><tbody>';
+        list.forEach(r => {
+            const eta = r.eta ? new Date(r.eta).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '-';
+            const tt = new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
+            html += `<tr style="cursor:pointer;" onclick="openDetail(${r.id})">
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
+                <td><strong>${escapeHtml(r.gemi_adi)}</strong>${r.imo ? `<div style="font-size:0.7rem; color:var(--slate);">IMO ${r.imo}</div>` : ''}</td>
+                <td><span class="servis-pill">${escapeHtml(r.servis_tipi)}</span></td>
+                <td>${escapeHtml(r.acente || '-')}</td>
+                <td>${eta}</td>
+                <td><span class="durum-pill durum-${r.durum}">${escapeHtml(r.durum)}</span></td>
+                <td>${r.berth_kod ? `<span class="servis-pill">${escapeHtml(r.berth_kod)}</span>` : '-'}</td>
+                <td class="text-muted">${tt}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('listBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('listBody').innerHTML = `<em>Hata: ${escapeHtml(e.message)}</em>`;
+    }
+}
+
+function openNewModal() {
+    document.getElementById('modalTitle').textContent = 'Yeni GYT';
+    document.getElementById('modalBody').innerHTML = `
+        <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">Servis Tipi *</label>
+                <select class="form-select" id="fServis">
+                    <option value="konteyner">Konteyner</option>
+                    <option value="roro">RoRo</option>
+                    <option value="ropax">RoPax</option>
+                    <option value="genel_yuk">Genel Yük</option>
+                    <option value="sivi_yuk">Sıvı Yük</option>
+                    <option value="tren">Tren</option>
+                    <option value="proje">Proje</option>
+                </select>
+            </div>
+            <div class="form-group"><label class="form-label">Gemi Adı *</label><input class="form-input" id="fGemi"></div>
+        </div>
+        <div class="form-grid-3">
+            <div class="form-group"><label class="form-label">IMO</label><input type="number" class="form-input" id="fImo"></div>
+            <div class="form-group"><label class="form-label">Varış Sefer</label><input class="form-input" id="fVaris"></div>
+            <div class="form-group"><label class="form-label">Kalkış Sefer</label><input class="form-input" id="fKalkis"></div>
+        </div>
+        <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">Acente</label><input class="form-input" id="fAcente"></div>
+            <div class="form-group"><label class="form-label">Liner Kodu</label><input class="form-input" id="fLiner"></div>
+        </div>
+        <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">ETA</label><input type="datetime-local" class="form-input" id="fEta"></div>
+            <div class="form-group"><label class="form-label">ETD</label><input type="datetime-local" class="form-input" id="fEtd"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="fAciklama" rows="2"></textarea></div>
+        <div class="flex gap-1 mt-2">
+            <button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Talep Oluştur</button>
+            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
+        </div>
+    `;
+    document.getElementById('gytModal').style.display = 'flex';
+}
+
+function closeModal() { document.getElementById('gytModal').style.display = 'none'; }
+
+async function submitNew() {
+    const payload = {
+        servis_tipi: document.getElementById('fServis').value,
+        gemi_adi: document.getElementById('fGemi').value.trim(),
+        imo: parseInt(document.getElementById('fImo').value) || null,
+        varis_sefer_no: document.getElementById('fVaris').value.trim() || null,
+        kalkis_sefer_no: document.getElementById('fKalkis').value.trim() || null,
+        acente: document.getElementById('fAcente').value.trim() || null,
+        liner_kodu: document.getElementById('fLiner').value.trim() || null,
+        eta: document.getElementById('fEta').value || null,
+        etd: document.getElementById('fEtd').value || null,
+        aciklama: document.getElementById('fAciklama').value.trim() || null,
+    };
+    if (!payload.gemi_adi) { showAlert('Gemi adı gerekli', 'error'); return; }
+    try {
+        const r = await fetch('/api/arrival/requests', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        if (!r.ok) { showAlert('Hata: ' + (d.detail || ''), 'error'); return; }
+        showAlert(`GYT ${d.talep_no} oluşturuldu`, 'success');
+        closeModal(); await loadList();
+    } catch (e) { showAlert('Hata: ' + e.message, 'error'); }
+}
+
+async function openDetail(id) {
+    const r = await (await fetch(`/api/arrival/requests/${id}`)).json();
+    document.getElementById('modalTitle').textContent = `GYT ${r.talep_no}`;
+    let actions = '';
+    if (r.durum === 'acik') {
+        actions = `
+            <button class="btn btn-sm btn-primary" onclick="approveReq(${r.id})" style="background:#10B981;">Onayla</button>
+            <button class="btn btn-sm" onclick="cancelReq(${r.id})" style="background:#EF4444; color:white;">İptal</button>
+        `;
+    } else if (r.durum === 'onaylandi') {
+        actions = `<button class="btn btn-sm btn-primary" onclick="startOp(${r.id})">Operasyonu Başlat</button>`;
+    } else if (r.durum === 'operasyonda') {
+        actions = `<button class="btn btn-sm btn-primary" onclick="completeOp(${r.id})" style="background:#10B981;">Tamamla</button>`;
+    }
+    document.getElementById('modalBody').innerHTML = `
+        <div class="form-grid-2" style="font-size:0.875rem;">
+            <div><strong>Durum:</strong> <span class="durum-pill durum-${r.durum}">${r.durum}</span></div>
+            <div><strong>Servis:</strong> ${r.servis_tipi}</div>
+            <div><strong>Gemi:</strong> ${escapeHtml(r.gemi_adi)}</div>
+            <div><strong>IMO:</strong> ${r.imo || '-'}</div>
+            <div><strong>Acente:</strong> ${escapeHtml(r.acente || '-')}</div>
+            <div><strong>Liner:</strong> ${escapeHtml(r.liner_kodu || '-')}</div>
+            <div><strong>Varış sefer:</strong> ${escapeHtml(r.varis_sefer_no || '-')}</div>
+            <div><strong>Kalkış sefer:</strong> ${escapeHtml(r.kalkis_sefer_no || '-')}</div>
+            <div><strong>ETA:</strong> ${r.eta ? new Date(r.eta).toLocaleString('tr-TR') : '-'}</div>
+            <div><strong>ETD:</strong> ${r.etd ? new Date(r.etd).toLocaleString('tr-TR') : '-'}</div>
+            <div><strong>Berth:</strong> ${r.berth_kod || '-'}</div>
+            <div><strong>Talep tarihi:</strong> ${new Date(r.talep_tarihi).toLocaleString('tr-TR')}</div>
+        </div>
+        ${r.aciklama ? `<div style="margin-top:0.75rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px; font-size:0.85rem;"><strong>Açıklama:</strong> ${escapeHtml(r.aciklama)}</div>` : ''}
+        ${r.iptal_sebebi ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#FEE2E2; color:#991B1B; border-radius:6px; font-size:0.85rem;"><strong>İptal sebebi:</strong> ${escapeHtml(r.iptal_sebebi)}</div>` : ''}
+        <div class="flex gap-1 mt-2">${actions} <button class="btn btn-sm btn-secondary" onclick="closeModal()">Kapat</button></div>
+    `;
+    document.getElementById('gytModal').style.display = 'flex';
+}
+
+async function approveReq(id) {
+    if (!confirm('GYT onaylansın mı?')) return;
+    const r = await fetch(`/api/arrival/requests/${id}/approve`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({}),
+    });
+    const d = await r.json();
+    if (!r.ok) { alert('Hata: ' + d.detail); return; }
+    closeModal(); showAlert('Onaylandı', 'success'); loadList();
+}
+async function startOp(id) {
+    const r = await fetch(`/api/arrival/requests/${id}/start-operation`, {method:'POST'});
+    if (!r.ok) { alert('Hata'); return; }
+    closeModal(); showAlert('Operasyon başladı', 'success'); loadList();
+}
+async function completeOp(id) {
+    const r = await fetch(`/api/arrival/requests/${id}/complete`, {method:'POST'});
+    if (!r.ok) { alert('Hata'); return; }
+    closeModal(); showAlert('Tamamlandı', 'success'); loadList();
+}
+async function cancelReq(id) {
+    const sebep = prompt('İptal sebebi:');
+    if (!sebep || sebep.length < 3) return;
+    const r = await fetch(`/api/arrival/requests/${id}/cancel`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({sebep}),
+    });
+    if (!r.ok) { alert('Hata'); return; }
+    closeModal(); showAlert('İptal edildi', 'success'); loadList();
+}
+
+loadList();
+</script>
+{% endblock %}

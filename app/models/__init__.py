@@ -16,6 +16,10 @@ from app.models.gate import GateEvent
 from app.models.berth import Berth, BerthAllocation
 from app.models.equipment import Equipment, EquipmentEvent, WeighingRecord
 from app.models.event_log import EventLog
+from app.models.arrival_request import ArrivalRequest
+from app.models.cfs import CfsRequest
+from app.models.liquid import LiquidTank, LiquidOperation
+from app.models.service_request import ServiceRequest, TallyRecord
 
 __all__ = [
     # Vessels
@@ -46,4 +50,8 @@ __all__ = [
     "Equipment", "EquipmentEvent", "WeighingRecord",
     # Event Log (Faz 2B.6)
     "EventLog",
+    # Faz 2C.1-5
+    "ArrivalRequest", "CfsRequest",
+    "LiquidTank", "LiquidOperation",
+    "ServiceRequest", "TallyRecord",
 ]

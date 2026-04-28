@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Puantör Kayıtları{% endblock %}
+{% block content %}
+<style>
+.nokta-pill{padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:700;text-transform:uppercase;}
+.nokta-kapi{background:#FEF3C7;color:#92400E;}
+.nokta-cfs{background:#DBEAFE;color:#1E40AF;}
+.nokta-yard{background:#D1FAE5;color:#065F46;}
+.nokta-gemi{background:#E0E7FF;color:#3730A3;}
+.nokta-tank{background:#FCE7F3;color:#9D174D;}
+.dur-saglam{color:#10B981;}
+.dur-hasarli{color:#EF4444;font-weight:600;}
+.dur-eksik,.dur-fazla{color:#D97706;font-weight:600;}
+.alert{padding:0.6rem 1rem;border-radius:6px;margin-bottom:0.75rem;font-size:0.875rem;display:none;}
+.alert.show{display:block;}
+.alert.success{background:#D1FAE5;color:#065F46;}
+.alert.error{background:#FEE2E2;color:#991B1B;}
+</style>
+<div class="page-header">
+    <div><h1 class="page-title">Puantör Kayıtları</h1>
+    <p class="page-subtitle">Kapı, CFS, yard, gemi, tank kontrol/sayım kayıtları (denetim)</p></div>
+    <button class="btn btn-primary" onclick="openNew()" style="background:#06B6D4;">+ Yeni Sayım</button>
+</div>
+<div id="alertBox" class="alert"></div>
+
+<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;">
+    <select id="fNokta" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm noktalar</option><option value="kapi">Kapı</option><option value="cfs">CFS</option><option value="yard">Yard</option><option value="gemi">Gemi</option><option value="tank">Tank</option></select>
+    <input id="fKont" placeholder="Konteyner no" oninput="loadList()" style="padding:0.25rem;">
+    <select id="fDurum" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm tespitler</option><option value="saglam">Sağlam</option><option value="hasarli">Hasarlı</option><option value="eksik">Eksik</option><option value="fazla">Fazla</option><option value="muhure_acik">Mühür Açık</option></select>
+</div>
+
+<div class="card"><div id="listBody"><em>Yükleniyor...</em></div></div>
+
+<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
+    <div class="card" style="max-width:560px;width:95%;">
+        <div class="card-header"><h2 class="card-title">Yeni Puantör Kaydı</h2><button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button></div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Nokta *</label>
+                    <select class="form-select" id="fNNokta"><option value="kapi">Kapı</option><option value="cfs">CFS</option><option value="yard">Yard</option><option value="gemi">Gemi</option><option value="tank">Tank</option></select>
+                </div>
+                <div class="form-group"><label class="form-label">Konteyner No</label><input class="form-input" id="fNKont" style="text-transform:uppercase;font-family:monospace;"></div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Sayım (adet)</label><input type="number" class="form-input" id="fNAdet"></div>
+                <div class="form-group"><label class="form-label">Ağırlık (kg)</label><input type="number" class="form-input" id="fNKg"></div>
+            </div>
+            <div class="form-group"><label class="form-label">Durum Tespiti</label>
+                <select class="form-select" id="fNDurum"><option value="">—</option><option value="saglam">Sağlam</option><option value="hasarli">Hasarlı</option><option value="eksik">Eksik</option><option value="fazla">Fazla</option><option value="muhure_acik">Mühür Açık</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">Notlar</label><textarea class="form-input" id="fNNot" rows="2"></textarea></div>
+            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNew()" style="flex:1; background:#06B6D4;">Kaydet</button><button class="btn btn-secondary" onclick="closeModal()">İptal</button></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
+function showAlert(m,t){const a=document.getElementById('alertBox');a.textContent=m;a.className='alert show '+t;if(t==='success')setTimeout(()=>a.classList.remove('show'),3500);}
+
+async function loadList(){
+    const params=new URLSearchParams();
+    const n=document.getElementById('fNokta').value;const k=document.getElementById('fKont').value.trim();const d=document.getElementById('fDurum').value;
+    if(n)params.set('nokta',n);if(k)params.set('konteyner_no',k);if(d)params.set('durum_tespit',d);
+    const list=await(await fetch('/api/tally/?'+params.toString())).json();
+    if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">Kayıt yok.</div>';return;}
+    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Zaman</th><th>Nokta</th><th>Puantör</th><th>Konteyner</th><th class="text-right">Adet</th><th class="text-right">Kg</th><th>Tespit</th><th>Notlar</th></tr></thead><tbody>';
+    list.forEach(r=>{
+        const z=new Date(r.zaman);
+        html+=`<tr>
+            <td class="text-muted">${z.toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})}</td>
+            <td><span class="nokta-pill nokta-${r.nokta}">${r.nokta}</span></td>
+            <td>${escapeHtml(r.puantor)}</td>
+            <td style="font-family:monospace;">${escapeHtml(r.konteyner_no||'-')}</td>
+            <td class="text-right">${r.sayim_adet??'-'}</td>
+            <td class="text-right">${r.sayim_agirlik_kg?r.sayim_agirlik_kg.toLocaleString('tr-TR'):'-'}</td>
+            <td><span class="dur-${r.durum_tespit||''}">${escapeHtml(r.durum_tespit||'-')}</span></td>
+            <td style="font-size:0.78rem; color:var(--slate);">${escapeHtml((r.notlar||'').slice(0,40))}</td>
+        </tr>`;
+    });
+    html+='</tbody></table>';
+    document.getElementById('listBody').innerHTML=html;
+}
+
+function openNew(){
+    ['fNKont','fNAdet','fNKg','fNNot'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('fNDurum').value='';
+    document.getElementById('modal').style.display='flex';
+}
+function closeModal(){document.getElementById('modal').style.display='none';}
+
+async function submitNew(){
+    const payload={
+        nokta:document.getElementById('fNNokta').value,
+        konteyner_no:document.getElementById('fNKont').value.trim().toUpperCase()||null,
+        sayim_adet:parseInt(document.getElementById('fNAdet').value)||null,
+        sayim_agirlik_kg:parseFloat(document.getElementById('fNKg').value)||null,
+        durum_tespit:document.getElementById('fNDurum').value||null,
+        notlar:document.getElementById('fNNot').value.trim()||null,
+    };
+    const r=await fetch('/api/tally/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();if(!r.ok){showAlert('Hata: '+d.detail,'error');return;}
+    showAlert('Kaydedildi','success');closeModal();loadList();
+}
+
+loadList();
+</script>
+{% endblock %}

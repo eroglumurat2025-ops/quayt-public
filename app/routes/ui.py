@@ -523,6 +523,35 @@ def tartim_page(request: Request):
 # CUSTOMER PORTAL (Faz 2B.5)
 # ============================================================
 
+# ============================================================
+# Faz 2C — Operasyon Genisleme UI'lari (kompakt liste sayfalari)
+# ============================================================
+
+@router.get("/arrival", response_class=HTMLResponse)
+def arrival_page(request: Request):
+    return templates.TemplateResponse(request=request, name="arrival.html", context={})
+
+
+@router.get("/cfs", response_class=HTMLResponse)
+def cfs_page(request: Request):
+    return templates.TemplateResponse(request=request, name="cfs.html", context={})
+
+
+@router.get("/liquid", response_class=HTMLResponse)
+def liquid_page(request: Request):
+    return templates.TemplateResponse(request=request, name="liquid.html", context={})
+
+
+@router.get("/talepler", response_class=HTMLResponse)
+def talepler_page(request: Request):
+    return templates.TemplateResponse(request=request, name="talepler.html", context={})
+
+
+@router.get("/puantor", response_class=HTMLResponse)
+def puantor_page(request: Request):
+    return templates.TemplateResponse(request=request, name="puantor.html", context={})
+
+
 @router.get("/portal", response_class=HTMLResponse)
 def portal_page(request: Request, db: Session = Depends(get_db)):
     from app.auth import get_current_user_optional

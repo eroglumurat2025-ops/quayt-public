@@ -1,0 +1,139 @@
+"""
+Quayt - Genel Talep + Puantor Modelleri
+Faz 2C.4 ve 2C.5
+
+ServiceRequest: musteri/acente acık talep — genel amacli
+    (orn 'reefer plug istegi', 'OOG yer talebi', 'rapor talebi')
+
+TallyRecord: puantor (kontrol/sayim) kaydı
+    - Kapi puantoru: gate-in/out aninda gormeyle dogrulama
+    - CFS puantoru: dolum/bosaltimda paket sayimi
+    - Yard puantoru: stok kontrol
+"""
+
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import (
+    Integer, String, DateTime, Text, ForeignKey, Float, Index,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+class ServiceRequest(Base):
+    """Genel servis/operasyon talebi."""
+    __tablename__ = "service_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    talep_no: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
+
+    # Kategori: ekipman, izin, rapor, ozel_islem, sikayet, diger
+    kategori: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+
+    # Durum: yeni | atandi | islemde | tamamlandi | reddedildi | iptal
+    durum: Mapped[str] = mapped_column(
+        String(20), default="yeni", nullable=False, index=True
+    )
+
+    # Oncelik: dusuk | normal | yuksek | acil
+    oncelik: Mapped[str] = mapped_column(
+        String(10), default="normal", nullable=False, index=True
+    )
+
+    baslik: Mapped[str] = mapped_column(String(200), nullable=False)
+    aciklama: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # Talep eden
+    customer_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("customers.id"), nullable=True, index=True
+    )
+    iletisim_adi: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    iletisim_telefon: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    iletisim_eposta: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+
+    # Atanan kullanici (liman tarafi)
+    atanan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
+
+    # Iliskili kayitlar (opsiyonel)
+    container_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("containers.id"), nullable=True, index=True
+    )
+    calculation_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("calculations.id"), nullable=True, index=True
+    )
+
+    yanit: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    kapanma_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    talep_tarihi: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False, index=True
+    )
+    tamamlanma_tarihi: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
+    customer = relationship("Customer")
+    container = relationship("Container")
+
+    __table_args__ = (
+        Index("ix_servreq_durum_tarih", "durum", "talep_tarihi"),
+        Index("ix_servreq_atanan", "atanan_kullanici", "durum"),
+    )
+
+    def __repr__(self):
+        return f"<ServiceRequest {self.talep_no} {self.kategori} {self.durum}>"
+
+
+class TallyRecord(Base):
+    """
+    Puantor kaydi — operasyonel kontrol noktasi.
+    Birinin (puantor) bir noktayi sayim/kontrol kaydi.
+    """
+    __tablename__ = "tally_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Kontrol noktasi: kapi | cfs | yard | gemi | tank
+    nokta: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+
+    # Operasyon ilgisi
+    container_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("containers.id"), nullable=True, index=True
+    )
+    konteyner_no: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, index=True)
+    arrival_request_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("arrival_requests.id"), nullable=True, index=True
+    )
+    cfs_request_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("cfs_requests.id"), nullable=True, index=True
+    )
+
+    # Sayim: paket adet, agirlik, durum, vs
+    sayim_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    sayim_agirlik_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    durum_tespit: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    # 'saglam', 'hasarli', 'eksik', 'fazla', 'mufeze_acik', vs.
+
+    notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    fotograf_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+
+    puantor: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    zaman: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False, index=True
+    )
+
+    container = relationship("Container")
+
+    __table_args__ = (
+        Index("ix_tally_nokta_zaman", "nokta", "zaman"),
+    )
+
+    def __repr__(self):
+        return f"<Tally {self.nokta} {self.puantor} {self.zaman}>"

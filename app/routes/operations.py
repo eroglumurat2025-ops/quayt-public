@@ -1,0 +1,596 @@
+"""
+Quayt - Faz 2C.2-5 Operasyonel API'ler
+CFS, Sıvı Yük, Talepler, Puantor (kompakt tek dosya).
+"""
+
+from datetime import datetime, date as date_type
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from sqlalchemy import desc
+from pydantic import BaseModel, Field
+
+from app.database import get_db
+from app.auth import get_current_user, require_admin, require_operator
+from app.events import record_event
+from app.models import (
+    CfsRequest, LiquidTank, LiquidOperation,
+    ServiceRequest, TallyRecord, Container, User,
+)
+
+
+# ============================================================
+# CFS (Faz 2C.2)
+# ============================================================
+
+cfs_router = APIRouter(prefix="/api/cfs", tags=["cfs"])
+
+
+class CfsCreate(BaseModel):
+    tip: str = Field(..., pattern="^(stuffing|stripping|transit)$")
+    container_id: Optional[int] = None
+    konteyner_no: Optional[str] = Field(default=None, max_length=20)
+    customer_id: Optional[int] = None
+    acente: Optional[str] = None
+    yuk_aciklama: Optional[str] = None
+    toplam_agirlik_kg: Optional[float] = Field(default=None, ge=0)
+    paket_sayisi: Optional[int] = Field(default=None, ge=0)
+    hs_kod: Optional[str] = None
+    rejim: Optional[str] = Field(default=None, pattern="^(ihrac|ithal|transit)$")
+    aciklama: Optional[str] = None
+
+
+def _next_cfs_no(db: Session) -> str:
+    yil = datetime.utcnow().year
+    prefix = f"CFS-{yil}-"
+    last = (
+        db.query(CfsRequest)
+        .filter(CfsRequest.talep_no.like(prefix + "%"))
+        .order_by(CfsRequest.talep_no.desc())
+        .first()
+    )
+    n = 1
+    if last:
+        try:
+            n = int(last.talep_no.split("-")[-1]) + 1
+        except (ValueError, IndexError):
+            n = db.query(CfsRequest).filter(CfsRequest.talep_no.like(prefix + "%")).count() + 1
+    return f"{prefix}{n:06d}"
+
+
+@cfs_router.post("/requests", status_code=201)
+def cfs_create(
+    data: CfsCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    r = CfsRequest(
+        talep_no=_next_cfs_no(db),
+        durum="acik",
+        olusturan_kullanici=current_user.kullanici_adi,
+        **data.model_dump(),
+    )
+    db.add(r); db.flush()
+    record_event(
+        db, tip="cfs.created",
+        mesaj=f"CFS {r.talep_no}: {r.tip} (konteyner {r.konteyner_no or '?'})",
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+def _cfs_resp(r: CfsRequest) -> dict:
+    return {
+        "id": r.id, "talep_no": r.talep_no, "tip": r.tip, "durum": r.durum,
+        "container_id": r.container_id, "konteyner_no": r.konteyner_no,
+        "customer_id": r.customer_id, "acente": r.acente,
+        "yuk_aciklama": r.yuk_aciklama,
+        "toplam_agirlik_kg": r.toplam_agirlik_kg, "paket_sayisi": r.paket_sayisi,
+        "hs_kod": r.hs_kod, "rejim": r.rejim,
+        "talep_tarihi": r.talep_tarihi.isoformat(),
+        "operasyon_tarihi": r.operasyon_tarihi.isoformat() if r.operasyon_tarihi else None,
+        "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
+        "aciklama": r.aciklama,
+        "olusturan_kullanici": r.olusturan_kullanici,
+    }
+
+
+@cfs_router.get("/requests")
+def cfs_list(
+    durum: Optional[str] = None,
+    tip: Optional[str] = None,
+    konteyner_no: Optional[str] = None,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    q = db.query(CfsRequest)
+    if durum: q = q.filter(CfsRequest.durum == durum)
+    if tip: q = q.filter(CfsRequest.tip == tip)
+    if konteyner_no:
+        q = q.filter(CfsRequest.konteyner_no.ilike(f"%{konteyner_no.upper()}%"))
+    rows = q.order_by(desc(CfsRequest.talep_tarihi)).limit(limit).all()
+    return [_cfs_resp(r) for r in rows]
+
+
+@cfs_router.post("/requests/{req_id}/approve")
+def cfs_approve(
+    req_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r: raise HTTPException(404, "CFS bulunamadi")
+    if r.durum != "acik":
+        raise HTTPException(400, f"Sadece 'acik' onaylanir, mevcut: {r.durum}")
+    r.durum = "onaylandi"
+    r.onaylayan_kullanici = current_user.kullanici_adi
+    record_event(
+        db, tip="cfs.approved",
+        mesaj=f"CFS {r.talep_no} onaylandi",
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+@cfs_router.post("/requests/{req_id}/start")
+def cfs_start(
+    req_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r: raise HTTPException(404, "CFS bulunamadi")
+    if r.durum != "onaylandi":
+        raise HTTPException(400, f"Onaylanmis olmali, mevcut: {r.durum}")
+    r.durum = "operasyonda"
+    r.operasyon_tarihi = datetime.utcnow()
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+@cfs_router.post("/requests/{req_id}/complete")
+def cfs_complete(
+    req_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r: raise HTTPException(404, "CFS bulunamadi")
+    if r.durum not in ("operasyonda", "onaylandi"):
+        raise HTTPException(400, f"Tamamlamak icin operasyonda/onaylandi olmali")
+    r.durum = "tamamlandi"
+    r.tamamlanma_tarihi = datetime.utcnow()
+    record_event(
+        db, tip="cfs.completed",
+        mesaj=f"CFS {r.talep_no} tamamlandi",
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+# ============================================================
+# Sıvı Yuk (Faz 2C.3)
+# ============================================================
+
+liquid_router = APIRouter(prefix="/api/liquid", tags=["liquid"])
+
+
+class TankCreate(BaseModel):
+    kod: str = Field(..., min_length=1, max_length=20)
+    ad: str = Field(..., min_length=1, max_length=100)
+    akiskan_tipi: str = Field(..., pattern="^(petrol_urunleri|kimyasal|lpg|lng|bitkisel_yag|diger)$")
+    kapasite_m3: float = Field(..., gt=0)
+    berth_id: Optional[int] = None
+    aciklama: Optional[str] = None
+
+
+class LiquidOpCreate(BaseModel):
+    yon: str = Field(..., pattern="^(tahliye|yukleme)$")
+    tank_id: int
+    gemi_adi: str = Field(..., min_length=1, max_length=100)
+    imo: Optional[int] = None
+    sefer_no: Optional[str] = None
+    acente: Optional[str] = None
+    akiskan_tipi: str
+    plan_miktar_m3: float = Field(..., gt=0)
+    plan_basla: Optional[datetime] = None
+    plan_bitis: Optional[datetime] = None
+    aciklama: Optional[str] = None
+
+
+def _next_liquid_op_no(db: Session) -> str:
+    yil = datetime.utcnow().year
+    prefix = f"SVI-{yil}-"
+    last = (
+        db.query(LiquidOperation)
+        .filter(LiquidOperation.operasyon_no.like(prefix + "%"))
+        .order_by(LiquidOperation.operasyon_no.desc())
+        .first()
+    )
+    n = 1
+    if last:
+        try: n = int(last.operasyon_no.split("-")[-1]) + 1
+        except (ValueError, IndexError):
+            n = db.query(LiquidOperation).filter(
+                LiquidOperation.operasyon_no.like(prefix + "%")).count() + 1
+    return f"{prefix}{n:06d}"
+
+
+@liquid_router.post("/tanks", status_code=201)
+def tank_create(
+    data: TankCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    if db.query(LiquidTank).filter(LiquidTank.kod == data.kod).first():
+        raise HTTPException(400, f"Tank kodu '{data.kod}' zaten var")
+    t = LiquidTank(**data.model_dump())
+    db.add(t); db.commit(); db.refresh(t)
+    return {"id": t.id, "kod": t.kod, "ad": t.ad, "kapasite_m3": t.kapasite_m3, "doluluk_pct": t.doluluk_pct}
+
+
+@liquid_router.get("/tanks")
+def tanks_list(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = db.query(LiquidTank).filter(LiquidTank.aktif.is_(True)).order_by(LiquidTank.kod).all()
+    return [
+        {"id": t.id, "kod": t.kod, "ad": t.ad, "akiskan_tipi": t.akiskan_tipi,
+         "kapasite_m3": t.kapasite_m3, "mevcut_m3": t.mevcut_m3, "doluluk_pct": t.doluluk_pct,
+         "berth_id": t.berth_id}
+        for t in rows
+    ]
+
+
+@liquid_router.post("/operations", status_code=201)
+def liquid_op_create(
+    data: LiquidOpCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    tank = db.query(LiquidTank).filter(LiquidTank.id == data.tank_id).first()
+    if not tank: raise HTTPException(404, "Tank bulunamadi")
+    op = LiquidOperation(
+        operasyon_no=_next_liquid_op_no(db),
+        olusturan_kullanici=current_user.kullanici_adi,
+        **data.model_dump(),
+    )
+    db.add(op); db.flush()
+    record_event(
+        db, tip="liquid.operation_created",
+        mesaj=f"Sıvı op {op.operasyon_no}: {op.yon} {op.plan_miktar_m3}m³ {op.akiskan_tipi}",
+        entity_tipi="liquid_operation", entity_id=op.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit(); db.refresh(op)
+    return _liquid_resp(op)
+
+
+def _liquid_resp(op: LiquidOperation) -> dict:
+    return {
+        "id": op.id, "operasyon_no": op.operasyon_no,
+        "yon": op.yon, "durum": op.durum,
+        "tank_id": op.tank_id, "tank_kod": op.tank.kod if op.tank else None,
+        "gemi_adi": op.gemi_adi, "imo": op.imo, "sefer_no": op.sefer_no,
+        "akiskan_tipi": op.akiskan_tipi,
+        "plan_miktar_m3": op.plan_miktar_m3, "gerceklesen_m3": op.gerceklesen_m3,
+        "plan_basla": op.plan_basla.isoformat() if op.plan_basla else None,
+        "plan_bitis": op.plan_bitis.isoformat() if op.plan_bitis else None,
+        "gercek_basla": op.gercek_basla.isoformat() if op.gercek_basla else None,
+        "gercek_bitis": op.gercek_bitis.isoformat() if op.gercek_bitis else None,
+        "aciklama": op.aciklama,
+    }
+
+
+@liquid_router.get("/operations")
+def liquid_ops_list(
+    durum: Optional[str] = None,
+    yon: Optional[str] = None,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    q = db.query(LiquidOperation)
+    if durum: q = q.filter(LiquidOperation.durum == durum)
+    if yon: q = q.filter(LiquidOperation.yon == yon)
+    rows = q.order_by(desc(LiquidOperation.created_at)).limit(limit).all()
+    return [_liquid_resp(op) for op in rows]
+
+
+@liquid_router.post("/operations/{op_id}/start")
+def liquid_op_start(
+    op_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    op = db.query(LiquidOperation).filter(LiquidOperation.id == op_id).first()
+    if not op: raise HTTPException(404, "Operasyon bulunamadi")
+    if op.durum != "planli":
+        raise HTTPException(400, f"Planli olmali, mevcut: {op.durum}")
+    op.durum = "basladi"; op.gercek_basla = datetime.utcnow()
+    db.commit(); db.refresh(op)
+    return _liquid_resp(op)
+
+
+class LiquidCompleteRequest(BaseModel):
+    gerceklesen_m3: float = Field(..., gt=0)
+
+
+@liquid_router.post("/operations/{op_id}/complete")
+def liquid_op_complete(
+    op_id: int,
+    data: LiquidCompleteRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    gerceklesen_m3 = data.gerceklesen_m3
+    op = db.query(LiquidOperation).filter(LiquidOperation.id == op_id).first()
+    if not op: raise HTTPException(404, "Operasyon bulunamadi")
+    if op.durum != "basladi":
+        raise HTTPException(400, f"Basladi olmali, mevcut: {op.durum}")
+    op.durum = "tamamlandi"
+    op.gerceklesen_m3 = gerceklesen_m3
+    op.gercek_bitis = datetime.utcnow()
+    # Tank stogu guncelle
+    if op.tank:
+        if op.yon == "tahliye":
+            op.tank.mevcut_m3 = min(op.tank.mevcut_m3 + gerceklesen_m3, op.tank.kapasite_m3)
+        else:  # yukleme
+            op.tank.mevcut_m3 = max(op.tank.mevcut_m3 - gerceklesen_m3, 0)
+    record_event(
+        db, tip="liquid.operation_completed",
+        mesaj=f"Sıvı op {op.operasyon_no} tamam: {gerceklesen_m3}m³",
+        entity_tipi="liquid_operation", entity_id=op.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+    )
+    db.commit(); db.refresh(op)
+    return _liquid_resp(op)
+
+
+# ============================================================
+# Service Requests / Talepler (Faz 2C.4)
+# ============================================================
+
+servreq_router = APIRouter(prefix="/api/service-requests", tags=["service-requests"])
+
+
+class ServiceRequestCreate(BaseModel):
+    kategori: str = Field(..., pattern="^(ekipman|izin|rapor|ozel_islem|sikayet|diger)$")
+    baslik: str = Field(..., min_length=3, max_length=200)
+    aciklama: Optional[str] = None
+    oncelik: str = Field(default="normal", pattern="^(dusuk|normal|yuksek|acil)$")
+    customer_id: Optional[int] = None
+    iletisim_adi: Optional[str] = None
+    iletisim_telefon: Optional[str] = None
+    iletisim_eposta: Optional[str] = None
+    container_id: Optional[int] = None
+    calculation_id: Optional[int] = None
+
+
+class ServiceRequestAssign(BaseModel):
+    atanan_kullanici: str = Field(..., min_length=1, max_length=50)
+
+
+class ServiceRequestResolve(BaseModel):
+    yanit: str = Field(..., min_length=3)
+
+
+def _next_servreq_no(db: Session) -> str:
+    yil = datetime.utcnow().year
+    prefix = f"TLP-{yil}-"
+    last = (
+        db.query(ServiceRequest)
+        .filter(ServiceRequest.talep_no.like(prefix + "%"))
+        .order_by(ServiceRequest.talep_no.desc())
+        .first()
+    )
+    n = 1
+    if last:
+        try: n = int(last.talep_no.split("-")[-1]) + 1
+        except (ValueError, IndexError):
+            n = db.query(ServiceRequest).filter(
+                ServiceRequest.talep_no.like(prefix + "%")).count() + 1
+    return f"{prefix}{n:06d}"
+
+
+def _sr_resp(r: ServiceRequest) -> dict:
+    return {
+        "id": r.id, "talep_no": r.talep_no, "kategori": r.kategori,
+        "durum": r.durum, "oncelik": r.oncelik,
+        "baslik": r.baslik, "aciklama": r.aciklama,
+        "customer_id": r.customer_id,
+        "iletisim_adi": r.iletisim_adi,
+        "iletisim_telefon": r.iletisim_telefon,
+        "iletisim_eposta": r.iletisim_eposta,
+        "atanan_kullanici": r.atanan_kullanici,
+        "container_id": r.container_id, "calculation_id": r.calculation_id,
+        "yanit": r.yanit, "kapanma_sebebi": r.kapanma_sebebi,
+        "talep_tarihi": r.talep_tarihi.isoformat(),
+        "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
+        "olusturan_kullanici": r.olusturan_kullanici,
+    }
+
+
+@servreq_router.post("/", status_code=201)
+def sr_create(
+    data: ServiceRequestCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    r = ServiceRequest(
+        talep_no=_next_servreq_no(db),
+        durum="yeni",
+        olusturan_kullanici=current_user.kullanici_adi,
+        **data.model_dump(),
+    )
+    db.add(r); db.flush()
+    record_event(
+        db, tip="service_request.created",
+        mesaj=f"Talep {r.talep_no}: {r.baslik[:60]} ({r.kategori})",
+        entity_tipi="service_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi,
+        seviye="warning" if r.oncelik in ("yuksek", "acil") else "info",
+    )
+    db.commit(); db.refresh(r)
+    return _sr_resp(r)
+
+
+@servreq_router.get("/")
+def sr_list(
+    durum: Optional[str] = None,
+    kategori: Optional[str] = None,
+    oncelik: Optional[str] = None,
+    atanan: Optional[str] = None,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    q = db.query(ServiceRequest)
+    if durum: q = q.filter(ServiceRequest.durum == durum)
+    if kategori: q = q.filter(ServiceRequest.kategori == kategori)
+    if oncelik: q = q.filter(ServiceRequest.oncelik == oncelik)
+    if atanan: q = q.filter(ServiceRequest.atanan_kullanici == atanan)
+    rows = q.order_by(desc(ServiceRequest.talep_tarihi)).limit(limit).all()
+    return [_sr_resp(r) for r in rows]
+
+
+@servreq_router.post("/{req_id}/assign")
+def sr_assign(
+    req_id: int,
+    data: ServiceRequestAssign,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
+    if not r: raise HTTPException(404, "Talep bulunamadi")
+    r.atanan_kullanici = data.atanan_kullanici
+    if r.durum == "yeni":
+        r.durum = "atandi"
+    db.commit(); db.refresh(r)
+    return _sr_resp(r)
+
+
+@servreq_router.post("/{req_id}/start")
+def sr_start(
+    req_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
+    if not r: raise HTTPException(404, "Talep bulunamadi")
+    if r.durum not in ("yeni", "atandi"):
+        raise HTTPException(400, f"Mevcut durum: {r.durum}")
+    r.durum = "islemde"
+    db.commit(); db.refresh(r)
+    return _sr_resp(r)
+
+
+@servreq_router.post("/{req_id}/resolve")
+def sr_resolve(
+    req_id: int,
+    data: ServiceRequestResolve,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
+    if not r: raise HTTPException(404, "Talep bulunamadi")
+    r.durum = "tamamlandi"
+    r.yanit = data.yanit
+    r.tamamlanma_tarihi = datetime.utcnow()
+    record_event(
+        db, tip="service_request.resolved",
+        mesaj=f"Talep {r.talep_no} cozumlendi",
+        entity_tipi="service_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+    )
+    db.commit(); db.refresh(r)
+    return _sr_resp(r)
+
+
+# ============================================================
+# Tally Records / Puantor (Faz 2C.5)
+# ============================================================
+
+tally_router = APIRouter(prefix="/api/tally", tags=["tally"])
+
+
+class TallyCreate(BaseModel):
+    nokta: str = Field(..., pattern="^(kapi|cfs|yard|gemi|tank)$")
+    container_id: Optional[int] = None
+    konteyner_no: Optional[str] = Field(default=None, max_length=20)
+    arrival_request_id: Optional[int] = None
+    cfs_request_id: Optional[int] = None
+    sayim_adet: Optional[int] = Field(default=None, ge=0)
+    sayim_agirlik_kg: Optional[float] = Field(default=None, ge=0)
+    durum_tespit: Optional[str] = Field(default=None, max_length=50)
+    notlar: Optional[str] = None
+    fotograf_url: Optional[str] = Field(default=None, max_length=500)
+    zaman: Optional[datetime] = None
+
+
+@tally_router.post("/", status_code=201)
+def tally_create(
+    data: TallyCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    t = TallyRecord(
+        puantor=current_user.kullanici_adi,
+        zaman=data.zaman or datetime.utcnow(),
+        **{k: v for k, v in data.model_dump().items() if k != "zaman"},
+    )
+    db.add(t); db.flush()
+    record_event(
+        db, tip="tally.recorded",
+        mesaj=f"Puantor: {t.nokta} {t.konteyner_no or ''} {t.durum_tespit or ''}",
+        entity_tipi="tally", entity_id=t.id,
+        kullanici=current_user.kullanici_adi,
+        seviye="warning" if t.durum_tespit in ("hasarli", "eksik") else "info",
+    )
+    db.commit(); db.refresh(t)
+    return _tally_resp(t)
+
+
+def _tally_resp(t: TallyRecord) -> dict:
+    return {
+        "id": t.id, "nokta": t.nokta,
+        "container_id": t.container_id, "konteyner_no": t.konteyner_no,
+        "arrival_request_id": t.arrival_request_id, "cfs_request_id": t.cfs_request_id,
+        "sayim_adet": t.sayim_adet, "sayim_agirlik_kg": t.sayim_agirlik_kg,
+        "durum_tespit": t.durum_tespit, "notlar": t.notlar,
+        "fotograf_url": t.fotograf_url,
+        "puantor": t.puantor, "zaman": t.zaman.isoformat(),
+    }
+
+
+@tally_router.get("/")
+def tally_list(
+    nokta: Optional[str] = None,
+    konteyner_no: Optional[str] = None,
+    puantor: Optional[str] = None,
+    durum_tespit: Optional[str] = None,
+    tarih: Optional[date_type] = None,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    q = db.query(TallyRecord)
+    if nokta: q = q.filter(TallyRecord.nokta == nokta)
+    if konteyner_no:
+        q = q.filter(TallyRecord.konteyner_no.ilike(f"%{konteyner_no.upper()}%"))
+    if puantor: q = q.filter(TallyRecord.puantor == puantor)
+    if durum_tespit: q = q.filter(TallyRecord.durum_tespit == durum_tespit)
+    if tarih:
+        from sqlalchemy import func
+        q = q.filter(func.date(TallyRecord.zaman) == tarih)
+    rows = q.order_by(desc(TallyRecord.zaman)).limit(limit).all()
+    return [_tally_resp(t) for t in rows]
