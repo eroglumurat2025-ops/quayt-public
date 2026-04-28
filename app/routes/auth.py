@@ -98,11 +98,12 @@ def login(
     if not verify_password(data.parola, user.parola_hash):
         raise generic_error
 
-    # Başarılı giriş — token üret
+    # Başarılı giriş — token üret (token_version dahil)
     token = create_access_token(
         user_id=user.id,
         tenant_id=user.tenant_id,
         rol=user.rol,
+        token_version=user.token_version,
         remember_me=data.beni_hatirla,
     )
 
@@ -130,11 +131,26 @@ def login(
 
 
 @router.post("/logout")
-def logout(response: Response):
+def logout(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
     """
-    Cookie'yi sil. Token JWT olduğu için server tarafında "iptal" edilemez,
-    sadece istemcide silinir. Süresi dolduğunda zaten geçersiz olur.
+    Tam logout: cookie silinir + User.token_version artirilir.
+    Bu sayede ayni token'i kullanan diger session'lar (ornegin baska tarayici,
+    calinmis cookie) da gecersiz olur.
     """
+    # Aktif kullaniciyi bul ve token_version'i artir (gercek revocation)
+    token = request.cookies.get(COOKIE_NAME)
+    if token:
+        payload = decode_token(token)
+        if payload:
+            user = db.query(User).filter(User.id == payload["user_id"]).first()
+            if user:
+                user.token_version += 1
+                db.commit()
+
     response.delete_cookie(
         key=COOKIE_NAME,
         path="/",
@@ -143,6 +159,30 @@ def logout(response: Response):
         samesite=COOKIE_SAMESITE,
     )
     return {"message": "Cikis yapildi"}
+
+
+@router.post("/revoke-all-sessions")
+def revoke_all_sessions(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """
+    Mevcut kullanicinin TUM aktif sessionlarini iptal et.
+    "Diger cihazlardan cikis yap" senaryosu icin.
+    Token version'i artirir, kullanici tekrar login olmali.
+    """
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        raise HTTPException(401, "Giris yapilmali")
+    payload = decode_token(token)
+    if not payload:
+        raise HTTPException(401, "Token gecersiz")
+    user = db.query(User).filter(User.id == payload["user_id"]).first()
+    if not user:
+        raise HTTPException(404, "Kullanici bulunamadi")
+    user.token_version += 1
+    db.commit()
+    return {"message": "Tum sessionlar iptal edildi", "yeni_version": user.token_version}
 
 
 @router.get("/me", response_model=UserInfo)
@@ -174,6 +214,13 @@ def whoami(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Kullanici bulunamadi veya pasif",
+        )
+
+    # Token version kontrolu — revocation
+    if payload.get("token_version", 0) != user.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Oturum iptal edildi (yeniden login gerekli)",
         )
 
     return UserInfo.model_validate(user)

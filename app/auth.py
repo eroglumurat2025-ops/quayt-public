@@ -79,6 +79,7 @@ def create_access_token(
     user_id: int,
     tenant_id: int,
     rol: str,
+    token_version: int = 1,
     remember_me: bool = False,
 ) -> str:
     """
@@ -87,7 +88,8 @@ def create_access_token(
     Args:
         user_id: Kullanıcının veritabanı id'si
         tenant_id: Hangi tenant (default 1)
-        rol: 'admin' | 'operator' | 'muhasebe'
+        rol: 'admin' | 'operator' | 'muhasebe' | 'veznedar' | 'musteri'
+        token_version: User.token_version anlik degeri (revocation icin)
         remember_me: True ise token 30 gün geçerli, False ise 24 saat
 
     Returns:
@@ -102,6 +104,7 @@ def create_access_token(
         "sub": str(user_id),  # JWT spec'i sub'ın string olmasını ister
         "tenant_id": tenant_id,
         "rol": rol,
+        "tv": token_version,  # token version — revocation icin
         "exp": expire,
         "type": "access",
     }
@@ -115,7 +118,7 @@ def decode_token(token: str) -> Optional[dict]:
     Geçersiz/süresi dolmuş ise None döner (exception fırlatmaz).
 
     Returns:
-        dict {user_id, tenant_id, rol} veya None
+        dict {user_id, tenant_id, rol, token_version} veya None
     """
     if not token:
         return None
@@ -140,6 +143,7 @@ def decode_token(token: str) -> Optional[dict]:
         "user_id": user_id,
         "tenant_id": tenant_id,
         "rol": rol,
+        "token_version": payload.get("tv", 0),  # eski tokenlarda yok = 0 = invalid
     }
 
 
@@ -181,6 +185,15 @@ def get_current_user_optional(
         User.tenant_id == payload["tenant_id"],
         User.aktif == True,
     ).first()
+
+    if not user:
+        return None
+
+    # JWT revocation kontrolu: token_version eslesmiyor mu?
+    # User.token_version artirildiginda (logout, parola degisikligi) tum eski
+    # tokenlar otomatik gecersiz olur.
+    if payload.get("token_version", 0) != user.token_version:
+        return None
 
     return user
 

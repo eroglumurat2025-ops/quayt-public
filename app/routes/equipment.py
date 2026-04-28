@@ -358,7 +358,8 @@ def weighing_daily_report(
 ):
     """Gunluk kantar ozeti: yon ve yuk_tipi bazinda toplam."""
     if tarih is None:
-        tarih = date_type.today()
+        # UTC bazinda bugun — DB UTC'de saklar, local timezone'a gore yanilmamak icin
+        tarih = now_utc().date()
 
     q = db.query(WeighingRecord).filter(func.date(WeighingRecord.zaman) == tarih)
     if kantar_no:

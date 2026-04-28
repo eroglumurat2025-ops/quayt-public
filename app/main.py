@@ -134,7 +134,14 @@ async def require_auth_middleware(request: Request, call_next):
     request.state.tenant_id = payload["tenant_id"]
     request.state.rol = payload["rol"]
 
-    return await call_next(request)
+    # Multi-tenant izolasyon: contextvar'a tenant_id'i koy.
+    # SQLAlchemy event listener bunu kullanarak otomatik filter ekler.
+    from app.tenant_context import current_tenant_id
+    token_ctx = current_tenant_id.set(payload["tenant_id"])
+    try:
+        return await call_next(request)
+    finally:
+        current_tenant_id.reset(token_ctx)
 
 
 # CORS

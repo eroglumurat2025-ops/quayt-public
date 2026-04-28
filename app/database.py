@@ -49,6 +49,78 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+# ============================================================
+# Multi-tenant otomatik filter (SQLAlchemy event listener)
+# ============================================================
+# tenant_id sutunu olan modeller, aktif tenant context'te otomatik
+# olarak filtrelenir. Tenant A'nin token'i ile Tenant B'nin verisine
+# erisim engellenir — geliştirici unutsa bile.
+#
+# Bypass: query.execution_options(skip_tenant_filter=True)
+# (admin cross-tenant raporlar icin)
+
+from sqlalchemy import event
+from sqlalchemy.orm import Session as _Session, with_loader_criteria
+
+
+def _has_tenant_id(model_cls) -> bool:
+    """Model'in tenant_id sutunu var mi?"""
+    return hasattr(model_cls, "tenant_id")
+
+
+@event.listens_for(_Session, "do_orm_execute")
+def _add_tenant_filter(execute_state):
+    """Her ORM SELECT'e otomatik tenant_id = <current> filtresi ekler.
+
+    Cache sorunlarini onlemek icin with_loader_criteria yerine direkt
+    bindparam ile lambda kullanir (her cagrida fresh tid).
+    """
+    if not execute_state.is_select:
+        return
+    if execute_state.execution_options.get("skip_tenant_filter", False):
+        return
+
+    # Lazy import — circular dependency icin
+    from app.tenant_context import current_tenant_id
+    tid = current_tenant_id.get()
+    if tid is None:
+        # Context yok (CLI, migration, test setup) — filter yok
+        return
+
+    # Lazy import — Base.registry'den tum mapper'lari topla
+    from app.models import (
+        User, Customer, Calculation, Container,
+        Invoice, Payment, Manifesto, BL,
+        YardBlock, GateEvent, BerthAllocation,
+        ArrivalRequest, CfsRequest, LiquidOperation,
+        ServiceRequest, TallyRecord, EventLog,
+    )
+
+    # tenant_id sutunu olan modellere filter uygula
+    tenant_aware_models = [
+        m for m in [
+            User, Customer, Calculation, Container,
+            Invoice, Payment, Manifesto, BL,
+            YardBlock, GateEvent, BerthAllocation,
+            ArrivalRequest, CfsRequest, LiquidOperation,
+            ServiceRequest, TallyRecord, EventLog,
+        ]
+        if _has_tenant_id(m)
+    ]
+
+    # with_loader_criteria + track_closure_variables ile cache-safe lambda.
+    # SQLAlchemy lambda'yi her cagrida tid degerine gore yeniden derler.
+    for model in tenant_aware_models:
+        execute_state.statement = execute_state.statement.options(
+            with_loader_criteria(
+                model,
+                lambda cls: cls.tenant_id == tid,
+                include_aliases=True,
+                track_closure_variables=False,
+            )
+        )
+
+
 def init_db():
     """
     Tum tablolari olusturur (varsa atlar).

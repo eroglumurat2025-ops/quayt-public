@@ -58,12 +58,28 @@ def login_page(request: Request):
 
 
 @router.get("/logout")
-def logout_page(request: Request):
-    """Cookie'yi sil, /login'e yönlendir."""
+def logout_page(request: Request, db: Session = Depends(get_db)):
+    """
+    Cookie'yi sil + User.token_version'i artir (gercek revocation),
+    /login'e yonlendir.
+    """
     from fastapi.responses import RedirectResponse
+    from app.auth import decode_token, COOKIE_NAME
+    from app.models import User
+
+    # token_version'i artir → tum eski tokenlar gecersiz olur
+    token = request.cookies.get(COOKIE_NAME)
+    if token:
+        payload = decode_token(token)
+        if payload:
+            user = db.query(User).filter(User.id == payload["user_id"]).first()
+            if user:
+                user.token_version += 1
+                db.commit()
+
     response = RedirectResponse(url="/login", status_code=302)
     response.delete_cookie(
-        key="quayt_token",
+        key=COOKIE_NAME,
         path="/",
         httponly=True,
         samesite="lax",

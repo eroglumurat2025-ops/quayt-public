@@ -51,6 +51,12 @@ class User(Base):
     aktif = Column(Boolean, nullable=False, default=True)
     son_giris = Column(DateTime, nullable=True)
 
+    # JWT token revocation:
+    # Her logout / parola degisikligi / acil cikis'ta arttirilir.
+    # Token'in icindeki tv (token version) bu degerden farkliysa reddedilir.
+    # Sifirdan basla — yeni kullanicilar 1, sonra her revoke +1.
+    token_version = Column(Integer, nullable=False, default=1)
+
     # Timestamp
     created_at = Column(DateTime, nullable=False, default=now_utc)
     updated_at = Column(

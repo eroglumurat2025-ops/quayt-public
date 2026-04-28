@@ -241,6 +241,51 @@ def migrate_user_customer_id():
     return 0
 
 
+def alembic_upgrade():
+    """Alembic ile pending migrationlari uygula (alembic upgrade head)."""
+    import subprocess
+    print("[alembic] Pending migrations uygulaniyor...")
+    result = subprocess.run(
+        ["alembic", "upgrade", "head"],
+        capture_output=True, text=True,
+    )
+    print(result.stdout)
+    if result.stderr:
+        print(result.stderr)
+    return result.returncode
+
+
+def alembic_stamp_head():
+    """
+    Mevcut DB'yi 'baseline'a kadar uygulanmis' olarak isaretler.
+    create_all ile olusturulmus mevcut deployment'larda bir kez calistirin.
+    Sonrasinda yeni migrationlar alembic upgrade head ile uygulanir.
+    """
+    import subprocess
+    print("[alembic] DB stamp head yapiliyor (mevcut semayi baseline say)...")
+    result = subprocess.run(
+        ["alembic", "stamp", "head"],
+        capture_output=True, text=True,
+    )
+    print(result.stdout)
+    if result.stderr:
+        print(result.stderr)
+    return result.returncode
+
+
+def alembic_current():
+    """Mevcut DB'nin Alembic revision'ini goster."""
+    import subprocess
+    result = subprocess.run(
+        ["alembic", "current"],
+        capture_output=True, text=True,
+    )
+    print(result.stdout or "(no current revision)")
+    if result.stderr:
+        print(result.stderr)
+    return 0
+
+
 COMMANDS = {
     "create_admin": create_admin,
     "list_users": list_users,
@@ -248,6 +293,10 @@ COMMANDS = {
     "migrate_invoice_erp": migrate_invoice_erp,
     "migrate_yard_slot_extensions": migrate_yard_slot_extensions,
     "migrate_user_customer_id": migrate_user_customer_id,
+    # Alembic
+    "alembic_upgrade": alembic_upgrade,
+    "alembic_stamp_head": alembic_stamp_head,
+    "alembic_current": alembic_current,
 }
 
 
