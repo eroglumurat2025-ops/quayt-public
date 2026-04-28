@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}AI Asistan - Quayt{% endblock %}
+{% block content %}
+<style>
+.ai-hero { background:linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #EC4899 100%); color:white; border-radius:12px; padding:1.25rem 1.5rem; margin-bottom:1.25rem; position:relative; overflow:hidden; }
+.ai-hero h1 { margin:0 0 0.4rem; font-size:1.4rem; }
+.ai-hero p { margin:0; opacity:0.9; }
+
+.ai-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; }
+.ai-card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
+.ai-card h3 { margin:0 0 0.5rem; font-size:1.05rem; display:flex; align-items:center; gap:0.4rem; }
+.ai-status-dot { width:8px; height:8px; border-radius:50%; }
+.ai-status-dot.ready { background:#10B981; }
+.ai-status-dot.mock { background:#F59E0B; }
+.ai-status-dot.off { background:#94A3B8; }
+.ai-meta { font-size:0.75rem; color:var(--slate); margin-top:0.4rem; }
+
+.ai-feature { display:flex; align-items:center; gap:0.5rem; padding:0.4rem 0; font-size:0.85rem; }
+.ai-feature .k { color:var(--slate); width:90px; }
+.ai-feature .v { color:var(--ocean); font-weight:500; }
+
+#alertBox { padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none; }
+#alertBox.show { display:block; }
+#alertBox.success { background:#D1FAE5; color:#065F46; }
+#alertBox.error { background:#FEE2E2; color:#991B1B; }
+#alertBox.info { background:#DBEAFE; color:#1E40AF; }
+
+pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border-radius:6px; font-family:ui-monospace,monospace; font-size:0.78rem; max-height:240px; overflow:auto; white-space:pre-wrap; word-break:break-all; }
+</style>
+
+<div class="ai-hero">
+    <h1>🤖 Quayt AI Asistan</h1>
+    <p>LLM Co-Pilot · AIS gemi takibi · Predictive ETA · OCR. Production'da gerçek API'lere bağlanır; geliştirmede mock yanıt verir.</p>
+</div>
+
+<div id="alertBox"></div>
+
+<div class="ai-grid">
+    <!-- Status -->
+    <div class="ai-card">
+        <h3>📊 Adapter Durumu</h3>
+        <div id="aiStatus"><em>Yukleniyor...</em></div>
+    </div>
+
+    <!-- LLM Co-Pilot -->
+    <div class="ai-card">
+        <h3>💬 LLM Co-Pilot</h3>
+        <p style="font-size:0.85rem; color:var(--slate);">Doğal dilde sorgu — Claude API tool-calling.</p>
+        <a href="/ai/copilot" class="btn btn-sm btn-primary">Sohbeti Aç →</a>
+    </div>
+
+    <!-- AIS -->
+    <div class="ai-card">
+        <h3>🛰 AIS Pozisyon</h3>
+        <div style="display:flex; gap:0.4rem;">
+            <input id="aisImo" placeholder="IMO numarası" style="flex:1; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+            <button class="btn btn-sm btn-primary" onclick="getAisPos()">Sorgula</button>
+        </div>
+        <div id="aisResult" style="margin-top:0.5rem;"></div>
+    </div>
+
+    <!-- Predictive ETA -->
+    <div class="ai-card">
+        <h3>🎯 Predictive ETA</h3>
+        <div style="display:flex; gap:0.4rem;">
+            <input id="etaImo" placeholder="IMO" style="flex:1; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+            <select id="etaPort" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+                <option>ALSANCAK</option><option>AMBARLI</option><option>MERSIN</option><option>ALIAGA</option><option>GEMLIK</option>
+            </select>
+            <button class="btn btn-sm btn-primary" onclick="getEta()">ETA</button>
+        </div>
+        <div id="etaResult" style="margin-top:0.5rem;"></div>
+    </div>
+
+    <!-- Yard projection -->
+    <div class="ai-card">
+        <h3>📈 Yard Doluluk Projeksiyonu</h3>
+        <div style="display:flex; gap:0.4rem;">
+            <input type="number" id="yardHours" value="24" min="1" max="168" style="width:90px; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+            <button class="btn btn-sm btn-primary" onclick="getYardProj()">Sonraki saat</button>
+        </div>
+        <div id="yardResult" style="margin-top:0.5rem;"></div>
+    </div>
+
+    <!-- OCR -->
+    <div class="ai-card">
+        <h3>📷 OCR — Konteyner / Plaka / Mühür</h3>
+        <p style="font-size:0.85rem; color:var(--slate);">Görsel yükle → metin çıkar.</p>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='container';">Konteyner</button>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='plate';">Plaka</button>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='seal';">Mühür</button>
+            <input type="file" id="ocrFile" accept="image/*" style="display:none;" onchange="ocrUpload(this.files[0])">
+        </div>
+        <div id="ocrResult" style="margin-top:0.5rem;"></div>
+    </div>
+</div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function showAlert(msg, t='info'){const a=document.getElementById('alertBox'); a.textContent=msg; a.className='show '+t; setTimeout(()=>a.classList.remove('show'), 4000);}
+
+// === Status ===
+(async () => {
+    try {
+        const s = await (await fetch('/api/ai/status')).json();
+        function dot(adapter) {
+            if (adapter.ready && !adapter.mock) return '<span class="ai-status-dot ready"></span>';
+            if (adapter.mock) return '<span class="ai-status-dot mock"></span>';
+            return '<span class="ai-status-dot off"></span>';
+        }
+        document.getElementById('aiStatus').innerHTML = `
+            <div class="ai-feature"><span class="k">${dot(s.llm)} LLM</span><span class="v">${escapeHtml(s.llm.provider)}${s.llm.model?' / '+escapeHtml(s.llm.model):''}</span></div>
+            <div class="ai-feature"><span class="k">${dot(s.ais)} AIS</span><span class="v">${escapeHtml(s.ais.provider)}</span></div>
+            <div class="ai-feature"><span class="k">${dot(s.ocr)} OCR</span><span class="v">${escapeHtml(s.ocr.provider)}</span></div>
+            <div class="ai-meta">Yeşil = production · Sarı = mock · Gri = devre dışı</div>
+        `;
+    } catch (e) { document.getElementById('aiStatus').innerHTML = '<em style="color:#EF4444;">Yuklenemedi</em>'; }
+})();
+
+// === AIS ===
+async function getAisPos() {
+    const imo = parseInt(document.getElementById('aisImo').value);
+    if (!imo) { showAlert('IMO gerekli', 'error'); return; }
+    const r = await fetch('/api/ai/ais/' + imo);
+    const d = await r.json();
+    document.getElementById('aisResult').innerHTML = `<pre class="json-out">${escapeHtml(JSON.stringify(d, null, 2))}</pre>`;
+}
+
+// === Predictive ETA ===
+async function getEta() {
+    const imo = parseInt(document.getElementById('etaImo').value);
+    const port = document.getElementById('etaPort').value;
+    if (!imo) { showAlert('IMO gerekli', 'error'); return; }
+    const r = await fetch(`/api/ai/predictive/eta/${imo}?port=${port}`);
+    const d = await r.json();
+    if (d.hata) { document.getElementById('etaResult').innerHTML = `<div style="color:#EF4444; font-size:0.85rem;">${escapeHtml(d.hata)}</div>`; return; }
+    document.getElementById('etaResult').innerHTML = `
+        <div style="font-size:0.85rem; padding:0.5rem; background:var(--mist); border-radius:6px; margin-top:0.4rem;">
+            Pozisyon: <strong>${d.guncel_pozisyon.lat}, ${d.guncel_pozisyon.lon}</strong> · Hız: <strong>${d.guncel_pozisyon.sog} kn</strong><br>
+            Mesafe ${d.varis_limanı}: <strong>${d.mesafe_km} km</strong><br>
+            Tahmini varış: <strong>${new Date(d.tahmini_varis).toLocaleString('tr-TR')}</strong>
+            ${d.ortalama_yanasma_saat ? '<br>Ort. yanaşma süresi: ' + d.ortalama_yanasma_saat + ' saat' : ''}
+        </div>`;
+}
+
+// === Yard projection ===
+async function getYardProj() {
+    const h = parseInt(document.getElementById('yardHours').value) || 24;
+    const r = await fetch(`/api/ai/predictive/yard?hours=${h}`);
+    const d = await r.json();
+    document.getElementById('yardResult').innerHTML = `
+        <div style="font-size:0.85rem; padding:0.5rem; background:var(--mist); border-radius:6px; margin-top:0.4rem;">
+            Şu an: <strong>${d.guncel_dolu}</strong> dolu (%${d.guncel_pct})<br>
+            ${h} saat sonra (tahmin): <strong>${d.tahmini_dolu}</strong> dolu (%${d.tahmini_pct})<br>
+            Net günlük: <strong>${d.net_gunluk > 0 ? '+' : ''}${d.net_gunluk}</strong> konteyner
+            <span style="color:var(--slate);font-size:0.78rem;">(7 gün lineer trend)</span>
+        </div>`;
+}
+
+// === OCR ===
+async function ocrUpload(file) {
+    if (!file) return;
+    const target = window._ocrTarget || 'container';
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch(`/api/ai/ocr/${target}`, {method:'POST', body:fd});
+    const d = await r.json();
+    document.getElementById('ocrResult').innerHTML = `<pre class="json-out">${escapeHtml(JSON.stringify(d, null, 2))}</pre>`;
+}
+</script>
+{% endblock %}

@@ -101,6 +101,22 @@ def wallboard(request: Request):
     )
 
 
+@router.get("/ai", response_class=HTMLResponse)
+def ai_hub(request: Request):
+    """AI hub — adapter durumu + AIS + Predictive + OCR test."""
+    return templates.TemplateResponse(
+        request=request, name="ai_hub.html", context={},
+    )
+
+
+@router.get("/ai/copilot", response_class=HTMLResponse)
+def ai_copilot_page(request: Request):
+    """LLM Co-Pilot chat sayfası."""
+    return templates.TemplateResponse(
+        request=request, name="ai_copilot.html", context={},
+    )
+
+
 @router.get("/integrations", response_class=HTMLResponse)
 def integrations_page(request: Request):
     """Entegrasyonlar hub — Baplie EDI, gümrük, vinç, demo veri."""

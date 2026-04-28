@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}AI Co-Pilot - Quayt{% endblock %}
+{% block content %}
+<style>
+.cp-wrap { max-width:900px; margin:0 auto; height:calc(100vh - 220px); display:flex; flex-direction:column; }
+
+.cp-msgs {
+    flex:1; overflow-y:auto;
+    background:var(--white); border:1px solid var(--border); border-radius:10px;
+    padding:1rem; display:flex; flex-direction:column; gap:0.75rem;
+}
+.cp-msg { display:flex; gap:0.6rem; align-items:flex-start; }
+.cp-msg.user { flex-direction:row-reverse; }
+.cp-avatar { width:32px; height:32px; border-radius:50%; background:#0F172A; color:white; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:600; font-size:0.85rem; }
+.cp-msg.user .cp-avatar { background:#06B6D4; }
+.cp-bubble { padding:0.6rem 0.85rem; border-radius:10px; max-width:80%; font-size:0.92rem; line-height:1.5; }
+.cp-msg.user .cp-bubble { background:#06B6D4; color:white; }
+.cp-msg.assistant .cp-bubble { background:var(--mist); color:var(--ocean); }
+.cp-tools { font-size:0.7rem; color:var(--slate); padding:0.3rem 0.5rem; background:rgba(0,0,0,0.04); border-radius:5px; margin-top:0.4rem; font-family:monospace; }
+
+.cp-input {
+    margin-top:0.75rem; display:flex; gap:0.4rem;
+    background:var(--white); border:1px solid var(--border); border-radius:10px; padding:0.6rem;
+}
+.cp-input textarea {
+    flex:1; border:none; outline:none; resize:none;
+    padding:0.4rem 0.6rem; font-family:inherit; font-size:0.92rem;
+    min-height:40px; max-height:120px;
+}
+.cp-input button { background:#0F172A; color:white; border:none; padding:0 1.2rem; border-radius:6px; cursor:pointer; font-weight:600; }
+.cp-input button:hover { background:#1E293B; }
+.cp-input button:disabled { background:#94A3B8; cursor:not-allowed; }
+
+.cp-suggestions { display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.5rem; }
+.cp-sugg { font-size:0.78rem; padding:0.3rem 0.7rem; background:var(--white); border:1px solid var(--border); border-radius:14px; cursor:pointer; color:var(--slate); }
+.cp-sugg:hover { background:var(--mist); color:var(--ocean); border-color:var(--teal); }
+
+.cp-status { font-size:0.78rem; color:var(--slate); margin-top:0.4rem; text-align:center; }
+.cp-status.mock { color:#92400E; }
+
+pre.cp-json { background:#0F172A; color:#A5F3FC; padding:0.4rem 0.6rem; border-radius:5px; font-size:0.72rem; overflow-x:auto; max-height:180px; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🤖 AI Co-Pilot</h1>
+        <p class="page-subtitle">Doğal dilde sor — sistem tool-calling ile yanıtlar</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/ai" class="btn btn-secondary">← AI Hub</a>
+        <button class="btn btn-secondary" onclick="resetChat()">↻ Yeni Sohbet</button>
+    </div>
+</div>
+
+<div class="cp-wrap">
+    <div class="cp-msgs" id="cpMsgs">
+        <div class="cp-msg assistant">
+            <div class="cp-avatar">🤖</div>
+            <div class="cp-bubble">
+                Merhaba! Ben Quayt AI Co-Pilot. Yard durumu, gate hareketleri, finansal özet,
+                aktif gemiler veya bir konteyner hakkında sorabilirsin.
+                <div class="cp-suggestions">
+                    <span class="cp-sugg" onclick="sendSuggested(this.textContent)">Yard doluluğu nedir?</span>
+                    <span class="cp-sugg" onclick="sendSuggested(this.textContent)">Bugün gate hareketleri</span>
+                    <span class="cp-sugg" onclick="sendSuggested(this.textContent)">Son 7 gün tahsilat özeti</span>
+                    <span class="cp-sugg" onclick="sendSuggested(this.textContent)">Aktif gemiler nelerdir?</span>
+                    <span class="cp-sugg" onclick="sendSuggested(this.textContent)">Açık talepler kaç?</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="cp-input">
+        <textarea id="cpInput" placeholder="Mesajını yaz... (Ctrl+Enter gönderir)" onkeydown="onKey(event)"></textarea>
+        <button onclick="sendMsg()" id="cpSendBtn">Gönder</button>
+    </div>
+    <div class="cp-status" id="cpStatus"></div>
+</div>
+
+<script>
+let history = [];
+
+function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
+
+function appendMsg(role, content, tools=[]) {
+    const wrap = document.getElementById('cpMsgs');
+    const msg = document.createElement('div');
+    msg.className = 'cp-msg ' + role;
+    let toolsHtml = '';
+    if (tools.length) {
+        toolsHtml = '<div class="cp-tools">🔧 Tool çağrıları: ' + tools.map(t => escapeHtml(t.tool)).join(', ') + '</div>';
+    }
+    msg.innerHTML = `
+        <div class="cp-avatar">${role==='user' ? 'Sen' : '🤖'}</div>
+        <div class="cp-bubble">${escapeHtml(content).replace(/\n/g, '<br>')}${toolsHtml}</div>
+    `;
+    wrap.appendChild(msg);
+    wrap.scrollTop = wrap.scrollHeight;
+}
+
+async function sendMsg(text) {
+    const input = document.getElementById('cpInput');
+    const btn = document.getElementById('cpSendBtn');
+    const status = document.getElementById('cpStatus');
+    const msg = (text || input.value).trim();
+    if (!msg) return;
+
+    appendMsg('user', msg);
+    input.value = '';
+    btn.disabled = true;
+    status.textContent = 'Düşünüyor...';
+    status.className = 'cp-status';
+
+    try {
+        const r = await fetch('/api/ai/copilot/chat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({mesaj: msg, history: []}),  // History sunucu tarafından oluşturulmuyor; client tarafından yenileniyor
+        });
+        if (!r.ok) {
+            appendMsg('assistant', 'Hata: ' + r.status + ' ' + (await r.text()).slice(0, 200));
+        } else {
+            const d = await r.json();
+            appendMsg('assistant', d.yanit || '(boş yanıt)', d.tool_calls || []);
+            if (d.mock) {
+                status.textContent = 'Mock mode (ANTHROPIC_API_KEY ayarlı değil — gerçek LLM için env\'e key ekleyin)';
+                status.className = 'cp-status mock';
+            } else {
+                status.textContent = 'Claude API · ' + (d.tool_calls?.length || 0) + ' tool çağrıldı';
+                status.className = 'cp-status';
+            }
+        }
+    } catch (e) {
+        appendMsg('assistant', 'Bağlantı hatası: ' + e.message);
+    } finally {
+        btn.disabled = false;
+        input.focus();
+    }
+}
+
+function sendSuggested(text) {
+    document.getElementById('cpInput').value = text;
+    sendMsg();
+}
+
+function onKey(e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        sendMsg();
+    }
+}
+
+function resetChat() {
+    history = [];
+    document.getElementById('cpMsgs').innerHTML = '';
+    document.getElementById('cpStatus').textContent = '';
+    appendMsg('assistant', 'Yeni sohbet başlatıldı. Nasıl yardımcı olabilirim?');
+}
+
+document.getElementById('cpInput').focus();
+</script>
+{% endblock %}

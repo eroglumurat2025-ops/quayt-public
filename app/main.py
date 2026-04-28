@@ -35,6 +35,7 @@ from app.routes import dashboard_api
 from app.routes import reports
 from app.routes import integrations
 from app.routes import demo_seeder
+from app.routes import ai_router
 from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -160,6 +161,7 @@ app.include_router(dashboard_api.router)
 app.include_router(reports.router)
 app.include_router(integrations.router)
 app.include_router(demo_seeder.router)
+app.include_router(ai_router.router)
 
 
 @app.get("/health")
