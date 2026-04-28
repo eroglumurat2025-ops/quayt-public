@@ -247,10 +247,21 @@ def customer_detail(customer_id: int, request: Request, db: Session = Depends(ge
         CustomerTariff.iptal_tarihi.isnot(None),
     ).order_by(CustomerTariff.iptal_tarihi.desc()).all()
 
-    # All services for the dropdown when adding a new tariff
-    services = db.query(Service).filter(Service.aktif == True).order_by(Service.hizmet_adi).all()
+    # All services for the dropdown when adding a new tariff.
+    # Kategoriye gore gruplanir, kategori icinde hizmet adina gore siralanir.
+    services = (
+        db.query(Service)
+        .filter(Service.aktif == True)
+        .order_by(Service.category_id, Service.hizmet_adi)
+        .all()
+    )
     services_data = [
-        {"hizmet_kodu": s.hizmet_kodu, "hizmet_adi": s.hizmet_adi}
+        {
+            "hizmet_kodu": s.hizmet_kodu,
+            "hizmet_adi": s.hizmet_adi,
+            "kategori_kod": s.category.kod if s.category else "DIGER",
+            "kategori_ad": s.category.ad if s.category else "Diğer",
+        }
         for s in services
     ]
 
@@ -340,28 +351,13 @@ def calculation_detail(calc_id: int, request: Request, db: Session = Depends(get
 # ============================================================
 
 @router.get("/tariff", response_class=HTMLResponse)
-def tariff_page(request: Request, db: Session = Depends(get_db)):
-    from app.models import TariffYear
-    
-    years = db.query(TariffYear).order_by(desc(TariffYear.yil)).all()
-    years_data = [
-        {
-            "yil": y.yil,
-            "genelge": y.genelge,
-        }
-        for y in years
-    ]
-    
-    selected_year = years[0].yil if years else 2025
-    
-    return templates.TemplateResponse(
-        request=request,
-        name="tariff.html",
-        context={
-            "years": years_data,
-            "selected_year": selected_year,
-        }
-    )
+def tariff_page(request: Request):
+    """
+    Legacy tariff sayfasi kaldirildi (Sprint korelaayonu).
+    Modern sistemde hizmet katalogunda yil bazli tarifeler /services'te.
+    """
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/services", status_code=302)
 
 
 # ============================================================

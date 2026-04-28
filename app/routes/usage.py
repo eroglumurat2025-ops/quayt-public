@@ -46,7 +46,6 @@ PATH_LABELS = {
     "/tartim": "Tartim",
     "/vezne": "Vezne",
     "/vessels": "Gemiler",
-    "/tariff": "Tarife",
     "/portal": "Musteri Portali",
     "/arrival": "GYT (Yanasma)",
     "/cfs": "CFS",

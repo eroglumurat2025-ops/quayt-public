@@ -3,10 +3,31 @@
 {% block title %}Gemiler - Quayt{% endblock %}
 
 {% block content %}
+<style>
+.ais-info { background:#DBEAFE; color:#1E40AF; padding:0.75rem 1rem; border-radius:8px; margin-bottom:1rem; font-size:0.875rem; display:flex; gap:0.6rem; align-items:flex-start; }
+.ais-info svg { width:18px; height:18px; flex-shrink:0; margin-top:2px; }
+#alertBox { padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none; }
+#alertBox.show { display:block; }
+#alertBox.success { background:#D1FAE5; color:#065F46; }
+#alertBox.error { background:#FEE2E2; color:#991B1B; }
+</style>
+
 <div class="page-header">
     <div>
         <h1 class="page-title">Gemiler</h1>
-        <p class="page-subtitle">AIS takip sistemine abone gemiler</p>
+        <p class="page-subtitle">Gemi sicili — manuel kayıt + AIS pozisyon takibi</p>
+    </div>
+    <button class="btn btn-primary" onclick="openNew()">+ Yeni Gemi</button>
+</div>
+
+<div id="alertBox"></div>
+
+<div class="ais-info">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <div>
+        <strong>AIS bağlantısı:</strong> Buradaki gemiler manuel sicile veya AIS akışına eklenir.
+        AIS'i etkinleştirmek için <code>AIS_PROVIDER=aisstream</code> ve <code>AIS_API_KEY=...</code> env vars'ı yapılandırın.
+        AIS aktifken gemiler otomatik gelir; <a href="/ai" style="color:inherit;text-decoration:underline;">AI Asistan → Adapter Durumu</a> ile kontrol edin.
     </div>
 </div>
 
@@ -17,10 +38,12 @@
             <tr>
                 <th>IMO</th>
                 <th>Gemi Adı</th>
+                <th>MMSI</th>
                 <th>Tip</th>
                 <th>Bayrak</th>
                 <th class="text-right">LOA</th>
                 <th class="text-right">TEU</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -28,10 +51,12 @@
             <tr>
                 <td class="text-bold" style="font-family:monospace;">{{ v.imo }}</td>
                 <td>{{ v.name }}</td>
+                <td class="text-muted" style="font-family:monospace;">{{ v.mmsi or "—" }}</td>
                 <td class="text-muted">{{ v.ship_type or "—" }}</td>
                 <td class="text-muted">{{ v.flag or "—" }}</td>
                 <td class="text-right">{% if v.length_m %}{{ v.length_m|int }} m{% else %}—{% endif %}</td>
                 <td class="text-right">{{ v.teu or "—" }}</td>
+                <td><button class="btn btn-sm btn-secondary" onclick="getAisPos({{ v.imo }})">AIS Sorgu</button></td>
             </tr>
             {% endfor %}
         </tbody>
@@ -39,8 +64,123 @@
     {% else %}
     <div class="empty-state">
         <h3>Henüz takip edilen gemi yok</h3>
-        <p>AIS stream bağlantısı kurulunca gemiler burada görünecek.</p>
+        <p>Manuel gemi eklemek için <strong>+ Yeni Gemi</strong> butonunu kullanın veya AIS bağlantısı kurun.</p>
+        <button class="btn btn-primary" onclick="openNew()">+ Yeni Gemi</button>
     </div>
     {% endif %}
 </div>
+
+<!-- Yeni Gemi Modal -->
+<div id="newVesselModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:560px; width:95%;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Gemi</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeNew()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">IMO No <span style="color:#DC2626;">*</span></label>
+                    <input type="number" class="form-input" id="nvImo" placeholder="9999999" min="1000000" max="9999999">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">MMSI</label>
+                    <input type="number" class="form-input" id="nvMmsi" placeholder="200000000">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Gemi Adı <span style="color:#DC2626;">*</span></label>
+                <input class="form-input" id="nvName" placeholder="MV ATLANTIC">
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Çağrı İşareti</label>
+                    <input class="form-input" id="nvCallSign" placeholder="ABCD">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bayrak (ISO 2)</label>
+                    <input class="form-input" id="nvFlag" placeholder="TR" maxlength="3" style="text-transform:uppercase;">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Gemi Tipi</label>
+                    <select class="form-select" id="nvShipType">
+                        <option value="">— Seç —</option>
+                        <option value="70">70 - Konteyner</option>
+                        <option value="80">80 - Tanker</option>
+                        <option value="60">60 - Yolcu / RoRo</option>
+                        <option value="71">71 - Bulk Carrier</option>
+                        <option value="90">90 - Diğer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">TEU Kapasitesi</label>
+                    <input type="number" class="form-input" id="nvTeu" placeholder="5000" min="0">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">LOA (m)</label>
+                    <input type="number" class="form-input" id="nvLoa" step="0.1" min="0" placeholder="300">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Genişlik (m)</label>
+                    <input type="number" class="form-input" id="nvBeam" step="0.1" min="0" placeholder="40">
+                </div>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="saveNew()" style="flex:1;">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeNew()">İptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showAlert(msg, t='success') {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg; a.className = 'show ' + t;
+    setTimeout(() => a.classList.remove('show'), 3500);
+}
+function openNew() { document.getElementById('newVesselModal').style.display = 'flex'; }
+function closeNew() { document.getElementById('newVesselModal').style.display = 'none'; }
+
+async function saveNew() {
+    const payload = {
+        imo: parseInt(document.getElementById('nvImo').value) || null,
+        mmsi: parseInt(document.getElementById('nvMmsi').value) || null,
+        name: document.getElementById('nvName').value.trim(),
+        call_sign: document.getElementById('nvCallSign').value.trim() || null,
+        flag: document.getElementById('nvFlag').value.trim().toUpperCase() || null,
+        ship_type: parseInt(document.getElementById('nvShipType').value) || null,
+        teu: parseInt(document.getElementById('nvTeu').value) || null,
+        length_m: parseFloat(document.getElementById('nvLoa').value) || null,
+        width_m: parseFloat(document.getElementById('nvBeam').value) || null,
+    };
+    if (!payload.imo) { showAlert('IMO zorunlu', 'error'); return; }
+    if (!payload.name) { showAlert('Gemi adı zorunlu', 'error'); return; }
+
+    const r = await fetch('/api/vessels/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Gemi eklendi', 'success');
+    closeNew();
+    setTimeout(() => location.reload(), 800);
+}
+
+async function getAisPos(imo) {
+    const r = await fetch('/api/ai/ais/' + imo);
+    if (!r.ok) { showAlert('AIS sorgu hatası', 'error'); return; }
+    const p = await r.json();
+    showAlert(`AIS: ${p.lat}, ${p.lon} | ${p.sog} kn | ${p.nav_status || '-'}`, 'success');
+}
+</script>
 {% endblock %}

@@ -160,12 +160,11 @@
         <div style="padding:1rem;">
             <div class="form-group">
                 <label>Hizmet</label>
-                <select class="form-select" id="newTariffHizmet">
+                <input type="text" id="newTariffSearch" class="form-input" placeholder="Hızlı ara: kod, ad, kategori..." style="margin-bottom:0.4rem;" oninput="filterServiceList()">
+                <select class="form-select" id="newTariffHizmet" size="10" style="height:auto; min-height:200px;">
                     <option value="">-- Hizmet Sec --</option>
-                    {% for s in services %}
-                    <option value="{{ s.hizmet_kodu }}">{{ s.hizmet_adi }} ({{ s.hizmet_kodu }})</option>
-                    {% endfor %}
                 </select>
+                <small style="color:var(--slate); font-size:0.78rem;">Hızmet listesi: kategori bazında gruplanmış. Aramayla filtrele.</small>
             </div>
             <div class="form-group">
                 <label>Tip</label>
@@ -240,11 +239,63 @@
 
 <script>
 const CUSTOMER_ID = {{ customer.id }};
+const SERVICES = {{ services|tojson|safe }};
+
+// Hızmetleri kategori bazlı optgroup olarak doldur
+function buildServiceList(filter = '') {
+    const select = document.getElementById('newTariffHizmet');
+    if (!select) return;
+    const q = filter.trim().toLowerCase();
+
+    // Once mevcut optgroup'lari temizle
+    select.innerHTML = '';
+    if (!q) {
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- Hizmet Seç --';
+        select.appendChild(placeholder);
+    }
+
+    // Kategoriye gore grupla
+    const byCat = {};
+    SERVICES.forEach(s => {
+        const matches = !q || (
+            s.hizmet_kodu.toLowerCase().includes(q) ||
+            s.hizmet_adi.toLowerCase().includes(q) ||
+            (s.kategori_ad && s.kategori_ad.toLowerCase().includes(q))
+        );
+        if (!matches) return;
+        const k = s.kategori_kod || 'DIGER';
+        if (!byCat[k]) byCat[k] = {ad: s.kategori_ad || k, items: []};
+        byCat[k].items.push(s);
+    });
+
+    Object.keys(byCat).sort().forEach(k => {
+        const grp = document.createElement('optgroup');
+        grp.label = byCat[k].ad + (byCat[k].items.length > 0 ? ` (${byCat[k].items.length})` : '');
+        byCat[k].items.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.hizmet_kodu;
+            opt.textContent = `${s.hizmet_adi} — ${s.hizmet_kodu}`;
+            grp.appendChild(opt);
+        });
+        select.appendChild(grp);
+    });
+}
+
+function filterServiceList() {
+    const q = document.getElementById('newTariffSearch').value;
+    buildServiceList(q);
+}
+
+document.addEventListener('DOMContentLoaded', () => buildServiceList());
 
 // ---------- Add Tariff Modal ----------
 function showAddTariff() {
     document.getElementById('addTariffModal').style.display = 'flex';
     document.getElementById('newTariffHizmet').value = '';
+    document.getElementById('newTariffSearch').value = '';
+    buildServiceList();
     document.getElementById('newTariffTuru').value = 'yuzde';
     document.getElementById('newTariffDeger').value = '';
     document.getElementById('newTariffAciklama').value = '';
