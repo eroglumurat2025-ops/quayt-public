@@ -1,0 +1,660 @@
+{% extends "base.html" %}
+
+{% block title %}Gate / Kapi - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .gate-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    @media (max-width: 1000px) {
+        .gate-layout { grid-template-columns: 1fr; }
+    }
+
+    .gate-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .gate-card-header {
+        padding: 0.85rem 1.1rem;
+        font-weight: 700;
+        font-size: 1.05rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .gate-card.gate-in .gate-card-header {
+        background: linear-gradient(90deg, #10B981 0%, #059669 100%);
+        color: white;
+    }
+    .gate-card.gate-out .gate-card-header {
+        background: linear-gradient(90deg, #F59E0B 0%, #D97706 100%);
+        color: white;
+    }
+    .gate-card-body { padding: 1rem; }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        margin-bottom: 0.75rem;
+    }
+    .field label {
+        font-size: 0.72rem;
+        color: var(--slate);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        font-weight: 600;
+    }
+    .field input, .field select, .field textarea {
+        padding: 0.55rem 0.7rem;
+        font-size: 0.95rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        outline: none;
+        font-family: inherit;
+    }
+    .field input:focus, .field select:focus { border-color: var(--teal); }
+    .field input.plaka {
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-family: monospace;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+
+    .container-search-results {
+        max-height: 220px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin-top: 0.3rem;
+    }
+    .cont-result-row {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+        font-size: 0.85rem;
+    }
+    .cont-result-row:hover { background: var(--mist); }
+    .cont-result-row:last-child { border-bottom: none; }
+
+    .selected-cont {
+        background: #D1FAE5;
+        color: #065F46;
+        border: 1px solid #6EE7B7;
+        padding: 0.55rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .selected-cont.gate-out { background: #FEF3C7; color: #92400E; border-color: #F59E0B; }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        margin-bottom: 1rem;
+        font-size: 0.875rem;
+        display: none;
+    }
+    .alert.show { display: block; }
+    .alert.error { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .alert.success { background: #D1FAE5; color: #065F46; border: 1px solid #6EE7B7; }
+
+    .in-yard-summary {
+        background: linear-gradient(135deg, #0A2540 0%, #1E3A5F 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .in-yard-summary .lbl {
+        font-size: 0.75rem;
+        opacity: 0.8;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .in-yard-summary .v {
+        font-size: 2.25rem;
+        font-weight: 700;
+        color: #00D4D8;
+        line-height: 1;
+    }
+
+    .events-table {
+        width: 100%;
+        font-size: 0.875rem;
+    }
+    .ev-tip {
+        display: inline-block;
+        padding: 0.2rem 0.55rem;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+    .ev-tip.gate_in { background: #D1FAE5; color: #065F46; }
+    .ev-tip.gate_out { background: #FEF3C7; color: #92400E; }
+    .ev-tip.iptal { background: #FEE2E2; color: #991B1B; }
+
+    .empty-state {
+        text-align: center;
+        padding: 1.5rem;
+        color: var(--slate);
+        font-size: 0.875rem;
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Gate / Kapı</h1>
+        <p class="page-subtitle">Tır plaka, sürücü, konteyner gate-in / gate-out kayıtları</p>
+    </div>
+    <div class="flex gap-1">
+        <button class="btn btn-secondary" onclick="loadAll()">Yenile</button>
+    </div>
+</div>
+
+<div id="alertBox" class="alert"></div>
+
+<div class="in-yard-summary">
+    <div>
+        <div class="lbl">Şu an Limanda</div>
+        <div class="v" id="inYardCount">-</div>
+    </div>
+    <div style="font-size:0.875rem; opacity:0.85; max-width:400px; text-align:right;">
+        Gate-in yapılmış, henüz gate-out yapılmamış konteyner sayısı.
+        Detay için aşağıdaki listeye bakın.
+    </div>
+</div>
+
+<div class="gate-layout">
+    <!-- GATE-IN -->
+    <div class="gate-card gate-in">
+        <div class="gate-card-header">
+            <span>↘ GATE-IN (Limana Giriş)</span>
+        </div>
+        <div class="gate-card-body">
+            <div class="field">
+                <label>Konteyner No (en az 4 karakter ile arayın)</label>
+                <input type="text" id="inSearch" placeholder="orn: MRSU3561" autocomplete="off" autofocus>
+                <div id="inResults" class="container-search-results" style="display:none;"></div>
+            </div>
+            <input type="hidden" id="inContainerId">
+            <div id="inSelected" style="display:none;" class="selected-cont"></div>
+
+            <div class="form-row" style="margin-top:0.75rem;">
+                <div class="field">
+                    <label>Tır Plaka *</label>
+                    <input type="text" id="inPlaka" class="plaka" placeholder="34 ABC 123">
+                </div>
+                <div class="field">
+                    <label>Sürücü Ad Soyad</label>
+                    <input type="text" id="inSurucu" placeholder="Ad Soyad">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label>Sürücü Kimlik (TC)</label>
+                    <input type="text" id="inKimlik" placeholder="TC kimlik no" maxlength="11">
+                </div>
+                <div class="field">
+                    <label>Nakliye Firması</label>
+                    <input type="text" id="inNakliye" placeholder="Firma adı">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label>Acente</label>
+                    <input type="text" id="inAcente" placeholder="Acente">
+                </div>
+                <div class="field">
+                    <label>Kapı No</label>
+                    <input type="text" id="inKapi" value="main" placeholder="main">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Açıklama (ops.)</label>
+                <textarea id="inAciklama" rows="1"></textarea>
+            </div>
+
+            <button class="btn btn-primary" id="inSubmit" onclick="submitGateIn()" style="background:#10B981; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;" disabled>
+                ↘ Gate-In Kaydet
+            </button>
+        </div>
+    </div>
+
+    <!-- GATE-OUT -->
+    <div class="gate-card gate-out">
+        <div class="gate-card-header">
+            <span>↗ GATE-OUT (Limanı Çıkış)</span>
+        </div>
+        <div class="gate-card-body">
+            <div class="field">
+                <label>Konteyner No (limandakiler arasından)</label>
+                <input type="text" id="outSearch" placeholder="orn: MRSU3561 (en az 4 karakter)" autocomplete="off">
+                <div id="outResults" class="container-search-results" style="display:none;"></div>
+            </div>
+            <input type="hidden" id="outContainerId">
+            <div id="outSelected" style="display:none;" class="selected-cont gate-out"></div>
+
+            <div class="form-row" style="margin-top:0.75rem;">
+                <div class="field">
+                    <label>Tır Plaka</label>
+                    <input type="text" id="outPlaka" class="plaka" placeholder="34 ABC 123">
+                </div>
+                <div class="field">
+                    <label>Sürücü Ad Soyad</label>
+                    <input type="text" id="outSurucu" placeholder="Ad Soyad">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label>Nakliye Firması</label>
+                    <input type="text" id="outNakliye" placeholder="Firma adı">
+                </div>
+                <div class="field">
+                    <label>Kapı No</label>
+                    <input type="text" id="outKapi" value="main" placeholder="main">
+                </div>
+            </div>
+
+            <div class="field" style="display:flex; flex-direction:row; align-items:center; gap:0.5rem;">
+                <input type="checkbox" id="outAutoRelease" checked style="width:18px; height:18px;">
+                <label for="outAutoRelease" style="text-transform:none; font-size:0.85rem; color:var(--ocean); cursor:pointer; letter-spacing:0;">
+                    Yard'daki slot otomatik tahliye edilsin
+                </label>
+            </div>
+
+            <div class="field">
+                <label>Açıklama (ops.)</label>
+                <textarea id="outAciklama" rows="1"></textarea>
+            </div>
+
+            <button class="btn btn-primary" id="outSubmit" onclick="submitGateOut()" style="background:#F59E0B; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;" disabled>
+                ↗ Gate-Out Kaydet
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Şu an içerdekiler -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Şu An Limanda</h2>
+        <span style="font-size:0.85rem; color:var(--slate);" id="inYardLastUpdate">-</span>
+    </div>
+    <div id="inYardBody" style="padding:0.5rem 0;">
+        <div class="empty-state">Yükleniyor...</div>
+    </div>
+</div>
+
+<!-- Son hareketler -->
+<div class="card mb-2">
+    <div class="card-header">
+        <h2 class="card-title">Son Gate Hareketleri</h2>
+    </div>
+    <div id="eventsBody" style="padding:0.5rem 0;">
+        <div class="empty-state">Yükleniyor...</div>
+    </div>
+</div>
+
+<script>
+// =============================================================
+// Helpers
+// =============================================================
+
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.className = 'alert show ' + type;
+    if (type === 'success') {
+        setTimeout(() => { a.classList.remove('show'); }, 4000);
+    }
+}
+
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+// =============================================================
+// Container search (gate-in: tüm aktif konteynerler)
+// =============================================================
+
+let inSearchTimer = null;
+document.getElementById('inSearch').addEventListener('input', () => {
+    clearTimeout(inSearchTimer);
+    inSearchTimer = setTimeout(searchContainersIn, 250);
+});
+
+async function searchContainersIn() {
+    const q = document.getElementById('inSearch').value.trim().toUpperCase();
+    document.getElementById('inSearch').value = q;
+    const box = document.getElementById('inResults');
+    if (q.length < 4) {
+        box.style.display = 'none';
+        return;
+    }
+    try {
+        const res = await fetch(`/api/containers/?konteyner_no=${encodeURIComponent(q)}&limit=10`);
+        const data = await res.json();
+        const list = data.containers || data;
+        if (!list.length) {
+            box.innerHTML = '<div class="cont-result-row"><em>Sonuç yok</em></div>';
+            box.style.display = 'block';
+            return;
+        }
+        box.innerHTML = list.map(c => {
+            const meta = `${c.tip || '?'} ${(c.sinif || '').toUpperCase()} ${c.durum || ''}`;
+            return `<div class="cont-result-row" onclick="pickGateIn(${c.id}, '${escapeHtml(c.konteyner_no)}', '${escapeHtml(meta)}')">
+                <strong style="font-family:monospace;">${escapeHtml(c.konteyner_no)}</strong>
+                <span style="color:var(--slate); margin-left:0.5rem; font-size:0.78rem;">${escapeHtml(meta)}</span>
+            </div>`;
+        }).join('');
+        box.style.display = 'block';
+    } catch (e) {
+        box.innerHTML = '<div class="cont-result-row">Hata: ' + escapeHtml(e.message) + '</div>';
+        box.style.display = 'block';
+    }
+}
+
+function pickGateIn(id, no, meta) {
+    document.getElementById('inContainerId').value = id;
+    document.getElementById('inSearch').value = no;
+    document.getElementById('inResults').style.display = 'none';
+    const sel = document.getElementById('inSelected');
+    sel.innerHTML = `<span><strong style="font-family:monospace;">${no}</strong> · ${meta}</span><button class="btn btn-sm btn-secondary" onclick="clearGateIn()" style="background:transparent; color:#065F46; border:1px solid #6EE7B7;">Değiştir</button>`;
+    sel.style.display = 'flex';
+    document.getElementById('inSubmit').disabled = false;
+    document.getElementById('inPlaka').focus();
+}
+
+function clearGateIn() {
+    document.getElementById('inContainerId').value = '';
+    document.getElementById('inSelected').style.display = 'none';
+    document.getElementById('inSearch').value = '';
+    document.getElementById('inSearch').focus();
+    document.getElementById('inSubmit').disabled = true;
+}
+
+// =============================================================
+// Container search (gate-out: sadece içerdekilerden)
+// =============================================================
+
+let outSearchTimer = null;
+let _inYardCache = [];
+
+document.getElementById('outSearch').addEventListener('input', () => {
+    clearTimeout(outSearchTimer);
+    outSearchTimer = setTimeout(searchContainersOut, 100);
+});
+
+function searchContainersOut() {
+    const q = document.getElementById('outSearch').value.trim().toUpperCase();
+    document.getElementById('outSearch').value = q;
+    const box = document.getElementById('outResults');
+    if (q.length < 2) {
+        box.style.display = 'none';
+        return;
+    }
+    const matches = _inYardCache.filter(c =>
+        (c.container_no || '').toUpperCase().includes(q) ||
+        (c.tir_plaka || '').toUpperCase().includes(q)
+    );
+    if (!matches.length) {
+        box.innerHTML = '<div class="cont-result-row"><em>İçerde eşleşen konteyner yok</em></div>';
+        box.style.display = 'block';
+        return;
+    }
+    box.innerHTML = matches.slice(0, 10).map(c => {
+        const slot = c.yard_slot_kod ? ` · ${c.yard_slot_kod}` : '';
+        const plaka = c.tir_plaka ? ` (${c.tir_plaka})` : '';
+        return `<div class="cont-result-row" onclick="pickGateOut(${c.container_id}, '${escapeHtml(c.container_no)}', '${escapeHtml(c.konteyner_tip || '?')} ${escapeHtml(c.konteyner_durum || '')}${slot}${plaka}')">
+            <strong style="font-family:monospace;">${escapeHtml(c.container_no)}</strong>
+            <span style="color:var(--slate); margin-left:0.5rem; font-size:0.78rem;">${escapeHtml(c.konteyner_tip || '?')} ${escapeHtml(c.konteyner_durum || '')}${slot}${plaka}</span>
+        </div>`;
+    }).join('');
+    box.style.display = 'block';
+}
+
+function pickGateOut(id, no, meta) {
+    document.getElementById('outContainerId').value = id;
+    document.getElementById('outSearch').value = no;
+    document.getElementById('outResults').style.display = 'none';
+    // Plakayı in-yard cache'inden al
+    const c = _inYardCache.find(x => x.container_id === id);
+    if (c && c.tir_plaka && !document.getElementById('outPlaka').value) {
+        document.getElementById('outPlaka').value = c.tir_plaka;
+    }
+    const sel = document.getElementById('outSelected');
+    sel.innerHTML = `<span><strong style="font-family:monospace;">${no}</strong> · ${meta}</span><button class="btn btn-sm btn-secondary" onclick="clearGateOut()" style="background:transparent; color:#92400E; border:1px solid #F59E0B;">Değiştir</button>`;
+    sel.style.display = 'flex';
+    document.getElementById('outSubmit').disabled = false;
+    document.getElementById('outPlaka').focus();
+}
+
+function clearGateOut() {
+    document.getElementById('outContainerId').value = '';
+    document.getElementById('outSelected').style.display = 'none';
+    document.getElementById('outSearch').value = '';
+    document.getElementById('outPlaka').value = '';
+    document.getElementById('outSubmit').disabled = true;
+}
+
+// =============================================================
+// Submit
+// =============================================================
+
+async function submitGateIn() {
+    const cId = parseInt(document.getElementById('inContainerId').value);
+    if (!cId) { showAlert('Konteyner seçin', 'error'); return; }
+    const plaka = document.getElementById('inPlaka').value.trim().toUpperCase();
+    if (!plaka) { showAlert('Tır plakası gerekli', 'error'); return; }
+
+    const payload = {
+        container_id: cId,
+        tir_plaka: plaka,
+        surucu_ad: document.getElementById('inSurucu').value.trim() || null,
+        surucu_kimlik: document.getElementById('inKimlik').value.trim() || null,
+        nakliye_firmasi: document.getElementById('inNakliye').value.trim() || null,
+        acente: document.getElementById('inAcente').value.trim() || null,
+        kapi_no: document.getElementById('inKapi').value.trim() || 'main',
+        aciklama: document.getElementById('inAciklama').value.trim() || null,
+    };
+
+    const btn = document.getElementById('inSubmit');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+    try {
+        const res = await fetch('/api/gate/events/in', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showAlert('Hata: ' + (data.detail || JSON.stringify(data)), 'error');
+            btn.disabled = false; btn.textContent = '↘ Gate-In Kaydet';
+            return;
+        }
+        showAlert(`Gate-in kayıt edildi: ${data.container_no} (${plaka})`, 'success');
+        // Form temizle
+        clearGateIn();
+        ['inPlaka', 'inSurucu', 'inKimlik', 'inNakliye', 'inAcente', 'inAciklama'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        await loadAll();
+    } catch (e) {
+        showAlert('Bağlantı hatası: ' + e.message, 'error');
+        btn.disabled = false; btn.textContent = '↘ Gate-In Kaydet';
+    }
+}
+
+async function submitGateOut() {
+    const cId = parseInt(document.getElementById('outContainerId').value);
+    if (!cId) { showAlert('Konteyner seçin', 'error'); return; }
+
+    const payload = {
+        container_id: cId,
+        tir_plaka: document.getElementById('outPlaka').value.trim().toUpperCase() || null,
+        surucu_ad: document.getElementById('outSurucu').value.trim() || null,
+        nakliye_firmasi: document.getElementById('outNakliye').value.trim() || null,
+        kapi_no: document.getElementById('outKapi').value.trim() || 'main',
+        auto_release_slot: document.getElementById('outAutoRelease').checked,
+        aciklama: document.getElementById('outAciklama').value.trim() || null,
+    };
+
+    const btn = document.getElementById('outSubmit');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+    try {
+        const res = await fetch('/api/gate/events/out', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showAlert('Hata: ' + (data.detail || JSON.stringify(data)), 'error');
+            btn.disabled = false; btn.textContent = '↗ Gate-Out Kaydet';
+            return;
+        }
+        showAlert(`Gate-out kayıt edildi: ${data.container_no}${payload.auto_release_slot ? ' (yard tahliye edildi)' : ''}`, 'success');
+        clearGateOut();
+        ['outSurucu', 'outNakliye', 'outAciklama'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        await loadAll();
+    } catch (e) {
+        showAlert('Bağlantı hatası: ' + e.message, 'error');
+        btn.disabled = false; btn.textContent = '↗ Gate-Out Kaydet';
+    }
+}
+
+// =============================================================
+// In-yard list
+// =============================================================
+
+async function loadInYard() {
+    const body = document.getElementById('inYardBody');
+    body.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    try {
+        const res = await fetch('/api/gate/in-yard');
+        if (!res.ok) {
+            body.innerHTML = '<div class="empty-state">Yüklenemedi</div>';
+            return;
+        }
+        const data = await res.json();
+        _inYardCache = data.konteynerler || [];
+        document.getElementById('inYardCount').textContent = data.toplam;
+        document.getElementById('inYardLastUpdate').textContent = `Son güncelleme: ${new Date().toLocaleTimeString('tr-TR')}`;
+
+        if (_inYardCache.length === 0) {
+            body.innerHTML = '<div class="empty-state">Şu an limanda konteyner yok.</div>';
+            return;
+        }
+
+        let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
+            + '<th>Konteyner</th><th>Tip</th><th>Plaka</th><th>Sürücü</th>'
+            + '<th>Yard Slot</th><th>Gate-in</th><th>Süre</th>'
+            + '</tr></thead><tbody>';
+        const now = Date.now();
+        _inYardCache.forEach(c => {
+            const gi = new Date(c.gate_in_zamani);
+            const dur = Math.round((now - gi.getTime()) / (1000 * 60 * 60));
+            const durStr = dur < 24 ? `${dur} sa` : `${Math.floor(dur / 24)} gün ${dur % 24} sa`;
+            html += `<tr style="cursor:pointer;" onclick="document.getElementById('outSearch').value='${escapeHtml(c.container_no)}'; searchContainersOut(); document.getElementById('outSearch').focus(); window.scrollTo({top:0, behavior:'smooth'})">
+                <td style="font-family:monospace;" class="text-bold">${escapeHtml(c.container_no || '?')}</td>
+                <td>${escapeHtml(c.konteyner_tip || '?')} ${escapeHtml(c.konteyner_durum || '')}</td>
+                <td style="font-family:monospace;">${escapeHtml(c.tir_plaka || '-')}</td>
+                <td>${escapeHtml(c.surucu_ad || '-')}</td>
+                <td style="font-family:monospace;">${c.yard_slot_kod ? escapeHtml(c.yard_slot_kod) : '<span class="text-muted">slotsuz</span>'}</td>
+                <td class="text-muted">${gi.toLocaleString('tr-TR', {dateStyle: 'short', timeStyle: 'short'})}</td>
+                <td>${durStr}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = `<div class="empty-state">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+// =============================================================
+// Last events
+// =============================================================
+
+async function loadEvents() {
+    const body = document.getElementById('eventsBody');
+    try {
+        const res = await fetch('/api/gate/events?limit=20');
+        if (!res.ok) {
+            body.innerHTML = '<div class="empty-state">Yüklenemedi</div>';
+            return;
+        }
+        const list = await res.json();
+        if (!list.length) {
+            body.innerHTML = '<div class="empty-state">Henüz hareket yok.</div>';
+            return;
+        }
+        let html = '<table class="events-table"><thead><tr>'
+            + '<th>Zaman</th><th>Tip</th><th>Konteyner</th><th>Plaka</th>'
+            + '<th>Sürücü</th><th>Nakliye</th><th>Slot</th><th>Kullanıcı</th>'
+            + '</tr></thead><tbody>';
+        list.forEach(ev => {
+            const z = new Date(ev.zaman);
+            html += `<tr>
+                <td class="text-muted" style="white-space:nowrap;">${z.toLocaleString('tr-TR', {dateStyle: 'short', timeStyle: 'short'})}</td>
+                <td><span class="ev-tip ${ev.tip}">${ev.tip.replace('_', '-')}</span></td>
+                <td style="font-family:monospace;" class="text-bold">${escapeHtml(ev.container_no || '?')}</td>
+                <td style="font-family:monospace;">${escapeHtml(ev.tir_plaka || '-')}</td>
+                <td>${escapeHtml(ev.surucu_ad || '-')}</td>
+                <td>${escapeHtml(ev.nakliye_firmasi || '-')}</td>
+                <td style="font-family:monospace;">${ev.yard_slot_kod ? escapeHtml(ev.yard_slot_kod) : '-'}</td>
+                <td class="text-muted">${escapeHtml(ev.gate_kullanici || '-')}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = `<div class="empty-state">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+async function loadAll() {
+    await Promise.all([loadInYard(), loadEvents()]);
+}
+
+loadAll();
+
+// 30 saniyede bir otomatik yenile (kullanici input yapmiyorken)
+setInterval(() => {
+    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    loadAll();
+}, 30000);
+</script>
+{% endblock %}

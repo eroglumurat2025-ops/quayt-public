@@ -472,6 +472,19 @@ def yard_reports_page(request: Request):
 
 
 # ============================================================
+# GATE (Kapi Operasyonu - Faz 2B.2)
+# ============================================================
+
+@router.get("/gate", response_class=HTMLResponse)
+def gate_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="gate.html",
+        context={}
+    )
+
+
+# ============================================================
 # VEZNE
 # ============================================================
 
