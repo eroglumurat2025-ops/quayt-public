@@ -1,0 +1,197 @@
+"""
+Quayt - Dashboard / Wallboard API (Faz 2D)
+
+Yogun KPI'lari tek bir endpoint'te toplar — wallboard auto-refresh icin.
+"""
+
+from datetime import datetime, timedelta
+from typing import Any
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import (
+    Calculation, Customer, Payment, Invoice,
+    YardBlock, YardSlot, ContainerSlotAssignment,
+    GateEvent, BerthAllocation, Berth,
+    Container, Equipment, WeighingRecord,
+    EventLog, ArrivalRequest, CfsRequest,
+    LiquidTank, ServiceRequest, TallyRecord,
+)
+
+
+router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+
+
+@router.get("/kpis")
+def kpis(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """
+    Wallboard ve dashboard icin KPI seti.
+    Tek istekte hepsi (~20 sayim) — postgres icin sub-second.
+    """
+    today = datetime.utcnow().date()
+    today_start = datetime.combine(today, datetime.min.time())
+    yesterday = today - timedelta(days=1)
+    week_ago = today - timedelta(days=7)
+
+    # === Finans ===
+    total_revenue_usd = db.query(func.coalesce(func.sum(Calculation.genel_toplam_usd), 0)).filter(
+        Calculation.durum == "kesinlesmis",
+    ).scalar() or 0
+
+    today_revenue_usd = db.query(func.coalesce(func.sum(Payment.tutar_usd), 0)).filter(
+        Payment.durum == "tahsil_edildi",
+        Payment.tahsilat_tarihi >= today_start,
+    ).scalar() or 0
+
+    pending_invoices = db.query(Invoice).filter(Invoice.erp_durum == "beklemede").count()
+    draft_calcs = db.query(Calculation).filter(Calculation.durum == "taslak").count()
+
+    # === Yard ===
+    total_blocks = db.query(YardBlock).filter(YardBlock.aktif == True).count()
+    total_slots = db.query(YardSlot).filter(YardSlot.aktif == True).count()
+    occupied_slots = db.query(ContainerSlotAssignment).filter(
+        ContainerSlotAssignment.gate_out_tarihi.is_(None),
+    ).count()
+    yard_doluluk_pct = round(occupied_slots * 100.0 / total_slots, 1) if total_slots > 0 else 0
+
+    # === Gate ===
+    gate_today = db.query(GateEvent).filter(GateEvent.zaman >= today_start).count()
+    gate_in_today = db.query(GateEvent).filter(
+        GateEvent.zaman >= today_start, GateEvent.tip == "gate_in",
+    ).count()
+    gate_out_today = db.query(GateEvent).filter(
+        GateEvent.zaman >= today_start, GateEvent.tip == "gate_out",
+    ).count()
+
+    # === Berth ===
+    aktif_yanasma = db.query(BerthAllocation).filter(
+        BerthAllocation.durum.in_(["yanasti", "yanaşti"]),
+    ).count()
+    bekleyen_yanasma = db.query(BerthAllocation).filter(
+        BerthAllocation.durum == "planli",
+    ).count()
+
+    # === Konteynerler ===
+    total_containers = db.query(Container).count()
+
+    # === Operasyon (Faz 2C) ===
+    aktif_gyt = db.query(ArrivalRequest).filter(
+        ArrivalRequest.durum.in_(["acik", "onaylandi", "operasyonda"]),
+    ).count()
+    aktif_cfs = db.query(CfsRequest).filter(
+        CfsRequest.durum.in_(["acik", "onaylandi", "operasyonda"]),
+    ).count()
+    acik_talep = db.query(ServiceRequest).filter(
+        ServiceRequest.durum.in_(["yeni", "atandi", "islemde"]),
+    ).count()
+
+    # === Sıvı ===
+    aktif_tank = db.query(LiquidTank).filter(LiquidTank.aktif == True).count()
+    tank_toplam_doluluk = db.query(
+        func.coalesce(func.sum(LiquidTank.mevcut_m3), 0),
+        func.coalesce(func.sum(LiquidTank.kapasite_m3), 0),
+    ).filter(LiquidTank.aktif == True).first()
+    tank_doluluk_pct = 0
+    if tank_toplam_doluluk and tank_toplam_doluluk[1]:
+        tank_doluluk_pct = round(float(tank_toplam_doluluk[0]) * 100 / float(tank_toplam_doluluk[1]), 1)
+
+    # === Tartim ===
+    weighing_today = db.query(WeighingRecord).filter(
+        WeighingRecord.zaman >= today_start,
+    ).count()
+
+    # === Puantor ===
+    tally_today = db.query(TallyRecord).filter(TallyRecord.zaman >= today_start).count()
+
+    # === Aktivite trendi (son 7 gun event sayisi) ===
+    weekly_events = db.query(EventLog).filter(EventLog.zaman >= week_ago).count()
+
+    return {
+        "as_of": datetime.utcnow().isoformat(),
+        "finans": {
+            "toplam_ciro_usd": round(float(total_revenue_usd), 2),
+            "bugun_tahsilat_usd": round(float(today_revenue_usd), 2),
+            "bekleyen_tahakkuk": pending_invoices,
+            "taslak_hesap": draft_calcs,
+        },
+        "yard": {
+            "blok": total_blocks,
+            "slot": total_slots,
+            "dolu": occupied_slots,
+            "doluluk_pct": yard_doluluk_pct,
+        },
+        "gate": {
+            "bugun_toplam": gate_today,
+            "bugun_giris": gate_in_today,
+            "bugun_cikis": gate_out_today,
+        },
+        "berth": {
+            "aktif": aktif_yanasma,
+            "bekleyen": bekleyen_yanasma,
+        },
+        "konteyner": {"toplam": total_containers},
+        "operasyon": {
+            "aktif_gyt": aktif_gyt,
+            "aktif_cfs": aktif_cfs,
+            "acik_talep": acik_talep,
+        },
+        "sivi": {
+            "aktif_tank": aktif_tank,
+            "doluluk_pct": tank_doluluk_pct,
+        },
+        "tartim_bugun": weighing_today,
+        "puantor_bugun": tally_today,
+        "haftalik_olay": weekly_events,
+    }
+
+
+@router.get("/timeline")
+def timeline(limit: int = 12, db: Session = Depends(get_db)):
+    """Wallboard timeline icin son N olay."""
+    rows = (
+        db.query(EventLog)
+        .order_by(EventLog.zaman.desc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "tip": r.tip,
+            "mesaj": r.mesaj,
+            "kullanici": r.kullanici,
+            "seviye": r.seviye,
+            "zaman": r.zaman.isoformat(),
+        }
+        for r in rows
+    ]
+
+
+@router.get("/active-vessels")
+def active_vessels(db: Session = Depends(get_db)):
+    """Aktif yanasma listesi."""
+    rows = (
+        db.query(BerthAllocation, Berth)
+        .join(Berth, BerthAllocation.berth_id == Berth.id)
+        .filter(BerthAllocation.durum.in_(["yanasti", "yanaşti", "planli"]))
+        .order_by(BerthAllocation.eta.asc().nullslast())
+        .limit(10)
+        .all()
+    )
+    return [
+        {
+            "id": ba.id,
+            "berth_kod": berth.kod,
+            "berth_ad": berth.ad,
+            "gemi_adi": ba.gemi_adi,
+            "durum": ba.durum,
+            "eta": ba.eta.isoformat() if ba.eta else None,
+            "etd": ba.etd.isoformat() if ba.etd else None,
+            "ata": ba.ata.isoformat() if ba.ata else None,
+            "atd": ba.atd.isoformat() if ba.atd else None,
+        }
+        for ba, berth in rows
+    ]

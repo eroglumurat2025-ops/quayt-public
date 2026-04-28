@@ -93,6 +93,14 @@ def home(request: Request, db: Session = Depends(get_db)):
     )
 
 
+@router.get("/wallboard", response_class=HTMLResponse)
+def wallboard(request: Request):
+    """Wallboard — buyuk monitor / tam ekran operasyon panosu."""
+    return templates.TemplateResponse(
+        request=request, name="wallboard.html", context={},
+    )
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, db: Session = Depends(get_db)):
     """

@@ -62,7 +62,7 @@ def setup_database():
     from app.models import (  # noqa: F401
         vessel, customer, calculation, container, service, tariff_rate, user,
         payment, invoice, yard, gate, berth, equipment, event_log,
-        arrival_request, cfs, liquid, service_request,
+        arrival_request, cfs, liquid, service_request, page_visit,
     )
     Base.metadata.create_all(bind=test_engine)
     yield

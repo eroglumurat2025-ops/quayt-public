@@ -30,6 +30,8 @@ from app.routes import portal
 from app.routes import events as events_routes
 from app.routes import arrival
 from app.routes import operations
+from app.routes import usage
+from app.routes import dashboard_api
 from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -150,6 +152,8 @@ app.include_router(operations.cfs_router)
 app.include_router(operations.liquid_router)
 app.include_router(operations.servreq_router)
 app.include_router(operations.tally_router)
+app.include_router(usage.router)
+app.include_router(dashboard_api.router)
 
 
 @app.get("/health")
