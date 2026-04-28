@@ -239,3 +239,13 @@ def require_veznedar(current_user = Depends(get_current_user)):
             detail="Bu islem icin veznedar veya admin yetkisi gerekli",
         )
     return current_user
+
+
+def require_musteri(current_user = Depends(get_current_user)):
+    """Musteri rolu (portalda kendi verilerini gorebilir)."""
+    if current_user.rol not in ("musteri", "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bu portala musteri olarak girmeniz gerekli",
+        )
+    return current_user

@@ -7,6 +7,7 @@ Roller:
     operator  -> hesap oluşturur, manifest yükler, müşteri yönetir
     muhasebe  -> sadece okur ve hesap onaylar, başka değişiklik yapamaz
     veznedar  -> vezne işlemleri (hesap sorgulama, tahsilat, kasa raporu)
+    musteri   -> müşteri portalı (sadece kendi hesaplarını/konteynerlerini görür)
 
 Multi-tenant:
     tenant_id alanı şu an default=1 (tek liman, tek kurulum).
@@ -16,7 +17,8 @@ Multi-tenant:
 
 from datetime import datetime
 from sqlalchemy import (
-    Column, Integer, String, Boolean, DateTime, Index, UniqueConstraint
+    Column, Integer, String, Boolean, DateTime, Index, UniqueConstraint,
+    ForeignKey,
 )
 
 from app.database import Base
@@ -38,8 +40,11 @@ class User(Base):
     # Profil
     ad_soyad = Column(String(200), nullable=True)
 
-    # Yetki — sadece şu dört değer kabul edilir: admin / operator / muhasebe / veznedar
+    # Yetki — admin / operator / muhasebe / veznedar / musteri
     rol = Column(String(20), nullable=False, default="operator", index=True)
+
+    # Musteri rolu icin: hangi customer ile bagli (portalda kendi verilerini gorur)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True, index=True)
 
     # Durum
     aktif = Column(Boolean, nullable=False, default=True)
@@ -80,3 +85,7 @@ class User(Base):
     @property
     def is_veznedar(self) -> bool:
         return self.rol in ("admin", "veznedar")  # admin veznedar yetkilerine de sahip
+
+    @property
+    def is_musteri(self) -> bool:
+        return self.rol == "musteri"

@@ -520,6 +520,27 @@ def tartim_page(request: Request):
 
 
 # ============================================================
+# CUSTOMER PORTAL (Faz 2B.5)
+# ============================================================
+
+@router.get("/portal", response_class=HTMLResponse)
+def portal_page(request: Request, db: Session = Depends(get_db)):
+    from app.auth import get_current_user_optional
+    user = get_current_user_optional(request, db)
+    if not user or user.rol not in ("musteri", "admin"):
+        return HTMLResponse(
+            "<h1>Yetki yok</h1><p>Bu portal sadece musteri kullanicilarinindir.</p>"
+            "<p><a href='/'>Ana Menü</a></p>",
+            status_code=403,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="portal.html",
+        context={}
+    )
+
+
+# ============================================================
 # VEZNE
 # ============================================================
 

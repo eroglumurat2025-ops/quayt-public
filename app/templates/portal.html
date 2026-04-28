@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Müşteri Portalı - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .portal-hero {
+        background: linear-gradient(135deg, #0A2540, #1E3A5F 60%, #00A0A4);
+        color: white; border-radius: 12px;
+        padding: 1.5rem 2rem; margin-bottom: 1.5rem;
+    }
+    .portal-hero h1 { font-size:1.6rem; font-weight:700; margin:0 0 0.4rem; }
+    .portal-hero .musteri { font-size:1rem; opacity:0.85; }
+    .portal-hero .stats {
+        display:flex; gap:2rem; margin-top:1rem; flex-wrap:wrap;
+    }
+    .portal-hero .stat .v { font-size:1.7rem; font-weight:700; color:#00D4D8; }
+    .portal-hero .stat .l { font-size:0.75rem; opacity:0.8; text-transform:uppercase; letter-spacing:0.5px; }
+
+    .portal-tabs {
+        display: flex; gap: 0.25rem;
+        background: var(--white); border:1px solid var(--border);
+        border-radius:8px; padding:0.25rem;
+        margin-bottom: 1rem;
+    }
+    .portal-tab {
+        padding:0.5rem 1rem; border:0; background:transparent;
+        border-radius:6px; cursor:pointer; font-size:0.9rem;
+        color:var(--slate); font-weight:500;
+    }
+    .portal-tab.active { background: var(--ocean); color: white; }
+
+    .portal-pane { display:none; }
+    .portal-pane.active { display:block; }
+
+    .alert {
+        padding: 0.6rem 1rem; border-radius: 6px;
+        margin-bottom: 0.75rem; font-size: 0.875rem; display:none;
+    }
+    .alert.show { display:block; }
+    .alert.error { background:#FEE2E2; color:#991B1B; }
+
+    .empty-state { text-align:center; padding:3rem; color:var(--slate); }
+
+    .badge-yard { background:#D1FAE5; color:#065F46; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.7rem; }
+</style>
+
+<div id="alertBox" class="alert"></div>
+
+<div id="hero" class="portal-hero">
+    <h1>Müşteri Portalı</h1>
+    <div class="musteri" id="musteriUnvan">Yükleniyor...</div>
+    <div class="stats" id="heroStats"></div>
+</div>
+
+<div class="portal-tabs">
+    <button class="portal-tab active" data-pane="calcs">📋 Hesaplarım</button>
+    <button class="portal-tab" data-pane="invoices">🧾 Tahakkuklar</button>
+    <button class="portal-tab" data-pane="containers">📦 Konteynerler</button>
+    <button class="portal-tab" data-pane="payments">💳 Tahsilatlar</button>
+</div>
+
+<div id="pane-calcs" class="portal-pane active">
+    <div id="calcsBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<div id="pane-invoices" class="portal-pane">
+    <div id="invoicesBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<div id="pane-containers" class="portal-pane">
+    <div style="margin-bottom:0.75rem;">
+        <label style="font-size:0.85rem; color:var(--slate);">
+            <input type="checkbox" id="onlyYard" onchange="loadContainers()">
+            Sadece şu an saha'da olanlar
+        </label>
+    </div>
+    <div id="containersBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<div id="pane-payments" class="portal-pane">
+    <div id="paymentsBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<script>
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.className = 'alert show ' + type;
+}
+
+document.querySelectorAll('.portal-tab').forEach(b => {
+    b.addEventListener('click', () => {
+        document.querySelectorAll('.portal-tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.portal-pane').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        document.getElementById('pane-' + b.dataset.pane).classList.add('active');
+    });
+});
+
+async function loadAccount() {
+    try {
+        const r = await fetch('/api/portal/my-account');
+        if (!r.ok) {
+            const data = await r.json().catch(() => ({}));
+            showAlert(data.detail || 'Portal yuklenemedi', 'error');
+            return;
+        }
+        const d = await r.json();
+        document.getElementById('musteriUnvan').textContent = d.musteri.unvan
+            + (d.musteri.vergi_no ? ` · VKN ${d.musteri.vergi_no}` : '');
+        document.getElementById('heroStats').innerHTML = `
+            <div class="stat"><div class="v">${d.ozet.toplam_hesap}</div><div class="l">Toplam Hesap</div></div>
+            <div class="stat"><div class="v">${d.ozet.acik_hesap}</div><div class="l">Açık Hesap</div></div>
+            <div class="stat"><div class="v">${d.ozet.toplam_tahakkuk}</div><div class="l">Tahakkuk</div></div>
+            <div class="stat"><div class="v">$${d.ozet.bekleyen_bakiye_usd.toFixed(2)}</div><div class="l">Bekleyen Bakiye</div></div>
+        `;
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function loadCalcs() {
+    try {
+        const list = await (await fetch('/api/portal/my-calculations?limit=30')).json();
+        if (!list.length) {
+            document.getElementById('calcsBody').innerHTML = '<div class="empty-state">Henüz hesap yok.</div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
+            + '<th>Ref No</th><th>Gemi</th><th class="text-right">Kalem</th>'
+            + '<th class="text-right">Toplam USD</th><th class="text-right">Bakiye</th>'
+            + '<th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+        list.forEach(c => {
+            const dt = new Date(c.created_at);
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(c.ref_no)}</td>
+                <td>${escapeHtml(c.gemi_adi || '-')}</td>
+                <td class="text-right">${c.kalem_sayisi}</td>
+                <td class="text-right text-bold">$${(c.genel_toplam_usd||0).toFixed(2)}</td>
+                <td class="text-right" style="color:${c.bakiye_usd > 0.01 ? '#991B1B' : '#065F46'}; font-weight:600;">$${c.bakiye_usd.toFixed(2)}</td>
+                <td><span class="badge ${c.durum==='taslak'?'badge-draft':c.durum==='kesinlesmis'?'badge-final':'badge-cancelled'}">${escapeHtml(c.durum)}</span></td>
+                <td class="text-muted">${dt.toLocaleDateString('tr-TR')}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('calcsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('calcsBody').innerHTML = '<div class="empty-state">Hata: ' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+async function loadInvoices() {
+    try {
+        const list = await (await fetch('/api/portal/my-invoices?limit=30')).json();
+        if (!list.length) {
+            document.getElementById('invoicesBody').innerHTML = '<div class="empty-state">Henüz tahakkuk yok.</div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
+            + '<th>Tahakkuk No</th><th>Tarih</th><th>Gemi</th>'
+            + '<th class="text-right">Toplam</th><th>ERP</th><th>İndir</th></tr></thead><tbody>';
+        list.forEach(inv => {
+            const erpStyle = inv.erp_durum === 'beklemede'
+                ? 'background:#FEF3C7; color:#92400E;'
+                : 'background:#DBEAFE; color:#1E40AF;';
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(inv.fatura_no)}</td>
+                <td>${new Date(inv.tarih).toLocaleDateString('tr-TR')}</td>
+                <td>${escapeHtml(inv.gemi_adi || '-')}</td>
+                <td class="text-right text-bold">$${(inv.genel_toplam_usd||0).toFixed(2)}</td>
+                <td><span class="badge" style="${erpStyle} font-size:0.7rem;">${escapeHtml(inv.erp_durum)}</span>${inv.erp_fatura_no ? `<div style="font-size:0.7rem; font-family:monospace; color:var(--slate);">${escapeHtml(inv.erp_fatura_no)}</div>`:''}</td>
+                <td>
+                    <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary">PDF</a>
+                    <a href="/api/invoices/${inv.id}/excel" class="btn btn-sm btn-secondary">Excel</a>
+                </td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('invoicesBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('invoicesBody').innerHTML = '<div class="empty-state">Hata</div>';
+    }
+}
+
+async function loadContainers() {
+    try {
+        const onlyYard = document.getElementById('onlyYard').checked;
+        const url = '/api/portal/my-containers?limit=200' + (onlyYard ? '&only_active_yard=true' : '');
+        const list = await (await fetch(url)).json();
+        if (!list.length) {
+            document.getElementById('containersBody').innerHTML = '<div class="empty-state">Konteyner yok.</div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
+            + '<th>Konteyner No</th><th>Tip</th><th>Durum</th><th>Rejim</th>'
+            + '<th>Yard Pozisyonu</th></tr></thead><tbody>';
+        list.forEach(c => {
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(c.konteyner_no || '?')}</td>
+                <td>${escapeHtml(c.tip||'')} ${escapeHtml((c.sinif||'').toUpperCase())}</td>
+                <td>${escapeHtml(c.durum||'')}</td>
+                <td>${escapeHtml(c.rejim||'-')}</td>
+                <td>${c.yard_aktif ? `<span class="badge-yard">${escapeHtml(c.yard_slot_kod || 'Saha\'da')}</span>` : '<span class="text-muted">—</span>'}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('containersBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('containersBody').innerHTML = '<div class="empty-state">Hata</div>';
+    }
+}
+
+async function loadPayments() {
+    try {
+        const list = await (await fetch('/api/portal/my-payments?limit=30')).json();
+        if (!list.length) {
+            document.getElementById('paymentsBody').innerHTML = '<div class="empty-state">Henüz tahsilat yok.</div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
+            + '<th>#</th><th>Hesap</th><th>Tip</th>'
+            + '<th class="text-right">USD</th><th class="text-right">TL</th>'
+            + '<th>Veznedar</th><th>Tarih</th></tr></thead><tbody>';
+        list.forEach(p => {
+            const dt = new Date(p.tahsilat_tarihi);
+            const opacity = p.durum === 'iade_edildi' ? 'style="opacity:0.6; text-decoration:line-through;"' : '';
+            html += `<tr ${opacity}>
+                <td class="text-muted">${p.id}</td>
+                <td class="text-bold">${escapeHtml(p.ref_no || '?')}</td>
+                <td>${escapeHtml(p.odeme_tipi)}</td>
+                <td class="text-right text-bold">$${(p.tutar_usd||0).toFixed(2)}</td>
+                <td class="text-right text-muted">${(p.tutar_tl||0).toFixed(2)}</td>
+                <td>${escapeHtml(p.veznedar||'')}</td>
+                <td class="text-muted">${dt.toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'})}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('paymentsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('paymentsBody').innerHTML = '<div class="empty-state">Hata</div>';
+    }
+}
+
+(async () => {
+    await loadAccount();
+    await Promise.all([loadCalcs(), loadInvoices(), loadContainers(), loadPayments()]);
+})();
+</script>
+{% endblock %}

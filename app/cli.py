@@ -21,7 +21,7 @@ from app.models import User
 from app.auth import hash_password
 
 
-VALID_ROLES = ("admin", "operator", "muhasebe", "veznedar")
+VALID_ROLES = ("admin", "operator", "muhasebe", "veznedar", "musteri")
 
 
 def _ensure_tables():
@@ -214,12 +214,40 @@ def migrate_yard_slot_extensions():
     return 0
 
 
+def migrate_user_customer_id():
+    """Faz 2B.5: User'a customer_id alani ekle (musteri portali icin)."""
+    from sqlalchemy import text
+    statements = [
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS customer_id INTEGER",
+        "CREATE INDEX IF NOT EXISTS ix_users_customer_id ON users (customer_id)",
+    ]
+    print("Migration: users.customer_id")
+    with engine.begin() as conn:
+        for s in statements:
+            print(f"-> {s}")
+            conn.execute(text(s))
+    # FK constraint (idempotent)
+    with engine.begin() as conn:
+        res = conn.execute(text("SELECT 1 FROM pg_constraint WHERE conname='fk_users_customer'"))
+        if not res.first():
+            conn.execute(text(
+                "ALTER TABLE users ADD CONSTRAINT fk_users_customer "
+                "FOREIGN KEY (customer_id) REFERENCES customers(id)"
+            ))
+            print("-> FK constraint eklendi")
+        else:
+            print("-> FK constraint zaten var")
+    print("Tamam.")
+    return 0
+
+
 COMMANDS = {
     "create_admin": create_admin,
     "list_users": list_users,
     "reset_password": reset_password,
     "migrate_invoice_erp": migrate_invoice_erp,
     "migrate_yard_slot_extensions": migrate_yard_slot_extensions,
+    "migrate_user_customer_id": migrate_user_customer_id,
 }
 
 
