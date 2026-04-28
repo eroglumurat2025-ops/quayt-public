@@ -15,6 +15,7 @@ from app.models.yard import YardBlock, YardSlot, ContainerSlotAssignment
 from app.models.gate import GateEvent
 from app.models.berth import Berth, BerthAllocation
 from app.models.equipment import Equipment, EquipmentEvent, WeighingRecord
+from app.models.event_log import EventLog
 
 __all__ = [
     # Vessels
@@ -43,4 +44,6 @@ __all__ = [
     "Berth", "BerthAllocation",
     # Equipment + Weighing (Faz 2B.4)
     "Equipment", "EquipmentEvent", "WeighingRecord",
+    # Event Log (Faz 2B.6)
+    "EventLog",
 ]

@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from app.database import get_db
 from app.auth import require_veznedar, require_admin
+from app.events import record_event
 from app.models import Calculation, CalculationItem, Payment, User, Customer
 
 router = APIRouter(prefix="/api/cashier", tags=["cashier"])
@@ -199,6 +200,15 @@ def collect_payment(
     if yeni_bakiye <= 0.01:
         calc.durum = "tahsil_edildi"
 
+    record_event(
+        db,
+        tip="vezne.payment_collected",
+        mesaj=f"{calc.ref_no}: ${payment.tutar_usd:.2f} {payment.odeme_tipi} tahsil",
+        entity_tipi="calculation", entity_id=calc.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+        detaylar={"ref_no": calc.ref_no, "tutar_usd": payment.tutar_usd,
+                  "odeme_tipi": payment.odeme_tipi, "yeni_bakiye": round(yeni_bakiye, 2)},
+    )
     db.commit()
     db.refresh(payment)
 
@@ -320,6 +330,14 @@ def refund_payment(
         if toplam_aktif < float(calc.genel_toplam_usd or 0) - 0.01:
             calc.durum = "kesinlesmis"
 
+    record_event(
+        db,
+        tip="vezne.payment_refunded",
+        mesaj=f"{calc.ref_no if calc else '?'}: ${payment.tutar_usd:.2f} iade edildi",
+        entity_tipi="payment", entity_id=payment.id,
+        kullanici=current_user.kullanici_adi, seviye="warning",
+        detaylar={"sebep": data.iade_sebebi, "tutar_usd": payment.tutar_usd},
+    )
     db.commit()
     db.refresh(payment)
 

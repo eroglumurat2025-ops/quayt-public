@@ -27,6 +27,7 @@ from app.routes import gate
 from app.routes import berth
 from app.routes import equipment
 from app.routes import portal
+from app.routes import events as events_routes
 from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -141,6 +142,7 @@ app.include_router(gate.router)
 app.include_router(berth.router)
 app.include_router(equipment.router)
 app.include_router(portal.router)
+app.include_router(events_routes.router)
 
 
 @app.get("/health")

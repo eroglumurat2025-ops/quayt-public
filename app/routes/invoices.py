@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.database import get_db
 from app.auth import get_current_user
+from app.events import record_event
 from app.models import (
     Calculation, CalculationItem,
     Customer, Invoice, InvoiceItem, User,
@@ -213,6 +214,16 @@ def _build_invoice_from_items(
             )
         )
 
+    db.flush()
+    record_event(
+        db,
+        tip="invoice.created",
+        mesaj=f"Tahakkuk {invoice.fatura_no} olustu — ${invoice.genel_toplam_usd:.2f}",
+        entity_tipi="invoice", entity_id=invoice.id,
+        kullanici=olusturan, seviye="success",
+        detaylar={"fatura_no": invoice.fatura_no, "musteri": invoice.musteri_unvan,
+                  "tutar_usd": invoice.genel_toplam_usd},
+    )
     db.commit()
     db.refresh(invoice)
     return invoice
@@ -368,6 +379,14 @@ def mark_invoice_sent(
     else:
         inv.erp_yanit = f"Manuel olarak gonderildi olarak isaretlendi ({current_user.kullanici_adi})"
 
+    record_event(
+        db,
+        tip="invoice.erp_sent",
+        mesaj=f"Tahakkuk {inv.fatura_no} ERP'ye gonderildi",
+        entity_tipi="invoice", entity_id=inv.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+        detaylar={"fatura_no": inv.fatura_no, "erp_fatura_no": inv.erp_fatura_no},
+    )
     db.commit()
     db.refresh(inv)
     return InvoiceResponse.model_validate(inv)

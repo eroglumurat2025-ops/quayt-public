@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from app.database import get_db
 from app.auth import get_current_user, require_admin, require_operator
+from app.events import record_event
 from app.models import (
     YardBlock, YardSlot, ContainerSlotAssignment, Container, User,
 )
@@ -678,6 +679,15 @@ def create_assignment(
         yerlestirme_kullanici=current_user.kullanici_adi,
     )
     db.add(a)
+    db.flush()
+    record_event(
+        db,
+        tip="yard.assignment_created",
+        mesaj=f"{container.konteyner_no} → {slot.kod}",
+        entity_tipi="yard_slot", entity_id=slot.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+        detaylar={"container_no": container.konteyner_no, "slot_kod": slot.kod},
+    )
     db.commit()
     db.refresh(a)
     return _assignment_response(a)
@@ -703,6 +713,14 @@ def release_assignment(
     a.cikis_kullanici = current_user.kullanici_adi
     if data.aciklama:
         a.aciklama = (a.aciklama or "") + ("\n" if a.aciklama else "") + data.aciklama
+    db.flush()
+    record_event(
+        db,
+        tip="yard.assignment_released",
+        mesaj=f"{a.container.konteyner_no if a.container else '?'} ← {a.slot.kod if a.slot else '?'} (tahliye)",
+        entity_tipi="yard_slot", entity_id=a.slot_id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
     db.commit()
     db.refresh(a)
     return _assignment_response(a)

@@ -77,6 +77,24 @@
                 <a href="/equipment" class="nav-link">Ekipman</a>
                 <a href="/vessels" class="nav-link">Gemiler</a>
 
+                <!-- Real-time bildirim cani -->
+                <div class="nav-bell" id="navBell" style="position:relative; margin-left:0.75rem; cursor:pointer; padding:0.4rem 0.5rem; border-radius:6px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                        <path d="M13.73 21a2 2 0 01-3.46 0"/>
+                    </svg>
+                    <span id="bellBadge" style="display:none; position:absolute; top:0; right:0; background:#EF4444; color:white; font-size:0.6rem; font-weight:700; padding:1px 5px; border-radius:8px; min-width:14px; text-align:center;"></span>
+                    <div id="bellPanel" style="display:none; position:absolute; right:0; top:100%; margin-top:0.4rem; width:380px; max-height:480px; overflow-y:auto; background:white; border:1px solid var(--border); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.2); z-index:1000; color:var(--ocean);">
+                        <div style="padding:0.6rem 0.85rem; border-bottom:1px solid var(--border); font-weight:700; font-size:0.875rem; display:flex; justify-content:space-between; align-items:center;">
+                            <span>Canlı Olaylar</span>
+                            <span id="bellStatus" style="font-size:0.7rem; color:var(--slate);">Bağlanıyor...</span>
+                        </div>
+                        <div id="bellList" style="padding:0.25rem 0;">
+                            <div style="padding:1.5rem; text-align:center; color:var(--slate); font-size:0.85rem;">Henüz olay yok.</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="nav-user" id="navUser" style="display:none;">
                     <div class="nav-user-info">
                         <span class="nav-user-name" id="navUserName">-</span>
@@ -107,10 +125,144 @@
                     u.ad_soyad || u.kullanici_adi;
                 document.getElementById('navUserRole').textContent = u.rol;
                 document.getElementById('navUser').style.display = 'flex';
-            } catch (e) {
-                // sessizce geç
-            }
+
+                // Bildirim cani sadece login olduktan sonra
+                initEventBell();
+            } catch (e) { /* sessizce gec */ }
         })();
+
+        // ===== Real-time event bildirim cani =====
+        function initEventBell() {
+            const bell = document.getElementById('navBell');
+            const panel = document.getElementById('bellPanel');
+            const badge = document.getElementById('bellBadge');
+            const list = document.getElementById('bellList');
+            const status = document.getElementById('bellStatus');
+            if (!bell) return;
+
+            let unread = 0;
+            let events = [];
+            let panelOpen = false;
+
+            function escapeHtml(s) {
+                return (s || '').toString()
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+            }
+            function timeAgo(iso) {
+                const d = new Date(iso);
+                const sec = Math.round((Date.now() - d.getTime()) / 1000);
+                if (sec < 60) return sec + 'sn önce';
+                if (sec < 3600) return Math.round(sec/60) + 'dk önce';
+                if (sec < 86400) return Math.round(sec/3600) + 'sa önce';
+                return d.toLocaleDateString('tr-TR');
+            }
+            function levelColor(seviye) {
+                return ({
+                    success: '#10B981', warning: '#F59E0B',
+                    danger: '#EF4444', info: '#0EA5E9',
+                })[seviye] || '#0EA5E9';
+            }
+
+            function renderList() {
+                if (events.length === 0) {
+                    list.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#64748B; font-size:0.85rem;">Henüz olay yok.</div>';
+                    return;
+                }
+                list.innerHTML = events.slice(0, 50).map(e => `
+                    <div style="padding:0.5rem 0.85rem; border-bottom:1px solid #E2E8F0; font-size:0.85rem; line-height:1.4;">
+                        <div style="display:flex; gap:0.4rem; align-items:flex-start;">
+                            <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:${levelColor(e.seviye)}; margin-top:8px; flex-shrink:0;"></span>
+                            <div style="flex:1;">
+                                <div style="font-weight:500; color:#0A2540;">${escapeHtml(e.mesaj)}</div>
+                                <div style="font-size:0.72rem; color:#64748B; margin-top:0.2rem;">
+                                    <span style="font-family:monospace;">${escapeHtml(e.tip)}</span>
+                                    ${e.kullanici ? ' · ' + escapeHtml(e.kullanici) : ''}
+                                    · ${timeAgo(e.zaman)}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            function updateBadge() {
+                if (unread > 0 && !panelOpen) {
+                    badge.style.display = 'inline-block';
+                    badge.textContent = unread > 99 ? '99+' : unread;
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+
+            function addEvent(ev) {
+                events.unshift(ev);
+                if (events.length > 100) events.length = 100;
+                if (!panelOpen) unread++;
+                updateBadge();
+                if (panelOpen) renderList();
+            }
+
+            // Panel toggle
+            bell.addEventListener('click', (e) => {
+                e.stopPropagation();
+                panelOpen = !panelOpen;
+                panel.style.display = panelOpen ? 'block' : 'none';
+                if (panelOpen) {
+                    unread = 0;
+                    updateBadge();
+                    renderList();
+                }
+            });
+            // Panel disindan tikla -> kapan
+            document.addEventListener('click', (e) => {
+                if (panelOpen && !bell.contains(e.target)) {
+                    panelOpen = false;
+                    panel.style.display = 'none';
+                }
+            });
+
+            // Initial: son 20 event'i yukle
+            (async () => {
+                try {
+                    const r = await fetch('/api/events?limit=20');
+                    if (r.ok) {
+                        events = await r.json();
+                        renderList();
+                    }
+                } catch (e) { /* ignore */ }
+            })();
+
+            // SSE baglan
+            try {
+                const es = new EventSource('/api/events/stream');
+                es.addEventListener('hello', () => {
+                    status.textContent = 'Canlı';
+                    status.style.color = '#10B981';
+                });
+                es.onmessage = (e) => {
+                    try {
+                        const data = JSON.parse(e.data);
+                        addEvent(data);
+                    } catch (err) { /* ignore */ }
+                };
+                es.onerror = () => {
+                    status.textContent = 'Bağlantı yok';
+                    status.style.color = '#EF4444';
+                };
+            } catch (e) {
+                status.textContent = 'SSE desteklenmiyor';
+            }
+        }
+
+        // Bell hover effect
+        document.addEventListener('DOMContentLoaded', () => {
+            const bell = document.getElementById('navBell');
+            if (bell) {
+                bell.addEventListener('mouseenter', () => bell.style.background = 'rgba(255,255,255,0.1)');
+                bell.addEventListener('mouseleave', () => bell.style.background = 'transparent');
+            }
+        });
     </script>
 </body>
 </html>

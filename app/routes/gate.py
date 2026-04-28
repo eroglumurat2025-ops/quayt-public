@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 
 from app.database import get_db
 from app.auth import get_current_user, require_admin, require_operator
+from app.events import record_event
 from app.models import (
     GateEvent, Container, ContainerSlotAssignment, YardSlot, User,
 )
@@ -219,6 +220,15 @@ def gate_in(
         gate_kullanici=current_user.kullanici_adi,
     )
     db.add(ev)
+    db.flush()
+    record_event(
+        db,
+        tip="gate.gate_in",
+        mesaj=f"GATE-IN: {container.konteyner_no} ({data.tir_plaka or '?'})",
+        entity_tipi="container", entity_id=container.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+        detaylar={"plaka": data.tir_plaka, "container_no": container.konteyner_no},
+    )
     db.commit()
     db.refresh(ev)
     return _resp(ev)
@@ -280,6 +290,15 @@ def gate_out(
         gate_kullanici=current_user.kullanici_adi,
     )
     db.add(ev)
+    db.flush()
+    record_event(
+        db,
+        tip="gate.gate_out",
+        mesaj=f"GATE-OUT: {container.konteyner_no} ({data.tir_plaka or '?'})",
+        entity_tipi="container", entity_id=container.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+        detaylar={"plaka": data.tir_plaka, "auto_release": data.auto_release_slot},
+    )
     db.commit()
     db.refresh(ev)
     return _resp(ev)

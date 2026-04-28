@@ -61,7 +61,7 @@ def setup_database():
     # Tüm modelleri import et ki Base.metadata onları görsün
     from app.models import (  # noqa: F401
         vessel, customer, calculation, container, service, tariff_rate, user,
-        payment, invoice, yard, gate, berth, equipment,
+        payment, invoice, yard, gate, berth, equipment, event_log,
     )
     Base.metadata.create_all(bind=test_engine)
     yield
