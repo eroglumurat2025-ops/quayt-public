@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hakkımızda — Quayt</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; margin: 0; background: white; color: #0A2540; line-height: 1.6; }
+        .nav { background: white; border-bottom: 1px solid #E2E8F0; padding: 1rem 1.5rem; position: sticky; top: 0; z-index: 100; }
+        .nav-inner { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .nav-inner > a { color: #0A2540; text-decoration: none; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+        .nav-inner > a > svg { width: 28px; height: 28px; }
+        .nav-links { display: flex; gap: 1.4rem; font-size: 0.92rem; }
+        .nav-links a { color: #475569; text-decoration: none; }
+        .nav-links a:hover { color: #0A2540; }
+        .container { max-width: 800px; margin: 3rem auto; padding: 0 1.5rem; }
+        h1 { font-size: 2.4rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
+        h2 { font-size: 1.4rem; margin-top: 2.5rem; margin-bottom: 0.6rem; }
+        p { color: #334155; }
+        .lead { font-size: 1.15rem; color: #475569; }
+        .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+        .principle { background: #F8FAFC; border-radius: 10px; padding: 1.2rem; border-left: 3px solid #00A0A4; }
+        .principle h3 { margin: 0 0 0.3rem; font-size: 1rem; color: #0A2540; }
+        .principle p { margin: 0; font-size: 0.92rem; }
+        .footer { text-align: center; padding: 3rem 1rem; color: #94A3B8; font-size: 0.85rem; }
+        .footer a { color: #00A0A4; }
+    </style>
+</head>
+<body>
+<nav class="nav">
+    <div class="nav-inner">
+        <a href="/landing">
+            <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" stroke="#00A0A4" stroke-width="2"/>
+                <circle cx="20" cy="20" r="12" stroke="#00A0A4" stroke-width="1.5" opacity="0.6"/>
+                <circle cx="20" cy="20" r="2.5" fill="#00A0A4"/>
+                <line x1="20" y1="20" x2="32" y2="12" stroke="#00A0A4" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Quayt
+        </a>
+        <div class="nav-links">
+            <a href="/landing">Anasayfa</a>
+            <a href="/demo">Demo İste</a>
+            <a href="/login">Giriş</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <h1>Quayt — Intelligence that moves ports</h1>
+    <p class="lead">
+        Quayt, Türk limanları için modern, web tabanlı bir Terminal Operating System (TOS).
+        Vezne, yard, gate, gemi yanaşma, EDI ve AI destekli operasyon yönetimini tek platformda birleştirir.
+    </p>
+
+    <h2>Misyon</h2>
+    <p>
+        15 yıllık masaüstü liman yazılımları, modern operasyonun hızına yetişemiyor.
+        Mobil yok, mobil arayüz yok, EDI yapısı kapalı, AI yok.
+        Quayt bu boşluğu Türk limanları için doldurmak üzere tasarlandı —
+        liman ekiplerinin günlük işlerini hızlandıran, açık standartlarla konuşan,
+        gelecekteki AI ve otomasyon dalgasına hazır bir platform.
+    </p>
+
+    <h2>Tasarım İlkeleri</h2>
+    <div class="principles">
+        <div class="principle">
+            <h3>🌐 Web öncelikli</h3>
+            <p>Kurulum yok. Tarayıcıda açılır, mobil tabletteyse o da çalışır.</p>
+        </div>
+        <div class="principle">
+            <h3>🇹🇷 Yerel uyum</h3>
+            <p>Türk gümrük (BİLGE/GÜMSİS), KDV, tahakkuk-tahsilat ayrımı, Türkçe arayüz.</p>
+        </div>
+        <div class="principle">
+            <h3>🔓 Açık standart</h3>
+            <p>UN/EDIFACT Baplie, REST API, SSE, JSON-her-yerde. Vendor lock yok.</p>
+        </div>
+        <div class="principle">
+            <h3>🤖 AI yerleşik</h3>
+            <p>Claude tabanlı Co-Pilot, predictive ETA, OCR — yardımcı, değil pazarlama.</p>
+        </div>
+        <div class="principle">
+            <h3>🧱 Esnek mimari</h3>
+            <p>Heterojen yard, irregular saha, multi-tenant. Her liman aynı değil.</p>
+        </div>
+        <div class="principle">
+            <h3>📈 Şeffaf fiyat</h3>
+            <p>SaaS abonelik. Yıllık license + bakım yerine basit aylık ödeme.</p>
+        </div>
+    </div>
+
+    <h2>Teknik</h2>
+    <p>
+        Python 3.11 / FastAPI / SQLAlchemy 2.0, PostgreSQL 18,
+        Jinja2 template'leri ve vanilla JS arayüzler.
+        Anthropic Claude API tool-calling, openpyxl Excel, ReportLab PDF,
+        Docker Compose deployment, Caddy ters-proxy + otomatik HTTPS.
+    </p>
+
+    <h2>Mevcut Durum</h2>
+    <p>
+        25+ entegre modül, 16+ rapor, 200+ test, AI Co-Pilot, EDI, multi-tenant SaaS.
+        Demo veriyle dakikalar içinde tam çalışan bir liman simülasyonu kurulabiliyor.
+    </p>
+
+    <h2>İletişim</h2>
+    <p>
+        Demo için: <a href="/demo" style="color:#00A0A4;">/demo</a><br>
+        E-posta: <a href="mailto:info@quayt.io" style="color:#00A0A4;">info@quayt.io</a><br>
+        GitHub: <a href="https://github.com/eroglumurat2025-ops/quayt" target="_blank" style="color:#00A0A4;">eroglumurat2025-ops/quayt</a>
+    </p>
+</div>
+
+<div class="footer">
+    <p>&copy; 2026 Quayt — Intelligence that moves ports</p>
+    <a href="/landing">← Anasayfa</a> · <a href="/demo">Demo İste</a> · <a href="/login">Giriş</a>
+</div>
+</body>
+</html>

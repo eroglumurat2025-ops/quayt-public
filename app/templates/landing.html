@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quayt — Intelligence that moves ports</title>
+    <meta name="description" content="Türk limanları için modern Terminal Operating System (TOS). Vezne, yard, gate, gemi yanaşma, manifesto, EDI ve AI destekli operasyon yönetimi.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body { font-family: 'Inter', -apple-system, sans-serif; color: #0A2540; background: white; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+        a { color: #00A0A4; text-decoration: none; }
+        a:hover { color: #008B8E; }
+
+        /* Nav */
+        .l-nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .l-nav-inner { max-width: 1200px; margin: 0 auto; padding: 0.85rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+        .l-logo { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.15rem; color: #0A2540; }
+        .l-logo svg { width: 28px; height: 28px; }
+        .l-nav-links { display: flex; gap: 1.4rem; align-items: center; font-size: 0.92rem; }
+        .l-nav-links a { color: #475569; }
+        .l-nav-links a:hover { color: #0A2540; }
+        .l-cta {
+            background: #0A2540; color: white !important;
+            padding: 0.5rem 1.1rem; border-radius: 6px; font-weight: 500;
+        }
+        .l-cta:hover { background: #1E3A5F; }
+
+        /* Hero */
+        .l-hero {
+            background: linear-gradient(135deg, #0A2540 0%, #1E3A5F 50%, #00A0A4 130%);
+            color: white;
+            padding: 4rem 1.5rem 5rem;
+            position: relative; overflow: hidden;
+        }
+        .l-hero::before {
+            content: ''; position: absolute; top: -100px; right: -100px;
+            width: 500px; height: 500px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(0,212,216,0.25) 0%, transparent 70%);
+        }
+        .l-hero-inner { max-width: 1100px; margin: 0 auto; position: relative; }
+        .l-tag {
+            display: inline-block; background: rgba(0,212,216,0.18); color: #67E8F9;
+            padding: 0.3rem 0.85rem; border-radius: 14px;
+            font-size: 0.78rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+        h1.l-h1 { margin: 0 0 1rem; font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+        h1.l-h1 .accent { color: #00D4D8; }
+        p.l-sub { font-size: 1.18rem; max-width: 720px; opacity: 0.92; margin: 0 0 2rem; line-height: 1.55; }
+        .l-hero-cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .l-btn {
+            padding: 0.85rem 1.6rem; border-radius: 8px; font-weight: 600; font-size: 1rem;
+            transition: all 0.15s; display: inline-flex; align-items: center; gap: 0.4rem;
+        }
+        .l-btn.primary { background: #00D4D8; color: #0A2540 !important; }
+        .l-btn.primary:hover { background: #00F0F4; transform: translateY(-1px); }
+        .l-btn.secondary { background: rgba(255,255,255,0.12); color: white !important; border: 1px solid rgba(255,255,255,0.3); }
+        .l-btn.secondary:hover { background: rgba(255,255,255,0.2); }
+
+        /* Hero stats */
+        .l-stats { display: flex; gap: 3rem; margin-top: 3rem; flex-wrap: wrap; }
+        .l-stat { display: flex; flex-direction: column; }
+        .l-stat .v { font-size: 2.2rem; font-weight: 800; color: #00D4D8; line-height: 1; }
+        .l-stat .l { font-size: 0.85rem; opacity: 0.75; margin-top: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Section */
+        .l-section { padding: 4rem 1.5rem; max-width: 1200px; margin: 0 auto; }
+        .l-section-title { font-size: 2.2rem; font-weight: 800; text-align: center; margin: 0 0 0.6rem; letter-spacing: -0.02em; }
+        .l-section-sub { font-size: 1.1rem; color: #475569; text-align: center; max-width: 640px; margin: 0 auto 3rem; }
+
+        /* Features */
+        .l-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+        .l-feature {
+            background: white; border: 1px solid #E2E8F0; border-radius: 12px;
+            padding: 1.5rem 1.4rem; transition: all 0.2s;
+        }
+        .l-feature:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(10,37,64,0.08); border-color: #00D4D8; }
+        .l-feature-icon {
+            width: 44px; height: 44px; border-radius: 10px;
+            background: rgba(0,212,216,0.12); color: #00A0A4;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .l-feature-icon svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .l-feature h3 { margin: 0 0 0.5rem; font-size: 1.1rem; font-weight: 700; }
+        .l-feature p { margin: 0; font-size: 0.92rem; color: #475569; line-height: 1.55; }
+
+        /* Modules section */
+        .l-modules-bg { background: #F8FAFC; padding: 4rem 0; }
+        .l-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+        .l-mod {
+            background: white; border: 1px solid #E2E8F0; border-radius: 8px;
+            padding: 0.85rem 1rem; font-size: 0.92rem;
+            display: flex; align-items: center; gap: 0.6rem;
+        }
+        .l-mod .dot { width: 6px; height: 6px; border-radius: 50%; background: #10B981; }
+
+        /* Compare */
+        .l-compare {
+            background: white; border-radius: 16px; box-shadow: 0 6px 24px rgba(10,37,64,0.08);
+            border: 1px solid #E2E8F0; overflow: hidden;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+        }
+        @media (max-width: 700px) { .l-compare { grid-template-columns: 1fr; } }
+        .l-compare-col { padding: 2rem 1.75rem; }
+        .l-compare-col.legacy { background: #F8FAFC; }
+        .l-compare-col h3 { margin: 0 0 1rem; }
+        .l-compare-col ul { list-style: none; padding: 0; margin: 0; }
+        .l-compare-col li { padding: 0.4rem 0; padding-left: 1.5rem; position: relative; font-size: 0.92rem; color: #475569; }
+        .l-compare-col.modern li::before { content: '✓'; position: absolute; left: 0; color: #10B981; font-weight: 700; }
+        .l-compare-col.legacy li::before { content: '✗'; position: absolute; left: 0; color: #94A3B8; }
+
+        /* CTA section */
+        .l-cta-section {
+            background: linear-gradient(135deg, #0A2540 0%, #1E3A5F 100%); color: white;
+            padding: 4rem 1.5rem; text-align: center;
+        }
+        .l-cta-section h2 { font-size: 2rem; margin: 0 0 0.6rem; }
+        .l-cta-section p { font-size: 1.05rem; opacity: 0.9; max-width: 600px; margin: 0 auto 2rem; }
+
+        /* Footer */
+        .l-footer { background: #0F172A; color: rgba(255,255,255,0.7); padding: 2.5rem 1.5rem 2rem; font-size: 0.88rem; }
+        .l-footer-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; }
+        .l-footer-col h4 { color: white; font-size: 0.85rem; margin: 0 0 0.6rem; text-transform: uppercase; letter-spacing: 0.4px; }
+        .l-footer-col a { display: block; color: rgba(255,255,255,0.65); padding: 0.2rem 0; }
+        .l-footer-col a:hover { color: white; }
+        .l-footer-bottom { max-width: 1200px; margin: 1.5rem auto 0; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.82rem; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="l-nav">
+    <div class="l-nav-inner">
+        <a href="/landing" class="l-logo">
+            <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" stroke="#00A0A4" stroke-width="2"/>
+                <circle cx="20" cy="20" r="12" stroke="#00A0A4" stroke-width="1.5" opacity="0.6"/>
+                <circle cx="20" cy="20" r="2.5" fill="#00A0A4"/>
+                <line x1="20" y1="20" x2="32" y2="12" stroke="#00A0A4" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Quayt
+        </a>
+        <div class="l-nav-links">
+            <a href="#features">Özellikler</a>
+            <a href="#modules">Modüller</a>
+            <a href="/about">Hakkımızda</a>
+            <a href="/demo">Demo İste</a>
+            <a href="/login" class="l-cta">Giriş</a>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero -->
+<section class="l-hero">
+    <div class="l-hero-inner">
+        <span class="l-tag">Modern Terminal Operating System</span>
+        <h1 class="l-h1">Türk limanları için <span class="accent">akıllı</span> operasyon platformu</h1>
+        <p class="l-sub">
+            Vezne, yard, gate, gemi yanaşma, manifesto, EDI ve AI Co-Pilot — hepsi tek bir modern web arayüzünde.
+            GullsEye ve Navis seviyesinde özellikler, Türk gümrük entegrasyonu, makul fiyatlandırma.
+        </p>
+        <div class="l-hero-cta">
+            <a href="/demo" class="l-btn primary">Demo İste →</a>
+            <a href="/login" class="l-btn secondary">Sisteme Giriş</a>
+        </div>
+        <div class="l-stats">
+            <div class="l-stat"><div class="v">25+</div><div class="l">Modül</div></div>
+            <div class="l-stat"><div class="v">16</div><div class="l">Rapor</div></div>
+            <div class="l-stat"><div class="v">200+</div><div class="l">Test</div></div>
+            <div class="l-stat"><div class="v">AI</div><div class="l">Co-Pilot</div></div>
+        </div>
+    </div>
+</section>
+
+<!-- Features -->
+<section class="l-section" id="features">
+    <h2 class="l-section-title">Operasyonun her köşesini kapsar</h2>
+    <p class="l-section-sub">Konteyner, RoRo, sıvı, genel kargo — Türk limanlarının ihtiyaç duyduğu tüm operasyon akışları.</p>
+    <div class="l-features">
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>
+            <h3>Esnek Yard</h3>
+            <p>Heterojen sahalar, slot tipi kısıtları, IMO/Reefer/OOG ayrımı. Her liman düzeni desteklenir.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><path d="M3 21h18M3 10l9-7 9 7M5 10v11M19 10v11"/></svg></div>
+            <h3>Gate + Tartım</h3>
+            <p>Gate-in/out, otomatik yard tahliyesi, kantar entegrasyonu, audit log.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><path d="M2 22h20M4 18l8-10 8 10M8 18v-4M12 18v-6M16 18v-3"/></svg></div>
+            <h3>Gemi Yanaşma (Gantt)</h3>
+            <p>Pier × zaman takvimi, ETA/ETD/ATA/ATD, GullsEye seviyesinde planlama.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7H14a3.5 3.5 0 010 7H6"/></svg></div>
+            <h3>Vezne + Tahakkuk</h3>
+            <p>Multi-service hesap motoru, barkod, USB tahsilat, ERP entegrasyonu.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><path d="M3 12h6l3-9 3 9h6"/></svg></div>
+            <h3>GYT, CFS, Sıvı</h3>
+            <p>Yanaşma talep, stuffing/stripping, tank yönetimi — tek platform.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 00-8 8v4a8 8 0 0016 0v-4a8 8 0 00-8-8z"/><path d="M9 10h.01M15 10h.01"/></svg></div>
+            <h3>AI Co-Pilot</h3>
+            <p>Doğal dilde sorgu — yard durumu, tahsilat özeti, konteyner takibi. Claude API tool-calling.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 7l3-3a5 5 0 00-7-7M14 11a5 5 0 00-7-7l-3 3a5 5 0 007 7"/></svg></div>
+            <h3>EDI + Gümrük</h3>
+            <p>Baplie EDIFACT (D:95B), BİLGE/GÜMSİS adapter, vinç (CCS) bridge.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+            <h3>Wallboard + Real-time</h3>
+            <p>Operasyon panosu, SSE canlı olay akışı, dashboard widget'ları.</p>
+        </div>
+        <div class="l-feature">
+            <div class="l-feature-icon"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg></div>
+            <h3>16+ Rapor</h3>
+            <p>Kasa, tahakkuk, yard doluluk, gate, audit. Excel + CSV export.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Modules -->
+<section class="l-modules-bg">
+    <div class="l-section" id="modules" style="padding-top:0;">
+        <h2 class="l-section-title">25+ entegre modül</h2>
+        <p class="l-section-sub">Müşteri, hizmet, hesap, vezne, manifest'ten AI'ya kadar her şey aynı platformda.</p>
+        <div class="l-modules">
+            <div class="l-mod"><span class="dot"></span>Hesaplar</div>
+            <div class="l-mod"><span class="dot"></span>Vezne</div>
+            <div class="l-mod"><span class="dot"></span>Tahakkuk</div>
+            <div class="l-mod"><span class="dot"></span>Manifestolar</div>
+            <div class="l-mod"><span class="dot"></span>Konteynerler</div>
+            <div class="l-mod"><span class="dot"></span>Yard / Saha</div>
+            <div class="l-mod"><span class="dot"></span>Gate / Kapı</div>
+            <div class="l-mod"><span class="dot"></span>Berth / Rıhtım</div>
+            <div class="l-mod"><span class="dot"></span>Tartım / Kantar</div>
+            <div class="l-mod"><span class="dot"></span>Ekipman</div>
+            <div class="l-mod"><span class="dot"></span>Gemiler / AIS</div>
+            <div class="l-mod"><span class="dot"></span>Müşteriler</div>
+            <div class="l-mod"><span class="dot"></span>Hizmetler</div>
+            <div class="l-mod"><span class="dot"></span>Tarifeler</div>
+            <div class="l-mod"><span class="dot"></span>GYT</div>
+            <div class="l-mod"><span class="dot"></span>CFS</div>
+            <div class="l-mod"><span class="dot"></span>Sıvı Yük</div>
+            <div class="l-mod"><span class="dot"></span>Talepler</div>
+            <div class="l-mod"><span class="dot"></span>Puantor</div>
+            <div class="l-mod"><span class="dot"></span>Dashboard</div>
+            <div class="l-mod"><span class="dot"></span>Wallboard</div>
+            <div class="l-mod"><span class="dot"></span>Raporlar</div>
+            <div class="l-mod"><span class="dot"></span>Müşteri Portalı</div>
+            <div class="l-mod"><span class="dot"></span>Entegrasyonlar</div>
+            <div class="l-mod"><span class="dot"></span>AI Asistan</div>
+        </div>
+    </div>
+</section>
+
+<!-- Compare -->
+<section class="l-section">
+    <h2 class="l-section-title">Eski TOS sistemleriyle kıyas</h2>
+    <p class="l-section-sub">15 yıllık masaüstü sistemler vs. modern web platformu.</p>
+    <div class="l-compare">
+        <div class="l-compare-col legacy">
+            <h3>Eski TOS</h3>
+            <ul>
+                <li>Masaüstü, lokal kurulum</li>
+                <li>Yıllık license + bakım faturası</li>
+                <li>Yavaş güncelleme döngüsü</li>
+                <li>Mobil arayüz yok</li>
+                <li>EDI yapı içe açık değil</li>
+                <li>AI yok</li>
+                <li>API entegrasyon kısıtlı</li>
+            </ul>
+        </div>
+        <div class="l-compare-col modern">
+            <h3>Quayt</h3>
+            <ul>
+                <li>Web tabanlı, sıfır kurulum</li>
+                <li>SaaS — şeffaf abonelik</li>
+                <li>Sürekli güncelleme (CI/CD)</li>
+                <li>Mobile-friendly responsive</li>
+                <li>Açık Baplie EDI parser</li>
+                <li>Claude AI Co-Pilot dahil</li>
+                <li>Tüm sistem REST API + SSE</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="l-cta-section">
+    <h2>Limanın için canlı bir demo iste</h2>
+    <p>5 dakika içinde tam çalışan örnek veriyle sistem gezelim. Türkiye'deki herhangi bir liman için yapılandırılabilir.</p>
+    <a href="/demo" class="l-btn primary" style="background:#00D4D8; color:#0A2540 !important;">Demo İste →</a>
+</section>
+
+<!-- Footer -->
+<footer class="l-footer">
+    <div class="l-footer-inner">
+        <div class="l-footer-col" style="max-width: 280px;">
+            <h4>Quayt</h4>
+            <p style="margin:0;">Intelligence that moves ports — Türk limanları için modern Terminal Operating System.</p>
+        </div>
+        <div class="l-footer-col">
+            <h4>Ürün</h4>
+            <a href="#features">Özellikler</a>
+            <a href="#modules">Modüller</a>
+            <a href="/demo">Demo İste</a>
+            <a href="/login">Giriş</a>
+        </div>
+        <div class="l-footer-col">
+            <h4>Şirket</h4>
+            <a href="/about">Hakkımızda</a>
+            <a href="mailto:info@quayt.io">info@quayt.io</a>
+        </div>
+        <div class="l-footer-col">
+            <h4>Geliştirici</h4>
+            <a href="https://github.com/eroglumurat2025-ops/quayt" target="_blank">GitHub</a>
+            <a href="/docs">API Docs</a>
+        </div>
+    </div>
+    <div class="l-footer-bottom">
+        <span>&copy; 2026 Quayt. Tüm hakları saklıdır.</span>
+        <span>tos.quayt.io</span>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -36,6 +36,7 @@ from app.routes import reports
 from app.routes import integrations
 from app.routes import demo_seeder
 from app.routes import ai_router
+from app.routes import saas
 from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -45,7 +46,12 @@ BASE_DIR = Path(__file__).resolve().parent
 # Bu yolun dışında her yer login ister.
 PUBLIC_PATHS = {
     "/login",
+    "/landing",
+    "/about",
+    "/demo",
     "/api/auth/login",
+    "/api/saas/demo-request",
+    "/api/saas/sign-up",
     "/health",
     "/favicon.ico",
 }
@@ -162,6 +168,7 @@ app.include_router(reports.router)
 app.include_router(integrations.router)
 app.include_router(demo_seeder.router)
 app.include_router(ai_router.router)
+app.include_router(saas.router)
 
 
 @app.get("/health")

@@ -21,6 +21,7 @@ from app.models.cfs import CfsRequest
 from app.models.liquid import LiquidTank, LiquidOperation
 from app.models.service_request import ServiceRequest, TallyRecord
 from app.models.page_visit import PageVisit
+from app.models.tenant import Tenant, DemoRequest
 
 __all__ = [
     # Vessels
@@ -57,4 +58,6 @@ __all__ = [
     "ServiceRequest", "TallyRecord",
     # Faz 2D
     "PageVisit",
+    # Faz 4
+    "Tenant", "DemoRequest",
 ]

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo İste — Quayt</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; margin: 0; background: #F8FAFC; color: #0A2540; }
+        .nav { background: white; border-bottom: 1px solid #E2E8F0; padding: 1rem 1.5rem; }
+        .nav a { color: #0A2540; text-decoration: none; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+        .nav a svg { width: 24px; height: 24px; }
+        .container { max-width: 600px; margin: 3rem auto; padding: 0 1.5rem; }
+        .card { background: white; border-radius: 12px; box-shadow: 0 4px 16px rgba(10,37,64,0.06); padding: 2rem; }
+        h1 { margin: 0 0 0.4rem; font-size: 1.65rem; }
+        .sub { color: #475569; margin: 0 0 1.5rem; }
+        label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 500; color: #334155; margin-top: 0.85rem; }
+        input, textarea { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 0.95rem; font-family: inherit; box-sizing: border-box; }
+        input:focus, textarea:focus { outline: none; border-color: #00A0A4; }
+        button { background: #00A0A4; color: white; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 1rem; margin-top: 1.25rem; }
+        button:hover { background: #008B8E; }
+        button:disabled { opacity: 0.6; cursor: wait; }
+        .alert { padding: 0.75rem 1rem; border-radius: 6px; margin-top: 1rem; font-size: 0.9rem; display: none; }
+        .alert.show { display: block; }
+        .alert.success { background: #D1FAE5; color: #065F46; }
+        .alert.error { background: #FEE2E2; color: #991B1B; }
+        .req { color: #DC2626; }
+        .footer { text-align: center; padding: 2rem 1rem; color: #94A3B8; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+<nav class="nav">
+    <a href="/landing">
+        <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="18" stroke="#00A0A4" stroke-width="2"/>
+            <circle cx="20" cy="20" r="2.5" fill="#00A0A4"/>
+        </svg>
+        Quayt
+    </a>
+</nav>
+
+<div class="container">
+    <div class="card">
+        <h1>Demo İste</h1>
+        <p class="sub">Limanın ihtiyacına özel canlı demo. 24 saat içinde iletişime geçeriz.</p>
+
+        <form id="demoForm" onsubmit="submitForm(event)">
+            <label>Ad Soyad <span class="req">*</span></label>
+            <input id="ad_soyad" required>
+
+            <label>Firma</label>
+            <input id="firma" placeholder="Örn: Alsancak Liman A.Ş.">
+
+            <label>E-posta <span class="req">*</span></label>
+            <input id="eposta" type="email" required>
+
+            <label>Telefon</label>
+            <input id="telefon" placeholder="0532 ...">
+
+            <label>Liman / Terminal</label>
+            <input id="liman" placeholder="Örn: Mersin Limanı">
+
+            <label>Mesaj</label>
+            <textarea id="mesaj" rows="4" placeholder="Hangi modülleri / özellikleri görmek istersin?"></textarea>
+
+            <button type="submit" id="submitBtn">Demo İste →</button>
+        </form>
+
+        <div id="alertBox" class="alert"></div>
+    </div>
+</div>
+
+<div class="footer">
+    <p>Veriler sadece demo iletişimi için kullanılır. Hiçbir 3. partiyle paylaşılmaz.</p>
+    <a href="/landing" style="color:#00A0A4;">← Anasayfa</a>
+</div>
+
+<script>
+async function submitForm(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const alertBox = document.getElementById('alertBox');
+    const payload = {
+        ad_soyad: document.getElementById('ad_soyad').value.trim(),
+        firma: document.getElementById('firma').value.trim() || null,
+        eposta: document.getElementById('eposta').value.trim(),
+        telefon: document.getElementById('telefon').value.trim() || null,
+        liman: document.getElementById('liman').value.trim() || null,
+        mesaj: document.getElementById('mesaj').value.trim() || null,
+    };
+    btn.disabled = true; btn.textContent = 'Gönderiliyor...';
+    try {
+        const r = await fetch('/api/saas/demo-request', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+            alertBox.textContent = 'Hata: ' + (d.detail || r.status);
+            alertBox.className = 'alert show error';
+        } else {
+            alertBox.textContent = d.mesaj || 'Demo isteğin alındı!';
+            alertBox.className = 'alert show success';
+            document.getElementById('demoForm').reset();
+        }
+    } catch (err) {
+        alertBox.textContent = 'Bağlantı hatası: ' + err.message;
+        alertBox.className = 'alert show error';
+    } finally {
+        btn.disabled = false; btn.textContent = 'Demo İste →';
+    }
+}
+</script>
+</body>
+</html>

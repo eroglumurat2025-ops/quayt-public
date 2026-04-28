@@ -23,6 +23,30 @@ router = APIRouter(tags=["ui"])
 # LOGIN / LOGOUT
 # ============================================================
 
+@router.get("/landing", response_class=HTMLResponse)
+def landing_page(request: Request):
+    """Public marketing/landing — auth gerektirmez."""
+    return templates.TemplateResponse(
+        request=request, name="landing.html", context={},
+    )
+
+
+@router.get("/about", response_class=HTMLResponse)
+def about_page(request: Request):
+    """Public about/marka — auth gerektirmez."""
+    return templates.TemplateResponse(
+        request=request, name="about.html", context={},
+    )
+
+
+@router.get("/demo", response_class=HTMLResponse)
+def demo_request_page(request: Request):
+    """Public demo isteme formu — auth gerektirmez."""
+    return templates.TemplateResponse(
+        request=request, name="demo_request.html", context={},
+    )
+
+
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     """Login formu — JS ile POST /api/auth/login'e gönderilir."""
