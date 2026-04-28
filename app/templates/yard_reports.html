@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Yard Raporlari - Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .occ-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    @media (max-width: 800px) { .occ-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .occ-card {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--ocean);
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+    }
+    .occ-card .lbl {
+        font-size: 0.75rem;
+        color: var(--slate);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-bottom: 0.25rem;
+    }
+    .occ-card .val {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--ocean);
+        font-variant-numeric: tabular-nums;
+    }
+    .occ-card .sub { font-size: 0.8rem; color: var(--slate); margin-top: 0.25rem; }
+
+    .occ-card.success { border-left-color: var(--success); }
+    .occ-card.success .val { color: var(--success); }
+    .occ-card.warn { border-left-color: #F59E0B; }
+    .occ-card.warn .val { color: #92400E; }
+    .occ-card.danger { border-left-color: var(--danger); }
+    .occ-card.danger .val { color: var(--danger); }
+
+    .occ-bar {
+        background: var(--mist);
+        height: 12px;
+        border-radius: 6px;
+        overflow: hidden;
+        margin: 0.4rem 0;
+    }
+    .occ-bar-fill {
+        height: 100%;
+        background: var(--success);
+        transition: width 0.4s;
+    }
+    .occ-bar-fill.warn { background: #F59E0B; }
+    .occ-bar-fill.danger { background: var(--danger); }
+
+    .tip-pill {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+    .tip-pill.tip-genel { background: #E0E7FF; color: #3730A3; }
+    .tip-pill.tip-reefer { background: #DBEAFE; color: #1E40AF; }
+    .tip-pill.tip-imo { background: #FEE2E2; color: #991B1B; }
+    .tip-pill.tip-oog { background: #FEF3C7; color: #92400E; }
+    .tip-pill.tip-bos { background: #F3F4F6; color: #4B5563; }
+
+    .empty-state { text-align: center; padding: 2rem; color: var(--slate); }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Yard Raporlari</h1>
+        <p class="page-subtitle">Saha doluluk ve blok bazinda durum ozeti</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/yard" class="btn btn-secondary">Yard'a don</a>
+        <button class="btn btn-primary" onclick="loadReport()">Yenile</button>
+    </div>
+</div>
+
+<div id="reportRoot">
+    <div class="empty-state">Yukleniyor...</div>
+</div>
+
+<script>
+async function loadReport() {
+    const root = document.getElementById('reportRoot');
+    root.innerHTML = '<div class="empty-state">Yukleniyor...</div>';
+    try {
+        const res = await fetch('/api/yard/report/occupancy');
+        if (!res.ok) {
+            root.innerHTML = '<div class="empty-state">Rapor yuklenemedi.</div>';
+            return;
+        }
+        const r = await res.json();
+        renderReport(r);
+    } catch (e) {
+        root.innerHTML = `<div class="empty-state">Hata: ${e.message}</div>`;
+    }
+}
+
+function classFor(pct) {
+    if (pct >= 90) return 'danger';
+    if (pct >= 70) return 'warn';
+    return 'success';
+}
+
+function renderReport(r) {
+    const o = r.ozet;
+    const overallClass = classFor(o.doluluk_pct);
+
+    // Ozet kartlar
+    let html = '<div class="occ-grid">';
+    html += `
+        <div class="occ-card">
+            <div class="lbl">Blok</div>
+            <div class="val">${o.blok_sayisi}</div>
+            <div class="sub">tanimli</div>
+        </div>
+        <div class="occ-card">
+            <div class="lbl">Toplam Slot</div>
+            <div class="val">${o.toplam_tanimli_slot}</div>
+            <div class="sub">aktif kapasite</div>
+        </div>
+        <div class="occ-card success">
+            <div class="lbl">Dolu</div>
+            <div class="val">${o.dolu_slot}</div>
+            <div class="sub">aktif konteyner</div>
+        </div>
+        <div class="occ-card ${overallClass}">
+            <div class="lbl">Doluluk</div>
+            <div class="val">%${o.doluluk_pct.toFixed(1)}</div>
+            <div class="sub">${o.bos_slot} bos</div>
+        </div>
+    `;
+    html += '</div>';
+
+    // Tip bazinda kirilim
+    if (Object.keys(r.tip_bazinda).length > 0) {
+        html += '<div class="card mb-2"><div class="card-header"><h2 class="card-title">Slot Türü Bazinda</h2></div>';
+        html += '<table style="width:100%;"><thead><tr><th>Tip</th><th class="text-right">Toplam</th><th class="text-right">Dolu</th><th class="text-right">Bos</th><th>Doluluk</th></tr></thead><tbody>';
+        Object.entries(r.tip_bazinda).sort((a, b) => b[1].toplam - a[1].toplam).forEach(([tipi, v]) => {
+            const cls = classFor(v.doluluk_pct);
+            html += `<tr>
+                <td><span class="tip-pill tip-${tipi}">${tipi}</span></td>
+                <td class="text-right">${v.toplam}</td>
+                <td class="text-right text-bold">${v.dolu}</td>
+                <td class="text-right text-muted">${v.bos}</td>
+                <td>
+                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                        <div class="occ-bar" style="flex:1; min-width:80px;">
+                            <div class="occ-bar-fill ${cls}" style="width:${v.doluluk_pct}%;"></div>
+                        </div>
+                        <span style="min-width:50px; text-align:right; font-size:0.85rem;">%${v.doluluk_pct.toFixed(1)}</span>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        html += '</tbody></table></div>';
+    }
+
+    // Blok bazinda detay
+    html += '<div class="card mb-2"><div class="card-header"><h2 class="card-title">Blok Detayi</h2></div>';
+    if (r.bloklar.length === 0) {
+        html += '<div class="empty-state">Henuz tanimli blok yok. <a href="/yard">Yard sayfasindan</a> blok olusturun.</div>';
+    } else {
+        html += '<table style="width:100%;"><thead><tr>'
+            + '<th>Kod</th><th>Ad</th><th>Tip</th>'
+            + '<th class="text-right">Kapasite</th><th class="text-right">Tanimli</th>'
+            + '<th class="text-right">Dolu</th><th>Doluluk</th>'
+            + '</tr></thead><tbody>';
+        r.bloklar.forEach(b => {
+            const cls = classFor(b.doluluk_pct);
+            const opacity = b.aktif ? '' : 'opacity:0.5;';
+            html += `<tr style="${opacity}">
+                <td class="text-bold" style="font-family:monospace;"><a href="/yard" class="text-teal">${b.kod}</a></td>
+                <td>${b.ad}${b.aktif ? '' : ' <span class="text-muted">(kapali)</span>'}</td>
+                <td><span class="tip-pill tip-${b.tip}">${b.tip}</span></td>
+                <td class="text-right">${b.kapasite_max}</td>
+                <td class="text-right">${b.tanimli_slot}</td>
+                <td class="text-right text-bold">${b.dolu}</td>
+                <td>
+                    <div style="display:flex; align-items:center; gap:0.5rem;">
+                        <div class="occ-bar" style="flex:1; min-width:80px;">
+                            <div class="occ-bar-fill ${cls}" style="width:${b.doluluk_pct}%;"></div>
+                        </div>
+                        <span style="min-width:50px; text-align:right; font-size:0.85rem;">%${b.doluluk_pct.toFixed(1)}</span>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+    }
+    html += '</div>';
+
+    document.getElementById('reportRoot').innerHTML = html;
+}
+
+loadReport();
+</script>
+{% endblock %}

@@ -23,6 +23,7 @@ from app.routes import services
 from app.routes import cashier
 from app.routes import invoices
 from app.routes import yard
+from app.routes import gate
 from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -133,6 +134,7 @@ app.include_router(cashier.router)
 app.include_router(invoices.router)
 app.include_router(invoices.calc_router)
 app.include_router(yard.router)
+app.include_router(gate.router)
 
 
 @app.get("/health")

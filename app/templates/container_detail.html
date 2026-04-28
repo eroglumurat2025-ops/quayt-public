@@ -40,6 +40,95 @@
     </div>
 </div>
 
+<!-- Yard pozisyon widget (Faz 2B.1) -->
+<div id="yardWidget" class="card mb-2" style="display:none;">
+    <div class="card-header">
+        <h2 class="card-title">Saha (Yard) Pozisyonu</h2>
+        <a href="/yard" class="btn btn-sm btn-secondary">Yard sayfasi</a>
+    </div>
+    <div id="yardWidgetBody" style="padding:0.75rem 1rem;">
+        <em class="text-muted">Yukleniyor...</em>
+    </div>
+</div>
+
+<script>
+(async function loadYardWidget() {
+    const widget = document.getElementById('yardWidget');
+    const body = document.getElementById('yardWidgetBody');
+    try {
+        // Aktif + tarihi assignmentlar
+        const [activeR, allR] = await Promise.all([
+            fetch('/api/yard/assignments?container_id={{ c.id }}&active=true&limit=5'),
+            fetch('/api/yard/assignments?container_id={{ c.id }}&active=false&limit=20'),
+        ]);
+        if (!activeR.ok || !allR.ok) {
+            widget.style.display = 'block';
+            body.innerHTML = '<em class="text-muted">Yard bilgisi yuklenemedi.</em>';
+            return;
+        }
+        const active = await activeR.json();
+        const all = await allR.json();
+        const past = all.filter(a => a.gate_out_tarihi !== null);
+
+        widget.style.display = 'block';
+
+        let html = '';
+        if (active.length > 0) {
+            const a = active[0];
+            const gi = new Date(a.gate_in_tarihi).toLocaleString('tr-TR');
+            html += `
+                <div style="background:#D1FAE5; border:1px solid #6EE7B7; padding:0.75rem 1rem; border-radius:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <div style="font-size:0.75rem; color:#065F46; text-transform:uppercase; letter-spacing:0.4px; font-weight:600;">YARD'DA</div>
+                        <div style="font-family:monospace; font-size:1.1rem; font-weight:700; color:#065F46; margin-top:0.25rem;">${a.slot_kod || '?'}</div>
+                        <div style="font-size:0.85rem; color:#065F46; margin-top:0.15rem;">
+                            Blok: <strong>${a.block_kod || '?'}</strong> ·
+                            Yerlestiren: ${a.yerlestirme_kullanici || '-'} ·
+                            Gate-in: ${gi}
+                        </div>
+                        ${a.aciklama ? `<div style="font-size:0.8rem; color:#065F46; margin-top:0.25rem; font-style:italic;">${a.aciklama}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        } else {
+            html += `
+                <div style="background:var(--mist); padding:0.75rem 1rem; border-radius:6px;">
+                    <div style="font-size:0.875rem; color:var(--slate);">
+                        Bu konteyner su anda yard'da degil.
+                        <a href="/yard" class="text-teal">Yard sayfasindan</a> bir slota yerlestirebilirsiniz.
+                    </div>
+                </div>
+            `;
+        }
+
+        if (past.length > 0) {
+            html += `<details style="margin-top:0.75rem;"><summary style="cursor:pointer; color:var(--slate); font-size:0.85rem; font-weight:600;">Gecmis ${past.length} atama</summary>`;
+            html += '<table style="width:100%; font-size:0.85rem; margin-top:0.5rem;"><thead><tr>'
+                + '<th>Slot</th><th>Blok</th><th>Gate-in</th><th>Gate-out</th><th>Süre</th>'
+                + '</tr></thead><tbody>';
+            past.slice(0, 10).forEach(a => {
+                const gi = new Date(a.gate_in_tarihi);
+                const go = a.gate_out_tarihi ? new Date(a.gate_out_tarihi) : null;
+                const dur = go ? Math.round((go - gi) / (1000 * 60 * 60)) : '-';
+                html += `<tr>
+                    <td style="font-family:monospace;">${a.slot_kod || '?'}</td>
+                    <td>${a.block_kod || '?'}</td>
+                    <td>${gi.toLocaleDateString('tr-TR')}</td>
+                    <td>${go ? go.toLocaleDateString('tr-TR') : '-'}</td>
+                    <td>${dur} saat</td>
+                </tr>`;
+            });
+            html += '</tbody></table></details>';
+        }
+
+        body.innerHTML = html;
+    } catch (e) {
+        widget.style.display = 'block';
+        body.innerHTML = `<em class="text-muted">Hata: ${e.message}</em>`;
+    }
+})();
+</script>
+
 <div class="card mb-2">
     <div class="card-header">
         <h2 class="card-title">Konteyner Bilgileri</h2>

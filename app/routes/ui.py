@@ -418,6 +418,15 @@ def yard_page(request: Request):
     )
 
 
+@router.get("/yard/raporlar", response_class=HTMLResponse)
+def yard_reports_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="yard_reports.html",
+        context={}
+    )
+
+
 # ============================================================
 # VEZNE
 # ============================================================

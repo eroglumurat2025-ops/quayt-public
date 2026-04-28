@@ -708,6 +708,95 @@ def release_assignment(
     return _assignment_response(a)
 
 
+@router.get("/report/occupancy")
+def occupancy_report(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Saha doluluk raporu — yonetim panosu icin agregelar.
+    - Toplam slot, dolu, bos, doluluk yuzdesi (genel)
+    - Tip bazinda kirilim (genel/reefer/imo/oog/bos)
+    - Blok bazinda detay
+    - Toplam aktif konteyner sayisi
+    """
+    blocks = db.query(YardBlock).order_by(YardBlock.kod).all()
+
+    block_rows = []
+    total_slots = 0
+    total_dolu = 0
+    by_tipi: dict[str, dict] = {}
+
+    for blk in blocks:
+        slot_count = db.query(YardSlot).filter(YardSlot.block_id == blk.id).count()
+        dolu = (
+            db.query(ContainerSlotAssignment)
+            .join(YardSlot, ContainerSlotAssignment.slot_id == YardSlot.id)
+            .filter(
+                YardSlot.block_id == blk.id,
+                ContainerSlotAssignment.gate_out_tarihi.is_(None),
+            )
+            .count()
+        )
+        bos = slot_count - dolu
+        pct = round((dolu / slot_count) * 100, 1) if slot_count else 0.0
+        block_rows.append({
+            "id": blk.id,
+            "kod": blk.kod,
+            "ad": blk.ad,
+            "tip": blk.tip,
+            "kapasite_max": blk.kapasite,
+            "tanimli_slot": slot_count,
+            "dolu": dolu,
+            "bos": bos,
+            "doluluk_pct": pct,
+            "aktif": blk.aktif,
+        })
+        total_slots += slot_count
+        total_dolu += dolu
+
+    # Tip bazinda agrega (slot_tipi'ne gore — block.tip degil!)
+    tip_agg = (
+        db.query(
+            YardSlot.slot_tipi,
+            func.count(YardSlot.id).label("toplam"),
+        )
+        .group_by(YardSlot.slot_tipi)
+        .all()
+    )
+    for slot_tipi, toplam in tip_agg:
+        # Bu tipteki dolu slotlar
+        dolu_t = (
+            db.query(ContainerSlotAssignment)
+            .join(YardSlot, ContainerSlotAssignment.slot_id == YardSlot.id)
+            .filter(
+                YardSlot.slot_tipi == slot_tipi,
+                ContainerSlotAssignment.gate_out_tarihi.is_(None),
+            )
+            .count()
+        )
+        by_tipi[slot_tipi] = {
+            "toplam": toplam,
+            "dolu": dolu_t,
+            "bos": toplam - dolu_t,
+            "doluluk_pct": round((dolu_t / toplam) * 100, 1) if toplam else 0.0,
+        }
+
+    overall_pct = round((total_dolu / total_slots) * 100, 1) if total_slots else 0.0
+
+    return {
+        "ozet": {
+            "blok_sayisi": len(blocks),
+            "toplam_tanimli_slot": total_slots,
+            "dolu_slot": total_dolu,
+            "bos_slot": total_slots - total_dolu,
+            "doluluk_pct": overall_pct,
+        },
+        "tip_bazinda": by_tipi,
+        "bloklar": block_rows,
+    }
+
+
 @router.get("/assignments", response_model=list[AssignmentResponse])
 def list_assignments(
     active: bool = True,
