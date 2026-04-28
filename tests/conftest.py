@@ -63,6 +63,7 @@ def setup_database():
         vessel, customer, calculation, container, service, tariff_rate, user,
         payment, invoice, yard, gate, berth, equipment, event_log,
         arrival_request, cfs, liquid, service_request, page_visit, tenant,
+        email_log,
     )
     Base.metadata.create_all(bind=test_engine)
     yield

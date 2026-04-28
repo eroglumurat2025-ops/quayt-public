@@ -26,6 +26,7 @@ from app.auth import hash_password, require_admin
 from app.database import get_db
 from app.events import record_event
 from app.models import Tenant, DemoRequest, User
+from app.notifications import email as mail
 
 
 router = APIRouter(prefix="/api/saas", tags=["saas"])
@@ -94,6 +95,19 @@ def create_demo_request(payload: DemoRequestIn, db: Session = Depends(get_db)):
         seviye="info", entity_tipi="demo_request", entity_id=dr.id,
         detaylar={"firma": payload.firma, "liman": payload.liman},
     )
+
+    # Admin'e bildirim e-postası
+    mail.send_email(
+        db, sablon="demo_request_received",
+        alici=mail.EMAIL_ADMIN,
+        context={
+            "ad_soyad": payload.ad_soyad, "firma": payload.firma or "-",
+            "eposta": payload.eposta, "telefon": payload.telefon or "-",
+            "liman": payload.liman or "-", "mesaj": payload.mesaj or "-",
+        },
+        entity_tipi="demo_request", entity_id=dr.id,
+    )
+
     db.commit()
 
     return {
@@ -152,6 +166,19 @@ def sign_up(payload: SignUpIn, db: Session = Depends(get_db)):
         kullanici=user.kullanici_adi,
         detaylar={"plan": "free", "trial_bitis": tenant.trial_bitis.isoformat()},
     )
+
+    # Hoşgeldin e-postası
+    mail.send_email(
+        db, sablon="tenant_signup",
+        alici=user.eposta,
+        context={
+            "ad_soyad": user.ad_soyad or user.kullanici_adi,
+            "tenant_ad": tenant.ad, "slug": tenant.slug,
+            "trial_bitis": tenant.trial_bitis.strftime("%d.%m.%Y"),
+        },
+        entity_tipi="tenant", entity_id=tenant.id,
+    )
+
     db.commit()
 
     return {

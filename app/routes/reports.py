@@ -32,7 +32,8 @@ from app.models import (
     GateEvent, BerthAllocation, Berth, Container,
     EventLog, ArrivalRequest, CfsRequest,
     LiquidTank, LiquidOperation, ServiceRequest, TallyRecord,
-    PageVisit, WeighingRecord,
+    PageVisit, WeighingRecord, Equipment, EquipmentEvent,
+    CalculationItem,
 )
 
 
@@ -132,7 +133,7 @@ def build_kasa_gunluk(db: Session, p: dict) -> ReportData:
             "yontem": pay.odeme_yontemi,
             "tutar_usd": float(pay.tutar_usd),
             "durum": pay.durum,
-            "veznedar": pay.veznedar,
+            "veznedar": pay.veznedar_kullanici,
         })
         if pay.durum == "tahsil_edildi":
             toplam_tahsil += float(pay.tutar_usd)
@@ -180,7 +181,7 @@ def build_tahsilat(db: Session, p: dict) -> ReportData:
             "musteri": pay.calculation.customer.unvan if pay.calculation and pay.calculation.customer else "-",
             "yontem": pay.odeme_yontemi,
             "tutar_usd": float(pay.tutar_usd),
-            "veznedar": pay.veznedar,
+            "veznedar": pay.veznedar_kullanici,
         })
         toplam += float(pay.tutar_usd)
 
@@ -734,6 +735,286 @@ def build_kullanici_aktivite(db: Session, p: dict) -> ReportData:
     )
 
 
+# ============================================================
+# Improvement sprint 2 — 6 yeni rapor
+# ============================================================
+
+def build_demuraj(db: Session, p: dict) -> ReportData:
+    """Demuraj — yard'da uzun süre bekleyen konteynerler."""
+    esik_gun = int(p.get("esik_gun") or 7)
+    esik_dt = now_utc() - timedelta(days=esik_gun)
+
+    rows_q = (
+        db.query(ContainerSlotAssignment, Container, YardSlot, YardBlock)
+        .join(Container, ContainerSlotAssignment.container_id == Container.id)
+        .join(YardSlot, ContainerSlotAssignment.slot_id == YardSlot.id)
+        .join(YardBlock, YardSlot.block_id == YardBlock.id)
+        .filter(ContainerSlotAssignment.gate_out_tarihi.is_(None))
+        .filter(ContainerSlotAssignment.gate_in_tarihi <= esik_dt)
+        .order_by(ContainerSlotAssignment.gate_in_tarihi.asc())
+        .all()
+    )
+
+    rows = []
+    for asg, cont, slot, block in rows_q:
+        gun = (now_utc() - asg.gate_in_tarihi).days
+        rows.append({
+            "konteyner_no": cont.konteyner_no,
+            "tip": cont.tip,
+            "sinif": cont.sinif,
+            "blok": block.kod,
+            "pozisyon": f"S{slot.sira}-K{slot.kolon}-K{slot.kat}",
+            "giris_tarihi": asg.gate_in_tarihi.strftime("%d.%m.%Y"),
+            "gun": gun,
+        })
+
+    return ReportData(
+        title=f"Demuraj Raporu — {esik_gun}+ gün yard'da bekleyen konteynerler",
+        columns=[
+            ColumnDef("konteyner_no", "Konteyner"),
+            ColumnDef("tip", "Tip"),
+            ColumnDef("sinif", "Sınıf"),
+            ColumnDef("blok", "Blok"),
+            ColumnDef("pozisyon", "Pozisyon"),
+            ColumnDef("giris_tarihi", "Giriş"),
+            ColumnDef("gun", "Bekleme (gün)", align="right", fmt="number"),
+        ],
+        rows=rows,
+        summary={"Toplam": len(rows), "Eşik (gün)": esik_gun},
+    )
+
+
+def build_ekipman_kullanim(db: Session, p: dict) -> ReportData:
+    """Ekipman çalışma + bakım istatistiği."""
+    basla, bitti = _parse_datetime_range(p)
+
+    eqs = db.query(Equipment).filter(Equipment.aktif == True).all()
+    rows = []
+    for e in eqs:
+        olay = (
+            db.query(EquipmentEvent)
+            .filter(EquipmentEvent.equipment_id == e.id)
+            .filter(EquipmentEvent.zaman >= basla, EquipmentEvent.zaman <= bitti)
+            .count()
+        )
+        rows.append({
+            "kod": e.kod,
+            "ad": e.ad,
+            "tip": e.tip,
+            "marka_model": f"{e.marka or '-'} {e.model or ''}".strip(),
+            "olay_sayisi": olay,
+            "son_bakim": e.son_bakim_tarihi.strftime("%d.%m.%Y") if e.son_bakim_tarihi else "-",
+            "sonraki_bakim": e.sonraki_bakim_tarihi.strftime("%d.%m.%Y") if e.sonraki_bakim_tarihi else "-",
+        })
+
+    return ReportData(
+        title=f"Ekipman Kullanım Raporu — {basla.date()} ~ {bitti.date()}",
+        columns=[
+            ColumnDef("kod", "Kod"),
+            ColumnDef("ad", "Ad"),
+            ColumnDef("tip", "Tip", fmt="badge"),
+            ColumnDef("marka_model", "Marka/Model"),
+            ColumnDef("olay_sayisi", "Olay", align="right", fmt="number"),
+            ColumnDef("son_bakim", "Son Bakım"),
+            ColumnDef("sonraki_bakim", "Sonraki Bakım"),
+        ],
+        rows=rows,
+        summary={"Aktif Ekipman": len(rows)},
+    )
+
+
+def build_top_performers(db: Session, p: dict) -> ReportData:
+    """En aktif kullanıcılar (tahsilat sayısı, hesap sayısı)."""
+    basla, bitti = _parse_datetime_range(p)
+
+    # Tahsilat sayisi/tutarı per veznedar
+    pay_by = (
+        db.query(
+            Payment.veznedar_kullanici,
+            func.count(Payment.id).label("tahsilat_sayisi"),
+            func.coalesce(func.sum(Payment.tutar_usd), 0).label("toplam_usd"),
+        )
+        .filter(Payment.tahsilat_tarihi >= basla, Payment.tahsilat_tarihi <= bitti)
+        .filter(Payment.durum == "tahsil_edildi")
+        .group_by(Payment.veznedar_kullanici)
+        .all()
+    )
+
+    # Sayfa ziyareti
+    visits_by = dict(
+        (r[0], r[1]) for r in
+        db.query(PageVisit.kullanici, func.count(PageVisit.id))
+        .filter(PageVisit.zaman >= basla, PageVisit.zaman <= bitti)
+        .group_by(PageVisit.kullanici).all()
+    )
+
+    rows = []
+    for r in pay_by:
+        rows.append({
+            "kullanici": r.veznedar_kullanici or "(bilinmiyor)",
+            "tahsilat_sayisi": r.tahsilat_sayisi,
+            "toplam_usd": float(r.toplam_usd or 0),
+            "sayfa_ziyareti": visits_by.get(r.veznedar_kullanici, 0),
+        })
+
+    rows.sort(key=lambda x: x["toplam_usd"], reverse=True)
+
+    return ReportData(
+        title=f"Top Performers — {basla.date()} ~ {bitti.date()}",
+        columns=[
+            ColumnDef("kullanici", "Kullanıcı"),
+            ColumnDef("tahsilat_sayisi", "Tahsilat", align="right", fmt="number"),
+            ColumnDef("toplam_usd", "Toplam (USD)", align="right", fmt="money"),
+            ColumnDef("sayfa_ziyareti", "Aktivite", align="right", fmt="number"),
+        ],
+        rows=rows,
+        summary={"Aktif Kullanıcı": len(rows)},
+    )
+
+
+def build_musteri_yaslandirma(db: Session, p: dict) -> ReportData:
+    """Müşteri yaşlandırma — açık tahakkuk yaşına göre."""
+    today = now_utc().date()
+
+    # Tüm tahakkuklar
+    invs = db.query(Invoice).order_by(desc(Invoice.created_at)).all()
+
+    # Müşteri bazında yaş gruplarına göre topla
+    bucket = {}  # (musteri_unvan): {0-30, 31-60, 61-90, 90+, toplam}
+    for inv in invs:
+        if not inv.created_at:
+            continue
+        gun = (today - inv.created_at.date()).days
+        if gun <= 30:
+            grup = "0_30"
+        elif gun <= 60:
+            grup = "31_60"
+        elif gun <= 90:
+            grup = "61_90"
+        else:
+            grup = "90_plus"
+        m = inv.musteri_unvan or "(bilinmiyor)"
+        if m not in bucket:
+            bucket[m] = {"0_30": 0.0, "31_60": 0.0, "61_90": 0.0, "90_plus": 0.0, "toplam": 0.0}
+        bucket[m][grup] += float(inv.genel_toplam_usd or 0)
+        bucket[m]["toplam"] += float(inv.genel_toplam_usd or 0)
+
+    rows = []
+    for musteri, data in bucket.items():
+        rows.append({"musteri": musteri, **data})
+    rows.sort(key=lambda x: x["toplam"], reverse=True)
+
+    toplam_genel = sum(r["toplam"] for r in rows)
+    toplam_90plus = sum(r["90_plus"] for r in rows)
+
+    return ReportData(
+        title="Müşteri Yaşlandırma Raporu",
+        columns=[
+            ColumnDef("musteri", "Müşteri"),
+            ColumnDef("0_30", "0-30 gün", align="right", fmt="money"),
+            ColumnDef("31_60", "31-60 gün", align="right", fmt="money"),
+            ColumnDef("61_90", "61-90 gün", align="right", fmt="money"),
+            ColumnDef("90_plus", "90+ gün", align="right", fmt="money"),
+            ColumnDef("toplam", "Toplam (USD)", align="right", fmt="money"),
+        ],
+        rows=rows,
+        summary={
+            "Müşteri": len(rows),
+            "Toplam (USD)": round(toplam_genel, 2),
+            "90+ gün (risk)": round(toplam_90plus, 2),
+        },
+    )
+
+
+def build_hizmet_kullanim(db: Session, p: dict) -> ReportData:
+    """En çok satılan hizmetler (kalem bazlı)."""
+    basla, bitti = _parse_datetime_range(p)
+
+    rows_q = (
+        db.query(
+            CalculationItem.hizmet_kodu,
+            CalculationItem.hizmet_adi,
+            func.count(CalculationItem.id).label("kullanim"),
+            func.coalesce(func.sum(CalculationItem.tutar_usd), 0).label("toplam_usd"),
+            func.coalesce(func.avg(CalculationItem.birim_fiyat), 0).label("ort_fiyat"),
+        )
+        .join(Calculation, CalculationItem.calculation_id == Calculation.id)
+        .filter(Calculation.created_at >= basla, Calculation.created_at <= bitti)
+        .filter(Calculation.durum == "kesinlesmis")
+        .group_by(CalculationItem.hizmet_kodu, CalculationItem.hizmet_adi)
+        .order_by(desc("toplam_usd"))
+        .all()
+    )
+
+    rows = []
+    toplam = 0.0
+    for r in rows_q:
+        rows.append({
+            "kod": r.hizmet_kodu,
+            "ad": r.hizmet_adi,
+            "kullanim": r.kullanim,
+            "toplam_usd": float(r.toplam_usd or 0),
+            "ort_fiyat": round(float(r.ort_fiyat or 0), 2),
+        })
+        toplam += float(r.toplam_usd or 0)
+
+    return ReportData(
+        title=f"Hizmet Kullanım Raporu — {basla.date()} ~ {bitti.date()}",
+        columns=[
+            ColumnDef("kod", "Kod"),
+            ColumnDef("ad", "Hizmet Adı"),
+            ColumnDef("kullanim", "Kullanım", align="right", fmt="number"),
+            ColumnDef("ort_fiyat", "Ort. Fiyat", align="right", fmt="money"),
+            ColumnDef("toplam_usd", "Toplam (USD)", align="right", fmt="money"),
+        ],
+        rows=rows,
+        summary={"Hizmet Çeşidi": len(rows), "Toplam Ciro (USD)": round(toplam, 2)},
+    )
+
+
+def build_gate_heatmap(db: Session, p: dict) -> ReportData:
+    """Gate hareket — saat × gün heatmap (hafta görünümü)."""
+    basla, bitti = _parse_datetime_range(p)
+
+    events = db.query(GateEvent).filter(
+        GateEvent.zaman >= basla, GateEvent.zaman <= bitti,
+    ).all()
+
+    # Saat × hafta günü matrisi
+    matrix = {}  # {(gun_ad, saat): count}
+    GUNLER = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+    for e in events:
+        gun = GUNLER[e.zaman.weekday()]
+        saat = e.zaman.hour
+        key = (gun, saat)
+        matrix[key] = matrix.get(key, 0) + 1
+
+    # Saat × gün tablosu (her saat bir satır)
+    rows = []
+    for saat in range(24):
+        row = {"saat": f"{saat:02d}:00"}
+        for gun in GUNLER:
+            row[gun.lower()] = matrix.get((gun, saat), 0)
+        rows.append(row)
+
+    return ReportData(
+        title=f"Gate Saat Heatmap — {basla.date()} ~ {bitti.date()}",
+        columns=[
+            ColumnDef("saat", "Saat"),
+            ColumnDef("pzt", "Pzt", align="right", fmt="number"),
+            ColumnDef("sal", "Sal", align="right", fmt="number"),
+            ColumnDef("çar", "Çar", align="right", fmt="number"),
+            ColumnDef("per", "Per", align="right", fmt="number"),
+            ColumnDef("cum", "Cum", align="right", fmt="number"),
+            ColumnDef("cmt", "Cmt", align="right", fmt="number"),
+            ColumnDef("paz", "Paz", align="right", fmt="number"),
+        ],
+        rows=rows,
+        summary={"Toplam Hareket": sum(matrix.values())},
+        notes="Yüksek değerler yoğun saatleri gösterir.",
+    )
+
+
 def build_sistem_olay(db: Session, p: dict) -> ReportData:
     """Sistem olayları (EventLog) raporu."""
     basla, bitti = _parse_datetime_range(p)
@@ -882,6 +1163,38 @@ REPORTS: dict[str, ReportDef] = {
                         options=["", "kapi", "cfs", "yard", "gemi", "tank"]),
         ],
         builder=build_puantor,
+    ),
+    # Improvement sprint 2 — yeni raporlar
+    "demuraj": ReportDef(
+        key="demuraj", ad="Demuraj Raporu", kategori="Operasyon",
+        aciklama="Yard'da uzun süre bekleyen konteynerler (esik gün).",
+        filters=[FilterField("esik_gun", "Eşik (gün)", type="number", default="7")],
+        builder=build_demuraj,
+    ),
+    "ekipman-kullanim": ReportDef(
+        key="ekipman-kullanim", ad="Ekipman Kullanım", kategori="Operasyon",
+        aciklama="Ekipman bakım takvimi + olay sayısı.",
+        filters=_DATE_RANGE_FILTERS, builder=build_ekipman_kullanim,
+    ),
+    "top-performers": ReportDef(
+        key="top-performers", ad="Top Performers (Veznedar)", kategori="Audit",
+        aciklama="Kullanıcı bazlı tahsilat ve aktivite sıralaması.",
+        filters=_DATE_RANGE_FILTERS, builder=build_top_performers,
+    ),
+    "musteri-yaslandirma": ReportDef(
+        key="musteri-yaslandirma", ad="Müşteri Yaşlandırma", kategori="Finans",
+        aciklama="Müşteri bazlı tahakkuk yaş gruplarına göre dağılım (0-30, 31-60, 61-90, 90+).",
+        filters=[], builder=build_musteri_yaslandirma,
+    ),
+    "hizmet-kullanim": ReportDef(
+        key="hizmet-kullanim", ad="Hizmet Kullanım", kategori="Finans",
+        aciklama="En çok satılan hizmetler — kullanım sayısı ve toplam ciro.",
+        filters=_DATE_RANGE_FILTERS, builder=build_hizmet_kullanim,
+    ),
+    "gate-heatmap": ReportDef(
+        key="gate-heatmap", ad="Gate Saat Heatmap", kategori="Operasyon",
+        aciklama="Gate hareket — saat × hafta günü matrisi (yoğunluk).",
+        filters=_DATE_RANGE_FILTERS, builder=build_gate_heatmap,
     ),
     # Audit
     "kullanici-aktivite": ReportDef(

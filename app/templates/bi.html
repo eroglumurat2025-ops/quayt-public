@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}BI Dashboard - Quayt{% endblock %}
+{% block content %}
+<style>
+.bi-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap:1rem; }
+.bi-card {
+    background:var(--white); border:1px solid var(--border); border-radius:10px;
+    padding:1rem 1.25rem;
+}
+.bi-card h3 { margin:0 0 0.6rem; font-size:1rem; display:flex; align-items:center; gap:0.4rem; color:var(--ocean); }
+.bi-meta { font-size:0.78rem; color:var(--slate); margin-top:0.4rem; }
+
+.bi-controls {
+    background:var(--white); border:1px solid var(--border); border-radius:8px;
+    padding:0.6rem 1rem; margin-bottom:1rem;
+    display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;
+}
+.bi-controls label { font-size:0.85rem; color:var(--slate); }
+.bi-controls select, .bi-controls input { padding:0.35rem 0.5rem; border:1px solid var(--border); border-radius:5px; font-size:0.85rem; }
+
+/* Heatmap */
+.heatmap { display:grid; grid-template-columns: 40px repeat(24, 1fr); gap:1px; font-size:0.7rem; }
+.heatmap .h-cell { padding:0.4rem 0.2rem; text-align:center; color:white; font-weight:500; }
+.heatmap .h-label { background:transparent; color:var(--slate); padding:0.4rem 0.2rem; text-align:center; font-weight:600; }
+.heatmap .h-row-label { background:transparent; color:var(--slate); padding:0.5rem 0.3rem; text-align:right; font-weight:600; }
+
+.bi-kpi-row { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; margin-bottom:1rem; }
+.bi-kpi { background:linear-gradient(135deg, #0F172A, #1E293B); color:white; padding:0.85rem 1rem; border-radius:10px; }
+.bi-kpi .l { font-size:0.7rem; text-transform:uppercase; opacity:0.7; }
+.bi-kpi .v { font-size:1.5rem; font-weight:700; color:#06B6D4; }
+.bi-kpi .s { font-size:0.78rem; opacity:0.7; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📊 BI Dashboard</h1>
+        <p class="page-subtitle">İş zekası — zaman serileri, trendler, dağılımlar</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/dashboard" class="btn btn-secondary">← Dashboard</a>
+        <a href="/wallboard" class="btn btn-secondary">⛶ Wallboard</a>
+    </div>
+</div>
+
+<div class="bi-controls">
+    <label>Tarih aralığı:</label>
+    <select id="biRange" onchange="loadAll()">
+        <option value="7">Son 7 gün</option>
+        <option value="14">Son 14 gün</option>
+        <option value="30" selected>Son 30 gün</option>
+        <option value="90">Son 90 gün</option>
+    </select>
+    <button class="btn btn-sm btn-primary" onclick="loadAll()">↻ Yenile</button>
+</div>
+
+<div class="bi-kpi-row" id="biKpis">
+    <div class="bi-kpi"><div class="l">Toplam Tahsilat</div><div class="v" id="kRevTotal">$ —</div><div class="s">son periyod</div></div>
+    <div class="bi-kpi"><div class="l">Günlük Ortalama</div><div class="v" id="kRevAvg">$ —</div><div class="s">tahsilat</div></div>
+    <div class="bi-kpi"><div class="l">Top Müşteri Ciro</div><div class="v" id="kTopRev">$ —</div><div class="s">tüm zaman</div></div>
+    <div class="bi-kpi"><div class="l">Gate Pik Saat</div><div class="v" id="kPeak">—</div><div class="s">son periyod</div></div>
+</div>
+
+<div class="bi-grid">
+    <div class="bi-card">
+        <h3>💰 Tahsilat Trendi</h3>
+        <canvas id="chartRevenue" height="160"></canvas>
+        <div class="bi-meta" id="metaRevenue"></div>
+    </div>
+    <div class="bi-card">
+        <h3>🚪 Gate Hareket Heatmap</h3>
+        <div id="heatmapEl"></div>
+        <div class="bi-meta">Saat × Hafta günü matrisi (toplam hareket)</div>
+    </div>
+    <div class="bi-card">
+        <h3>📦 Yard Giriş/Çıkış Trendi</h3>
+        <canvas id="chartYard" height="160"></canvas>
+    </div>
+    <div class="bi-card">
+        <h3>🥇 Top 10 Müşteri (Ciro)</h3>
+        <canvas id="chartTopCustomers" height="160"></canvas>
+    </div>
+    <div class="bi-card">
+        <h3>📊 Hesap Durum Dağılımı</h3>
+        <canvas id="chartStatus" height="160"></canvas>
+    </div>
+    <div class="bi-card">
+        <h3>⏱ Saat Bazlı Aktivite</h3>
+        <canvas id="chartHourly" height="160"></canvas>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const fmt = n => (n||0).toLocaleString('tr-TR');
+const fmtUsd = n => '$' + (Number(n)||0).toLocaleString('tr-TR', {maximumFractionDigits:0});
+const charts = {};
+
+function destroyChart(name) {
+    if (charts[name]) { charts[name].destroy(); charts[name] = null; }
+}
+
+async function loadRevenue(days) {
+    const r = await fetch(`/api/bi/revenue-trend?days=${days}`);
+    const d = await r.json();
+    document.getElementById('kRevTotal').textContent = fmtUsd(d.toplam);
+    document.getElementById('kRevAvg').textContent = fmtUsd(d.ortalama_gunluk);
+    document.getElementById('metaRevenue').textContent = `${days} gün toplam: ${fmtUsd(d.toplam)} · Ort: ${fmtUsd(d.ortalama_gunluk)}/gün`;
+    destroyChart('revenue');
+    charts.revenue = new Chart(document.getElementById('chartRevenue'), {
+        type: 'line',
+        data: {
+            labels: d.labels,
+            datasets: d.datasets.map((ds, i) => ({
+                label: ds.label, data: ds.data,
+                borderColor: ds.color, backgroundColor: ds.color + '33',
+                tension: 0.3, fill: i === 0,
+                yAxisID: i === 0 ? 'y' : 'y1',
+            })),
+        },
+        options: {
+            scales: {
+                y: {position: 'left', title: {display:true, text:'USD'}},
+                y1: {position: 'right', title: {display:true, text:'Adet'}, grid: {drawOnChartArea: false}},
+            },
+            plugins: {legend: {position: 'bottom'}},
+        },
+    });
+}
+
+async function loadHeatmap(days) {
+    const r = await fetch(`/api/bi/gate-heatmap?days=${days}`);
+    const d = await r.json();
+    let html = '<div class="heatmap">';
+    html += '<div class="h-row-label"></div>';
+    d.labels_x.forEach(h => html += `<div class="h-label">${h}</div>`);
+    let maxHour = -1, maxVal = 0;
+    d.data.forEach((row, ri) => {
+        html += `<div class="h-row-label">${d.labels_y[ri]}</div>`;
+        row.forEach((v, ci) => {
+            if (v > maxVal) { maxVal = v; maxHour = ci; }
+            const intensity = d.max ? v / d.max : 0;
+            const bg = `rgba(6, 182, 212, ${0.05 + intensity * 0.85})`;
+            const color = intensity > 0.5 ? 'white' : '#0A2540';
+            html += `<div class="h-cell" style="background:${bg};color:${color};" title="${d.labels_y[ri]} ${d.labels_x[ci]}: ${v}">${v||''}</div>`;
+        });
+    });
+    html += '</div>';
+    document.getElementById('heatmapEl').innerHTML = html;
+    document.getElementById('kPeak').textContent = maxHour >= 0 ? `${maxHour}:00` : '—';
+}
+
+async function loadYard(days) {
+    const r = await fetch(`/api/bi/yard-occupancy-trend?days=${days}`);
+    const d = await r.json();
+    destroyChart('yard');
+    charts.yard = new Chart(document.getElementById('chartYard'), {
+        type: 'bar',
+        data: {
+            labels: d.labels,
+            datasets: d.datasets.map(ds => ({
+                label: ds.label, data: ds.data,
+                backgroundColor: ds.color + 'cc', borderColor: ds.color,
+            })),
+        },
+        options: {
+            plugins: {legend: {position: 'bottom'}},
+            scales: {y: {beginAtZero: true}},
+        },
+    });
+}
+
+async function loadTopCustomers() {
+    const r = await fetch('/api/bi/top-customers?limit=10');
+    const d = await r.json();
+    document.getElementById('kTopRev').textContent = fmtUsd(d.values[0] || 0);
+    destroyChart('topCust');
+    charts.topCust = new Chart(document.getElementById('chartTopCustomers'), {
+        type: 'doughnut',
+        data: {
+            labels: d.labels,
+            datasets: [{
+                data: d.values,
+                backgroundColor: ['#0EA5E9','#10B981','#F59E0B','#EF4444','#8B5CF6','#EC4899','#06B6D4','#14B8A6','#84CC16','#F97316'],
+            }],
+        },
+        options: {plugins: {legend: {position: 'right', labels: {boxWidth: 12, font: {size: 10}}}}},
+    });
+}
+
+async function loadStatus() {
+    const r = await fetch('/api/bi/calc-status-pie');
+    const d = await r.json();
+    destroyChart('status');
+    charts.status = new Chart(document.getElementById('chartStatus'), {
+        type: 'pie',
+        data: {labels: d.labels, datasets: [{data: d.values, backgroundColor: d.colors}]},
+        options: {plugins: {legend: {position: 'bottom'}}},
+    });
+}
+
+async function loadHourly(days) {
+    const r = await fetch(`/api/bi/hourly-activity?days=${days}`);
+    const d = await r.json();
+    destroyChart('hourly');
+    charts.hourly = new Chart(document.getElementById('chartHourly'), {
+        type: 'line',
+        data: {
+            labels: d.labels,
+            datasets: d.datasets.map(ds => ({
+                label: ds.label, data: ds.data,
+                borderColor: ds.color, backgroundColor: ds.color + '33',
+                tension: 0.3, fill: true,
+            })),
+        },
+        options: {plugins: {legend: {position: 'bottom'}}},
+    });
+}
+
+async function loadAll() {
+    const days = parseInt(document.getElementById('biRange').value);
+    await Promise.all([
+        loadRevenue(days), loadHeatmap(days), loadYard(days),
+        loadTopCustomers(), loadStatus(), loadHourly(Math.min(days, 30)),
+    ]);
+}
+
+loadAll();
+</script>
+{% endblock %}

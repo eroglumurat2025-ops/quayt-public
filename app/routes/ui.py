@@ -117,6 +117,14 @@ def home(request: Request, db: Session = Depends(get_db)):
     )
 
 
+@router.get("/bi", response_class=HTMLResponse)
+def bi_page(request: Request):
+    """BI Dashboard — Chart.js zaman serileri + heatmap + pie."""
+    return templates.TemplateResponse(
+        request=request, name="bi.html", context={},
+    )
+
+
 @router.get("/wallboard", response_class=HTMLResponse)
 def wallboard(request: Request):
     """Wallboard — buyuk monitor / tam ekran operasyon panosu."""

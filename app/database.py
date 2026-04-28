@@ -63,6 +63,7 @@ def init_db():
         vessel, customer, calculation, container, service, tariff_rate, user,
         payment, invoice, yard, gate, berth, equipment, event_log,
         arrival_request, cfs, liquid, service_request, page_visit, tenant,
+        email_log,
     )
 
     is_postgres = settings.DATABASE_URL.startswith("postgresql")

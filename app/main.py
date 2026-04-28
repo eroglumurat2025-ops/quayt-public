@@ -37,6 +37,8 @@ from app.routes import integrations
 from app.routes import demo_seeder
 from app.routes import ai_router
 from app.routes import saas
+from app.routes import notifications as notif_routes
+from app.routes import bi as bi_routes
 from app.routes import auth as auth_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -184,6 +186,8 @@ app.include_router(integrations.router)
 app.include_router(demo_seeder.router)
 app.include_router(ai_router.router)
 app.include_router(saas.router)
+app.include_router(notif_routes.router)
+app.include_router(bi_routes.router)
 
 
 @app.get("/health")

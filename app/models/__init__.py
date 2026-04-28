@@ -22,6 +22,7 @@ from app.models.liquid import LiquidTank, LiquidOperation
 from app.models.service_request import ServiceRequest, TallyRecord
 from app.models.page_visit import PageVisit
 from app.models.tenant import Tenant, DemoRequest
+from app.models.email_log import EmailLog
 
 __all__ = [
     # Vessels
@@ -60,4 +61,6 @@ __all__ = [
     "PageVisit",
     # Faz 4
     "Tenant", "DemoRequest",
+    # Improvement sprint 2
+    "EmailLog",
 ]
