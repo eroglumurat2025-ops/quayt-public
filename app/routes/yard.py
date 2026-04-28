@@ -21,7 +21,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import and_
+from sqlalchemy import and_, func
 from pydantic import BaseModel, Field, ConfigDict
 
 from app.database import get_db
@@ -511,6 +511,116 @@ def delete_slot(
     db.delete(s)
     db.commit()
     return None
+
+
+@router.post("/blocks/{block_id}/renumber-row")
+def renumber_row(
+    block_id: int,
+    sira: int,
+    kat: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """
+    Bir sira+kat'taki slotlari kompakt yeniden numarala.
+
+    Ornek: kolonlar [1, 3, 5] -> [1, 2, 3] (boslukları kapatir).
+    Atama geçmisli slotlar dahil hepsi yeniden numaralanır;
+    slot.id sabit kalır, sadece kolon ve kod degisir — assignment FK'leri etkilenmez.
+    """
+    block = db.query(YardBlock).filter(YardBlock.id == block_id).first()
+    if not block:
+        raise HTTPException(404, "Blok bulunamadi")
+
+    slots = (
+        db.query(YardSlot)
+        .filter(
+            YardSlot.block_id == block_id,
+            YardSlot.sira == sira,
+            YardSlot.kat == kat,
+        )
+        .order_by(YardSlot.kolon, YardSlot.id)
+        .all()
+    )
+    if not slots:
+        return {"ok": True, "renumbered": 0, "toplam_slot": 0, "sira": sira, "kat": kat}
+
+    changed = 0
+    new_codes_used = set()  # uniqueness icin
+
+    # Iki gecmemeli — once tum slot.kolon'lari INT_MAX'tan baslat ki
+    # unique constraint cakismasin (varsa)
+    for i, s in enumerate(slots):
+        # Kolon = i+1 (1-based)
+        new_kolon = i + 1
+        if s.kolon == new_kolon:
+            continue
+        s.kolon = new_kolon
+        s.kod = _slot_kod(block.kod, sira, new_kolon, kat)
+        changed += 1
+        new_codes_used.add(s.kod)
+
+    # max_kolon'i guncelle (kompakt sonrasinda azaldiysa hep ayni kalir)
+    actual_max = max(s.kolon for s in slots)
+    if block.max_kolon < actual_max:
+        block.max_kolon = actual_max
+
+    db.commit()
+    return {
+        "ok": True, "renumbered": changed, "toplam_slot": len(slots),
+        "sira": sira, "kat": kat,
+    }
+
+
+@router.post("/blocks/{block_id}/renumber-all")
+def renumber_all(
+    block_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Bir bloktaki tum sira+kat kombinasyonlarini renumber et."""
+    block = db.query(YardBlock).filter(YardBlock.id == block_id).first()
+    if not block:
+        raise HTTPException(404, "Blok bulunamadi")
+
+    # Slot kombinasyonlarini topla
+    combos = (
+        db.query(YardSlot.sira, YardSlot.kat)
+        .filter(YardSlot.block_id == block_id)
+        .distinct()
+        .all()
+    )
+    total_changed = 0
+    for sira, kat in combos:
+        slots = (
+            db.query(YardSlot)
+            .filter(
+                YardSlot.block_id == block_id,
+                YardSlot.sira == sira,
+                YardSlot.kat == kat,
+            )
+            .order_by(YardSlot.kolon, YardSlot.id)
+            .all()
+        )
+        for i, s in enumerate(slots):
+            new_kolon = i + 1
+            if s.kolon != new_kolon:
+                s.kolon = new_kolon
+                s.kod = _slot_kod(block.kod, sira, new_kolon, kat)
+                total_changed += 1
+
+    # max_kolon recalc
+    if combos:
+        max_k = (
+            db.query(func.max(YardSlot.kolon))
+            .filter(YardSlot.block_id == block_id)
+            .scalar()
+        )
+        if max_k:
+            block.max_kolon = max_k
+
+    db.commit()
+    return {"ok": True, "renumbered": total_changed, "kombinasyon": len(combos)}
 
 
 @router.get("/blocks/{block_id}/slots", response_model=list[YardSlotResponse])

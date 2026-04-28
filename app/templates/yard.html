@@ -236,6 +236,28 @@
         background: #991B1B; transform: scale(1.15);
     }
 
+    /* Renumber butonu — sira etiketi yaninda */
+    .row-renumber {
+        display: none; flex: 0 0 auto; padding: 0 0.4rem;
+        background: transparent; border: 1px solid var(--teal);
+        color: var(--teal); border-radius: 4px;
+        cursor: pointer; font-size: 0.7rem; font-weight: 600;
+        margin-left: 4px;
+    }
+    body.edit-mode .row-renumber { display: inline-flex; align-items: center; }
+    .row-renumber:hover { background: var(--teal); color: white; }
+
+    /* Tek tıkla ekleme — boş hücrede yeşil + butonu */
+    body.edit-mode .slot-cell.notexist .quick-add {
+        position: absolute; inset: 0;
+        display: none; align-items: center; justify-content: center;
+        background: rgba(16, 185, 129, 0.15); color: #065F46;
+        border-radius: 4px; font-size: 1.1rem; font-weight: 700;
+        cursor: pointer;
+    }
+    body.edit-mode .slot-cell.notexist:hover .quick-add { display: flex; }
+    body.edit-mode .slot-cell.notexist:hover .slot-pos { display: none; }
+
     body.edit-mode .slot-cell.notexist { cursor: pointer; opacity: 0.55; border-style: dashed; }
     body.edit-mode .slot-cell.notexist:hover {
         border-color: var(--success);
@@ -355,9 +377,12 @@
 <div id="editHelp" style="display:none; background:#FEF3C7; color:#92400E; padding:0.625rem 1rem; border-radius:6px; margin-bottom:1rem; font-size:0.85rem;">
     <strong>✏ Düzen modu açık.</strong>
     <ul style="margin:0.3rem 0 0 1.2rem; padding:0;">
-        <li>Boş (kesik çizgili) hücrelere tıkla → <strong>slot ekle</strong></li>
-        <li>Mevcut slota tıkla → <strong>düzenle</strong> (modal açılır, alt kısımda kırmızı <em>Sil</em> butonu)</li>
-        <li>Atama geçmişi olan slot silinemez (kapatmak için <em>aktif=hayır</em> yap)</li>
+        <li>Boş hücreye <strong>+</strong> butonuyla tek tıkla ekle (default: genel tip, 2 TEU)</li>
+        <li>Boş hücreye <em>doğrudan</em> tıkla → <strong>detaylı ekleme</strong> modalı açılır (tip/genişlik seç)</li>
+        <li>Mevcut slota tıkla → <strong>düzenle</strong> (modal'da kırmızı <em>Sil</em>) veya hover'da <strong>×</strong> → tek tıkla sil</li>
+        <li>Sıra etiketinin yanındaki <strong>📐</strong> butonu → o sırayı kompakt yap (örn 1,3,5 → 1,2,3)</li>
+        <li><a href="javascript:renumberAllRows()" style="color:#92400E; text-decoration:underline;">📐 Tüm bloğu kompakt yap</a></li>
+        <li>Atama geçmişi olan slot silinemez (kapatmak için aktif=hayır)</li>
     </ul>
     <div style="margin-top:0.4rem;">Slot türleri:
         <span style="color:#1E40AF;">■ reefer</span>
@@ -696,13 +721,16 @@ async function renderGrid() {
     // dolayısıyla 4-slot olan sıra 5-slot olana göre ortada kalır.
     let gridHtml = '<div class="slot-grid">';
     for (let sira = 1; sira <= blk.max_sira; sira++) {
-        gridHtml += `<div class="slot-row" data-sira="${sira}"><div class="row-label">S${sira}</div>`;
+        const renumberBtn = `<button class="row-renumber" onclick="renumberRow(${sira}, ${CURRENT_LEVEL})" title="Bu sırayı kompakt yeniden numarala">📐</button>`;
+        gridHtml += `<div class="slot-row" data-sira="${sira}"><div class="row-label">S${sira}${renumberBtn}</div>`;
         for (let kolon = 1; kolon <= cols; kolon++) {
             const s = slotMap[`${sira}-${kolon}`];
             if (!s) {
                 // Slot tanimsiz. Edit mode'da placeholder göster, canlı mode'da atla → ortala.
                 if (EDIT_MODE) {
-                    gridHtml += `<div class="slot-cell notexist" data-sira="${sira}" data-kolon="${kolon}" data-kat="${CURRENT_LEVEL}" title="slot yok (tikla > ekle)" onclick="onClickNotexist(${sira}, ${kolon}, ${CURRENT_LEVEL})"><div class="slot-pos">${sira}-${kolon}</div></div>`;
+                    // Boş hücre: hover'da yeşil + butonu (tek tıkla ekle - default ile),
+                    // veya hücreye tıkla → modal aç (gelişmiş seçenekler için)
+                    gridHtml += `<div class="slot-cell notexist" data-sira="${sira}" data-kolon="${kolon}" data-kat="${CURRENT_LEVEL}" title="Tıkla: detaylı ekle | + butonu: tek tıkla ekle" onclick="onClickNotexist(${sira}, ${kolon}, ${CURRENT_LEVEL})"><div class="slot-pos">${sira}-${kolon}</div><div class="quick-add" onclick="event.stopPropagation(); quickAddSlot(${sira}, ${kolon}, ${CURRENT_LEVEL})">+</div></div>`;
                 }
                 continue;
             }
@@ -1100,6 +1128,81 @@ async function deleteSlot() {
         }
     } catch (e) {
         alert('Hata: ' + e.message);
+    }
+}
+
+// Tek tikla slot ekleme — bos hucre hover'da yesil + butonu
+// Default: genel tip, 2 TEU genislik, aktif
+async function quickAddSlot(sira, kolon, kat) {
+    if (!CURRENT_BLOCK) return;
+    try {
+        const res = await fetch(`/api/yard/blocks/${CURRENT_BLOCK.id}/slot`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                sira: sira, kolon: kolon, kat: kat,
+                slot_tipi: 'genel',
+                genislik_birimi: 2,
+                aktif: true,
+            }),
+        });
+        if (res.status === 201) {
+            await loadBlocks();
+            await renderGrid();
+            // Sessiz başarı — küçük toast (showAlert var)
+            showAlert(`Slot ${sira}-${kolon} eklendi.`, 'success');
+        } else {
+            const data = await res.json().catch(() => ({}));
+            showAlert('Eklenemedi: ' + (data.detail || res.statusText), 'error');
+        }
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+// Sirayi yeniden numarala — boslukları kapat (1,3,5 -> 1,2,3)
+async function renumberRow(sira, kat) {
+    if (!CURRENT_BLOCK) return;
+    if (!confirm(`Sıra ${sira} (kat ${kat}) yeniden numaralanacak.\nÖrnek: kolon [1, 3, 5] → [1, 2, 3] (boşlukları kapatır).\nDevam edilsin mi?`)) return;
+    try {
+        const res = await fetch(
+            `/api/yard/blocks/${CURRENT_BLOCK.id}/renumber-row?sira=${sira}&kat=${kat}`,
+            {method: 'POST'},
+        );
+        if (res.ok) {
+            const d = await res.json();
+            showAlert(`Sıra ${sira}: ${d.renumbered} slot yeniden numaralandı.`, 'success');
+            await loadBlocks();
+            await renderGrid();
+        } else {
+            const data = await res.json().catch(() => ({}));
+            showAlert('Hata: ' + (data.detail || res.statusText), 'error');
+        }
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+// Tüm bloğu kompakt yap (her sıra+kat için renumber)
+async function renumberAllRows() {
+    if (!CURRENT_BLOCK) return;
+    if (!confirm(`${CURRENT_BLOCK.kod} bloğundaki TÜM sıralar yeniden numaralanacak.\nBoşluklar kapatılır. Devam edilsin mi?`)) return;
+    try {
+        const res = await fetch(
+            `/api/yard/blocks/${CURRENT_BLOCK.id}/renumber-all`,
+            {method: 'POST'},
+        );
+        if (res.ok) {
+            const d = await res.json();
+            showAlert(`${d.kombinasyon} sıra+kat kompakt: ${d.renumbered} slot yeniden numaralandı.`, 'success');
+            await loadBlocks();
+            await renderGrid();
+        } else {
+            const data = await res.json().catch(() => ({}));
+            showAlert('Hata: ' + (data.detail || res.statusText), 'error');
+        }
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
     }
 }
 
