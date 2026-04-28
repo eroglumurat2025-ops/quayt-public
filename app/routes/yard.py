@@ -16,12 +16,13 @@ Endpoints:
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import and_
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from app.database import get_db
 from app.auth import get_current_user, require_admin, require_operator
@@ -69,8 +70,7 @@ class YardBlockResponse(BaseModel):
     aktif: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class YardBlockSummary(BaseModel):
@@ -151,8 +151,7 @@ class YardSlotResponse(BaseModel):
     container_no: Optional[str] = None
     assignment_id: Optional[int] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AssignmentCreate(BaseModel):
@@ -674,7 +673,7 @@ def create_assignment(
     a = ContainerSlotAssignment(
         container_id=container.id,
         slot_id=slot.id,
-        gate_in_tarihi=data.gate_in_tarihi or datetime.utcnow(),
+        gate_in_tarihi=data.gate_in_tarihi or now_utc(),
         aciklama=data.aciklama,
         yerlestirme_kullanici=current_user.kullanici_adi,
     )
@@ -709,7 +708,7 @@ def release_assignment(
     if a.gate_out_tarihi is not None:
         raise HTTPException(400, f"Bu atama zaten tahliye edilmis ({a.gate_out_tarihi})")
 
-    a.gate_out_tarihi = data.gate_out_tarihi or datetime.utcnow()
+    a.gate_out_tarihi = data.gate_out_tarihi or now_utc()
     a.cikis_kullanici = current_user.kullanici_adi
     if data.aciklama:
         a.aciklama = (a.aciklama or "") + ("\n" if a.aciklama else "") + data.aciklama

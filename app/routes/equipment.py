@@ -4,6 +4,7 @@ Faz 2B.4
 """
 
 from datetime import datetime, date as date_type
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -83,7 +84,7 @@ class WeighingCreate(BaseModel):
 
 
 def _next_tarti_no(db: Session) -> str:
-    yil = datetime.utcnow().year
+    yil = now_utc().year
     prefix = f"TRT-{yil}-"
     last = (
         db.query(WeighingRecord)
@@ -222,7 +223,7 @@ def add_equipment_event(
         operator=data.operator,
         sure_dakika=data.sure_dakika,
         maliyet=data.maliyet,
-        zaman=data.zaman or datetime.utcnow(),
+        zaman=data.zaman or now_utc(),
         olusturan_kullanici=current_user.kullanici_adi,
     )
     db.add(ev)
@@ -278,7 +279,7 @@ def create_weighing(
         kantar_no=data.kantar_no,
         calculation_id=data.calculation_id,
         aciklama=data.aciklama,
-        zaman=data.zaman or datetime.utcnow(),
+        zaman=data.zaman or now_utc(),
         operator=current_user.kullanici_adi,
     )
     db.add(w); db.commit(); db.refresh(w)

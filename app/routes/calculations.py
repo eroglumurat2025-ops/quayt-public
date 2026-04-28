@@ -13,7 +13,7 @@ from datetime import datetime, date as date_type, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from app.database import get_db
 from app.models import (
@@ -147,8 +147,7 @@ class CalculationItemResponse(BaseModel):
     tutar_tl: float
     aciklama: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CalculationResponse(BaseModel):
@@ -175,8 +174,7 @@ class CalculationResponse(BaseModel):
     updated_at: datetime
     items: list[CalculationItemResponse] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CalculationSummary(BaseModel):

@@ -4,6 +4,7 @@ Vezne modülü - hesapların tahsilat kayıtları.
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 from sqlalchemy import (
     Column, Integer, String, Float, DateTime,
@@ -55,10 +56,10 @@ class Payment(Base):
     aciklama: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     tahsilat_tarihi: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     calculation: Mapped["Calculation"] = relationship(
@@ -97,7 +98,7 @@ class CashRegister(Base):
     durum: Mapped[str] = mapped_column(String(20), default="acik", nullable=False)
 
     acilis_zamani: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     kapanis_zamani: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 

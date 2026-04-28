@@ -12,6 +12,7 @@ EventLog asla siliyenmez (audit gerekligi).
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import Integer, String, DateTime, Text, JSON, Index
@@ -61,7 +62,7 @@ class EventLog(Base):
     )
 
     zaman: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
 
     __table_args__ = (

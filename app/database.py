@@ -50,11 +50,36 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db():
-    """Creates all tables defined in models."""
+    """
+    Tum tablolari olusturur (varsa atlar).
+
+    Race condition fix: birden fazla uvicorn worker varsa eski versiyon
+    iki worker da ayni anda CREATE TABLE calistirip biri DuplicateError
+    aliyordu. PostgreSQL advisory lock ile lockla — bir worker calisir,
+    digerleri bekler, sonra wake up edip create_all'i no-op olarak gorur.
+    """
     # Import all models so they register with Base
     from app.models import (  # noqa: F401
         vessel, customer, calculation, container, service, tariff_rate, user,
+        payment, invoice, yard, gate, berth, equipment, event_log,
+        arrival_request, cfs, liquid, service_request, page_visit, tenant,
     )
 
-    Base.metadata.create_all(bind=engine)
+    is_postgres = settings.DATABASE_URL.startswith("postgresql")
+
+    if is_postgres:
+        from sqlalchemy import text
+        # Sabit lock id (hash("quayt.init_db") -> bigint).
+        # Iki worker da ayni id ile lock ister: ilki alir, ikincisi bekler.
+        LOCK_ID = 8472913526
+        with engine.connect() as conn:
+            conn.execute(text(f"SELECT pg_advisory_lock({LOCK_ID})"))
+            try:
+                Base.metadata.create_all(bind=engine)
+            finally:
+                conn.execute(text(f"SELECT pg_advisory_unlock({LOCK_ID})"))
+                conn.commit()
+    else:
+        Base.metadata.create_all(bind=engine)
+
     print(f"[DB] Database initialized at: {settings.DATABASE_URL}")

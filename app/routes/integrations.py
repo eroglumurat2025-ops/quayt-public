@@ -13,6 +13,7 @@ gerçek API/protokole bağlanır, geliştirmede mock yanıt üretir.
 import io
 import random
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
@@ -217,7 +218,7 @@ def generate_baplie(
     Yard'daki konteyner pozisyonlarından Baplie EDI üretir.
     container dict: {konteyner_no, iso_kod, bay, row, tier, agirlik_kg}
     """
-    now = datetime.utcnow()
+    now = now_utc()
     if not msg_ref:
         msg_ref = f"QYT{now.strftime('%y%m%d%H%M')}"
 
@@ -325,7 +326,7 @@ def baplie_import(
                     db.add(ContainerSlotAssignment(
                         slot_id=slot.id,
                         container_id=existing.id,
-                        gate_in_tarihi=datetime.utcnow(),
+                        gate_in_tarihi=now_utc(),
                         yerlestirme_kullanici=current_user.kullanici_adi,
                         aciklama=f"Baplie import: bay={c.bay} row={c.row} tier={c.tier}",
                     ))
@@ -371,7 +372,7 @@ def baplie_export(db: Session = Depends(get_db)):
         })
 
     edi = generate_baplie(containers, sender="QUAYT", receiver="EXTERN")
-    filename = f"baplie_{datetime.utcnow().strftime('%Y%m%d_%H%M')}.edi"
+    filename = f"baplie_{now_utc().strftime('%Y%m%d_%H%M')}.edi"
 
     return StreamingResponse(
         io.BytesIO(edi.encode("utf-8")),
@@ -433,7 +434,7 @@ def customs_inquire(
     tescil_tarihi = None
     if durum != "beklemede":
         tescil_no = f"BLG{rng.randint(10000000, 99999999)}"
-        tescil_tarihi = datetime.utcnow().strftime("%Y-%m-%d")
+        tescil_tarihi = now_utc().strftime("%Y-%m-%d")
 
     record_event(
         db, "customs.inquire",
@@ -490,7 +491,7 @@ def crane_command(
     """
     rng = random.Random()
     durum = rng.choice(["alindi", "alindi", "onaylandi", "reddedildi"])
-    is_no = f"WO{datetime.utcnow().strftime('%Y%m%d%H%M%S')}{rng.randint(100,999)}"
+    is_no = f"WO{now_utc().strftime('%Y%m%d%H%M%S')}{rng.randint(100,999)}"
 
     record_event(
         db, "crane.command",

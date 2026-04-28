@@ -21,6 +21,7 @@ Endpoint:
 
 import random
 from datetime import datetime, timedelta
+from app.utils.dt import now_utc
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -88,7 +89,7 @@ def _rand_plaka() -> str:
 
 
 def _now_minus(days=0, hours=0):
-    return datetime.utcnow() - timedelta(days=days, hours=hours)
+    return now_utc() - timedelta(days=days, hours=hours)
 
 
 # ============================================================
@@ -384,7 +385,7 @@ def seed_all(db: Session, *, kullanici: str = "demo-seeder") -> dict[str, int]:
     counts["gate_events"] = gate_count
 
     # === Arrival Requests (GYT) ===
-    yil = datetime.utcnow().year
+    yil = now_utc().year
     gyt_count = 0
     gyt_seq = db.query(ArrivalRequest).filter(
         ArrivalRequest.talep_no.like(f"GYT-{yil}-%")

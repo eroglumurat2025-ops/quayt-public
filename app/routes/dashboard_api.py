@@ -5,6 +5,7 @@ Yogun KPI'lari tek bir endpoint'te toplar — wallboard auto-refresh icin.
 """
 
 from datetime import datetime, timedelta
+from app.utils.dt import now_utc
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -31,7 +32,7 @@ def kpis(db: Session = Depends(get_db)) -> dict[str, Any]:
     Wallboard ve dashboard icin KPI seti.
     Tek istekte hepsi (~20 sayim) — postgres icin sub-second.
     """
-    today = datetime.utcnow().date()
+    today = now_utc().date()
     today_start = datetime.combine(today, datetime.min.time())
     yesterday = today - timedelta(days=1)
     week_ago = today - timedelta(days=7)
@@ -110,7 +111,7 @@ def kpis(db: Session = Depends(get_db)) -> dict[str, Any]:
     weekly_events = db.query(EventLog).filter(EventLog.zaman >= week_ago).count()
 
     return {
-        "as_of": datetime.utcnow().isoformat(),
+        "as_of": now_utc().isoformat(),
         "finans": {
             "toplam_ciro_usd": round(float(total_revenue_usd), 2),
             "bugun_tahsilat_usd": round(float(today_revenue_usd), 2),

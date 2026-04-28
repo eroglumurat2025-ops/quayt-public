@@ -14,6 +14,7 @@ WeighingRecord:
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
@@ -58,10 +59,10 @@ class Equipment(Base):
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=now_utc, onupdate=now_utc
     )
 
     events: Mapped[list["EquipmentEvent"]] = relationship(
@@ -95,11 +96,11 @@ class EquipmentEvent(Base):
     maliyet: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
 
     zaman: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
     olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     equipment: Mapped["Equipment"] = relationship("Equipment", back_populates="events")
@@ -165,11 +166,11 @@ class WeighingRecord(Base):
     )
 
     zaman: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
     operator: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     container = relationship("Container")

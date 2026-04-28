@@ -5,10 +5,11 @@ Customer management and special tariff agreements.
 
 from typing import Optional
 from datetime import datetime
+from app.utils.dt import now_utc
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from app.database import get_db
 from app.models import Customer, CustomerTariff
@@ -54,8 +55,7 @@ class CustomerResponse(CustomerBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CustomerTariffBase(BaseModel):
@@ -78,8 +78,7 @@ class CustomerTariffResponse(CustomerTariffBase):
     iptal_tarihi: Optional[datetime] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # -------------------------------------------------------------------
@@ -249,7 +248,7 @@ def cancel_customer_tariff(
     if tariff.iptal_tarihi:
         raise HTTPException(status_code=400, detail="Zaten iptal edilmis")
     
-    tariff.iptal_tarihi = datetime.utcnow()
+    tariff.iptal_tarihi = now_utc()
     db.commit()
     db.refresh(tariff)
     return tariff

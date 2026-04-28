@@ -9,6 +9,7 @@ import asyncio
 import json
 import logging
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Callable, Optional
 
 import websockets
@@ -119,7 +120,7 @@ class AISStreamClient:
             "course": position.get("Cog", 0),
             "heading": position.get("TrueHeading"),
             "nav_status": position.get("NavigationalStatus"),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": now_utc().isoformat(),
         }
 
         logger.info(

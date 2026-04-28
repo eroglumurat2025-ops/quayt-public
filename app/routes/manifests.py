@@ -3,6 +3,7 @@ Manifesto upload and management API.
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
@@ -64,7 +65,7 @@ async def upload_manifest(
         dosya_hash=file_hash,
         dosya_format=ext or 'txt',
         parser_version='quayt-1.0',
-        parsed_at=datetime.utcnow(),
+        parsed_at=now_utc(),
         parse_status='success',
         manifesto_no=parsed.get('manifesto_no'),
         gemi_adi=parsed.get('gemi_adi'),

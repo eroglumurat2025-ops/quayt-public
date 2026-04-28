@@ -21,6 +21,7 @@ dolar — yarinki tarihsel rapor icin.
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
@@ -59,10 +60,10 @@ class YardBlock(Base):
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=now_utc, onupdate=now_utc
     )
 
     slots: Mapped[list["YardSlot"]] = relationship(
@@ -114,7 +115,7 @@ class YardSlot(Base):
     aciklama: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     block: Mapped["YardBlock"] = relationship("YardBlock", back_populates="slots")
@@ -154,7 +155,7 @@ class ContainerSlotAssignment(Base):
     )
 
     gate_in_tarihi: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
     gate_out_tarihi: Mapped[Optional[datetime]] = mapped_column(
         DateTime, nullable=True, index=True
@@ -168,10 +169,10 @@ class ContainerSlotAssignment(Base):
     cikis_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=now_utc, onupdate=now_utc
     )
 
     slot: Mapped["YardSlot"] = relationship("YardSlot", back_populates="assignments")

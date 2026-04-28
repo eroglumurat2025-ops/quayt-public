@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc, or_
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.database import get_db
 from app.models import ServiceCategory, Service, ServiceRate, ServiceChangeLog
@@ -35,8 +35,7 @@ class ServiceCategoryResponse(BaseModel):
     aktif: bool
     service_count: int = 0
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ServiceRateResponse(BaseModel):
@@ -52,8 +51,7 @@ class ServiceRateResponse(BaseModel):
     aktif: bool
     
         
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ServiceResponse(BaseModel):

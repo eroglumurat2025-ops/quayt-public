@@ -10,11 +10,12 @@ Tasarım:
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from app.database import get_db
 from app.models import User
@@ -49,8 +50,7 @@ class UserInfo(BaseModel):
     rol: str
     tenant_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class LoginResponse(BaseModel):
@@ -123,7 +123,7 @@ def login(
     )
 
     # Son giriş zamanını güncelle
-    user.son_giris = datetime.utcnow()
+    user.son_giris = now_utc()
     db.commit()
 
     return LoginResponse(user=UserInfo.model_validate(user))

@@ -12,6 +12,7 @@ UPDATED for Faz 2A: Multi-service per BL/Container
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 from sqlalchemy import (
     Column, Integer, String, Float, DateTime,
@@ -81,10 +82,10 @@ class Calculation(Base):
 
     # Metadata
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=now_utc, onupdate=now_utc
     )
 
     # Relationships
@@ -185,7 +186,7 @@ class CalculationItem(Base):
     ek_bilgi: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     calculation: Mapped["Calculation"] = relationship("Calculation", back_populates="items")

@@ -4,6 +4,7 @@ Database models for vessels, positions, and tracking events.
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from sqlalchemy import (
     Integer, String, Float, DateTime, 
     ForeignKey, Boolean, Text, Index
@@ -42,10 +43,10 @@ class Vessel(Base):
     
     # Metadata
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=now_utc, onupdate=now_utc
     )
 
     # Relationships
@@ -87,7 +88,7 @@ class VesselPosition(Base):
     
     # Timing
     timestamp: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
 
     vessel: Mapped["Vessel"] = relationship("Vessel", back_populates="positions")
@@ -125,7 +126,7 @@ class VesselSubscription(Base):
     
     # Metadata
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
@@ -158,7 +159,7 @@ class VesselEvent(Base):
     notifications_sent: Mapped[bool] = mapped_column(Boolean, default=False)
     
     timestamp: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
 
     vessel: Mapped["Vessel"] = relationship("Vessel")

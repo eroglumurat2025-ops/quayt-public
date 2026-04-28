@@ -13,6 +13,7 @@ Endpoints:
 """
 
 from datetime import datetime, date as date_type
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -197,7 +198,7 @@ def gate_in(
         a = ContainerSlotAssignment(
             container_id=container.id,
             slot_id=slot.id,
-            gate_in_tarihi=data.zaman or datetime.utcnow(),
+            gate_in_tarihi=data.zaman or now_utc(),
             yerlestirme_kullanici=current_user.kullanici_adi,
             aciklama="Gate-in ile birlikte yerlestirildi",
         )
@@ -216,7 +217,7 @@ def gate_in(
         kapi_no=data.kapi_no,
         yard_assignment_id=yard_assignment_id,
         aciklama=data.aciklama,
-        zaman=data.zaman or datetime.utcnow(),
+        zaman=data.zaman or now_utc(),
         gate_kullanici=current_user.kullanici_adi,
     )
     db.add(ev)
@@ -258,7 +259,7 @@ def gate_out(
             f"Once gate-in yapin.",
         )
 
-    zaman = data.zaman or datetime.utcnow()
+    zaman = data.zaman or now_utc()
     yard_assignment_id = None
 
     if data.auto_release_slot:
@@ -327,7 +328,7 @@ def cancel_gate_event(
         tir_plaka=orig.tir_plaka,
         kapi_no=orig.kapi_no,
         aciklama=f"#{orig.id} ({orig.tip}) iptal edildi: {data.sebep}",
-        zaman=datetime.utcnow(),
+        zaman=now_utc(),
         gate_kullanici=current_user.kullanici_adi,
     )
     db.add(ev)

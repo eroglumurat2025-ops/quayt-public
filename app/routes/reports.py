@@ -17,6 +17,7 @@ Kapsam:
 import io
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, date
+from app.utils.dt import now_utc
 from typing import Any, Callable, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -96,7 +97,7 @@ def _parse_date(s: Optional[str], default: Optional[date] = None) -> Optional[da
 
 def _parse_datetime_range(p: dict) -> tuple[datetime, datetime]:
     """Default: son 30 gün."""
-    today = datetime.utcnow().date()
+    today = now_utc().date()
     basla = _parse_date(p.get("tarih_basla"), today - timedelta(days=30))
     bitti = _parse_date(p.get("tarih_bitti"), today)
     basla_dt = datetime.combine(basla, datetime.min.time())
@@ -110,7 +111,7 @@ def _parse_datetime_range(p: dict) -> tuple[datetime, datetime]:
 
 def build_kasa_gunluk(db: Session, p: dict) -> ReportData:
     """Belirtilen gunde kasa hareketleri (tahsilat + iade)."""
-    g = _parse_date(p.get("tarih"), datetime.utcnow().date())
+    g = _parse_date(p.get("tarih"), now_utc().date())
     g_start = datetime.combine(g, datetime.min.time())
     g_end = datetime.combine(g, datetime.max.time())
 
@@ -944,7 +945,7 @@ def run_report(key: str, request: Request, db: Session = Depends(get_db)):
         "summary": data.summary,
         "notes": data.notes,
         "row_count": len(data.rows),
-        "generated_at": datetime.utcnow().isoformat(),
+        "generated_at": now_utc().isoformat(),
     }
 
 
@@ -1008,7 +1009,7 @@ def export_excel(key: str, request: Request, db: Session = Depends(get_db)):
     wb.save(bio)
     bio.seek(0)
 
-    filename = f"{key}_{datetime.utcnow().strftime('%Y%m%d_%H%M')}.xlsx"
+    filename = f"{key}_{now_utc().strftime('%Y%m%d_%H%M')}.xlsx"
     return StreamingResponse(
         bio,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -1043,7 +1044,7 @@ def export_csv(key: str, request: Request, db: Session = Depends(get_db)):
             writer.writerow([k, v])
 
     out = bio.getvalue().encode("utf-8")
-    filename = f"{key}_{datetime.utcnow().strftime('%Y%m%d_%H%M')}.csv"
+    filename = f"{key}_{now_utc().strftime('%Y%m%d_%H%M')}.csv"
     return StreamingResponse(
         io.BytesIO(out),
         media_type="text/csv; charset=utf-8",

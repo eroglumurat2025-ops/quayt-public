@@ -13,6 +13,7 @@ Kullanim:
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import Integer, String, DateTime, Index
@@ -38,7 +39,7 @@ class PageVisit(Base):
     rol: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
     zaman: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
 
     __table_args__ = (

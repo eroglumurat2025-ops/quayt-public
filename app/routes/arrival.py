@@ -4,6 +4,7 @@ Faz 2C.1
 """
 
 from datetime import datetime, date as date_type
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -75,7 +76,7 @@ class CancelRequest(BaseModel):
 
 
 def _next_talep_no(db: Session) -> str:
-    yil = datetime.utcnow().year
+    yil = now_utc().year
     prefix = f"GYT-{yil}-"
     last = (
         db.query(ArrivalRequest)
@@ -226,7 +227,7 @@ def approve_request(
         raise HTTPException(400, f"Sadece 'acik' GYT onaylanabilir, mevcut: {a.durum}")
 
     a.durum = "onaylandi"
-    a.onaylanma_tarihi = datetime.utcnow()
+    a.onaylanma_tarihi = now_utc()
     a.onaylayan_kullanici = current_user.kullanici_adi
 
     # Opsiyonel berth atamasi
@@ -234,7 +235,7 @@ def approve_request(
         berth = db.query(Berth).filter(Berth.id == data.berth_id).first()
         if not berth:
             raise HTTPException(404, "Rihtim bulunamadi")
-        basla = data.basla or a.eta or datetime.utcnow()
+        basla = data.basla or a.eta or now_utc()
         bitis = data.bitis or a.etd or basla.replace(hour=basla.hour + 8 if basla.hour < 16 else 23)
 
         # Cakisma kontrolu (basit)
@@ -291,7 +292,7 @@ def start_operation(
     a.durum = "operasyonda"
     if a.berth_allocation:
         a.berth_allocation.durum = "yanasti"
-        a.berth_allocation.ata = datetime.utcnow()
+        a.berth_allocation.ata = now_utc()
     record_event(
         db, tip="arrival.operation_started",
         mesaj=f"GYT {a.talep_no} operasyona alindi",
@@ -317,7 +318,7 @@ def complete_request(
     a.durum = "tamamlandi"
     if a.berth_allocation:
         a.berth_allocation.durum = "tamamlandi"
-        a.berth_allocation.atd = datetime.utcnow()
+        a.berth_allocation.atd = now_utc()
     record_event(
         db, tip="arrival.completed",
         mesaj=f"GYT {a.talep_no} tamamlandi",

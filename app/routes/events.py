@@ -10,6 +10,7 @@ Endpoints:
 import asyncio
 import json
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -82,7 +83,7 @@ async def event_stream(
     async def event_generator():
         try:
             # Initial 'hello' event - connection acik confirmation
-            yield f"event: hello\ndata: {json.dumps({'msg': 'connected', 'time': datetime.utcnow().isoformat()})}\n\n"
+            yield f"event: hello\ndata: {json.dumps({'msg': 'connected', 'time': now_utc().isoformat()})}\n\n"
 
             while True:
                 if await request.is_disconnected():
@@ -117,7 +118,7 @@ def event_stats(
     from sqlalchemy import func
     from datetime import timedelta
 
-    cutoff = datetime.utcnow() - timedelta(days=1)
+    cutoff = now_utc() - timedelta(days=1)
     rows = (
         db.query(EventLog.tip, func.count(EventLog.id).label("adet"))
         .filter(EventLog.zaman >= cutoff)

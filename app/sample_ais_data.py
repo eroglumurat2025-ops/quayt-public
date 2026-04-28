@@ -7,6 +7,7 @@ import asyncio
 import json
 import logging
 from datetime import datetime
+from app.utils.dt import now_utc
 
 from app.services.sample_ais_data import get_all_messages
 
@@ -71,7 +72,7 @@ class AISSimulator:
             "longitude": position.get("Longitude"),
             "speed": position.get("Sog", 0),
             "course": position.get("Cog", 0),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": now_utc().isoformat(),
         }
 
         logger.info(

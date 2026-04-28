@@ -9,6 +9,7 @@ bile fatura aynen kalir (vergi/audit guvenligi).
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 from sqlalchemy import (
     Integer, String, Float, DateTime,
@@ -39,7 +40,7 @@ class Invoice(Base):
 
     # Issue date
     tarih: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
 
     # Customer snapshot (frozen at invoice time)
@@ -95,7 +96,7 @@ class Invoice(Base):
 
     olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     items: Mapped[list["InvoiceItem"]] = relationship(

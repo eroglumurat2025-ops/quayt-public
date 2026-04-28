@@ -4,6 +4,7 @@ CFS, Sıvı Yük, Talepler, Puantor (kompakt tek dosya).
 """
 
 from datetime import datetime, date as date_type
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -42,7 +43,7 @@ class CfsCreate(BaseModel):
 
 
 def _next_cfs_no(db: Session) -> str:
-    yil = datetime.utcnow().year
+    yil = now_utc().year
     prefix = f"CFS-{yil}-"
     last = (
         db.query(CfsRequest)
@@ -149,7 +150,7 @@ def cfs_start(
     if r.durum != "onaylandi":
         raise HTTPException(400, f"Onaylanmis olmali, mevcut: {r.durum}")
     r.durum = "operasyonda"
-    r.operasyon_tarihi = datetime.utcnow()
+    r.operasyon_tarihi = now_utc()
     db.commit(); db.refresh(r)
     return _cfs_resp(r)
 
@@ -165,7 +166,7 @@ def cfs_complete(
     if r.durum not in ("operasyonda", "onaylandi"):
         raise HTTPException(400, f"Tamamlamak icin operasyonda/onaylandi olmali")
     r.durum = "tamamlandi"
-    r.tamamlanma_tarihi = datetime.utcnow()
+    r.tamamlanma_tarihi = now_utc()
     record_event(
         db, tip="cfs.completed",
         mesaj=f"CFS {r.talep_no} tamamlandi",
@@ -207,7 +208,7 @@ class LiquidOpCreate(BaseModel):
 
 
 def _next_liquid_op_no(db: Session) -> str:
-    yil = datetime.utcnow().year
+    yil = now_utc().year
     prefix = f"SVI-{yil}-"
     last = (
         db.query(LiquidOperation)
@@ -316,7 +317,7 @@ def liquid_op_start(
     if not op: raise HTTPException(404, "Operasyon bulunamadi")
     if op.durum != "planli":
         raise HTTPException(400, f"Planli olmali, mevcut: {op.durum}")
-    op.durum = "basladi"; op.gercek_basla = datetime.utcnow()
+    op.durum = "basladi"; op.gercek_basla = now_utc()
     db.commit(); db.refresh(op)
     return _liquid_resp(op)
 
@@ -339,7 +340,7 @@ def liquid_op_complete(
         raise HTTPException(400, f"Basladi olmali, mevcut: {op.durum}")
     op.durum = "tamamlandi"
     op.gerceklesen_m3 = gerceklesen_m3
-    op.gercek_bitis = datetime.utcnow()
+    op.gercek_bitis = now_utc()
     # Tank stogu guncelle
     if op.tank:
         if op.yon == "tahliye":
@@ -385,7 +386,7 @@ class ServiceRequestResolve(BaseModel):
 
 
 def _next_servreq_no(db: Session) -> str:
-    yil = datetime.utcnow().year
+    yil = now_utc().year
     prefix = f"TLP-{yil}-"
     last = (
         db.query(ServiceRequest)
@@ -505,7 +506,7 @@ def sr_resolve(
     if not r: raise HTTPException(404, "Talep bulunamadi")
     r.durum = "tamamlandi"
     r.yanit = data.yanit
-    r.tamamlanma_tarihi = datetime.utcnow()
+    r.tamamlanma_tarihi = now_utc()
     record_event(
         db, tip="service_request.resolved",
         mesaj=f"Talep {r.talep_no} cozumlendi",
@@ -545,7 +546,7 @@ def tally_create(
 ):
     t = TallyRecord(
         puantor=current_user.kullanici_adi,
-        zaman=data.zaman or datetime.utcnow(),
+        zaman=data.zaman or now_utc(),
         **{k: v for k, v in data.model_dump().items() if k != "zaman"},
     )
     db.add(t); db.flush()

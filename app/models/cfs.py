@@ -8,6 +8,7 @@ Transit   : transit yuk operasyonu
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
@@ -53,7 +54,7 @@ class CfsRequest(Base):
 
     # Zaman
     talep_tarihi: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
     operasyon_tarihi: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     tamamlanma_tarihi: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
@@ -63,10 +64,10 @@ class CfsRequest(Base):
     onaylayan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=now_utc, onupdate=now_utc
     )
 
     container = relationship("Container")

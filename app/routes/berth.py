@@ -26,7 +26,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 from app.database import get_db
 from app.auth import get_current_user, require_admin, require_operator
@@ -79,8 +79,7 @@ class BerthResponse(BaseModel):
     aktif: bool
     aktif_atama_sayisi: int = 0
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AllocationCreate(BaseModel):

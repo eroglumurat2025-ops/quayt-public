@@ -10,6 +10,7 @@ Yöntem: basit istatistik + lineer projeksiyon (production'da ML/ARIMA).
 """
 
 from datetime import datetime, timedelta
+from app.utils.dt import now_utc
 from sqlalchemy import func, and_
 from sqlalchemy.orm import Session
 
@@ -59,7 +60,7 @@ def predict_yard_occupancy(db: Session, hours: int = 24) -> dict:
     Yard doluluk projeksiyonu (next N hours).
     Son 7 günün gate-in/out trendinden basit lineer projeksiyon.
     """
-    now = datetime.utcnow()
+    now = now_utc()
     week_ago = now - timedelta(days=7)
 
     in_per_day = (
@@ -103,7 +104,7 @@ def predict_gate_load(db: Session, hours: int = 4) -> dict:
     """
     Gate yoğunluk tahmini — son 30 gün aynı saat aralığı ortalaması.
     """
-    now = datetime.utcnow()
+    now = now_utc()
     target_hour = now.hour
     month_ago = now - timedelta(days=30)
 

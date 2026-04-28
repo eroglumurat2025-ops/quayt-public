@@ -4,13 +4,14 @@ Hesaptan fatura cikarma, listele, detay, PDF/Excel export.
 """
 
 from datetime import datetime, date as date_type
+from app.utils.dt import now_utc
 from io import BytesIO
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from app.database import get_db
 from app.auth import get_current_user
@@ -52,8 +53,7 @@ class InvoiceItemResponse(BaseModel):
     tutar_tl: float
     aciklama: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class InvoiceResponse(BaseModel):
@@ -87,8 +87,7 @@ class InvoiceResponse(BaseModel):
     created_at: datetime
     items: list[InvoiceItemResponse] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class InvoiceSummary(BaseModel):
@@ -123,7 +122,7 @@ class MarkSentRequest(BaseModel):
 
 def _next_invoice_no(db: Session) -> str:
     """Generate next invoice number FTR-YYYY-NNNN."""
-    yil = datetime.utcnow().year
+    yil = now_utc().year
     prefix = f"FTR-{yil}-"
     last = (
         db.query(Invoice)
@@ -174,7 +173,7 @@ def _build_invoice_from_items(
     invoice = Invoice(
         fatura_no=fatura_no,
         calculation_id=calc.id,
-        tarih=datetime.utcnow(),
+        tarih=now_utc(),
         musteri_id=customer.id if customer else None,
         musteri_unvan=customer.unvan if customer else None,
         musteri_vergi_no=customer.vergi_no if customer else None,
@@ -369,7 +368,7 @@ def mark_invoice_sent(
         raise HTTPException(400, f"ERP durumu zaten '{inv.erp_durum}'")
 
     inv.erp_durum = "gonderildi"
-    inv.erp_gonderim_tarihi = datetime.utcnow()
+    inv.erp_gonderim_tarihi = now_utc()
     if data.erp_fatura_no:
         inv.erp_fatura_no = data.erp_fatura_no
     if data.erp_referans:

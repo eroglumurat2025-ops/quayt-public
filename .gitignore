@@ -25,10 +25,20 @@ Thumbs.db
 *.db 
 *.sqlite 
  
-# Logs 
-*.log 
+# Logs
+*.log
 logs/
-cookies.txt 
-ruff_output.txt 
-ruff_errors.txt 
-"DROP DATABASE quayt;" 
+cookies.txt
+ruff_output.txt
+ruff_errors.txt
+"DROP DATABASE quayt;"
+
+# Quayt-specific local artifacts
+.claude/
+.demo_video/
+.tmp_screenshots/
+.pytest_cache/
+*.bak
+*.bak2
+calc_full.txt
+quayt_data.sql

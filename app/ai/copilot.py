@@ -18,6 +18,7 @@ yoğun kullanımda %90'a kadar maliyet düşer.
 
 import json
 from datetime import datetime, timedelta
+from app.utils.dt import now_utc
 from typing import Any, Optional
 
 from sqlalchemy import func, desc
@@ -203,7 +204,7 @@ def tool_get_yard_summary(db: Session) -> dict:
 
 
 def _date_range(p: dict, default_days: int = 0) -> tuple[datetime, datetime]:
-    today = datetime.utcnow().date()
+    today = now_utc().date()
     basla = p.get("tarih_basla")
     bitti = p.get("tarih_bitti")
     try:

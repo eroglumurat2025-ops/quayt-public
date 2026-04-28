@@ -16,6 +16,7 @@ Multi-tenant:
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from sqlalchemy import (
     Column, Integer, String, Boolean, DateTime, Index, UniqueConstraint,
     ForeignKey,
@@ -51,12 +52,12 @@ class User(Base):
     son_giris = Column(DateTime, nullable=True)
 
     # Timestamp
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=now_utc)
     updated_at = Column(
         DateTime,
         nullable=False,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=now_utc,
+        onupdate=now_utc,
     )
 
     __table_args__ = (

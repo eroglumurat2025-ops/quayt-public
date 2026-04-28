@@ -9,6 +9,7 @@ Hierarchy:
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from sqlalchemy import (
     Column, Integer, String, Float, Boolean, DateTime, Date,
     ForeignKey, Text, JSON, UniqueConstraint, Index,
@@ -34,7 +35,7 @@ class ServiceCategory(Base):
     sira = Column(Integer, default=0)                       # Display order
     
     aktif = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=now_utc)
     
     services = relationship("Service", back_populates="category", cascade="all, delete-orphan")
     
@@ -102,8 +103,8 @@ class Service(Base):
     
     # Meta
     olusturan_kullanici = Column(String(50), default="system")
-    olusturma_tarihi = Column(DateTime, default=datetime.utcnow)
-    son_guncelleme = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    olusturma_tarihi = Column(DateTime, default=now_utc)
+    son_guncelleme = Column(DateTime, default=now_utc, onupdate=now_utc)
     
     # Relationships
     rates = relationship("ServiceRate", back_populates="service", cascade="all, delete-orphan")
@@ -160,8 +161,8 @@ class ServiceRate(Base):
     # Status
     aktif = Column(Boolean, default=True)
     
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=now_utc)
+    updated_at = Column(DateTime, default=now_utc, onupdate=now_utc)
     
     __table_args__ = (
         UniqueConstraint(
@@ -193,7 +194,7 @@ class ServiceChangeLog(Base):
     
     kullanici = Column(String(50))
     ip_adres = Column(String(50))
-    tarih = Column(DateTime, default=datetime.utcnow)
+    tarih = Column(DateTime, default=now_utc)
     
     def __repr__(self):
         return f"<ServiceChangeLog {self.degisiklik_tipi} @ {self.tarih}>"

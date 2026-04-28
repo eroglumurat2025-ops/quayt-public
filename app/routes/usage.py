@@ -6,6 +6,7 @@ Sidebar'in 'Sik Kullanilan' bolumunu besler.
 """
 
 from datetime import datetime, timedelta
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -110,7 +111,7 @@ def most_used(
     Sadece "ana" modul sayfalari sayilir (detay sayfalari elenir).
     """
     user = get_current_user_optional(request, db)
-    since = datetime.utcnow() - timedelta(days=days)
+    since = now_utc() - timedelta(days=days)
 
     # Sadece taninmis (PATH_LABELS) yollari getir, detay yollarini ele
     known_paths = list(PATH_LABELS.keys())
@@ -148,7 +149,7 @@ def summary(
     db: Session = Depends(get_db),
 ):
     """Dashboard icin kompakt ozet."""
-    since = datetime.utcnow() - timedelta(days=days)
+    since = now_utc() - timedelta(days=days)
 
     total = db.query(func.count(PageVisit.id)).filter(PageVisit.zaman >= since).scalar() or 0
     distinct_users = db.query(func.count(func.distinct(PageVisit.kullanici))).filter(

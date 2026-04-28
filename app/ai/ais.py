@@ -16,6 +16,7 @@ VesselPosition tablosu zaten var; bu adapter pozisyon güncellemesi yazar.
 import math
 import random
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from app.ai.config import AIS_PROVIDER, AIS_API_KEY
@@ -55,7 +56,7 @@ class AISPosition:
         self.sog = sog
         self.cog = cog
         self.heading = heading
-        self.timestamp = timestamp or datetime.utcnow()
+        self.timestamp = timestamp or now_utc()
         self.nav_status = nav_status
         self.mmsi = mmsi
         self.name = name
@@ -73,7 +74,7 @@ class AISPosition:
 
 def _mock_position(imo: int, name: Optional[str] = None) -> AISPosition:
     """IMO bazlı deterministic mock pozisyon (Türkiye yakını)."""
-    rng = random.Random(imo + int(datetime.utcnow().timestamp()) // 60)
+    rng = random.Random(imo + int(now_utc().timestamp()) // 60)
     # Türkiye Akdeniz/Ege civarı
     base_lat = 37 + rng.uniform(0, 5)
     base_lon = 26 + rng.uniform(0, 10)

@@ -15,6 +15,7 @@ Veznedar YAPAMAZ:
 """
 
 from datetime import datetime, date as date_type
+from app.utils.dt import now_utc
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -319,7 +320,7 @@ def refund_payment(
     payment.durum = "iade_edildi"
     payment.iade_sebebi = data.iade_sebebi
     payment.iade_yapan = current_user.kullanici_adi
-    payment.iade_tarihi = datetime.utcnow()
+    payment.iade_tarihi = now_utc()
 
     # Hesap durumu yeniden hesapla
     calc = db.query(Calculation).filter(Calculation.id == payment.calculation_id).first()

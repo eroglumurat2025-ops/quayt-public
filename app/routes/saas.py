@@ -15,6 +15,7 @@ Admin endpoints (login gerektirir):
 
 import re
 from datetime import datetime, timedelta
+from app.utils.dt import now_utc
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -123,7 +124,7 @@ def sign_up(payload: SignUpIn, db: Session = Depends(get_db)):
         ad=payload.tenant_ad,
         plan="free",
         aktif=True,
-        trial_bitis=datetime.utcnow() + timedelta(days=30),
+        trial_bitis=now_utc() + timedelta(days=30),
         iletisim_eposta=payload.admin_eposta,
         iletisim_kisi=payload.admin_ad_soyad or payload.admin_kullanici_adi,
     )

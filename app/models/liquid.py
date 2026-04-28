@@ -11,6 +11,7 @@ Tipik akis:
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
@@ -44,7 +45,7 @@ class LiquidTank(Base):
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     berth = relationship("Berth")
@@ -101,7 +102,7 @@ class LiquidOperation(Base):
     olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
 
     tank = relationship("LiquidTank")

@@ -14,6 +14,7 @@ Servis tipleri (GullsEye'de gordugumuz):
 """
 
 from datetime import datetime
+from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
@@ -59,7 +60,7 @@ class ArrivalRequest(Base):
     eta: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     etd: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     talep_tarihi: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False, index=True
+        DateTime, default=now_utc, nullable=False, index=True
     )
     onaylanma_tarihi: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
@@ -80,10 +81,10 @@ class ArrivalRequest(Base):
     iptal_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, nullable=False
+        DateTime, default=now_utc, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, default=now_utc, onupdate=now_utc
     )
 
     berth_allocation = relationship("BerthAllocation")
