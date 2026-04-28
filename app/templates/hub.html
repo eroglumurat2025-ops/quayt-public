@@ -194,13 +194,10 @@
 <div class="hub-hero">
     <h1>Quayt — Liman Yönetimi Merkezi</h1>
     <p id="hubGreeting">İyi çalışmalar.</p>
-    <div class="hub-hero-stats">
-        <div class="hh-stat"><span class="v">{{ stats.calc_count }}</span><span class="l">Hesap</span></div>
-        <div class="hh-stat"><span class="v">{{ stats.yard_active_count }}</span><span class="l">Saha'da Aktif</span></div>
-        <div class="hh-stat"><span class="v">{{ stats.payment_today }}</span><span class="l">Bugünkü Tahsilat</span></div>
-        <div class="hh-stat"><span class="v">{{ stats.gate_today }}</span><span class="l">Bugün Kapı Hareketi</span></div>
-        <div class="hh-stat"><span class="v">{{ stats.invoice_pending_erp }}</span><span class="l">ERP Bekleyen</span></div>
-    </div>
+    <p style="margin-top:0.4rem; font-size:0.875rem; opacity:0.8;">
+        İşlem yapmak için bir modül seçin · Anlık metrikler için
+        <a href="/dashboard" style="color:#00D4D8; text-decoration:underline;">Dashboard</a>
+    </p>
 </div>
 
 <div class="hub-grid">
@@ -353,45 +350,6 @@
         </div>
     </div>
 </div>
-
-<!-- Recent activity (kompakt) -->
-{% if recent_calcs %}
-<div class="card">
-    <div class="card-header recent-card-header">
-        <h2 class="card-title">Son Hesaplar</h2>
-        <a href="/calculations" class="btn btn-secondary btn-sm">Tümünü Gör →</a>
-    </div>
-    <table>
-        <thead>
-            <tr>
-                <th>Ref No</th>
-                <th>Müşteri</th>
-                <th>Gemi</th>
-                <th>Durum</th>
-                <th class="text-right">Tutar</th>
-                <th>Tarih</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for calc in recent_calcs %}
-            <tr>
-                <td><a href="/calculations/{{ calc.id }}" class="text-bold text-teal">{{ calc.ref_no }}</a></td>
-                <td>{{ calc.customer_unvan or "—" }}</td>
-                <td>{{ calc.gemi_adi or "—" }}</td>
-                <td>
-                    {% if calc.durum == 'taslak' %}<span class="badge badge-draft">Taslak</span>
-                    {% elif calc.durum == 'kesinlesmis' %}<span class="badge badge-final">Kesinleşmiş</span>
-                    {% elif calc.durum == 'tahsil_edildi' %}<span class="badge" style="background:#D1FAE5; color:#065F46;">Tahsil Edildi</span>
-                    {% else %}<span class="badge badge-cancelled">{{ calc.durum }}</span>{% endif %}
-                </td>
-                <td class="text-right text-bold">${{ "%.2f"|format(calc.genel_toplam_usd) }}</td>
-                <td class="text-muted">{{ calc.created_at.strftime('%d.%m.%Y') }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% endif %}
 
 <script>
 // Saat bazlı selamlama

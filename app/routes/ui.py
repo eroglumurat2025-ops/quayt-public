@@ -51,51 +51,61 @@ def logout_page(request: Request):
 # DASHBOARD
 # ============================================================
 
-@router.get("/", response_class=HTMLResponse)
-def home(request: Request, db: Session = Depends(get_db)):
-    """Ana sayfa = modül hub'ı (kart-grid)."""
+def _hub_stats(db: Session) -> dict:
+    """Modul kartlarinda gosterilen kompakt sayaclari topla."""
     from app.models import (
         Service, Manifesto, Container, Payment, Invoice,
         YardBlock, ContainerSlotAssignment, GateEvent,
     )
     from sqlalchemy import func
 
-    # Hesap istatistikleri
+    return {
+        "customer_count": db.query(Customer).filter(Customer.aktif == True).count(),
+        "calc_count": db.query(Calculation).count(),
+        "draft_count": db.query(Calculation).filter(Calculation.durum == "taslak").count(),
+        "finalized_count": db.query(Calculation).filter(Calculation.durum == "kesinlesmis").count(),
+        "invoice_count": db.query(Invoice).count(),
+        "invoice_pending_erp": db.query(Invoice).filter(Invoice.erp_durum == "beklemede").count(),
+        "payment_today": db.query(Payment).filter(
+            func.date(Payment.tahsilat_tarihi) == func.current_date(),
+            Payment.durum == "tahsil_edildi",
+        ).count(),
+        "block_count": db.query(YardBlock).filter(YardBlock.aktif == True).count(),
+        "yard_active_count": db.query(ContainerSlotAssignment).filter(
+            ContainerSlotAssignment.gate_out_tarihi.is_(None),
+        ).count(),
+        "gate_today": db.query(GateEvent).filter(
+            func.date(GateEvent.zaman) == func.current_date(),
+        ).count(),
+        "service_count": db.query(Service).filter(Service.aktif == True).count(),
+        "manifest_count": db.query(Manifesto).count(),
+        "container_count": db.query(Container).count(),
+    }
+
+
+@router.get("/", response_class=HTMLResponse)
+def home(request: Request, db: Session = Depends(get_db)):
+    """Ana sayfa = modul menusu (kart-hub). Saf navigasyon."""
+    return templates.TemplateResponse(
+        request=request,
+        name="hub.html",
+        context={"stats": _hub_stats(db)},
+    )
+
+
+@router.get("/dashboard", response_class=HTMLResponse)
+def dashboard(request: Request, db: Session = Depends(get_db)):
+    """
+    Dashboard — istatistikler + recent activity.
+    Sonra detayli widget'larla zenginlestirilecek.
+    """
     customer_count = db.query(Customer).filter(Customer.aktif == True).count()
     calc_count = db.query(Calculation).count()
     draft_count = db.query(Calculation).filter(Calculation.durum == "taslak").count()
-    finalized_count = db.query(Calculation).filter(Calculation.durum == "kesinlesmis").count()
+    finalized = db.query(Calculation).filter(Calculation.durum == "kesinlesmis").all()
+    total_revenue_usd = sum(c.genel_toplam_usd for c in finalized)
 
-    # Tahakkuk
-    invoice_count = db.query(Invoice).count()
-    invoice_pending_erp = db.query(Invoice).filter(
-        Invoice.erp_durum == "beklemede",
-    ).count()
-
-    # Vezne
-    payment_today = db.query(Payment).filter(
-        func.date(Payment.tahsilat_tarihi) == func.current_date(),
-        Payment.durum == "tahsil_edildi",
-    ).count()
-
-    # Yard
-    block_count = db.query(YardBlock).filter(YardBlock.aktif == True).count()
-    yard_active_count = db.query(ContainerSlotAssignment).filter(
-        ContainerSlotAssignment.gate_out_tarihi.is_(None),
-    ).count()
-
-    # Gate (bugün)
-    gate_today = db.query(GateEvent).filter(
-        func.date(GateEvent.zaman) == func.current_date(),
-    ).count()
-
-    # Diğer
-    service_count = db.query(Service).filter(Service.aktif == True).count()
-    manifest_count = db.query(Manifesto).count()
-    container_count = db.query(Container).count()
-
-    # Son hesaplar (recent activity)
-    recent = db.query(Calculation).order_by(desc(Calculation.created_at)).limit(5).all()
+    recent = db.query(Calculation).order_by(desc(Calculation.created_at)).limit(10).all()
     recent_calcs = []
     for c in recent:
         recent_calcs.append({
@@ -110,22 +120,13 @@ def home(request: Request, db: Session = Depends(get_db)):
 
     return templates.TemplateResponse(
         request=request,
-        name="hub.html",
+        name="dashboard.html",
         context={
             "stats": {
                 "customer_count": customer_count,
                 "calc_count": calc_count,
                 "draft_count": draft_count,
-                "finalized_count": finalized_count,
-                "invoice_count": invoice_count,
-                "invoice_pending_erp": invoice_pending_erp,
-                "payment_today": payment_today,
-                "block_count": block_count,
-                "yard_active_count": yard_active_count,
-                "gate_today": gate_today,
-                "service_count": service_count,
-                "manifest_count": manifest_count,
-                "container_count": container_count,
+                "total_revenue": total_revenue_usd,
             },
             "recent_calcs": recent_calcs,
         }
