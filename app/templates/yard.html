@@ -126,13 +126,31 @@
     }
 
     .slot-grid {
-        display: grid;
+        display: flex;
+        flex-direction: column;
         gap: 4px;
         font-family: monospace;
     }
+    .slot-row {
+        display: flex;
+        gap: 4px;
+        justify-content: center;  /* Az slot olan sirayi cok slot olan sıraya gore ortala */
+        align-items: stretch;
+    }
+    .slot-row .row-label {
+        flex: 0 0 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.72rem;
+        color: var(--slate);
+        font-weight: 600;
+        opacity: 0.7;
+    }
 
     .slot-cell {
-        aspect-ratio: 1.5;
+        flex: 0 0 60px;          /* sabit genislik — flex container icinde tutarli kalsin */
+        height: 40px;            /* sabit yukseklik */
         background: var(--mist);
         border: 1px solid var(--border);
         border-radius: 4px;
@@ -147,6 +165,10 @@
         padding: 2px;
         text-align: center;
         user-select: none;
+    }
+    @media (max-width: 700px) {
+        .slot-cell { flex: 0 0 48px; height: 36px; }
+        .slot-row .row-label { flex: 0 0 22px; }
     }
     .slot-cell:hover {
         border-color: var(--teal);
@@ -195,6 +217,25 @@
     .slot-cell.notexist:hover { transform: none; border-color: var(--border); }
 
     /* Edit modunda boş yokslotlara "+ ekle" tooltip */
+    /* Edit mode'da slot uzerine hover'da kirmizi X göster (hizli sil) */
+    body.edit-mode .slot-cell:not(.notexist):not(.full) { position: relative; }
+    body.edit-mode .slot-cell:not(.notexist):not(.full) .quick-delete {
+        position: absolute; top: -6px; right: -6px;
+        width: 18px; height: 18px; border-radius: 50%;
+        background: #DC2626; color: white;
+        font-size: 0.65rem; font-weight: 700;
+        display: none; align-items: center; justify-content: center;
+        cursor: pointer; z-index: 5;
+        border: 1px solid white;
+        line-height: 1;
+    }
+    body.edit-mode .slot-cell:not(.notexist):not(.full):hover .quick-delete {
+        display: flex;
+    }
+    body.edit-mode .slot-cell:not(.notexist):not(.full) .quick-delete:hover {
+        background: #991B1B; transform: scale(1.15);
+    }
+
     body.edit-mode .slot-cell.notexist { cursor: pointer; opacity: 0.55; border-style: dashed; }
     body.edit-mode .slot-cell.notexist:hover {
         border-color: var(--success);
@@ -312,11 +353,21 @@
     </div>
 </div>
 <div id="editHelp" style="display:none; background:#FEF3C7; color:#92400E; padding:0.625rem 1rem; border-radius:6px; margin-bottom:1rem; font-size:0.85rem;">
-    <strong>Düzen modu açık.</strong> Boş hücrelere tıkla → slot ekle. Mevcut slotlara tıkla → düzenle/sil.
-    Slot türleri: <span style="color:#1E40AF;">■ reefer</span>
-    <span style="color:#DC2626;">■ imo</span>
-    <span style="color:#D97706;">■ oog</span>
-    <span style="color:#6B7280;">■ bos park</span>
+    <strong>✏ Düzen modu açık.</strong>
+    <ul style="margin:0.3rem 0 0 1.2rem; padding:0;">
+        <li>Boş (kesik çizgili) hücrelere tıkla → <strong>slot ekle</strong></li>
+        <li>Mevcut slota tıkla → <strong>düzenle</strong> (modal açılır, alt kısımda kırmızı <em>Sil</em> butonu)</li>
+        <li>Atama geçmişi olan slot silinemez (kapatmak için <em>aktif=hayır</em> yap)</li>
+    </ul>
+    <div style="margin-top:0.4rem;">Slot türleri:
+        <span style="color:#1E40AF;">■ reefer</span>
+        <span style="color:#DC2626;">■ imo</span>
+        <span style="color:#D97706;">■ oog</span>
+        <span style="color:#6B7280;">■ bos park</span>
+    </div>
+    <div style="margin-top:0.3rem; font-size:0.78rem; opacity:0.9;">
+        ℹ Düzen modu kapalıyken sıralar otomatik <strong>ortalanır</strong> (örn 4 slotlu sıra, 5 slotlu sıraya göre).
+    </div>
 </div>
 
 <div id="alertBox" class="alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem;"></div>
@@ -638,14 +689,21 @@ async function renderGrid() {
             : `<div style="background:var(--mist); padding:0.5rem 0.75rem; border-radius:6px; font-size:0.85rem; color:var(--slate); margin-bottom:0.75rem;">Bu kat icin slot tanimi yok. <strong>Duzen Modu</strong>'nu acarak ekleyin.</div>`;
     }
 
-    let gridHtml = `<div class="slot-grid" style="grid-template-columns: repeat(${cols}, minmax(48px, 1fr));">`;
+    // Row-based layout — her sırayı ayrı flex container'a koy. Az slot olan
+    // sıralar otomatik ortalanır (justify-content: center). Edit modunda
+    // sırada eksik kolonlar (notexist) dashed placeholder olarak gösterilir
+    // ki kullanıcı tıklayıp slot ekleyebilsin. Canlı modda gösterilmez —
+    // dolayısıyla 4-slot olan sıra 5-slot olana göre ortada kalır.
+    let gridHtml = '<div class="slot-grid">';
     for (let sira = 1; sira <= blk.max_sira; sira++) {
+        gridHtml += `<div class="slot-row" data-sira="${sira}"><div class="row-label">S${sira}</div>`;
         for (let kolon = 1; kolon <= cols; kolon++) {
             const s = slotMap[`${sira}-${kolon}`];
             if (!s) {
-                // Slot tanimsiz (irregular yard'da olmayan kombinasyon).
-                // Edit modunda tikla → manuel slot ekleme modalini ac.
-                gridHtml += `<div class="slot-cell notexist" data-sira="${sira}" data-kolon="${kolon}" data-kat="${CURRENT_LEVEL}" title="slot yok (duzen modunda tikla > ekle)" onclick="onClickNotexist(${sira}, ${kolon}, ${CURRENT_LEVEL})"><div class="slot-pos">${sira}-${kolon}</div></div>`;
+                // Slot tanimsiz. Edit mode'da placeholder göster, canlı mode'da atla → ortala.
+                if (EDIT_MODE) {
+                    gridHtml += `<div class="slot-cell notexist" data-sira="${sira}" data-kolon="${kolon}" data-kat="${CURRENT_LEVEL}" title="slot yok (tikla > ekle)" onclick="onClickNotexist(${sira}, ${kolon}, ${CURRENT_LEVEL})"><div class="slot-pos">${sira}-${kolon}</div></div>`;
+                }
                 continue;
             }
             const tipClass = `tip-${s.slot_tipi || 'genel'}`;
@@ -661,8 +719,13 @@ async function renderGrid() {
             const label = s.dolu
                 ? `<div class="slot-cont">${s.container_no || '?'}</div><div class="slot-pos">${sira}-${kolon}</div>`
                 : `<div class="slot-pos">${sira}-${kolon}</div>`;
-            gridHtml += `<div class="slot-cell ${cls}" ${click} title="${s.kod}${tipBadge}${s.dolu ? ' · DOLU' : ''}${!s.aktif ? ' · KAPALI' : ''}">${label}</div>`;
+            // Edit mode'da bos/aktif slotlarda hizli sil butonu (kirmizi X)
+            const quickDel = (EDIT_MODE && !s.dolu)
+                ? `<span class="quick-delete" onclick="event.stopPropagation(); quickDeleteSlot(${s.id}, '${s.kod}')" title="Slotu sil">×</span>`
+                : '';
+            gridHtml += `<div class="slot-cell ${cls}" ${click} title="${s.kod}${tipBadge}${s.dolu ? ' · DOLU' : ''}${!s.aktif ? ' · KAPALI' : ''}">${label}${quickDel}</div>`;
         }
+        gridHtml += '</div>';
     }
     gridHtml += '</div>';
 
@@ -1037,6 +1100,24 @@ async function deleteSlot() {
         }
     } catch (e) {
         alert('Hata: ' + e.message);
+    }
+}
+
+// Hizli silme — modal acmadan direkt slot uzerindeki kirmizi X butonu
+async function quickDeleteSlot(id, kod) {
+    if (!confirm(`${kod} slotu silinsin mi?\n(Atama gecmisi varsa silinemez — kapatmak icin slota tikla > aktif=hayir)`)) return;
+    try {
+        const res = await fetch(`/api/yard/slots/${id}`, {method: 'DELETE'});
+        if (res.status === 204) {
+            showAlert(`${kod} silindi.`, 'success');
+            await loadBlocks();
+            await renderGrid();
+        } else {
+            const data = await res.json().catch(() => ({}));
+            showAlert('Silinemedi: ' + (data.detail || res.statusText), 'error');
+        }
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
     }
 }
 
