@@ -169,6 +169,72 @@
         opacity: 0.5;
     }
 
+    /* Slot turune gore renk tonlama (sol ust kose seridi) */
+    .slot-cell::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0;
+        width: 6px; height: 100%;
+        border-top-left-radius: 3px;
+        border-bottom-left-radius: 3px;
+    }
+    .slot-cell.tip-genel::before { background: transparent; }
+    .slot-cell.tip-reefer::before { background: #1E40AF; }
+    .slot-cell.tip-imo::before { background: #DC2626; }
+    .slot-cell.tip-oog::before { background: #D97706; }
+    .slot-cell.tip-bos::before { background: #6B7280; }
+
+    /* Yok slot — gercek olmayan kombinasyon (irregular yard'da bos alan) */
+    .slot-cell.notexist {
+        background: transparent;
+        border: 1px dashed var(--border);
+        opacity: 0.3;
+        cursor: default;
+    }
+    .slot-cell.notexist .slot-pos { color: var(--slate); font-style: italic; }
+    .slot-cell.notexist:hover { transform: none; border-color: var(--border); }
+
+    /* Edit modunda boş yokslotlara "+ ekle" tooltip */
+    body.edit-mode .slot-cell.notexist { cursor: pointer; opacity: 0.55; border-style: dashed; }
+    body.edit-mode .slot-cell.notexist:hover {
+        border-color: var(--success);
+        background: #D1FAE5;
+        opacity: 1;
+    }
+    body.edit-mode .slot-cell.notexist:hover::after {
+        content: '+';
+        position: absolute;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--success);
+    }
+    body.edit-mode .slot-cell.notexist:hover .slot-pos { display: none; }
+
+    body.edit-mode .slot-cell:not(.full):not(.notexist):hover::after {
+        content: '✏';
+        position: absolute;
+        right: 3px; top: 2px;
+        font-size: 0.7rem;
+        color: var(--ocean);
+    }
+
+    /* Edit toggle button */
+    .edit-toggle {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.4rem 0.8rem;
+        font-size: 0.875rem;
+        cursor: pointer;
+        color: var(--slate);
+        font-weight: 500;
+    }
+    .edit-toggle.on {
+        background: #FEF3C7;
+        color: #92400E;
+        border-color: #F59E0B;
+    }
+
     .slot-pos {
         font-size: 0.6rem;
         color: var(--slate);
@@ -240,8 +306,16 @@
         <p class="page-subtitle">Saha bloklari, slot izgarasi ve konteyner pozisyonlari</p>
     </div>
     <div class="flex gap-1">
+        <button id="editToggleBtn" class="edit-toggle" onclick="toggleEditMode()">✏ Düzen Modu</button>
         <button class="btn btn-primary" onclick="openNewBlockModal()">+ Yeni Blok</button>
     </div>
+</div>
+<div id="editHelp" style="display:none; background:#FEF3C7; color:#92400E; padding:0.625rem 1rem; border-radius:6px; margin-bottom:1rem; font-size:0.85rem;">
+    <strong>Düzen modu açık.</strong> Boş hücrelere tıkla → slot ekle. Mevcut slotlara tıkla → düzenle/sil.
+    Slot türleri: <span style="color:#1E40AF;">■ reefer</span>
+    <span style="color:#DC2626;">■ imo</span>
+    <span style="color:#D97706;">■ oog</span>
+    <span style="color:#6B7280;">■ bos park</span>
 </div>
 
 <div id="alertBox" class="alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem;"></div>
@@ -315,9 +389,16 @@
                 <label class="form-label">Aciklama (ops.)</label>
                 <textarea class="form-input" id="nbAciklama" rows="2"></textarea>
             </div>
+            <div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">
+                <input type="checkbox" id="nbAutoFill" checked style="width:18px; height:18px;">
+                <label for="nbAutoFill" style="font-size:0.875rem; cursor:pointer;">
+                    Tüm grid'i otomatik doldur
+                </label>
+            </div>
             <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.8rem; color:var(--slate);">
-                Blok olusturulduktan sonra slot izgarasi otomatik yaratilir.
-                <strong>Sira × Kolon × Yukseklik</strong> = toplam slot.
+                <strong>İpucu:</strong> Düzgün dikdörtgen saha için "otomatik doldur" kapali kalsin.
+                Irregular saha (L şekli, geçit yolları, farklı yükseklikler) için <strong>tikten kaldirin</strong>;
+                blok olusturulduktan sonra <em>Düzen Modu</em> ile manuel slot ekleyin.
             </div>
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="nbSubmitBtn" onclick="submitNewBlock()" style="flex:1;">Olustur</button>
@@ -356,6 +437,59 @@
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="asSubmitBtn" onclick="submitAssign()" style="flex:1; background:var(--success);" disabled>Yerlestir</button>
                 <button class="btn btn-secondary" onclick="closeAssignModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Slot Ekle/Düzenle Modal (irregular yard support) -->
+<div id="addSlotModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
+    <div class="card" style="max-width:480px; width:95%;">
+        <div class="card-header">
+            <h2 class="card-title" id="addSlotTitle">Slot Ekle</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeAddSlotModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <input type="hidden" id="addSlotMode">
+            <input type="hidden" id="addSlotId">
+            <input type="hidden" id="addSlotSira">
+            <input type="hidden" id="addSlotKolon">
+            <input type="hidden" id="addSlotKat">
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem;">
+                <strong>Pozisyon:</strong> <span id="addSlotPos" style="font-family:monospace;">-</span>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Slot Türü</label>
+                    <select class="form-select" id="addSlotTipi">
+                        <option value="genel">Genel</option>
+                        <option value="reefer">Reefer</option>
+                        <option value="imo">IMO (tehlikeli)</option>
+                        <option value="oog">OOG (proje yük)</option>
+                        <option value="bos">Boş park</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Genişlik (TEU)</label>
+                    <select class="form-select" id="addSlotGenislik">
+                        <option value="1">1 (20')</option>
+                        <option value="2" selected>2 (40')</option>
+                        <option value="3">3 (45'/HC)</option>
+                    </select>
+                </div>
+            </div>
+            <div id="addSlotAktifRow" class="form-group" style="display:none; align-items:center; gap:0.5rem;">
+                <input type="checkbox" id="addSlotAktif" checked style="width:18px; height:18px;">
+                <label for="addSlotAktif" style="font-size:0.875rem; cursor:pointer;">Aktif (kapali yapilirsa atama yapilamaz)</label>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Açıklama (ops.)</label>
+                <textarea class="form-input" id="addSlotAciklama" rows="2" placeholder="orn: Vinç ayağı, geçit yolu kenarı"></textarea>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" id="addSlotSubmitBtn" onclick="submitAddSlot()" style="flex:1;">Ekle</button>
+                <button id="addSlotDeleteBtn" class="btn btn-secondary" onclick="deleteSlot()" style="display:none; background:var(--danger); color:white; border-color:var(--danger);">Sil</button>
+                <button class="btn btn-secondary" onclick="closeAddSlotModal()">Iptal</button>
             </div>
         </div>
     </div>
@@ -490,33 +624,43 @@ async function renderGrid() {
     `;
 
     const levelSlots = slots.filter(s => s.kat === CURRENT_LEVEL);
-    if (levelSlots.length === 0) {
-        gc.innerHTML = header +
-            '<div class="empty-state"><p>Bu kat icin slot yok. Bloga slot izgarasi atanmamis olabilir.</p></div>';
-        return;
-    }
 
     // Build 2D grid: rows = sira, cols = kolon
     const cols = blk.max_kolon;
     const slotMap = {};
     levelSlots.forEach(s => { slotMap[`${s.sira}-${s.kolon}`] = s; });
 
+    let emptyTip = '';
+    if (levelSlots.length === 0) {
+        emptyTip = EDIT_MODE
+            ? `<div style="background:#FEF3C7; color:#92400E; padding:0.5rem 0.75rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.75rem;">Bu kat bos. Hucrelere tiklayarak slot ekleyin.</div>`
+            : `<div style="background:var(--mist); padding:0.5rem 0.75rem; border-radius:6px; font-size:0.85rem; color:var(--slate); margin-bottom:0.75rem;">Bu kat icin slot tanimi yok. <strong>Duzen Modu</strong>'nu acarak ekleyin.</div>`;
+    }
+
     let gridHtml = `<div class="slot-grid" style="grid-template-columns: repeat(${cols}, minmax(48px, 1fr));">`;
     for (let sira = 1; sira <= blk.max_sira; sira++) {
         for (let kolon = 1; kolon <= cols; kolon++) {
             const s = slotMap[`${sira}-${kolon}`];
             if (!s) {
-                gridHtml += `<div class="slot-cell inactive" title="slot tanimsiz">${sira}-${kolon}</div>`;
+                // Slot tanimsiz (irregular yard'da olmayan kombinasyon).
+                // Edit modunda tikla → manuel slot ekleme modalini ac.
+                gridHtml += `<div class="slot-cell notexist" data-sira="${sira}" data-kolon="${kolon}" data-kat="${CURRENT_LEVEL}" title="slot yok (duzen modunda tikla > ekle)" onclick="onClickNotexist(${sira}, ${kolon}, ${CURRENT_LEVEL})"><div class="slot-pos">${sira}-${kolon}</div></div>`;
                 continue;
             }
-            const cls = s.dolu ? 'full' : (s.aktif ? '' : 'inactive');
+            const tipClass = `tip-${s.slot_tipi || 'genel'}`;
+            const cls = s.dolu
+                ? `full ${tipClass}`
+                : (s.aktif ? tipClass : `inactive ${tipClass}`);
             const click = s.dolu
-                ? `onclick="onClickFull(${s.assignment_id}, '${s.kod}', '${s.container_no}')"`
-                : (s.aktif ? `onclick="onClickEmpty(${s.id}, '${s.kod}')"` : '');
+                ? `onclick="onClickFull(${s.assignment_id}, '${s.kod}', '${(s.container_no || '').replace(/'/g, '')}')"`
+                : `onclick="onClickEmptyOrEdit(${s.id}, '${s.kod}', ${s.aktif}, '${s.slot_tipi || 'genel'}', ${s.genislik_birimi || 2})"`;
+            const tipBadge = s.slot_tipi && s.slot_tipi !== 'genel'
+                ? ` (${s.slot_tipi})`
+                : '';
             const label = s.dolu
                 ? `<div class="slot-cont">${s.container_no || '?'}</div><div class="slot-pos">${sira}-${kolon}</div>`
                 : `<div class="slot-pos">${sira}-${kolon}</div>`;
-            gridHtml += `<div class="slot-cell ${cls}" ${click} title="${s.kod}${s.dolu ? ' · DOLU' : ''}">${label}</div>`;
+            gridHtml += `<div class="slot-cell ${cls}" ${click} title="${s.kod}${tipBadge}${s.dolu ? ' · DOLU' : ''}${!s.aktif ? ' · KAPALI' : ''}">${label}</div>`;
         }
     }
     gridHtml += '</div>';
@@ -529,7 +673,7 @@ async function renderGrid() {
         </div>
     `;
 
-    gc.innerHTML = header + gridHtml + legend;
+    gc.innerHTML = header + emptyTip + gridHtml + legend;
 }
 
 function changeLevel(k) {
@@ -578,15 +722,22 @@ async function submitNewBlock() {
             btn.disabled = false; btn.textContent = 'Olustur';
             return;
         }
-        // Slot grid yarat
-        const r2 = await fetch(`/api/yard/blocks/${block.id}/slots/bulk`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({}),
-        });
-        const grid = await r2.json();
+        const autoFill = document.getElementById('nbAutoFill').checked;
+        let added = 0;
+        if (autoFill) {
+            const r2 = await fetch(`/api/yard/blocks/${block.id}/slots/bulk`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({}),
+            });
+            const grid = await r2.json();
+            added = grid.added;
+        }
         closeNewBlockModal();
-        showAlert(`Blok ${block.kod} olusturuldu (${grid.added} slot).`, 'success');
+        const msg = autoFill
+            ? `Blok ${block.kod} olusturuldu (${added} slot otomatik dolduruldu).`
+            : `Blok ${block.kod} olusturuldu. Slot eklemek icin Düzen Modu'nu acin.`;
+        showAlert(msg, 'success');
         await loadBlocks();
         await selectBlock(block.id);
     } catch (e) {
@@ -748,6 +899,143 @@ async function submitRelease() {
     } catch (e) {
         alert('Hata: ' + e.message);
         btn.disabled = false; btn.textContent = 'Tahliye Et';
+    }
+}
+
+// ==========================================================
+// Edit Mode (irregular yard support)
+// ==========================================================
+let EDIT_MODE = false;
+
+function toggleEditMode() {
+    EDIT_MODE = !EDIT_MODE;
+    document.body.classList.toggle('edit-mode', EDIT_MODE);
+    const btn = document.getElementById('editToggleBtn');
+    btn.classList.toggle('on', EDIT_MODE);
+    btn.textContent = EDIT_MODE ? '✏ Düzen Modu (acik)' : '✏ Düzen Modu';
+    document.getElementById('editHelp').style.display = EDIT_MODE ? 'block' : 'none';
+    // Tip mesaji EDIT_MODE'a göre değişir, grid'i yeniden render et
+    if (CURRENT_BLOCK) renderGrid();
+}
+
+// Bos hücreye tikla → slot ekle modal
+function onClickNotexist(sira, kolon, kat) {
+    if (!EDIT_MODE) return;
+    if (!CURRENT_BLOCK) return;
+    document.getElementById('addSlotMode').value = 'add';
+    document.getElementById('addSlotId').value = '';
+    document.getElementById('addSlotSira').value = sira;
+    document.getElementById('addSlotKolon').value = kolon;
+    document.getElementById('addSlotKat').value = kat;
+    document.getElementById('addSlotPos').textContent = `(${sira},${kolon},${kat})`;
+    document.getElementById('addSlotTipi').value = CURRENT_BLOCK.tip;
+    document.getElementById('addSlotGenislik').value = 2;
+    document.getElementById('addSlotAktif').checked = true;
+    document.getElementById('addSlotAktifRow').style.display = 'none';
+    document.getElementById('addSlotAciklama').value = '';
+    document.getElementById('addSlotDeleteBtn').style.display = 'none';
+    document.getElementById('addSlotTitle').textContent = 'Slot Ekle';
+    document.getElementById('addSlotSubmitBtn').textContent = 'Ekle';
+    document.getElementById('addSlotModal').style.display = 'flex';
+}
+
+// Mevcut slota tikla:
+//   - Edit modu acik → düzenleme modalı
+//   - Edit modu kapali → mevcut "konteyner yerlestir" akisi
+function onClickEmptyOrEdit(slotId, slotKod, aktif, slot_tipi, genislik) {
+    if (EDIT_MODE) {
+        // Düzenleme modal
+        document.getElementById('addSlotMode').value = 'edit';
+        document.getElementById('addSlotId').value = slotId;
+        document.getElementById('addSlotPos').textContent = slotKod;
+        document.getElementById('addSlotTipi').value = slot_tipi;
+        document.getElementById('addSlotGenislik').value = genislik;
+        document.getElementById('addSlotAktif').checked = aktif;
+        document.getElementById('addSlotAktifRow').style.display = 'flex';
+        document.getElementById('addSlotAciklama').value = '';
+        document.getElementById('addSlotDeleteBtn').style.display = 'inline-block';
+        document.getElementById('addSlotTitle').textContent = 'Slot Düzenle';
+        document.getElementById('addSlotSubmitBtn').textContent = 'Kaydet';
+        document.getElementById('addSlotModal').style.display = 'flex';
+    } else if (aktif) {
+        // Normal akis: konteyner yerlestir
+        onClickEmpty(slotId, slotKod);
+    } else {
+        showAlert('Bu slot kapali (inaktif). Duzen modunda aktiflestirin.', 'info');
+    }
+}
+
+function closeAddSlotModal() {
+    document.getElementById('addSlotModal').style.display = 'none';
+}
+
+async function submitAddSlot() {
+    const mode = document.getElementById('addSlotMode').value;
+    const tipi = document.getElementById('addSlotTipi').value;
+    const genislik = parseInt(document.getElementById('addSlotGenislik').value) || 2;
+    const aciklama = document.getElementById('addSlotAciklama').value.trim() || null;
+    const btn = document.getElementById('addSlotSubmitBtn');
+    btn.disabled = true; btn.textContent = '...';
+    try {
+        let res;
+        if (mode === 'add') {
+            const sira = parseInt(document.getElementById('addSlotSira').value);
+            const kolon = parseInt(document.getElementById('addSlotKolon').value);
+            const kat = parseInt(document.getElementById('addSlotKat').value);
+            res = await fetch(`/api/yard/blocks/${CURRENT_BLOCK.id}/slots`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    sira, kolon, kat,
+                    slot_tipi: tipi, genislik_birimi: genislik,
+                    aciklama,
+                }),
+            });
+        } else {
+            const id = document.getElementById('addSlotId').value;
+            const aktif = document.getElementById('addSlotAktif').checked;
+            res = await fetch(`/api/yard/slots/${id}`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    slot_tipi: tipi, genislik_birimi: genislik,
+                    aktif, aciklama,
+                }),
+            });
+        }
+        const data = await res.json();
+        if (!res.ok) {
+            alert('Hata: ' + (data.detail || JSON.stringify(data)));
+            btn.disabled = false; btn.textContent = mode === 'add' ? 'Ekle' : 'Kaydet';
+            return;
+        }
+        closeAddSlotModal();
+        showAlert(mode === 'add' ? 'Slot eklendi.' : 'Slot guncellendi.', 'success');
+        await loadBlocks();
+        await renderGrid();
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false; btn.textContent = mode === 'add' ? 'Ekle' : 'Kaydet';
+    }
+}
+
+async function deleteSlot() {
+    const id = document.getElementById('addSlotId').value;
+    if (!id) return;
+    if (!confirm('Bu slot silinsin mi? Atama gecmisi varsa silinemez (PATCH ile aktif=false yapin).')) return;
+    try {
+        const res = await fetch(`/api/yard/slots/${id}`, {method: 'DELETE'});
+        if (res.status === 204) {
+            closeAddSlotModal();
+            showAlert('Slot silindi.', 'success');
+            await loadBlocks();
+            await renderGrid();
+        } else {
+            const data = await res.json();
+            alert('Hata: ' + (data.detail || res.statusText));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
     }
 }
 

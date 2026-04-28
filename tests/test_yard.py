@@ -287,3 +287,161 @@ def test_only_full_filter(client, yard_setup):
 
     empty = client.get(f"/api/yard/blocks/{s['block']['id']}/slots?only_empty=true").json()
     assert len(empty) == 3
+
+
+# ============================================================
+# Irregular yard flexibility (Faz 2B.1 esneklik genislemesi)
+# ============================================================
+
+
+def test_bulk_regional_partial_grid(client, login):
+    """sira_baslangic/bitis ile sadece bir bölgeyi doldurabilmeli."""
+    login()
+    blk = client.post("/api/yard/blocks", json={
+        "kod": "REG1", "ad": "Regional", "max_sira": 5, "max_kolon": 5, "max_yukseklik": 1,
+    }).json()
+
+    # Sadece Sira 1-2, Kolon 1-3 (=6 slot)
+    r = client.post(f"/api/yard/blocks/{blk['id']}/slots/bulk", json={
+        "sira_baslangic": 1, "sira_bitis": 2,
+        "kolon_baslangic": 1, "kolon_bitis": 3,
+    })
+    assert r.status_code == 201
+    assert r.json()["added"] == 6
+
+    # Sira 5, Kolon 5 (1 slot, oog)
+    r2 = client.post(f"/api/yard/blocks/{blk['id']}/slots/bulk", json={
+        "sira_baslangic": 5, "sira_bitis": 5,
+        "kolon_baslangic": 5, "kolon_bitis": 5,
+        "slot_tipi": "oog",
+    })
+    assert r2.status_code == 201
+    assert r2.json()["added"] == 1
+
+    slots = client.get(f"/api/yard/blocks/{blk['id']}/slots").json()
+    assert len(slots) == 7
+    oog_slots = [s for s in slots if s["slot_tipi"] == "oog"]
+    assert len(oog_slots) == 1
+    assert oog_slots[0]["sira"] == 5 and oog_slots[0]["kolon"] == 5
+
+
+def test_create_single_slot_manual(client, login):
+    login()
+    blk = client.post("/api/yard/blocks", json={
+        "kod": "M1", "ad": "Manual", "max_sira": 5, "max_kolon": 5, "max_yukseklik": 1,
+    }).json()
+    r = client.post(f"/api/yard/blocks/{blk['id']}/slots", json={
+        "sira": 3, "kolon": 4, "kat": 1,
+        "slot_tipi": "reefer", "genislik_birimi": 2,
+        "aciklama": "Tek manual reefer",
+    })
+    assert r.status_code == 201
+    s = r.json()
+    assert s["slot_tipi"] == "reefer"
+    assert s["kod"] == "M1-03-04-01"
+
+
+def test_create_single_slot_duplicate_position(client, login):
+    login()
+    blk = client.post("/api/yard/blocks", json={
+        "kod": "M2", "ad": "Manual", "max_sira": 3, "max_kolon": 3, "max_yukseklik": 1,
+    }).json()
+    payload = {"sira": 1, "kolon": 1, "kat": 1}
+    assert client.post(f"/api/yard/blocks/{blk['id']}/slots", json=payload).status_code == 201
+    r2 = client.post(f"/api/yard/blocks/{blk['id']}/slots", json=payload)
+    assert r2.status_code == 400
+    assert "zaten var" in r2.json()["detail"].lower()
+
+
+def test_update_slot_type_and_active(client, login):
+    login()
+    blk = client.post("/api/yard/blocks", json={
+        "kod": "U1", "ad": "Upd", "max_sira": 1, "max_kolon": 1, "max_yukseklik": 1,
+    }).json()
+    s = client.post(f"/api/yard/blocks/{blk['id']}/slots", json={
+        "sira": 1, "kolon": 1, "kat": 1, "slot_tipi": "genel",
+    }).json()
+    r = client.patch(f"/api/yard/slots/{s['id']}", json={
+        "slot_tipi": "reefer", "genislik_birimi": 1, "aciklama": "Updated", "aktif": False,
+    })
+    assert r.status_code == 200
+    out = r.json()
+    assert out["slot_tipi"] == "reefer"
+    assert out["genislik_birimi"] == 1
+    assert out["aktif"] is False
+
+
+def test_delete_slot_without_history(client, login):
+    login()
+    blk = client.post("/api/yard/blocks", json={
+        "kod": "D1", "ad": "Del", "max_sira": 1, "max_kolon": 1, "max_yukseklik": 1,
+    }).json()
+    s = client.post(f"/api/yard/blocks/{blk['id']}/slots", json={
+        "sira": 1, "kolon": 1, "kat": 1,
+    }).json()
+    r = client.delete(f"/api/yard/slots/{s['id']}")
+    assert r.status_code == 204
+    # Tekrar listele -> bos
+    slots = client.get(f"/api/yard/blocks/{blk['id']}/slots").json()
+    assert len(slots) == 0
+
+
+def test_delete_slot_with_history_rejected(client, yard_setup):
+    """Atama gecmisi olan slot silinememeli (tarihi koru)."""
+    s = yard_setup
+    client.post("/api/yard/assignments", json={
+        "container_id": s["c1"], "slot_id": s["slots"][0]["id"],
+    })
+    # Gate-out
+    a_list = client.get(f"/api/yard/assignments?container_id={s['c1']}&active=false").json()
+    if a_list:
+        client.post(f"/api/yard/assignments/{a_list[0]['id']}/release", json={})
+    r = client.delete(f"/api/yard/slots/{s['slots'][0]['id']}")
+    assert r.status_code == 400
+    assert "atama gecmisi" in r.json()["detail"].lower()
+
+
+def test_assignment_reefer_slot_rejects_non_rf(client, login, make_container):
+    """Reefer slota RF olmayan konteyner reddedilmeli."""
+    login()
+    blk = client.post("/api/yard/blocks", json={
+        "kod": "RF1", "ad": "Reefer", "tip": "reefer",
+        "max_sira": 1, "max_kolon": 1, "max_yukseklik": 1,
+    }).json()
+    s = client.post(f"/api/yard/blocks/{blk['id']}/slots", json={
+        "sira": 1, "kolon": 1, "kat": 1, "slot_tipi": "reefer",
+    }).json()
+    # Normal GP container
+    c = make_container(konteyner_no="GP12345678", sinif="gp")
+    r = client.post("/api/yard/assignments", json={
+        "container_id": c.id, "slot_id": s["id"],
+    })
+    assert r.status_code == 400
+    assert "reefer" in r.json()["detail"].lower()
+
+
+def test_assignment_reefer_slot_accepts_rf(client, login, make_container):
+    login()
+    blk = client.post("/api/yard/blocks", json={
+        "kod": "RF2", "ad": "Reefer2", "tip": "reefer",
+        "max_sira": 1, "max_kolon": 1, "max_yukseklik": 1,
+    }).json()
+    s = client.post(f"/api/yard/blocks/{blk['id']}/slots", json={
+        "sira": 1, "kolon": 1, "kat": 1, "slot_tipi": "reefer",
+    }).json()
+    c = make_container(konteyner_no="RF12345678", sinif="rf")
+    r = client.post("/api/yard/assignments", json={
+        "container_id": c.id, "slot_id": s["id"],
+    })
+    assert r.status_code == 201
+
+
+def test_update_slot_inactive_with_active_assignment_rejected(client, yard_setup):
+    """Slotta aktif atama varken aktif=false olamaz."""
+    s = yard_setup
+    client.post("/api/yard/assignments", json={
+        "container_id": s["c1"], "slot_id": s["slots"][0]["id"],
+    })
+    r = client.patch(f"/api/yard/slots/{s['slots'][0]['id']}", json={"aktif": False})
+    assert r.status_code == 400
+    assert "dolu" in r.json()["detail"].lower()

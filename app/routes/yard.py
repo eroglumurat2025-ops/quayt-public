@@ -89,8 +89,50 @@ class YardBlockSummary(BaseModel):
 
 
 class SlotBulkCreate(BaseModel):
-    """Bos blok'a 3D izgara halinde slotlar ekle. Idempotent — varolanlari atlar."""
-    overwrite: bool = False  # True ise once tum slotlari sil
+    """
+    Bir bolgeyi 3D izgara halinde doldur. Idempotent — varolan kombinasyonlari atlar.
+    Tum sira/kolon/kat parametreleri opsiyonel — verilmezse blokun max'ina kadar.
+    Bu sayede sadece ust 3 sirayi reefer yapip kalanini genel birakabilirsiniz.
+
+    Ornekler:
+      {} → tum kucuk gridi (1..max)x(1..max)x(1..max) doldur
+      {"kat_max": 1} → sadece zemin kat
+      {"sira_baslangic": 1, "sira_bitis": 3, "slot_tipi": "reefer"} → sadece 1-3 siralari reefer olarak doldur
+      {"kolon_baslangic": 5, "kolon_bitis": 5} → sadece 5. kolon (gecit)
+    """
+    sira_baslangic: Optional[int] = Field(default=None, ge=1)
+    sira_bitis: Optional[int] = Field(default=None, ge=1)
+    kolon_baslangic: Optional[int] = Field(default=None, ge=1)
+    kolon_bitis: Optional[int] = Field(default=None, ge=1)
+    kat_min: Optional[int] = Field(default=None, ge=1)
+    kat_max: Optional[int] = Field(default=None, ge=1)
+    slot_tipi: Optional[str] = Field(
+        default=None, pattern="^(genel|reefer|imo|oog|bos)$"
+    )
+    genislik_birimi: Optional[int] = Field(default=None, ge=1, le=3)
+    overwrite: bool = False  # True ise once secili bolgedeki slotlari sil
+
+
+class SlotCreate(BaseModel):
+    """Tek slot manuel ekle."""
+    sira: int = Field(..., ge=1)
+    kolon: int = Field(..., ge=1)
+    kat: int = Field(default=1, ge=1)
+    slot_tipi: Optional[str] = Field(
+        default=None, pattern="^(genel|reefer|imo|oog|bos)$"
+    )
+    genislik_birimi: int = Field(default=2, ge=1, le=3)
+    aciklama: Optional[str] = None
+
+
+class SlotUpdate(BaseModel):
+    """Tek slot guncelle."""
+    aktif: Optional[bool] = None
+    slot_tipi: Optional[str] = Field(
+        default=None, pattern="^(genel|reefer|imo|oog|bos)$"
+    )
+    genislik_birimi: Optional[int] = Field(default=None, ge=1, le=3)
+    aciklama: Optional[str] = None
 
 
 class YardSlotResponse(BaseModel):
@@ -100,7 +142,10 @@ class YardSlotResponse(BaseModel):
     kolon: int
     kat: int
     kod: str
+    slot_tipi: str = "genel"
+    genislik_birimi: int = 2
     aktif: bool
+    aciklama: Optional[str] = None
     dolu: bool = False
     container_no: Optional[str] = None
     assignment_id: Optional[int] = None
@@ -249,48 +294,93 @@ def create_slot_grid(
     current_user: User = Depends(require_admin),
 ):
     """
-    Bir blok icin 3D slot izgarasi olusturur (max_sira × max_kolon × max_yukseklik).
-    overwrite=True verilirse mevcut slotlari (ve onlarin atamalarini) once siler.
-    Aksi halde idempotent: yalnizca eksik kombinasyonlari ekler.
+    Bir blokta belirli bir bolge icin slot izgarasi olusturur.
+    Bolge parametreleri (sira_baslangic/bitis, kolon_baslangic/bitis, kat_min/max)
+    verilmezse blokun tum maksimum izgarasi default olarak alinir.
+
+    Bu sayede sahanin sadece bir bolumunu doldurabilir (orn. sadece reefer hattini),
+    sonra ayri bir bulk cagrisi ile ikinci bolgeyi (genel) doldurabilirsiniz.
+    Veya elle (POST /slots) tek tek ekleme yapilabilir.
+
+    overwrite=True: secili bolgedeki mevcut slotlari (aktif atama yoksa) siler.
+    Idempotent: ayni cagri tekrarlanirsa added=0.
     """
     blk = db.query(YardBlock).filter(YardBlock.id == block_id).first()
     if not blk:
         raise HTTPException(404, "Blok bulunamadi")
 
+    sira_b = data.sira_baslangic or 1
+    sira_e = data.sira_bitis or blk.max_sira
+    kol_b = data.kolon_baslangic or 1
+    kol_e = data.kolon_bitis or blk.max_kolon
+    kat_b = data.kat_min or 1
+    kat_e = data.kat_max or blk.max_yukseklik
+
+    # Validate ranges
+    if sira_b > sira_e or kol_b > kol_e or kat_b > kat_e:
+        raise HTTPException(400, "Bolge parametreleri tutarsiz (baslangic > bitis)")
+    # Allow exceeding max_* but warn — flexibility for irregular yards
+    # (max_* is just metadata for display, actual slots are independent rows)
+
+    slot_tipi = data.slot_tipi or blk.tip
+    genislik = data.genislik_birimi or 2
+
     if data.overwrite:
-        # Cascade existing slots (assignments do NOT cascade — guard against active)
-        active = (
-            db.query(ContainerSlotAssignment)
-            .join(YardSlot, ContainerSlotAssignment.slot_id == YardSlot.id)
+        # Region-scoped overwrite — only delete slots in the requested region
+        slots_in_region = (
+            db.query(YardSlot)
             .filter(
                 YardSlot.block_id == block_id,
-                ContainerSlotAssignment.gate_out_tarihi.is_(None),
+                YardSlot.sira.between(sira_b, sira_e),
+                YardSlot.kolon.between(kol_b, kol_e),
+                YardSlot.kat.between(kat_b, kat_e),
             )
-            .count()
+            .all()
         )
-        if active:
-            raise HTTPException(
-                400, f"Aktif {active} atama var, once tahliye edin (gate-out)"
+        slot_ids = [s.id for s in slots_in_region]
+        if slot_ids:
+            active = (
+                db.query(ContainerSlotAssignment)
+                .filter(
+                    ContainerSlotAssignment.slot_id.in_(slot_ids),
+                    ContainerSlotAssignment.gate_out_tarihi.is_(None),
+                )
+                .count()
             )
-        db.query(YardSlot).filter(YardSlot.block_id == block_id).delete()
-        db.flush()
+            if active:
+                raise HTTPException(
+                    400, f"Bolgedeki {active} aktif atamayi once tahliye edin"
+                )
+            db.query(YardSlot).filter(YardSlot.id.in_(slot_ids)).delete(
+                synchronize_session=False
+            )
+            db.flush()
 
-    # Mevcut pozisyonlari topla
+    # Mevcut pozisyonlari topla (sadece secili bolge)
     existing = {
         (s.sira, s.kolon, s.kat)
-        for s in db.query(YardSlot).filter(YardSlot.block_id == block_id).all()
+        for s in db.query(YardSlot)
+        .filter(
+            YardSlot.block_id == block_id,
+            YardSlot.sira.between(sira_b, sira_e),
+            YardSlot.kolon.between(kol_b, kol_e),
+            YardSlot.kat.between(kat_b, kat_e),
+        )
+        .all()
     }
 
     added = 0
-    for sira in range(1, blk.max_sira + 1):
-        for kolon in range(1, blk.max_kolon + 1):
-            for kat in range(1, blk.max_yukseklik + 1):
+    for sira in range(sira_b, sira_e + 1):
+        for kolon in range(kol_b, kol_e + 1):
+            for kat in range(kat_b, kat_e + 1):
                 if (sira, kolon, kat) in existing:
                     continue
                 db.add(YardSlot(
                     block_id=block_id,
                     sira=sira, kolon=kolon, kat=kat,
                     kod=_slot_kod(blk.kod, sira, kolon, kat),
+                    slot_tipi=slot_tipi,
+                    genislik_birimi=genislik,
                     aktif=True,
                 ))
                 added += 1
@@ -299,9 +389,128 @@ def create_slot_grid(
     return {
         "block_id": block_id,
         "added": added,
+        "region": {
+            "sira": [sira_b, sira_e],
+            "kolon": [kol_b, kol_e],
+            "kat": [kat_b, kat_e],
+            "slot_tipi": slot_tipi,
+            "genislik_birimi": genislik,
+        },
         "total_slots": db.query(YardSlot).filter(YardSlot.block_id == block_id).count(),
         "kapasite": blk.kapasite,
     }
+
+
+# ---- Single slot endpoints (manual editing for irregular yards) ----
+
+
+@router.post(
+    "/blocks/{block_id}/slots",
+    response_model=YardSlotResponse,
+    status_code=201,
+)
+def create_single_slot(
+    block_id: int,
+    data: SlotCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Bir bloga manuel olarak tek slot ekle (irregular saha icin)."""
+    blk = db.query(YardBlock).filter(YardBlock.id == block_id).first()
+    if not blk:
+        raise HTTPException(404, "Blok bulunamadi")
+
+    # Pozisyon zaten var mi?
+    existing = (
+        db.query(YardSlot)
+        .filter(
+            YardSlot.block_id == block_id,
+            YardSlot.sira == data.sira,
+            YardSlot.kolon == data.kolon,
+            YardSlot.kat == data.kat,
+        )
+        .first()
+    )
+    if existing:
+        raise HTTPException(
+            400,
+            f"Slot ({data.sira},{data.kolon},{data.kat}) zaten var (id={existing.id})",
+        )
+
+    s = YardSlot(
+        block_id=block_id,
+        sira=data.sira, kolon=data.kolon, kat=data.kat,
+        kod=_slot_kod(blk.kod, data.sira, data.kolon, data.kat),
+        slot_tipi=data.slot_tipi or blk.tip,
+        genislik_birimi=data.genislik_birimi,
+        aktif=True,
+        aciklama=data.aciklama,
+    )
+    db.add(s)
+    db.commit()
+    db.refresh(s)
+    return YardSlotResponse.model_validate(s)
+
+
+@router.patch("/slots/{slot_id}", response_model=YardSlotResponse)
+def update_slot(
+    slot_id: int,
+    data: SlotUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Slot duzenle: aktif/inaktif (gecici kapatma), tip degisikligi, aciklama."""
+    s = db.query(YardSlot).filter(YardSlot.id == slot_id).first()
+    if not s:
+        raise HTTPException(404, "Slot bulunamadi")
+
+    # aktif=False yapilirsa ve aktif atama varsa engel
+    if data.aktif is False:
+        active = (
+            db.query(ContainerSlotAssignment)
+            .filter(
+                ContainerSlotAssignment.slot_id == s.id,
+                ContainerSlotAssignment.gate_out_tarihi.is_(None),
+            )
+            .first()
+        )
+        if active:
+            raise HTTPException(
+                400,
+                f"Slot dolu (atama #{active.id}), once tahliye edin",
+            )
+
+    for k, v in data.model_dump(exclude_unset=True).items():
+        setattr(s, k, v)
+    db.commit()
+    db.refresh(s)
+    return YardSlotResponse.model_validate(s)
+
+
+@router.delete("/slots/{slot_id}", status_code=204)
+def delete_slot(
+    slot_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Slot sil. Gecmis veya aktif atamasi varsa reddedilir (tarihi bozma)."""
+    s = db.query(YardSlot).filter(YardSlot.id == slot_id).first()
+    if not s:
+        raise HTTPException(404, "Slot bulunamadi")
+
+    has_assignment = (
+        db.query(ContainerSlotAssignment)
+        .filter(ContainerSlotAssignment.slot_id == s.id)
+        .first()
+    )
+    if has_assignment:
+        raise HTTPException(
+            400,
+            "Bu slotun atama gecmisi var; silmek yerine PATCH ile aktif=false yapin.",
+        )
+    db.delete(s)
+    db.commit()
+    return None
 
 
 @router.get("/blocks/{block_id}/slots", response_model=list[YardSlotResponse])
@@ -354,6 +563,9 @@ def list_block_slots(
             id=s.id, block_id=s.block_id,
             sira=s.sira, kolon=s.kolon, kat=s.kat,
             kod=s.kod, aktif=s.aktif,
+            slot_tipi=s.slot_tipi or "genel",
+            genislik_birimi=s.genislik_birimi or 2,
+            aciklama=s.aciklama,
             dolu=full, container_no=cont_no,
             assignment_id=(a.id if a else None),
         ))
@@ -405,6 +617,28 @@ def create_assignment(
         raise HTTPException(404, "Slot bulunamadi")
     if not slot.aktif:
         raise HTTPException(400, "Slot kapali (aktif degil)")
+
+    # Slot tipi vs konteyner uyumluluk
+    cont_sinif = (container.sinif or "").lower()
+    cont_durum = (container.durum or "").lower()
+    cont_imco = bool(container.imco_class)
+
+    incompatible = None
+    if slot.slot_tipi == "reefer" and cont_sinif != "rf":
+        incompatible = "Reefer slot, sadece RF konteyner"
+    elif slot.slot_tipi == "imo" and not cont_imco:
+        incompatible = "IMO slot, sadece tehlikeli madde (IMCO) konteyner"
+    elif slot.slot_tipi == "oog" and cont_sinif not in ("oog", "fr", "ot"):
+        incompatible = "OOG slot, sadece out-of-gauge / flat-rack / open-top konteyner"
+    elif slot.slot_tipi == "bos" and cont_durum != "bos":
+        incompatible = "Bos park, sadece bos konteyner"
+
+    if incompatible:
+        raise HTTPException(
+            400,
+            f"Slot {slot.kod} ({slot.slot_tipi}) ile konteyner {container.konteyner_no} "
+            f"({cont_sinif} {cont_durum}) uyumsuz: {incompatible}",
+        )
 
     # Slot dolu mu?
     other = (

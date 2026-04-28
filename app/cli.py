@@ -189,11 +189,37 @@ def migrate_invoice_erp():
     return 0
 
 
+def migrate_yard_slot_extensions():
+    """
+    Faz 2B.1 esneklik genislemesi: yard_slots tablosuna slot_tipi ve
+    genislik_birimi alanlari eklenir. Idempotent.
+
+    Production'da:
+        docker exec quayt_app python -m app.cli migrate_yard_slot_extensions
+    """
+    from sqlalchemy import text
+    statements = [
+        "ALTER TABLE yard_slots ADD COLUMN IF NOT EXISTS slot_tipi VARCHAR(20) NOT NULL DEFAULT 'genel'",
+        "ALTER TABLE yard_slots ADD COLUMN IF NOT EXISTS genislik_birimi INTEGER NOT NULL DEFAULT 2",
+        "CREATE INDEX IF NOT EXISTS ix_yard_slot_tipi ON yard_slots (slot_tipi)",
+    ]
+    print("=" * 50)
+    print("Migration: yard_slots esneklik alanlari")
+    print("=" * 50)
+    with engine.begin() as conn:
+        for s in statements:
+            print(f"-> {s[:90]}{'...' if len(s) > 90 else ''}")
+            conn.execute(text(s))
+    print("Migration tamamlandi.")
+    return 0
+
+
 COMMANDS = {
     "create_admin": create_admin,
     "list_users": list_users,
     "reset_password": reset_password,
     "migrate_invoice_erp": migrate_invoice_erp,
+    "migrate_yard_slot_extensions": migrate_yard_slot_extensions,
 }
 
 

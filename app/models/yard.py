@@ -98,6 +98,18 @@ class YardSlot(Base):
     # Otomatik uretilen okunabilir kod (orn "A1-03-02-01")
     kod: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
 
+    # Slot turu (slot bazinda override; block.tip default).
+    # 'genel', 'reefer', 'imo', 'oog', 'bos'
+    slot_tipi: Mapped[str] = mapped_column(
+        String(20), default="genel", nullable=False, index=True
+    )
+
+    # Slot fiziksel boyutu (TEU birimi):
+    #   1 = 20' tek konteyner
+    #   2 = 40' / 1 adet 40' veya 2 adet 20'
+    #   3 = 45' / HC ozel slot
+    genislik_birimi: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     aciklama: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
