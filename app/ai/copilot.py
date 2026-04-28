@@ -464,9 +464,10 @@ def _mock_copilot(db: Session, user_message: str, history: list, *, ek_not: str 
         out = tool_get_container_status(db, kn)
         tool_log.append({"tool": "get_container_status", "input": {"konteyner_no": kn}, "output": out})
         if out["bulundu"]:
+            yard_str = out.get("yard_pozisyonu") or "yard'da değil"
             yanit_parts.append(
                 f"Konteyner {kn}: {out['tip']} {out['sinif']} {out['durum']}, "
-                f"yard pozisyonu: {out.get('yard_pozisyonu') or 'yard\'da değil'}"
+                f"yard pozisyonu: {yard_str}"
             )
         else:
             yanit_parts.append(f"Konteyner {kn} sicilde bulunamadı.")
