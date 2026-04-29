@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Quayt - Intelligence that moves ports{% endblock %}</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-h">
+    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-i">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -61,15 +61,29 @@
         .sidebar.collapsed { width: var(--sidebar-w-collapsed); }
         .sidebar.hidden { transform: translateX(-100%); }
 
+        /* Kategori basligi — tiklanabilir, alttaki linkleri toggle eder */
         .sb-section {
-            padding: 0.4rem 0.5rem 0.2rem;
-            font-size: 0.65rem;
+            padding: 0.5rem 0.65rem 0.35rem;
+            font-size: 0.7rem;
             font-weight: 700;
             letter-spacing: 0.6px;
             text-transform: uppercase;
-            color: rgba(255,255,255,0.45);
-            margin-top: 0.3rem;
+            color: rgba(255,255,255,0.55);
+            margin-top: 0.4rem;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: color 0.15s;
         }
+        .sb-section:hover { color: rgba(255,255,255,0.9); }
+        .sb-section .sb-chevron {
+            font-size: 0.7rem;
+            transition: transform 0.18s ease;
+            opacity: 0.55;
+        }
+        .sb-section.collapsed .sb-chevron { transform: rotate(-90deg); }
         .sidebar.collapsed .sb-section { display: none; }
 
         .sb-link {
@@ -177,6 +191,7 @@
                 <a href="/" class="nav-link">Ana Menü</a>
                 <a href="/dashboard" class="nav-link" data-perm="/dashboard">Dashboard</a>
                 <a href="/wallboard" class="nav-link" data-perm="/wallboard">Wallboard</a>
+                <a href="/bi" class="nav-link" data-perm="/bi">BI</a>
                 <a href="/admin/kullanicilar" class="nav-link" data-perm="/admin/kullanicilar">Kullanicilar</a>
 
                 <!-- Real-time bildirim cani -->
@@ -242,13 +257,13 @@
             <a href="/berth" class="sb-link" data-key="/berth" data-label="Berth / Rihtim"><svg viewBox="0 0 24 24"><path d="M2 22h20M4 18l8-10 8 10M8 18v-4M12 18v-6M16 18v-3"/></svg><span class="sb-label">Berth / Rihtim</span><span class="sb-fav" data-fav="/berth">★</span></a>
             <a href="/equipment" class="sb-link" data-key="/equipment" data-label="Ekipman"><svg viewBox="0 0 24 24"><path d="M14 6l-4 4M4 4h6v6H4zM14 14h6v6h-6z"/><circle cx="8" cy="14" r="3"/><circle cx="17" cy="8" r="3"/></svg><span class="sb-label">Ekipman</span><span class="sb-fav" data-fav="/equipment">★</span></a>
             <a href="/liquid" class="sb-link" data-key="/liquid" data-label="Sivi Yuk"><svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h10"/></svg><span class="sb-label">Sivi Yuk</span><span class="sb-fav" data-fav="/liquid">★</span></a>
+            <a href="/vessels" class="sb-link" data-key="/vessels" data-label="Gemiler"><svg viewBox="0 0 24 24"><path d="M2 18h20M4 14l8-9 8 9M7 14V8M17 14V8M11 14V6"/></svg><span class="sb-label">Gemiler</span><span class="sb-fav" data-fav="/vessels">★</span></a>
 
             <div class="sb-section">Tarife</div>
             <a href="/services" class="sb-link" data-key="/services" data-label="Hizmetler"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82M3 12a2 2 0 002 2"/></svg><span class="sb-label">Hizmetler</span><span class="sb-fav" data-fav="/services">★</span></a>
             <a href="/customers" class="sb-link" data-key="/customers" data-label="Musteriler"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="sb-label">Musteriler</span><span class="sb-fav" data-fav="/customers">★</span></a>
             <a href="/vezne" class="sb-link" data-key="/vezne" data-label="Vezne"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 000 7H14a3.5 3.5 0 010 7H6"/></svg><span class="sb-label">Vezne</span><span class="sb-fav" data-fav="/vezne">★</span></a>
-            <a href="/manifests" class="sb-link" data-key="/manifests" data-label="Manifestolar (tarife)"><svg viewBox="0 0 24 24"><path d="M9 11H5a2 2 0 00-2 2v7h18v-7a2 2 0 00-2-2h-4M9 11V5l3-2 3 2v6M9 11h6"/></svg><span class="sb-label">Manifestolar</span></a>
-            <a href="/containers" class="sb-link" data-key="/containers" data-label="Konteynerler (tarife)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18M3 14h18"/></svg><span class="sb-label">Konteynerler</span></a>
+            <a href="/calculations" class="sb-link" data-key="/calculations" data-label="Hesaplar"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="sb-label">Hesaplar</span><span class="sb-fav" data-fav="/calculations">★</span></a>
 
             <div class="sb-section">Raporlar</div>
             <a href="/reports" class="sb-link" data-key="/reports" data-label="Raporlar"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg><span class="sb-label">Raporlar</span><span class="sb-fav" data-fav="/reports">★</span></a>
@@ -261,14 +276,6 @@
 
             <div class="sb-section">Musteri Portali</div>
             <a href="/portal" class="sb-link" data-key="/portal" data-label="Musteri Portali"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg><span class="sb-label">Musteri Portali</span><span class="sb-fav" data-fav="/portal">★</span></a>
-
-            <!-- Atanmamis: kullanicidan onay alana kadar 'Diger' altinda gecici -->
-            <div class="sb-section">Diger</div>
-            <a href="/calculations" class="sb-link" data-key="/calculations" data-label="Hesaplar"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="sb-label">Hesaplar</span><span class="sb-fav" data-fav="/calculations">★</span></a>
-            <a href="/vessels" class="sb-link" data-key="/vessels" data-label="Gemiler"><svg viewBox="0 0 24 24"><path d="M2 18h20M4 14l8-9 8 9M7 14V8M17 14V8M11 14V6"/></svg><span class="sb-label">Gemiler</span><span class="sb-fav" data-fav="/vessels">★</span></a>
-            <a href="/dashboard" class="sb-link" data-key="/dashboard" data-label="Dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg><span class="sb-label">Dashboard</span></a>
-            <a href="/wallboard" class="sb-link" data-key="/wallboard" data-label="Wallboard"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="sb-label">Wallboard</span></a>
-            <a href="/bi" class="sb-link" data-key="/bi" data-label="BI Dashboard"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-4 4 3 5-7"/><circle cx="7" cy="14" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="14" cy="13" r="1.5"/><circle cx="19" cy="6" r="1.5"/></svg><span class="sb-label">BI Dashboard</span></a>
         </div>
     </aside>
 
@@ -369,6 +376,52 @@
                 if (a.dataset.key === here || (here.startsWith(a.dataset.key) && a.dataset.key !== '/')) {
                     a.classList.add('active');
                 }
+            });
+
+            // ===== Collapsible kategoriler =====
+            // Her sb-section'a chevron ekle, tiklayinca alt linkleri toggle.
+            // Hangi kategori collapsed? localStorage'da liste tutulur.
+            const COLLAPSE_KEY = 'quayt_sb_collapsed_v1';
+            function loadCollapsed() {
+                try { return new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '[]')); }
+                catch { return new Set(); }
+            }
+            function saveCollapsed(set) {
+                localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...set]));
+            }
+            function applySectionState(section, isCollapsed) {
+                let next = section.nextElementSibling;
+                while (next && !next.classList.contains('sb-section')) {
+                    if (next.classList && next.classList.contains('sb-link')) {
+                        next.style.display = isCollapsed ? 'none' : '';
+                    }
+                    next = next.nextElementSibling;
+                }
+                if (isCollapsed) section.classList.add('collapsed');
+                else section.classList.remove('collapsed');
+            }
+            const collapsedSet = loadCollapsed();
+            sidebar.querySelectorAll('#sbAll .sb-section').forEach(s => {
+                // Chevron ekle (zaten yoksa)
+                if (!s.querySelector('.sb-chevron')) {
+                    const label = s.textContent.trim();
+                    s.innerHTML = `<span>${label}</span><span class="sb-chevron">▼</span>`;
+                }
+                const title = s.querySelector('span').textContent;
+                if (collapsedSet.has(title)) applySectionState(s, true);
+
+                s.addEventListener('click', () => {
+                    const t = s.querySelector('span').textContent;
+                    const isCol = s.classList.contains('collapsed');
+                    if (isCol) {
+                        collapsedSet.delete(t);
+                        applySectionState(s, false);
+                    } else {
+                        collapsedSet.add(t);
+                        applySectionState(s, true);
+                    }
+                    saveCollapsed(collapsedSet);
+                });
             });
 
             // ===== Favoriler =====
