@@ -201,24 +201,26 @@
         overflow: auto;
         padding: 1rem;
     }
-    /* Tam ekran modunda slot hucreleri:
-       - Satira esit dagilim (flex: 1 1 0) — satirdaki tum slot'lar ayni
-         genislikte ve toplamda kullanilabilir alani doldurur.
-       - min-width 50px: cok slot olsa bile okunabilir kalir.
-       - max-width 110px: az slot olunca asiri buyumesin.
-       - Yukseklik viewport'a duyarli (clamp): 55-78px arasi. */
+    /* Tam ekran modunda slot hucreleri (FIT-TO-SCREEN v2):
+       Satirdaki tum slot'lar esit genislikte yayilir, kullanilabilir
+       alanin tamamini doldurur. Min 48px (cok slot okunabilir kalsin),
+       max 120px (az slot asiri buyumesin). Yatay scroll yok. */
     body.yard-fullscreen .slot-grid {
         gap: 6px;
+        width: 100%;
     }
     body.yard-fullscreen .slot-row {
         gap: 6px;
-        justify-content: stretch;
+        justify-content: flex-start;
+        width: 100%;
     }
     body.yard-fullscreen .slot-cell {
-        flex: 1 1 0;
-        min-width: 50px;
-        max-width: 110px;
-        height: clamp(55px, 7.5vh, 78px);
+        flex-grow: 1 !important;
+        flex-shrink: 1 !important;
+        flex-basis: 0 !important;
+        min-width: 48px !important;
+        max-width: 120px !important;
+        height: clamp(54px, 7vh, 78px) !important;
         font-size: 0.95rem;
     }
     body.yard-fullscreen .slot-cont {
@@ -226,12 +228,16 @@
         font-weight: 600;
     }
     body.yard-fullscreen .slot-row .row-label {
-        flex: 0 0 38px;
+        flex: 0 0 38px !important;
         font-size: 0.95rem;
     }
-    /* Yatay scroll fullscreen'de istemiyoruz — slot'lar sigsin */
+    /* Yatay scroll fullscreen'de istemiyoruz — slot'lar her zaman sigsin */
     body.yard-fullscreen .grid-pane {
         overflow-x: hidden;
+        width: 100%;
+    }
+    body.yard-fullscreen .slots-area {
+        width: 100%;
     }
     /* Tam ekran exit butonu — sag ust kose floating */
     .yard-fs-exit {
