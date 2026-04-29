@@ -15,6 +15,7 @@ from app.models.yard import YardBlock, YardSlot, ContainerSlotAssignment
 from app.models.gate import GateEvent
 from app.models.berth import Berth, BerthAllocation
 from app.models.equipment import Equipment, EquipmentEvent, WeighingRecord
+from app.models.weighing import KantarFirma, WeighingTicket
 from app.models.event_log import EventLog
 from app.models.arrival_request import ArrivalRequest
 from app.models.cfs import CfsRequest
@@ -51,6 +52,8 @@ __all__ = [
     "Berth", "BerthAllocation",
     # Equipment + Weighing (Faz 2B.4)
     "Equipment", "EquipmentEvent", "WeighingRecord",
+    # Kantar / VGM (Faz 3.x)
+    "KantarFirma", "WeighingTicket",
     # Event Log (Faz 2B.6)
     "EventLog",
     # Faz 2C.1-5

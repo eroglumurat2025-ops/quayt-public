@@ -1,353 +1,628 @@
 {% extends "base.html" %}
-
-{% block title %}Tartim / Kantar - Quayt{% endblock %}
-
+{% block title %}Kantar / VGM Belgeleri - Quayt{% endblock %}
 {% block content %}
 <style>
-    .tartim-grid {
-        display: grid;
-        grid-template-columns: 1fr 1.4fr;
-        gap: 1rem;
-        margin-bottom: 1rem;
-    }
-    @media (max-width: 1000px) { .tartim-grid { grid-template-columns: 1fr; } }
+.k-toolbar {
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;
+}
+.k-search { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; }
+.k-search input, .k-search select {
+    padding:0.45rem 0.75rem; border:1px solid var(--border); border-radius:6px;
+    font-size:0.92rem; outline:none; min-width:160px;
+}
+.k-search input:focus, .k-search select:focus { border-color:var(--teal); }
 
-    .tartim-card {
-        background: var(--white);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        overflow: hidden;
-    }
-    .tartim-card-header {
-        padding: 0.85rem 1.1rem;
-        font-weight: 700;
-        font-size: 1.05rem;
-        background: linear-gradient(90deg, #0EA5E9, #0284C7);
-        color: white;
-    }
-    .tartim-card-body { padding: 1rem; }
+.k-stats {
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap:0.75rem; margin-bottom:1rem;
+}
+.k-stat {
+    background:linear-gradient(135deg, #F0F9FA 0%, #E0F4F5 100%);
+    border-radius:10px; padding:0.85rem 1.1rem;
+}
+.k-stat .v { font-size:1.6rem; font-weight:700; color:#00A0A4; line-height:1; }
+.k-stat .l { font-size:0.72rem; color:var(--slate); text-transform:uppercase; letter-spacing:0.5px; margin-top:0.3rem; }
 
-    .field { display:flex; flex-direction:column; gap:0.3rem; margin-bottom:0.6rem; }
-    .field label {
-        font-size: 0.72rem; color: var(--slate);
-        text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600;
-    }
-    .field input, .field select, .field textarea {
-        padding: 0.55rem 0.7rem; font-size: 0.95rem;
-        border: 1px solid var(--border); border-radius: 6px;
-        outline: none; font-family: inherit;
-    }
-    .field input.plaka {
-        text-transform: uppercase; letter-spacing: 1px;
-        font-family: monospace; font-size: 1.1rem; font-weight: 700;
-    }
-    .field input.weight {
-        font-family: monospace; font-size: 1.4rem;
-        font-weight: 700; text-align: right;
-    }
+.k-table { width:100%; }
+.k-table th { font-size:0.78rem; }
+.k-table .row-actions { display:flex; gap:0.4rem; }
+.k-table .row-actions button {
+    padding:0.3rem 0.6rem; font-size:0.78rem; border-radius:4px;
+    border:1px solid var(--border); background:white; cursor:pointer;
+    color:var(--ocean);
+}
+.k-table .row-actions button:hover { border-color:var(--teal); color:var(--teal); }
+.k-table .row-actions button.danger { color:#DC2626; }
 
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.dur-badge { padding:0.18rem 0.5rem; border-radius:4px; font-size:0.72rem; font-weight:600; text-transform:uppercase; }
+.dur-kesin { background:#D1FAE5; color:#065F46; }
+.dur-taslak { background:#FEF3C7; color:#92400E; }
+.dur-iptal { background:#FEE2E2; color:#991B1B; text-decoration:line-through; }
 
-    .net-display {
-        background: linear-gradient(135deg, #10B981, #059669);
-        color: white;
-        padding: 0.75rem 1rem; border-radius: 8px;
-        text-align: center; margin: 0.75rem 0;
-    }
-    .net-display .lbl { font-size: 0.75rem; opacity: 0.9; text-transform: uppercase; }
-    .net-display .v {
-        font-size: 1.8rem; font-weight: 700; font-family: monospace;
-        margin-top: 0.2rem;
-    }
+/* Modal */
+.k-modal-bg {
+    display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5);
+    z-index:200; align-items:flex-start; justify-content:center; padding:1rem;
+    overflow-y:auto;
+}
+.k-modal-bg.show { display:flex; }
+.k-modal {
+    background:white; border-radius:12px; max-width:820px; width:100%;
+    margin-top:1rem; padding:1.5rem 1.75rem;
+    box-shadow:0 20px 60px rgba(0,0,0,0.3);
+}
+.k-modal h2 { margin:0 0 0.5rem; font-size:1.25rem; color:var(--ocean); }
+.k-modal-sub { color:var(--slate); font-size:0.88rem; margin-bottom:1rem; }
+.k-form-section {
+    border-top:1px solid var(--border); padding-top:0.85rem; margin-top:0.85rem;
+}
+.k-form-section h3 {
+    font-size:0.78rem; text-transform:uppercase; letter-spacing:0.5px;
+    color:var(--slate); font-weight:700; margin:0 0 0.6rem;
+}
+.k-form-row { display:grid; grid-template-columns:1fr 1fr; gap:0.85rem; margin-bottom:0.6rem; }
+.k-form-row.full { grid-template-columns:1fr; }
+.k-form-row.three { grid-template-columns:1fr 1fr 1fr; }
+.k-field { display:flex; flex-direction:column; gap:0.3rem; }
+.k-field label {
+    font-size:0.78rem; font-weight:600; color:var(--slate);
+}
+.k-field label .req { color:#DC2626; }
+.k-field input, .k-field select, .k-field textarea {
+    padding:0.55rem 0.75rem; border:1px solid var(--border); border-radius:6px;
+    font-size:0.95rem; outline:none; font-family:inherit;
+}
+.k-field input:focus, .k-field select:focus { border-color:var(--teal); }
+.k-field input.weight { font-family:monospace; font-size:1.1rem; font-weight:700; text-align:right; }
+.k-field input.plaka, .k-field input.konteyner { font-family:monospace; text-transform:uppercase; letter-spacing:1px; }
 
-    .alert {
-        padding: 0.6rem 1rem; border-radius: 6px; margin-bottom: 0.75rem;
-        font-size: 0.875rem; display: none;
-    }
-    .alert.show { display:block; }
-    .alert.error { background:#FEE2E2; color:#991B1B; }
-    .alert.success { background:#D1FAE5; color:#065F46; }
+.vgm-highlight {
+    background:linear-gradient(135deg, #00A0A4, #00D4D8); color:white;
+    padding:0.85rem 1.1rem; border-radius:8px; margin:0.75rem 0;
+    text-align:center;
+}
+.vgm-highlight .lbl { font-size:0.78rem; opacity:0.9; text-transform:uppercase; letter-spacing:0.5px; }
+.vgm-highlight .v { font-size:2rem; font-weight:700; font-family:monospace; margin-top:0.2rem; }
 
-    .day-summary {
-        background: linear-gradient(135deg, #0A2540, #1E3A5F);
-        color: white; border-radius: 10px;
-        padding: 1rem 1.25rem; margin-bottom: 1rem;
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-        gap: 1rem;
-    }
-    .ds-stat .lbl { font-size: 0.7rem; opacity: 0.8; text-transform: uppercase; }
-    .ds-stat .v {
-        font-size: 1.5rem; font-weight: 700; color: #00D4D8;
-        font-family: monospace; margin-top: 0.2rem;
-    }
+.k-error { color:#DC2626; font-size:0.85rem; min-height:1.2em; margin-top:0.5rem; }
+.k-success {
+    background:#D1FAE5; color:#065F46; padding:0.6rem 0.9rem;
+    border-radius:6px; font-size:0.9rem; margin-bottom:1rem; display:none;
+}
+.k-success.show { display:block; }
 
-    .records-table {
-        width: 100%; font-size: 0.85rem;
-    }
-    .yon-pill {
-        display: inline-block; padding: 0.15rem 0.5rem;
-        font-size: 0.7rem; border-radius: 4px;
-        font-weight: 600; text-transform: uppercase;
-    }
-    .yon-pill.giris { background: #D1FAE5; color: #065F46; }
-    .yon-pill.cikis { background: #FEF3C7; color: #92400E; }
-    .yon-pill.bos_giris { background: #DBEAFE; color: #1E40AF; }
-    .yon-pill.dolu_cikis { background: #FCE7F3; color: #9D174D; }
+.k-modal-footer {
+    display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;
+    padding-top:1rem; border-top:1px solid var(--border);
+}
 </style>
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Tartım / Kantar</h1>
-        <p class="page-subtitle">Tır + konteyner kantar tartısı kayıtları</p>
+        <h1 class="page-title">Kantar / VGM Belgeleri</h1>
+        <p class="page-subtitle">Konteyner Doğrulanmış Brüt Ağırlık (VGM) tartım kayıtları — T.C. DGM standardı.</p>
     </div>
-    <button class="btn btn-secondary" onclick="loadAll()">Yenile</button>
+    <div class="flex gap-1">
+        <a href="/" class="btn btn-secondary">← Ana Menü</a>
+        <button class="btn btn-secondary" onclick="openFirmsModal()">⚖ Kantar Firmaları</button>
+        <button class="btn btn-primary" onclick="openTicketModal()">+ Yeni Tartım</button>
+    </div>
 </div>
 
-<div id="alertBox" class="alert"></div>
+<div id="successAlert" class="k-success"></div>
 
-<div id="daySummary" class="day-summary"><em style="opacity:0.7;">Yükleniyor...</em></div>
+<div class="k-stats" id="statsBox"></div>
 
-<div class="tartim-grid">
-    <!-- TARTI EKLEME FORMU -->
-    <div class="tartim-card">
-        <div class="tartim-card-header">⚖ Yeni Tartı Kaydı</div>
-        <div class="tartim-card-body">
-            <div class="field">
-                <label>Tır Plaka *</label>
-                <input id="wPlaka" class="plaka" placeholder="34 ABC 123" autocomplete="off">
-            </div>
-            <div class="form-row">
-                <div class="field">
-                    <label>Sürücü</label>
-                    <input id="wSurucu" placeholder="Ad Soyad">
-                </div>
-                <div class="field">
-                    <label>Nakliye Firması</label>
-                    <input id="wNakliye" placeholder="Firma adı">
-                </div>
-            </div>
+<div class="k-toolbar">
+    <div class="k-search">
+        <input id="fKonteyner" type="text" placeholder="Konteyner No" oninput="loadTickets()">
+        <input id="fPlaka" type="text" placeholder="Araç Plaka" oninput="loadTickets()">
+        <input id="fDba" type="text" placeholder="DBA Belge No" oninput="loadTickets()">
+        <select id="fDurum" onchange="loadTickets()">
+            <option value="">Tüm Durumlar</option>
+            <option value="kesin">Kesin</option>
+            <option value="iptal">İptal</option>
+        </select>
+        <input id="fTarihBasla" type="date" onchange="loadTickets()" title="Başlangıç">
+        <input id="fTarihBitti" type="date" onchange="loadTickets()" title="Bitiş">
+    </div>
+</div>
 
-            <div class="field">
-                <label>Konteyner No (opsiyonel, en az 4 karakter)</label>
-                <input id="wKonteynerNo" placeholder="orn: MRSU3561" autocomplete="off" style="text-transform:uppercase; font-family:monospace;">
-            </div>
+<div class="card">
+    <table class="k-table">
+        <thead>
+            <tr>
+                <th>DBA Belge No</th>
+                <th>Tartım Tarihi</th>
+                <th>Konteyner</th>
+                <th>Araç</th>
+                <th class="text-right">Brüt Ağırlık</th>
+                <th>Yükleten</th>
+                <th>Operatör</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="ticketsTbody">
+            <tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);">Yükleniyor...</td></tr>
+        </tbody>
+    </table>
+</div>
 
-            <div class="form-row">
-                <div class="field">
-                    <label>Brüt (Gross) kg *</label>
-                    <input type="number" step="1" id="wGross" class="weight" placeholder="0">
-                </div>
-                <div class="field">
-                    <label>Dara kg (ops.)</label>
-                    <input type="number" step="1" id="wDara" class="weight" placeholder="0">
-                </div>
-            </div>
+<!-- ============================ Yeni Tartım Modal ============================ -->
+<div id="ticketModal" class="k-modal-bg">
+    <div class="k-modal">
+        <h2>Yeni VGM Tartım Kaydı</h2>
+        <div class="k-modal-sub">Tüm zorunlu alanları doldurun. Belge no otomatik üretilir.</div>
 
-            <div id="netDisplay" class="net-display" style="display:none;">
-                <div class="lbl">Net Yük (Gross − Dara)</div>
-                <div class="v" id="netValue">0</div>
-            </div>
-
-            <div class="form-row">
-                <div class="field">
-                    <label>Yön</label>
-                    <select id="wYon">
-                        <option value="giris">Giriş (yüklü girdi)</option>
-                        <option value="cikis">Çıkış (boş çıktı)</option>
-                        <option value="bos_giris">Boş giriş</option>
-                        <option value="dolu_cikis">Dolu çıkış</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label>Yük Tipi</label>
-                    <select id="wYukTipi">
-                        <option value="">—</option>
-                        <option value="genel_kargo">Genel Kargo</option>
-                        <option value="dokme">Dökme</option>
-                        <option value="konteyner">Konteyner</option>
-                        <option value="proje">Proje</option>
-                        <option value="bos">Boş</option>
-                    </select>
+        <div class="k-form-section" style="border-top:none; padding-top:0; margin-top:0;">
+            <h3>📋 Kantar Bilgisi</h3>
+            <div class="k-form-row full">
+                <div class="k-field">
+                    <label>Kantar Firması <span class="req">*</span></label>
+                    <select id="t_kantar_firma_id"></select>
+                    <small style="color:var(--slate); font-size:0.78rem;">Operatör no, kantar no, yöntem otomatik dolar.</small>
                 </div>
             </div>
+        </div>
 
-            <div class="form-row">
-                <div class="field">
-                    <label>Kantar No</label>
-                    <input id="wKantar" value="kantar1">
+        <div class="k-form-section">
+            <h3>📦 Konteyner Bilgisi</h3>
+            <div class="k-form-row three">
+                <div class="k-field">
+                    <label>Konteyner No <span class="req">*</span></label>
+                    <input id="t_konteyner_no" class="konteyner" type="text" placeholder="DFSU1379130" maxlength="20">
                 </div>
-                <div class="field">
-                    <label>Hesap ID (ops.)</label>
-                    <input type="number" id="wCalcId" placeholder="0 = bağlama">
+                <div class="k-field">
+                    <label>Pay Load (KG)</label>
+                    <input id="t_pay_load" class="weight" type="number" placeholder="30480" min="0">
+                </div>
+                <div class="k-field">
+                    <label>Dara (KG)</label>
+                    <input id="t_dara" class="weight" type="number" placeholder="2160" min="0">
                 </div>
             </div>
+        </div>
 
-            <div class="field">
-                <label>Açıklama</label>
-                <textarea id="wAciklama" rows="1"></textarea>
+        <div class="k-form-section">
+            <h3>⭐ Doğrulanmış Brüt Ağırlık</h3>
+            <div class="vgm-highlight">
+                <div class="lbl">VGM (KG)</div>
+                <input id="t_vgm" type="number" min="1" max="100000" placeholder="30420"
+                       style="background:transparent; border:none; color:white; font-size:2rem; font-weight:700; font-family:monospace; text-align:center; outline:none; width:100%;">
             </div>
+        </div>
 
-            <button class="btn btn-primary" id="wSubmit" onclick="submitWeighing()" style="background:#0EA5E9; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;">⚖ Tartıyı Kaydet</button>
+        <div class="k-form-section">
+            <h3>🚚 Yükleme</h3>
+            <div class="k-form-row full">
+                <div class="k-field">
+                    <label>Yükleneceği Yurtiçi Terminal</label>
+                    <input id="t_terminal" type="text" placeholder="TCE EGE KONTEYNER TERMİNAL İŞLETMELERİ A.Ş.">
+                </div>
+            </div>
+            <div class="k-form-row">
+                <div class="k-field">
+                    <label>Yükleten Vergi No</label>
+                    <input id="t_yukleten_vno" type="text" placeholder="1122">
+                </div>
+                <div class="k-field">
+                    <label>Yükleten Ünvan</label>
+                    <input id="t_yukleten_unvan" type="text" placeholder="STONE MART">
+                </div>
+            </div>
+        </div>
+
+        <div class="k-form-section">
+            <h3>👤 Operatör (Kantar Görevlisi)</h3>
+            <div class="k-form-row">
+                <div class="k-field">
+                    <label>TC Kimlik No</label>
+                    <input id="t_op_tc" type="text" maxlength="11" placeholder="11 hane">
+                </div>
+                <div class="k-field">
+                    <label>Ad Soyad</label>
+                    <input id="t_op_ad" type="text" placeholder="RAMAZAN AĞAR">
+                </div>
+            </div>
+        </div>
+
+        <div class="k-form-section">
+            <h3>🚛 Araç</h3>
+            <div class="k-form-row">
+                <div class="k-field">
+                    <label>Plaka <span class="req">*</span></label>
+                    <input id="t_plaka" class="plaka" type="text" placeholder="45HC305 35ARF447">
+                </div>
+                <div class="k-field">
+                    <label>Boş Ağırlık (KG)</label>
+                    <input id="t_arac_bos" class="weight" type="number" placeholder="13500" min="0">
+                </div>
+            </div>
+        </div>
+
+        <div class="k-form-section">
+            <h3>📝 Notlar (opsiyonel)</h3>
+            <div class="k-form-row full">
+                <div class="k-field">
+                    <textarea id="t_notlar" rows="2"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div id="ticketError" class="k-error"></div>
+
+        <div class="k-modal-footer">
+            <button class="btn btn-secondary" onclick="closeTicketModal()">İptal</button>
+            <button id="ticketSaveBtn" class="btn btn-primary" onclick="saveTicket()">Tartımı Kaydet</button>
         </div>
     </div>
+</div>
 
-    <!-- SON KAYITLAR -->
-    <div class="tartim-card">
-        <div class="tartim-card-header" style="background:linear-gradient(90deg, #0A2540, #1E3A5F);">📋 Bugünkü Tartı Kayıtları</div>
-        <div class="tartim-card-body" id="recordsBody" style="padding:0.5rem; max-height:600px; overflow-y:auto;">
-            <em style="color:var(--slate);">Yükleniyor...</em>
+<!-- ============================ Kantar Firma Yönetim Modal ============================ -->
+<div id="firmsModal" class="k-modal-bg">
+    <div class="k-modal" style="max-width:720px;">
+        <h2>Kantar Firmaları</h2>
+        <div class="k-modal-sub">Tartımda seçeceğiniz kantar firmalarını burada tanımlayın.</div>
+
+        <div id="firmsList" style="margin-bottom:1rem;"></div>
+
+        <div class="k-form-section">
+            <h3>+ Yeni / Düzenle</h3>
+            <div class="k-form-row">
+                <div class="k-field">
+                    <label>Vergi No <span class="req">*</span></label>
+                    <input id="f_vergi_no" type="text" maxlength="20">
+                </div>
+                <div class="k-field">
+                    <label>Kantar No <span class="req">*</span></label>
+                    <input id="f_kantar_no" type="text" maxlength="20" placeholder="Örn: 1625">
+                </div>
+            </div>
+            <div class="k-form-row full">
+                <div class="k-field">
+                    <label>Ünvan <span class="req">*</span></label>
+                    <input id="f_unvan" type="text" placeholder="ARMA KANTAR NAKLİYAT VE DIŞ TİCARET A.Ş.">
+                </div>
+            </div>
+            <div class="k-form-row">
+                <div class="k-field">
+                    <label>Operatör No (DGM lisans) <span class="req">*</span></label>
+                    <input id="f_operator_no" type="text" placeholder="DGM.1102560.Y-1.35.385">
+                </div>
+                <div class="k-field">
+                    <label>Lokasyon</label>
+                    <input id="f_lokasyon" type="text" placeholder="İZMİR/ALİAĞA">
+                </div>
+            </div>
+            <div class="k-form-row">
+                <div class="k-field">
+                    <label>Yöntem</label>
+                    <select id="f_yontem">
+                        <option value="yontem1" selected>Yöntem 1 (Doğrudan Tartım)</option>
+                        <option value="yontem2">Yöntem 2 (Hesaplanmış)</option>
+                    </select>
+                </div>
+                <div class="k-field" style="justify-content:center;">
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; padding-top:1.4rem;">
+                        <input id="f_aktif" type="checkbox" checked>
+                        <span>Aktif</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div id="firmError" class="k-error"></div>
+
+        <div class="k-modal-footer">
+            <button class="btn btn-secondary" onclick="closeFirmsModal()">Kapat</button>
+            <button id="firmSaveBtn" class="btn btn-primary" onclick="saveFirm()">Kaydet</button>
         </div>
     </div>
 </div>
 
 <script>
-function showAlert(msg, type) {
-    const a = document.getElementById('alertBox');
-    a.textContent = msg;
-    a.className = 'alert show ' + type;
-    if (type === 'success') setTimeout(() => a.classList.remove('show'), 4000);
-}
+let TICKETS = [];
+let FIRMS = [];
+let editingFirmId = null;
 
 function escapeHtml(s) {
-    return (s || '').toString()
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+    return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/'/g,'&#39;').replace(/"/g,'&quot;');
 }
 
-function updateNet() {
-    const g = parseFloat(document.getElementById('wGross').value) || 0;
-    const d = parseFloat(document.getElementById('wDara').value) || 0;
-    const disp = document.getElementById('netDisplay');
-    if (g > 0 && d > 0) {
-        const net = g - d;
-        document.getElementById('netValue').textContent = net.toLocaleString('tr-TR') + ' kg';
-        disp.style.display = 'block';
-        if (net < 0) {
-            disp.style.background = 'linear-gradient(135deg, #DC2626, #991B1B)';
-        } else {
-            disp.style.background = 'linear-gradient(135deg, #10B981, #059669)';
+function fmtKg(n) {
+    if (n === null || n === undefined) return '—';
+    return n.toLocaleString('tr-TR') + ' KG';
+}
+
+function showOk(msg) {
+    const a = document.getElementById('successAlert');
+    a.textContent = msg;
+    a.classList.add('show');
+    setTimeout(() => a.classList.remove('show'), 3500);
+}
+
+// ============== Tickets ==============
+async function loadTickets() {
+    const params = new URLSearchParams();
+    const k = document.getElementById('fKonteyner').value.trim();
+    const p = document.getElementById('fPlaka').value.trim();
+    const d = document.getElementById('fDba').value.trim();
+    const dur = document.getElementById('fDurum').value;
+    const tb = document.getElementById('fTarihBasla').value;
+    const tbit = document.getElementById('fTarihBitti').value;
+    if (k) params.set('konteyner_no', k);
+    if (p) params.set('arac_plaka', p);
+    if (d) params.set('dba_belge_no', d);
+    if (dur) params.set('durum', dur);
+    if (tb) params.set('tarih_basla', tb);
+    if (tbit) params.set('tarih_bitti', tbit);
+
+    try {
+        const res = await fetch('/api/weighing/tickets?' + params.toString());
+        if (!res.ok) {
+            document.getElementById('ticketsTbody').innerHTML =
+                '<tr><td colspan="9" style="padding:2rem; text-align:center; color:#DC2626;">Yetkiniz yok veya bağlantı hatası</td></tr>';
+            return;
         }
-    } else {
-        disp.style.display = 'none';
+        TICKETS = await res.json();
+        renderTickets();
+        renderStats();
+    } catch (e) {
+        document.getElementById('ticketsTbody').innerHTML =
+            '<tr><td colspan="9" style="padding:2rem; text-align:center; color:#DC2626;">Hata: '+escapeHtml(e.message)+'</td></tr>';
     }
 }
 
-['wGross', 'wDara'].forEach(id =>
-    document.getElementById(id).addEventListener('input', updateNet)
-);
+function renderStats() {
+    const total = TICKETS.length;
+    const kesin = TICKETS.filter(t => t.durum === 'kesin').length;
+    const iptal = TICKETS.filter(t => t.durum === 'iptal').length;
+    const totalKg = TICKETS.filter(t => t.durum === 'kesin').reduce((s,t) => s + (t.dogrulanmis_brut_kg||0), 0);
+    document.getElementById('statsBox').innerHTML = `
+        <div class="k-stat"><div class="v">${total}</div><div class="l">Toplam Tartım</div></div>
+        <div class="k-stat"><div class="v">${kesin}</div><div class="l">Kesin</div></div>
+        <div class="k-stat"><div class="v">${iptal}</div><div class="l">İptal</div></div>
+        <div class="k-stat"><div class="v">${(totalKg/1000).toFixed(1)}t</div><div class="l">Toplam Brüt</div></div>
+    `;
+}
 
-async function submitWeighing() {
-    const plaka = document.getElementById('wPlaka').value.trim().toUpperCase();
-    const gross = parseFloat(document.getElementById('wGross').value);
-    if (!plaka) { showAlert('Plaka gerekli', 'error'); return; }
-    if (!gross || gross <= 0) { showAlert('Brüt ağırlık gerekli', 'error'); return; }
-    document.getElementById('wPlaka').value = plaka;
+function renderTickets() {
+    const tbody = document.getElementById('ticketsTbody');
+    if (TICKETS.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);">Tartım kaydı yok. <strong>+ Yeni Tartım</strong> ile başlayın.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = TICKETS.map(t => {
+        const dt = new Date(t.tartim_tarihi);
+        const durClass = t.durum === 'kesin' ? 'dur-kesin' : (t.durum === 'iptal' ? 'dur-iptal' : 'dur-taslak');
+        return `<tr>
+            <td class="text-bold" style="font-family:monospace;">${escapeHtml(t.dba_belge_no)}</td>
+            <td style="font-size:0.85rem;">${dt.toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'})}</td>
+            <td class="text-bold" style="font-family:monospace;">${escapeHtml(t.konteyner_no)}</td>
+            <td style="font-family:monospace; font-size:0.85rem;">${escapeHtml(t.arac_plaka)}</td>
+            <td class="text-right text-bold" style="color:#00A0A4; font-family:monospace;">${fmtKg(t.dogrulanmis_brut_kg)}</td>
+            <td style="font-size:0.88rem;">${escapeHtml(t.yukleten_unvan || '—')}</td>
+            <td style="font-size:0.85rem;">${escapeHtml(t.operator_ad || '—')}</td>
+            <td><span class="dur-badge ${durClass}">${escapeHtml(t.durum)}</span></td>
+            <td>
+                <div class="row-actions">
+                    <a class="btn btn-sm btn-secondary" href="/api/weighing/tickets/${t.id}/pdf" target="_blank" title="PDF Aç" style="text-decoration:none;">📄 PDF</a>
+                    ${t.durum === 'kesin' ? `<button class="danger" onclick="iptalTicket(${t.id})" title="İptal et">✕</button>` : ''}
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+}
 
-    const dara = parseFloat(document.getElementById('wDara').value) || null;
-    const calcId = parseInt(document.getElementById('wCalcId').value) || null;
-    const kontNo = document.getElementById('wKonteynerNo').value.trim().toUpperCase() || null;
+async function iptalTicket(id) {
+    const sebep = prompt('İptal sebebi (zorunlu, en az 3 karakter):');
+    if (!sebep || sebep.trim().length < 3) return;
+    const res = await fetch(`/api/weighing/tickets/${id}/iptal`, {
+        method: 'PATCH', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({sebep: sebep.trim()})
+    });
+    if (res.ok) {
+        showOk('Tartım iptal edildi');
+        loadTickets();
+    } else {
+        const err = await res.json().catch(()=>({}));
+        alert('Hata: ' + (err.detail || res.status));
+    }
+}
+
+// ============== New Ticket Modal ==============
+async function openTicketModal() {
+    document.getElementById('t_konteyner_no').value = '';
+    document.getElementById('t_pay_load').value = '';
+    document.getElementById('t_dara').value = '';
+    document.getElementById('t_vgm').value = '';
+    document.getElementById('t_terminal').value = '';
+    document.getElementById('t_yukleten_vno').value = '';
+    document.getElementById('t_yukleten_unvan').value = '';
+    document.getElementById('t_op_tc').value = '';
+    document.getElementById('t_op_ad').value = '';
+    document.getElementById('t_plaka').value = '';
+    document.getElementById('t_arac_bos').value = '';
+    document.getElementById('t_notlar').value = '';
+    document.getElementById('ticketError').textContent = '';
+
+    // Firmalar dropdown
+    if (FIRMS.length === 0) await loadFirms();
+    const sel = document.getElementById('t_kantar_firma_id');
+    const aktifList = FIRMS.filter(f => f.aktif);
+    if (aktifList.length === 0) {
+        sel.innerHTML = '<option value="">— Önce kantar firması tanımlayın —</option>';
+    } else {
+        sel.innerHTML = aktifList.map(f =>
+            `<option value="${f.id}">${escapeHtml(f.unvan)} (No: ${escapeHtml(f.kantar_no)})</option>`
+        ).join('');
+    }
+    document.getElementById('ticketModal').classList.add('show');
+}
+function closeTicketModal() {
+    document.getElementById('ticketModal').classList.remove('show');
+}
+
+async function saveTicket() {
+    const errEl = document.getElementById('ticketError');
+    errEl.textContent = '';
+
+    const fid = parseInt(document.getElementById('t_kantar_firma_id').value);
+    const konteyner = document.getElementById('t_konteyner_no').value.trim().toUpperCase();
+    const vgm = parseInt(document.getElementById('t_vgm').value);
+    const plaka = document.getElementById('t_plaka').value.trim().toUpperCase();
+
+    if (!fid) { errEl.textContent = 'Kantar firması seçin'; return; }
+    if (konteyner.length < 4) { errEl.textContent = 'Konteyner numarası eksik'; return; }
+    if (!vgm || vgm < 1) { errEl.textContent = 'VGM ağırlığı zorunlu'; return; }
+    if (plaka.length < 3) { errEl.textContent = 'Araç plaka zorunlu'; return; }
 
     const payload = {
-        tir_plaka: plaka,
-        surucu_ad: document.getElementById('wSurucu').value.trim() || null,
-        nakliye_firmasi: document.getElementById('wNakliye').value.trim() || null,
-        konteyner_no: kontNo,
-        gross_kg: gross,
-        dara_kg: dara,
-        yon: document.getElementById('wYon').value,
-        yuk_tipi: document.getElementById('wYukTipi').value || null,
-        kantar_no: document.getElementById('wKantar').value.trim() || 'kantar1',
-        calculation_id: calcId,
-        aciklama: document.getElementById('wAciklama').value.trim() || null,
+        kantar_firma_id: fid,
+        konteyner_no: konteyner,
+        dogrulanmis_brut_kg: vgm,
+        pay_load_kg: parseInt(document.getElementById('t_pay_load').value) || null,
+        dara_kg: parseInt(document.getElementById('t_dara').value) || null,
+        yuklenecegi_terminal: document.getElementById('t_terminal').value.trim() || null,
+        yukleten_vergi_no: document.getElementById('t_yukleten_vno').value.trim() || null,
+        yukleten_unvan: document.getElementById('t_yukleten_unvan').value.trim() || null,
+        operator_tc: document.getElementById('t_op_tc').value.trim() || null,
+        operator_ad: document.getElementById('t_op_ad').value.trim() || null,
+        arac_plaka: plaka,
+        arac_bos_kg: parseInt(document.getElementById('t_arac_bos').value) || null,
+        notlar: document.getElementById('t_notlar').value.trim() || null,
     };
 
-    const btn = document.getElementById('wSubmit');
+    const btn = document.getElementById('ticketSaveBtn');
     btn.disabled = true; btn.textContent = 'Kaydediliyor...';
     try {
-        const res = await fetch('/api/weighing', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(payload),
+        const res = await fetch('/api/weighing/tickets', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
         });
-        const data = await res.json();
         if (!res.ok) {
-            showAlert('Hata: ' + (data.detail || JSON.stringify(data)), 'error');
-            btn.disabled = false; btn.textContent = '⚖ Tartıyı Kaydet';
+            const err = await res.json().catch(()=>({}));
+            errEl.textContent = err.detail || 'Hata';
             return;
         }
-        showAlert(`Tartı kaydedildi: ${data.tarti_no} (${gross.toLocaleString('tr-TR')} kg)`, 'success');
-        ['wPlaka', 'wSurucu', 'wNakliye', 'wKonteynerNo', 'wGross', 'wDara', 'wCalcId', 'wAciklama'].forEach(id =>
-            document.getElementById(id).value = '');
-        updateNet();
-        await loadAll();
-        document.getElementById('wPlaka').focus();
+        const data = await res.json();
+        closeTicketModal();
+        showOk(`✓ ${data.dba_belge_no} kaydedildi`);
+        // PDF'i yeni sekmede aç
+        window.open(`/api/weighing/tickets/${data.id}/pdf`, '_blank');
+        loadTickets();
     } catch (e) {
-        showAlert('Hata: ' + e.message, 'error');
-        btn.disabled = false; btn.textContent = '⚖ Tartıyı Kaydet';
+        errEl.textContent = 'Beklenmeyen hata: ' + e.message;
+    } finally {
+        btn.disabled = false; btn.textContent = 'Tartımı Kaydet';
     }
 }
 
-async function loadDailySummary() {
+// ============== Firms (Master Data) ==============
+async function loadFirms() {
     try {
-        const r = await fetch('/api/weighing/report/daily');
-        if (!r.ok) return;
-        const d = await r.json();
-        const tot = (d.toplam_gross_kg || 0).toLocaleString('tr-TR');
-        const net = (d.toplam_net_kg || 0).toLocaleString('tr-TR');
-        const yonCount = Object.keys(d.yon_bazinda || {}).length;
-        document.getElementById('daySummary').innerHTML = `
-            <div class="ds-stat"><div class="lbl">Bugünkü Tartı</div><div class="v">${d.toplam_kayit}</div></div>
-            <div class="ds-stat"><div class="lbl">Toplam Brüt</div><div class="v">${tot} kg</div></div>
-            <div class="ds-stat"><div class="lbl">Toplam Net</div><div class="v">${net} kg</div></div>
-            <div class="ds-stat"><div class="lbl">Yön Çeşidi</div><div class="v">${yonCount}</div></div>
-        `;
-    } catch (e) { /* ignore */ }
+        const res = await fetch('/api/weighing/firms');
+        if (!res.ok) return;
+        FIRMS = await res.json();
+    } catch (e) {}
 }
 
-async function loadRecords() {
+async function openFirmsModal() {
+    await loadFirms();
+    renderFirmsList();
+    resetFirmForm();
+    document.getElementById('firmsModal').classList.add('show');
+}
+function closeFirmsModal() {
+    document.getElementById('firmsModal').classList.remove('show');
+}
+
+function renderFirmsList() {
+    const list = document.getElementById('firmsList');
+    if (FIRMS.length === 0) {
+        list.innerHTML = '<div style="text-align:center; padding:1rem; color:var(--slate); font-style:italic;">Henüz kantar firması yok. Aşağıdan ekleyin.</div>';
+        return;
+    }
+    list.innerHTML = '<table style="width:100%; border-collapse:collapse;">' +
+        '<thead><tr><th>Ünvan</th><th>Kantar No</th><th>Operatör No</th><th>Aktif</th><th></th></tr></thead><tbody>' +
+        FIRMS.map(f => `<tr>
+            <td>${escapeHtml(f.unvan)}</td>
+            <td style="font-family:monospace;">${escapeHtml(f.kantar_no)}</td>
+            <td style="font-family:monospace; font-size:0.82rem;">${escapeHtml(f.operator_no)}</td>
+            <td>${f.aktif ? '✓' : '—'}</td>
+            <td><button class="btn btn-sm btn-secondary" onclick="editFirm(${f.id})">Düzenle</button></td>
+        </tr>`).join('') + '</tbody></table>';
+}
+
+function resetFirmForm() {
+    editingFirmId = null;
+    document.getElementById('f_vergi_no').value = '';
+    document.getElementById('f_kantar_no').value = '';
+    document.getElementById('f_unvan').value = '';
+    document.getElementById('f_operator_no').value = '';
+    document.getElementById('f_lokasyon').value = '';
+    document.getElementById('f_yontem').value = 'yontem1';
+    document.getElementById('f_aktif').checked = true;
+    document.getElementById('firmError').textContent = '';
+}
+
+function editFirm(id) {
+    const f = FIRMS.find(x => x.id === id);
+    if (!f) return;
+    editingFirmId = id;
+    document.getElementById('f_vergi_no').value = f.vergi_no;
+    document.getElementById('f_kantar_no').value = f.kantar_no;
+    document.getElementById('f_unvan').value = f.unvan;
+    document.getElementById('f_operator_no').value = f.operator_no;
+    document.getElementById('f_lokasyon').value = f.lokasyon || '';
+    document.getElementById('f_yontem').value = f.yontem;
+    document.getElementById('f_aktif').checked = f.aktif;
+}
+
+async function saveFirm() {
+    const errEl = document.getElementById('firmError');
+    errEl.textContent = '';
+
+    const payload = {
+        vergi_no: document.getElementById('f_vergi_no').value.trim(),
+        kantar_no: document.getElementById('f_kantar_no').value.trim(),
+        unvan: document.getElementById('f_unvan').value.trim(),
+        operator_no: document.getElementById('f_operator_no').value.trim(),
+        lokasyon: document.getElementById('f_lokasyon').value.trim() || null,
+        yontem: document.getElementById('f_yontem').value,
+        aktif: document.getElementById('f_aktif').checked,
+    };
+    if (!payload.vergi_no || !payload.kantar_no || !payload.unvan || !payload.operator_no) {
+        errEl.textContent = 'Zorunlu alanları doldurun';
+        return;
+    }
+
+    const url = editingFirmId ? `/api/weighing/firms/${editingFirmId}` : '/api/weighing/firms';
+    const method = editingFirmId ? 'PATCH' : 'POST';
     try {
-        const today = new Date().toISOString().slice(0, 10);
-        const r = await fetch('/api/weighing?tarih=' + today + '&limit=50');
-        if (!r.ok) {
-            document.getElementById('recordsBody').innerHTML = '<em>Yüklenemedi</em>';
-            return;
-        }
-        const list = await r.json();
-        if (!list.length) {
-            document.getElementById('recordsBody').innerHTML = '<em style="color:var(--slate); padding:1rem; display:block;">Bugün kayıt yok.</em>';
-            return;
-        }
-        let html = '<table class="records-table"><thead><tr>'
-            + '<th>Tartı No</th><th>Saat</th><th>Plaka</th><th>Konteyner</th>'
-            + '<th class="text-right">Brüt</th><th class="text-right">Net</th><th>Yön</th>'
-            + '</tr></thead><tbody>';
-        list.forEach(r => {
-            const z = new Date(r.zaman);
-            html += `<tr>
-                <td style="font-family:monospace; font-size:0.78rem;" class="text-bold">${escapeHtml(r.tarti_no)}</td>
-                <td class="text-muted">${z.toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit'})}</td>
-                <td style="font-family:monospace;">${escapeHtml(r.tir_plaka)}</td>
-                <td style="font-family:monospace; font-size:0.78rem;">${escapeHtml(r.konteyner_no || '-')}</td>
-                <td class="text-right" style="font-family:monospace;">${(r.gross_kg||0).toLocaleString('tr-TR')}</td>
-                <td class="text-right text-bold" style="font-family:monospace;">${r.net_kg !== null ? r.net_kg.toLocaleString('tr-TR') : '-'}</td>
-                <td><span class="yon-pill ${r.yon}">${r.yon}</span></td>
-            </tr>`;
+        const res = await fetch(url, {
+            method, headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
         });
-        html += '</tbody></table>';
-        document.getElementById('recordsBody').innerHTML = html;
+        if (!res.ok) {
+            const err = await res.json().catch(()=>({}));
+            errEl.textContent = err.detail || 'Hata';
+            return;
+        }
+        await loadFirms();
+        renderFirmsList();
+        resetFirmForm();
+        showOk(editingFirmId ? 'Kantar firması güncellendi' : 'Kantar firması eklendi');
     } catch (e) {
-        document.getElementById('recordsBody').innerHTML = '<em>Hata: ' + escapeHtml(e.message) + '</em>';
+        errEl.textContent = 'Hata: ' + e.message;
     }
 }
 
-async function loadAll() {
-    await Promise.all([loadDailySummary(), loadRecords()]);
-}
-
-loadAll();
-setInterval(() => {
-    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-    loadAll();
-}, 30000);
+// Init
+loadFirms();
+loadTickets();
 </script>
 {% endblock %}

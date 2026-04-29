@@ -82,6 +82,7 @@ from app.routes import bi as bi_routes
 from app.routes import auth as auth_routes
 from app.routes import admin_users
 from app.routes import public_track
+from app.routes import weighing as weighing_routes
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -353,6 +354,7 @@ app.include_router(notif_routes.router)
 app.include_router(bi_routes.router)
 app.include_router(admin_users.router)
 app.include_router(public_track.router)
+app.include_router(weighing_routes.router)
 
 
 @app.get("/health")
