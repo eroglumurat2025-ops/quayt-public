@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erisim Yok - Quayt</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-i">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body {
+    margin: 0; min-height: 100vh;
+    background: linear-gradient(135deg, #0A2540 0%, #163057 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Inter', sans-serif; color: white;
+    padding: 1rem;
+}
+.fb-card {
+    background: white; color: #0A2540;
+    border-radius: 12px; padding: 2.5rem 3rem;
+    max-width: 540px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.fb-icon {
+    width: 80px; height: 80px; margin: 0 auto 1rem;
+    background: #FEE2E2; color: #991B1B;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem;
+}
+.fb-card h1 { margin: 0 0 0.5rem; font-size: 1.6rem; }
+.fb-card p { color: #64748B; line-height: 1.5; margin: 0 0 1.5rem; }
+.fb-info {
+    background: #F1F5F9; border-radius: 8px; padding: 0.85rem 1rem;
+    text-align: left; font-size: 0.88rem; margin-bottom: 1.5rem;
+}
+.fb-info code {
+    background: white; padding: 0.15rem 0.45rem; border-radius: 4px;
+    font-family: monospace; color: #0A2540; font-size: 0.85rem;
+}
+.fb-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+.fb-actions a {
+    padding: 0.65rem 1.4rem; border-radius: 6px; text-decoration: none;
+    font-weight: 600; font-size: 0.95rem;
+}
+.fb-actions a.primary { background: #00D4D8; color: #0A2540; }
+.fb-actions a.primary:hover { background: #00A0A4; color: white; }
+.fb-actions a.secondary { background: #F1F5F9; color: #475569; }
+.fb-actions a.secondary:hover { background: #E2E8F0; }
+</style>
+</head>
+<body>
+<div class="fb-card">
+    <div class="fb-icon">🔒</div>
+    <h1>Erisim Yetkisi Yok</h1>
+    <p>Bu sayfaya erisim yetkiniz yok. Yoneticinize basvurarak yetki talep edebilirsiniz.</p>
+    <div class="fb-info">
+        <strong>İstenen sayfa:</strong> <code>{{ path }}</code><br>
+        <strong>Roluniz:</strong> <code>{{ rol }}</code>
+    </div>
+    <div class="fb-actions">
+        <a href="/" class="primary">Ana Menu</a>
+        <a href="/logout" class="secondary">Cikis Yap</a>
+    </div>
+</div>
+</body>
+</html>

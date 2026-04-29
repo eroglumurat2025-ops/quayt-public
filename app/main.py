@@ -117,6 +117,63 @@ def is_public_path(path: str) -> bool:
     return any(path.startswith(prefix) for prefix in PUBLIC_PREFIXES)
 
 
+# ============================================================
+# Backend Route Guard — menu yetkileri ile sayfa erisim kontrolu
+# ============================================================
+# UI gizleme yeterli degil — kullanici URL'i elle yazabilir.
+# Bu middleware her UI/API isteginde:
+#   - Path -> menu key map
+#   - User'in menu_yetkileri'nde var mi?
+#   - Admin: bypass; Musteri: /portal otomatik allowed
+#   - Yoksa: API ise 403 JSON, UI ise forbidden.html
+#
+# Performance: her UI request'te 1 SELECT (User.menu_yetkileri).
+# Optimum: token'a embed edilebilir ama yetki degisikligi gec yansir.
+
+# Menu yetki sistemine dahil olan path prefix'leri.
+# Her sayfa kendisi VE alt path'leri (örn /yard/raporlar -> /yard).
+MENU_KEY_PREFIXES = [
+    # Saha Operasyon
+    "/cfs", "/talepler", "/puantor", "/gate", "/tartim", "/yard", "/containers",
+    # Rihtim Operasyon
+    "/manifests", "/arrival", "/berth", "/equipment", "/liquid", "/vessels",
+    # Tarife
+    "/services", "/customers", "/vezne", "/calculations",
+    # Diger UI
+    "/reports", "/integrations", "/ai", "/portal",
+    # Yonetim
+    "/dashboard", "/wallboard", "/bi", "/admin/kullanicilar",
+]
+
+
+def get_menu_key_for_path(path: str) -> str | None:
+    """Path'e karsilik gelen menu key (en uzun prefix match). Yoksa None."""
+    # Sort by length desc -> /admin/kullanicilar > /admin
+    for prefix in sorted(MENU_KEY_PREFIXES, key=len, reverse=True):
+        if path == prefix or path.startswith(prefix + "/"):
+            return prefix
+    return None
+
+
+def check_menu_permission(rol: str, menu_yetkileri: list | None, path: str) -> bool:
+    """Kullanici bu path'e erisebilir mi?
+
+    Admin: her sey serbest.
+    Musteri: /portal otomatik dahil (rol bazli zorunlu).
+    Diger: menu_yetkileri'nde menu_key olmali.
+    Path'in mapping'i yoksa (örn /, /static/...): serbest.
+    """
+    if rol == "admin":
+        return True
+    menu_key = get_menu_key_for_path(path)
+    if not menu_key:
+        return True  # mapping yok, serbest (root, public, vs.)
+    allowed = set(menu_yetkileri or [])
+    if rol == "musteri":
+        allowed.add("/portal")
+    return menu_key in allowed
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("[Quayt] Starting up...")
@@ -199,6 +256,39 @@ async def require_auth_middleware(request: Request, call_next):
     request.state.user_id = payload["user_id"]
     request.state.tenant_id = payload["tenant_id"]
     request.state.rol = payload["rol"]
+
+    # Menu yetki kontrolu — UI gizliyor ama URL elle yazilabilir.
+    # Sadece admin disi roller icin DB'ye git, menu_yetkileri'ni cek.
+    if payload["rol"] != "admin":
+        from app.database import SessionLocal
+        from app.models import User
+        from app.tenant_context import current_tenant_id as _ctx
+        # DB query icin tenant context gerekli (RLS + filter listener)
+        _tok = _ctx.set(payload["tenant_id"])
+        try:
+            with SessionLocal() as _db:
+                user = _db.query(User).filter(User.id == payload["user_id"]).first()
+                menu_yetkileri = user.menu_yetkileri if user else None
+        finally:
+            _ctx.reset(_tok)
+
+        if not check_menu_permission(payload["rol"], menu_yetkileri, path):
+            # Yetki yok
+            if path.startswith("/api/"):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Bu islem icin yetkiniz yok"},
+                )
+            else:
+                # UI: forbidden sayfasi render et
+                from fastapi.templating import Jinja2Templates
+                _templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+                return _templates.TemplateResponse(
+                    request=request,
+                    name="forbidden.html",
+                    context={"path": path, "rol": payload["rol"]},
+                    status_code=403,
+                )
 
     # Multi-tenant izolasyon: contextvar'a tenant_id'i koy.
     # SQLAlchemy event listener bunu kullanarak otomatik filter ekler.
