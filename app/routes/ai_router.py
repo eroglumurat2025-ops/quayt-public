@@ -117,7 +117,7 @@ def ais_all_active(db: Session = Depends(get_db)):
 # ============================================================
 
 @router.get("/predictive/eta/{imo}")
-def predictive_eta(imo: int, port: str = "ALSANCAK", db: Session = Depends(get_db)):
+def predictive_eta(imo: int, port: str = "MOMBASA", db: Session = Depends(get_db)):
     return predictive.predict_vessel_eta(db, imo, port)
 
 

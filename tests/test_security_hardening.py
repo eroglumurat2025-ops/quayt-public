@@ -231,6 +231,51 @@ def test_no_tenant_context_returns_all(db):
     assert len(users) == 2  # Iki tenant'tan ikisi de
 
 
+def test_tenant_isolation_customer(db):
+    """Customer modeli artik tenant_id ile izole."""
+    from app.models import Customer, Tenant
+    from app.tenant_context import current_tenant_id
+
+    # Iki tenant olustur (auto-increment, herhangi bir id alacaklar)
+    t1 = Tenant(slug="tcust-a", ad="Test Cust A", plan="free", aktif=True)
+    t2 = Tenant(slug="tcust-b", ad="Test Cust B", plan="free", aktif=True)
+    db.add_all([t1, t2]); db.flush()
+
+    db.add(Customer(unvan="Cust A1", aktif=True, tenant_id=t1.id))
+    db.add(Customer(unvan="Cust B1", aktif=True, tenant_id=t2.id))
+    db.flush()
+
+    token = current_tenant_id.set(t1.id)
+    try:
+        cs = db.query(Customer).filter(Customer.unvan.in_(["Cust A1", "Cust B1"])).all()
+        assert len(cs) == 1
+        assert cs[0].unvan == "Cust A1"
+    finally:
+        current_tenant_id.reset(token)
+
+
+def test_tenant_isolation_calculation(db):
+    """Calculation modeli tenant_id ile izole."""
+    from app.models import Calculation, Tenant
+    from app.tenant_context import current_tenant_id
+
+    t1 = Tenant(slug="tcalc-a", ad="Test Calc A", plan="free", aktif=True)
+    t2 = Tenant(slug="tcalc-b", ad="Test Calc B", plan="free", aktif=True)
+    db.add_all([t1, t2]); db.flush()
+
+    c1 = Calculation(ref_no="REF-A-001", durum="taslak", kdv_pct=18.0, tenant_id=t1.id)
+    c2 = Calculation(ref_no="REF-B-001", durum="taslak", kdv_pct=18.0, tenant_id=t2.id)
+    db.add_all([c1, c2]); db.flush()
+
+    token = current_tenant_id.set(t1.id)
+    try:
+        cs = db.query(Calculation).filter(Calculation.ref_no.in_(["REF-A-001", "REF-B-001"])).all()
+        assert len(cs) == 1
+        assert cs[0].ref_no == "REF-A-001"
+    finally:
+        current_tenant_id.reset(token)
+
+
 def test_skip_tenant_filter_bypass(db):
     """skip_tenant_filter=True ile filter atlanabilir (admin reports icin)."""
     from app.tenant_context import current_tenant_id

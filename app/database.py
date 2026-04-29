@@ -96,12 +96,14 @@ def _add_tenant_filter(execute_state):
         ServiceRequest, TallyRecord, EventLog,
     )
 
-    # tenant_id sutunu olan modellere filter uygula
+    # tenant_id sutunu olan modellere filter uygula.
+    # Su anda User, Customer, Calculation, Container, Invoice, Payment.
+    # Sonraki sprint'lerde eklenecek: Manifesto, BL, YardBlock, GateEvent, vs.
+    # Filter dinamik — _has_tenant_id mevcut sutuna bakar.
     tenant_aware_models = [
         m for m in [
-            User, Customer, Calculation, Container,
-            Invoice, Payment, Manifesto, BL,
-            YardBlock, GateEvent, BerthAllocation,
+            User, Customer, Calculation, Container, Invoice, Payment,
+            Manifesto, BL, YardBlock, GateEvent, BerthAllocation,
             ArrivalRequest, CfsRequest, LiquidOperation,
             ServiceRequest, TallyRecord, EventLog,
         ]

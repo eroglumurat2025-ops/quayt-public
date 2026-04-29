@@ -65,7 +65,26 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
         <div style="display:flex; gap:0.4rem;">
             <input id="etaImo" placeholder="IMO" style="flex:1; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
             <select id="etaPort" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
-                <option>ALSANCAK</option><option>AMBARLI</option><option>MERSIN</option><option>ALIAGA</option><option>GEMLIK</option>
+                <optgroup label="Africa">
+                    <option>TANGER_MED</option>
+                    <option>CASABLANCA</option>
+                    <option>MOMBASA</option>
+                    <option>DURBAN</option>
+                    <option>LAGOS_APAPA</option>
+                    <option>TEMA</option>
+                    <option>ABIDJAN</option>
+                    <option>LOME</option>
+                    <option>DJIBOUTI</option>
+                    <option>PORT_LOUIS</option>
+                </optgroup>
+                <optgroup label="Mediterranean / Transit">
+                    <option>ALSANCAK</option>
+                    <option>AMBARLI</option>
+                    <option>MERSIN</option>
+                    <option>PIRAEUS</option>
+                    <option>VALENCIA</option>
+                    <option>PORT_SAID</option>
+                </optgroup>
             </select>
             <button class="btn btn-sm btn-primary" onclick="getEta()">ETA</button>
         </div>

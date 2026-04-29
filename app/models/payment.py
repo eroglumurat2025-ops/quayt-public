@@ -21,6 +21,12 @@ class Payment(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     calculation_id: Mapped[int] = mapped_column(
         ForeignKey("calculations.id"), nullable=False, index=True
     )

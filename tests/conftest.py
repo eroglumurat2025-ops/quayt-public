@@ -69,6 +69,32 @@ def setup_database():
         email_log,
     )
     Base.metadata.create_all(bind=test_engine)
+
+    # Default tenant (id=1) seed — tenant_id=1 FK'leri icin gerekli.
+    # Multi-tenant izolasyon testleri farkli tenant_id'ler kullaniyor (100, 200, vs);
+    # ama core entity'lerin default tenant_id=1 oldugu icin bu kayit zorunlu.
+    from app.models import Tenant
+    from sqlalchemy import text as _sql_text
+    seed_session = TestSessionLocal()
+    try:
+        if not seed_session.query(Tenant).filter(Tenant.id == 1).first():
+            seed_session.add(Tenant(
+                id=1, slug="default", ad="Default Tenant",
+                plan="enterprise", aktif=True,
+            ))
+            seed_session.commit()
+            # Auto-increment sequence'i ileri al — sign-up testi id=2'den baslasin
+            try:
+                seed_session.execute(_sql_text(
+                    "SELECT setval(pg_get_serial_sequence('tenants', 'id'), "
+                    "(SELECT COALESCE(MAX(id), 1) FROM tenants))"
+                ))
+                seed_session.commit()
+            except Exception:
+                pass  # SQLite vs gerekmez
+    finally:
+        seed_session.close()
+
     yield
     # Test session sonunda tabloları temizle
     Base.metadata.drop_all(bind=test_engine)

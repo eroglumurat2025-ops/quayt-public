@@ -23,6 +23,12 @@ class Customer(Base):
     __tablename__ = "customers"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon — SQLAlchemy event listener otomatik filtreler.
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
     
     unvan: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
     vergi_no: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, index=True)

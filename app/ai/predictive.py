@@ -21,7 +21,7 @@ from app.models import (
 )
 
 
-def predict_vessel_eta(db: Session, imo: int, port: str = "ALSANCAK") -> dict:
+def predict_vessel_eta(db: Session, imo: int, port: str = "MOMBASA") -> dict:
     """Gemi pozisyonundan ETA tahmini (AIS + Haversine)."""
     pos = get_position(imo)
     coords = get_port_coords(port)

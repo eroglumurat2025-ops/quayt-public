@@ -122,6 +122,11 @@ class Container(Base):
     __tablename__ = "containers"
 
     id = Column(Integer, primary_key=True)
+    # Multi-tenant izolasyon
+    tenant_id = Column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
     manifesto_id = Column(Integer, ForeignKey("manifestos.id"), nullable=True, index=True)
     bl_id = Column(Integer, ForeignKey("bls.id"), nullable=True, index=True)
     

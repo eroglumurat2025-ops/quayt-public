@@ -30,6 +30,12 @@ class Invoice(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     # Unique invoice number, e.g. FTR-2026-0001
     fatura_no: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
 

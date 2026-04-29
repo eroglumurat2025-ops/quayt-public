@@ -22,15 +22,32 @@ from typing import Optional
 from app.ai.config import AIS_PROVIDER, AIS_API_KEY
 
 
-# Türkiye limanları yakın koordinatlar (mock için referans)
+# Liman koordinatlari (mock için referans, ETA hesabi icin gercek)
+# Hedef pazar: Afrika ana limanlari + Akdeniz/Karadeniz transit
 PORT_COORDS = {
+    # === Afrika — Hedef pazar ===
+    "TANGER_MED": (35.8889, -5.5083),    # Fas — Mediterranean container hub (~9M TEU)
+    "CASABLANCA": (33.6055, -7.6253),    # Fas — Atlantic
+    "MOMBASA": (-4.0435, 39.6682),       # Kenya — Doğu Afrika hub (~1.5M TEU)
+    "DURBAN": (-29.8587, 31.0218),       # G. Afrika (~3M TEU)
+    "LAGOS_APAPA": (6.4474, 3.3713),     # Nijerya (~1M TEU)
+    "TEMA": (5.6260, 0.0149),            # Gana (~900K TEU)
+    "ABIDJAN": (5.2515, -4.0060),        # Fildişi Sahili (~800K TEU)
+    "LOME": (6.1319, 1.2228),            # Togo (~1M TEU)
+    "DJIBOUTI": (11.5867, 43.1450),      # Djibouti — Kızıldeniz hub
+    "PORT_LOUIS": (-20.1599, 57.5012),   # Mauritius
+    "DAR_ES_SALAAM": (-6.8157, 39.2900), # Tanzanya
+    "WALVIS_BAY": (-22.9576, 14.5052),   # Namibya
+    "DAKAR": (14.7167, -17.4677),        # Senegal
+    "COTONOU": (6.3554, 2.4316),         # Benin
+    # === Akdeniz / Karadeniz — Transit ve referans ===
     "ALSANCAK": (38.4416, 27.1500),
     "AMBARLI": (40.9667, 28.6833),
     "MERSIN": (36.7833, 34.6167),
-    "TEKIRDAG": (40.9783, 27.5111),
-    "GEMLIK": (40.4319, 29.1500),
-    "ALIAGA": (38.7986, 26.9678),
-    "DERINCE": (40.7547, 29.8214),
+    "PIRAEUS": (37.9420, 23.6478),       # Yunanistan — transit
+    "VALENCIA": (39.4470, -0.3270),      # İspanya — transit
+    "GIOIA_TAURO": (38.4396, 15.8961),   # İtalya — transit
+    "PORT_SAID": (31.2541, 32.3019),     # Mısır — Süveyş kanalı
 }
 
 
@@ -73,11 +90,12 @@ class AISPosition:
 
 
 def _mock_position(imo: int, name: Optional[str] = None) -> AISPosition:
-    """IMO bazlı deterministic mock pozisyon (Türkiye yakını)."""
+    """IMO bazlı deterministic mock pozisyon (Afrika kıyıları + Akdeniz)."""
     rng = random.Random(imo + int(now_utc().timestamp()) // 60)
-    # Türkiye Akdeniz/Ege civarı
-    base_lat = 37 + rng.uniform(0, 5)
-    base_lon = 26 + rng.uniform(0, 10)
+    # Hedef bolge: Afrika Atlantik/Hint Okyanusu kiyilari + Akdeniz
+    # Bounding box: lat -30 (Cape Town) ... +40 (Akdeniz), lon -20 (Dakar) ... +50 (Mombasa)
+    base_lat = -30 + rng.uniform(0, 70)
+    base_lon = -20 + rng.uniform(0, 70)
     return AISPosition(
         imo=imo,
         mmsi=200000000 + (imo % 1000000),
