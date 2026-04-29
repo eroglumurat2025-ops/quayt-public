@@ -50,6 +50,9 @@ class UserInfo(BaseModel):
     eposta: Optional[str] = None
     rol: str
     tenant_id: int
+    # Per-user menu yetkileri (admin'in atadigi liste); null/[] -> varsayilan
+    menu_yetkileri: Optional[list] = None
+    customer_id: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
 

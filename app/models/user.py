@@ -19,7 +19,7 @@ from datetime import datetime
 from app.utils.dt import now_utc
 from sqlalchemy import (
     Column, Integer, String, Boolean, DateTime, Index, UniqueConstraint,
-    ForeignKey,
+    ForeignKey, JSON,
 )
 
 from app.database import Base
@@ -56,6 +56,13 @@ class User(Base):
     # Token'in icindeki tv (token version) bu degerden farkliysa reddedilir.
     # Sifirdan basla — yeni kullanicilar 1, sonra her revoke +1.
     token_version = Column(Integer, nullable=False, default=1)
+
+    # Per-user menu yetkileri:
+    # Admin kullanici yaratirken/duzenlerken hangi sidebar/nav menulerini
+    # gorebilecegini secer. Liste null/bos -> sadece varsayilanlar (rol+admin).
+    # Format: ["/yard", "/gate", "/dashboard", ...] — sidebar data-key'leri.
+    # Backend route guard `require_menu()` da bu listeyi okur.
+    menu_yetkileri = Column(JSON, nullable=True, default=None)
 
     # Timestamp
     created_at = Column(DateTime, nullable=False, default=now_utc)

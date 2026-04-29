@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Quayt - Intelligence that moves ports{% endblock %}</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-f">
+    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-g">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -175,8 +175,9 @@
             </a>
             <div class="nav-links">
                 <a href="/" class="nav-link">Ana Menü</a>
-                <a href="/dashboard" class="nav-link">Dashboard</a>
-                <a href="/wallboard" class="nav-link">Wallboard</a>
+                <a href="/dashboard" class="nav-link" data-perm="/dashboard">Dashboard</a>
+                <a href="/wallboard" class="nav-link" data-perm="/wallboard">Wallboard</a>
+                <a href="/admin/kullanicilar" class="nav-link" data-perm="/admin/kullanicilar">Kullanicilar</a>
 
                 <!-- Real-time bildirim cani -->
                 <div class="nav-bell" id="navBell" style="position:relative; margin-left:0.75rem; cursor:pointer; padding:0.4rem 0.5rem; border-radius:6px;">
@@ -280,7 +281,7 @@
     </footer>
 
     <script>
-        // Aktif kullanici bilgisini navbar'a yaz.
+        // Aktif kullanici bilgisini navbar'a yaz + menu yetkilerini uygula.
         // Cikis butonu HER ZAMAN gorunur — kullanici bilgisi (isim/rol) sadece login varsa.
         (async () => {
             try {
@@ -290,9 +291,48 @@
                 document.getElementById('navUserName').textContent = u.ad_soyad || u.kullanici_adi;
                 document.getElementById('navUserRole').textContent = u.rol;
                 document.getElementById('navUserInfo').style.display = 'flex';
+                applyMenuPerms(u);
                 initEventBell();
             } catch (e) { /* sessizce gec */ }
         })();
+
+        // Menu yetkilerine gore sidebar/nav ogelerini goster/gizle.
+        // - Admin: her sey gorunur (yetki listesi yoksayilir).
+        // - Musteri: /portal otomatik eklenir.
+        // - Diger roller: sadece menu_yetkileri listesindekiler gorunur.
+        // - "/" (Ana Menu) her zaman gorunur.
+        function applyMenuPerms(u) {
+            if (!u || u.rol === 'admin') return;  // admin = full
+
+            const allowed = new Set(u.menu_yetkileri || []);
+            allowed.add('/');  // Ana Menu her zaman serbest
+            if (u.rol === 'musteri') allowed.add('/portal');
+
+            // Sidebar linkleri
+            document.querySelectorAll('#sbAll .sb-link').forEach(a => {
+                const key = a.dataset.key;
+                a.style.display = allowed.has(key) ? '' : 'none';
+            });
+
+            // Sidebar kategori basliklari — bos kategoriyi gizle
+            document.querySelectorAll('#sbAll .sb-section').forEach(s => {
+                let next = s.nextElementSibling;
+                let any = false;
+                while (next && !next.classList.contains('sb-section')) {
+                    if (next.classList && next.classList.contains('sb-link') && next.style.display !== 'none') {
+                        any = true; break;
+                    }
+                    next = next.nextElementSibling;
+                }
+                s.style.display = any ? '' : 'none';
+            });
+
+            // Ust nav'da data-perm tasiyan ogeler
+            document.querySelectorAll('.nav-link[data-perm]').forEach(a => {
+                const key = a.dataset.perm;
+                a.style.display = allowed.has(key) ? '' : 'none';
+            });
+        }
 
         // ===== Sidebar (sol panel) =====
         (() => {

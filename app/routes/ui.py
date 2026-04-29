@@ -181,6 +181,14 @@ def reports_hub(request: Request):
     )
 
 
+@router.get("/admin/kullanicilar", response_class=HTMLResponse)
+def admin_users_page(request: Request):
+    """Admin Kullanici Yonetimi — kullanici listesi + ekle/duzenle/sil."""
+    return templates.TemplateResponse(
+        request=request, name="admin_users.html", context={},
+    )
+
+
 @router.get("/reports/{report_key}", response_class=HTMLResponse)
 def report_view(report_key: str, request: Request):
     """Tek rapor sayfasi — filter + dinamik tablo + Excel/CSV export."""

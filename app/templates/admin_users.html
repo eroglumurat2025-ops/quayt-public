@@ -1,0 +1,587 @@
+{% extends "base.html" %}
+{% block title %}Kullanici Yonetimi - Quayt{% endblock %}
+{% block content %}
+<style>
+.au-toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem; }
+.au-search { display:flex; gap:0.5rem; align-items:center; }
+.au-search input { padding:0.45rem 0.75rem; border:1px solid var(--border); border-radius:6px; min-width:240px; font-size:0.95rem; }
+
+.au-table { width:100%; }
+.au-table .role-badge {
+    display:inline-block; padding:0.18rem 0.55rem; border-radius:4px;
+    font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.4px;
+}
+.au-table .role-admin { background:#FEE2E2; color:#991B1B; }
+.au-table .role-ust_yonetici { background:#FEF3C7; color:#92400E; }
+.au-table .role-operator { background:#DBEAFE; color:#1E40AF; }
+.au-table .role-muhasebe { background:#E0E7FF; color:#3730A3; }
+.au-table .role-veznedar { background:#D1FAE5; color:#065F46; }
+.au-table .role-musteri { background:#F3E8FF; color:#6B21A8; }
+.au-table .status-aktif { color:#10B981; font-weight:600; }
+.au-table .status-pasif { color:#94A3B8; font-style:italic; }
+.au-table .row-actions { display:flex; gap:0.4rem; }
+.au-table .row-actions button {
+    padding:0.3rem 0.55rem; font-size:0.8rem; border-radius:4px;
+    border:1px solid var(--border); background:white; cursor:pointer;
+    color:var(--ocean);
+}
+.au-table .row-actions button:hover { border-color:var(--teal); color:var(--teal); }
+.au-table .row-actions button.danger { color:#DC2626; }
+.au-table .row-actions button.danger:hover { background:#FEE2E2; border-color:#DC2626; }
+
+/* Modal */
+.au-modal-bg {
+    display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5);
+    z-index:200; align-items:center; justify-content:center; padding:1rem;
+}
+.au-modal-bg.show { display:flex; }
+.au-modal {
+    background:white; border-radius:12px; max-width:780px; width:100%;
+    max-height:90vh; overflow-y:auto; padding:1.5rem 1.75rem;
+    box-shadow:0 20px 60px rgba(0,0,0,0.3);
+}
+.au-modal h2 { margin:0 0 1rem; font-size:1.25rem; color:var(--ocean); }
+.au-modal .form-row { display:grid; grid-template-columns:1fr 1fr; gap:0.85rem; margin-bottom:0.85rem; }
+.au-modal .form-group { display:flex; flex-direction:column; gap:0.3rem; }
+.au-modal label { font-size:0.85rem; font-weight:600; color:var(--slate); }
+.au-modal input, .au-modal select {
+    padding:0.5rem 0.75rem; border:1px solid var(--border); border-radius:6px;
+    font-size:0.95rem; outline:none;
+}
+.au-modal input:focus, .au-modal select:focus { border-color:var(--teal); }
+.au-modal small { color:var(--slate); font-size:0.78rem; }
+
+/* Yetki checkbox grid */
+.au-perms { border:1px solid var(--border); border-radius:8px; padding:0.85rem; margin-top:0.5rem; }
+.au-perms-title { font-weight:600; font-size:0.9rem; margin-bottom:0.3rem; }
+.au-perms-hint { font-size:0.8rem; color:var(--slate); margin-bottom:0.75rem; }
+.au-perm-cat { margin-bottom:0.6rem; }
+.au-perm-cat-title {
+    font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;
+    color:var(--slate); padding:0.4rem 0; border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:center;
+}
+.au-perm-cat-title button {
+    background:none; border:1px solid var(--border); padding:0.1rem 0.5rem;
+    font-size:0.7rem; border-radius:3px; cursor:pointer; color:var(--teal);
+}
+.au-perm-list {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));
+    gap:0.3rem 0.85rem; padding:0.5rem 0.4rem;
+}
+.au-perm-list label {
+    display:flex; align-items:center; gap:0.4rem; cursor:pointer;
+    font-size:0.88rem; padding:0.2rem; font-weight:400;
+}
+.au-perm-list label input[type=checkbox] { cursor:pointer; }
+.au-perm-list label:hover { background:var(--mist); border-radius:4px; }
+
+.au-modal-footer { display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); }
+.au-modal-footer .btn { padding:0.5rem 1rem; }
+.au-error { color:#DC2626; font-size:0.85rem; margin-top:0.5rem; min-height:1.2em; }
+.au-success { background:#D1FAE5; color:#065F46; padding:0.5rem 0.85rem; border-radius:6px; font-size:0.875rem; margin-bottom:1rem; display:none; }
+.au-success.show { display:block; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Kullanici Yonetimi</h1>
+        <p class="page-subtitle">Sistem kullanicilarini yarat, duzenle, menu yetkilerini ata.</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/" class="btn btn-secondary">← Ana Menu</a>
+        <button class="btn btn-primary" onclick="openCreateModal()">+ Yeni Kullanici</button>
+    </div>
+</div>
+
+<div id="successAlert" class="au-success"></div>
+
+<div class="au-toolbar">
+    <div class="au-search">
+        <input id="searchInput" type="text" placeholder="Kullanici ara (ad, email, kullanici adi)..." oninput="renderUsers()">
+        <select id="rolFilter" onchange="renderUsers()" style="padding:0.45rem 0.6rem; border:1px solid var(--border); border-radius:6px;">
+            <option value="">Tum roller</option>
+            <option value="admin">Admin</option>
+            <option value="ust_yonetici">Ust Yonetici</option>
+            <option value="operator">Operator</option>
+            <option value="muhasebe">Muhasebe</option>
+            <option value="veznedar">Veznedar</option>
+            <option value="musteri">Musteri</option>
+        </select>
+        <select id="aktifFilter" onchange="renderUsers()" style="padding:0.45rem 0.6rem; border:1px solid var(--border); border-radius:6px;">
+            <option value="">Aktif + Pasif</option>
+            <option value="1" selected>Sadece Aktif</option>
+            <option value="0">Sadece Pasif</option>
+        </select>
+    </div>
+    <div style="font-size:0.85rem; color:var(--slate);" id="statsLabel">— kullanici</div>
+</div>
+
+<div class="card">
+    <table class="au-table">
+        <thead>
+            <tr>
+                <th>Kullanici Adi</th>
+                <th>Ad Soyad</th>
+                <th>Email</th>
+                <th>Rol</th>
+                <th>Musteri</th>
+                <th>Yetki</th>
+                <th>Durum</th>
+                <th>Son Giris</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="usersTbody">
+            <tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);">Yukleniyor...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- ============================ MODAL ============================ -->
+<div id="userModal" class="au-modal-bg">
+    <div class="au-modal">
+        <h2 id="modalTitle">Yeni Kullanici</h2>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Kullanici Adi *</label>
+                <input id="f_kullanici_adi" type="text" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input id="f_eposta" type="email">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Ad Soyad</label>
+                <input id="f_ad_soyad" type="text">
+            </div>
+            <div class="form-group">
+                <label>Sifre <span id="pwdHint" style="font-weight:400; color:var(--slate); font-size:0.78rem;">(yeni hesap icin zorunlu)</span></label>
+                <input id="f_parola" type="password" minlength="6">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Rol *</label>
+                <select id="f_rol" required>
+                    <option value="operator">Operator</option>
+                    <option value="admin">Admin</option>
+                    <option value="ust_yonetici">Ust Yonetici</option>
+                    <option value="muhasebe">Muhasebe</option>
+                    <option value="veznedar">Veznedar</option>
+                    <option value="musteri">Musteri</option>
+                </select>
+                <small>Rol bilgi amaclidir; gercek erisim asagidaki menu yetkilerine gore belirlenir.</small>
+            </div>
+            <div class="form-group">
+                <label>Musteri (musteri rolu icin)</label>
+                <select id="f_customer_id">
+                    <option value="">— Yok —</option>
+                </select>
+                <small>Musteri rolundekiler kendi musterisinin verilerini gorur.</small>
+            </div>
+        </div>
+
+        <div class="form-row" style="grid-template-columns:auto 1fr; align-items:center;">
+            <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                <input id="f_aktif" type="checkbox" checked>
+                <span>Aktif</span>
+            </label>
+            <span style="font-size:0.8rem; color:var(--slate);">Pasif kullanicinin token'i hemen gecersizlesir.</span>
+        </div>
+
+        <div class="au-perms">
+            <div class="au-perms-title">📋 Menu Erisimleri</div>
+            <div class="au-perms-hint">
+                Kullanicinin sidebar'da gorebilecegi menuleri secin. <strong>Hicbiri secilmezse</strong> sadece varsayilan yapi (admin her sey, diger roller icin hicbir sey) uygulanir.
+            </div>
+            <div id="permsContainer"></div>
+        </div>
+
+        <div id="modalError" class="au-error"></div>
+
+        <div class="au-modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal()">Iptal</button>
+            <button id="saveBtn" class="btn btn-primary" onclick="saveUser()">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================ Reset PWD MODAL ============================ -->
+<div id="pwdModal" class="au-modal-bg">
+    <div class="au-modal" style="max-width:480px;">
+        <h2>Sifre Sifirla</h2>
+        <p style="font-size:0.9rem; color:var(--slate);">Kullanici: <strong id="pwdUserName"></strong></p>
+        <div class="form-group" style="margin-top:1rem;">
+            <label>Yeni Sifre *</label>
+            <input id="f_new_pwd" type="password" minlength="6">
+        </div>
+        <div id="pwdError" class="au-error"></div>
+        <div class="au-modal-footer">
+            <button class="btn btn-secondary" onclick="closePwdModal()">Iptal</button>
+            <button class="btn btn-primary" onclick="savePassword()">Sifrele</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// =====================================================
+// Menu Yetki Definisyonlari (sidebar/nav ile uyumlu)
+// =====================================================
+const PERM_CATEGORIES = [
+    {
+        title: "Saha Operasyon",
+        items: [
+            ["/cfs", "CFS"],
+            ["/talepler", "Talepler"],
+            ["/puantor", "Puantor"],
+            ["/gate", "Kapi (Gate)"],
+            ["/tartim", "Tartim"],
+            ["/yard", "Yard / Saha"],
+            ["/containers", "Konteynerler"],
+        ],
+    },
+    {
+        title: "Rihtim Operasyon",
+        items: [
+            ["/manifests", "Manifestolar"],
+            ["/arrival", "GYT (Yanasma)"],
+            ["/berth", "Berth / Rihtim"],
+            ["/equipment", "Ekipman"],
+            ["/liquid", "Sivi Yuk"],
+            ["/vessels", "Gemiler"],
+        ],
+    },
+    {
+        title: "Tarife",
+        items: [
+            ["/services", "Hizmetler"],
+            ["/customers", "Musteriler"],
+            ["/vezne", "Vezne"],
+            ["/calculations", "Hesaplar"],
+        ],
+    },
+    {
+        title: "Raporlar",
+        items: [["/reports", "Raporlar"]],
+    },
+    {
+        title: "Entegrasyonlar",
+        items: [["/integrations", "Entegrasyonlar"]],
+    },
+    {
+        title: "AI Asistan",
+        items: [["/ai", "AI Asistan"]],
+    },
+    {
+        title: "Musteri Portali",
+        items: [["/portal", "Musteri Portali"]],
+    },
+    {
+        title: "Yonetim",
+        items: [
+            ["/dashboard", "Dashboard"],
+            ["/wallboard", "Wallboard"],
+            ["/bi", "BI Dashboard"],
+            ["/admin/kullanicilar", "Kullanici Yonetimi"],
+        ],
+    },
+];
+
+let USERS = [];
+let CUSTOMERS = [];
+let editingUserId = null;
+let resettingUserId = null;
+
+function escapeHtml(s) {
+    return (s || "").toString()
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// Permission grid'ini olustur (modal acilinca cagrilir)
+function buildPermsGrid(selected = []) {
+    const container = document.getElementById("permsContainer");
+    const sel = new Set(selected || []);
+    let html = "";
+    PERM_CATEGORIES.forEach((cat, ci) => {
+        html += `<div class="au-perm-cat">
+            <div class="au-perm-cat-title">
+                <span>${escapeHtml(cat.title)}</span>
+                <button type="button" onclick="togglePermCat(${ci})">Tumunu sec/birak</button>
+            </div>
+            <div class="au-perm-list">`;
+        cat.items.forEach(([key, label]) => {
+            const checked = sel.has(key) ? "checked" : "";
+            html += `<label><input type="checkbox" data-perm="${escapeHtml(key)}" ${checked}> ${escapeHtml(label)}</label>`;
+        });
+        html += `</div></div>`;
+    });
+    container.innerHTML = html;
+}
+
+function togglePermCat(ci) {
+    const cat = PERM_CATEGORIES[ci];
+    const keys = cat.items.map(([k]) => k);
+    const checkboxes = keys.map(k =>
+        document.querySelector(`#permsContainer input[data-perm="${k.replace(/"/g, '\\"')}"]`)
+    ).filter(Boolean);
+    const allChecked = checkboxes.every(c => c.checked);
+    checkboxes.forEach(c => { c.checked = !allChecked; });
+}
+
+function getSelectedPerms() {
+    return Array.from(document.querySelectorAll('#permsContainer input[type=checkbox]:checked'))
+        .map(c => c.dataset.perm);
+}
+
+// Liste render
+function renderUsers() {
+    const q = document.getElementById("searchInput").value.toLowerCase().trim();
+    const rolF = document.getElementById("rolFilter").value;
+    const aktifF = document.getElementById("aktifFilter").value;
+    const tbody = document.getElementById("usersTbody");
+
+    let filtered = USERS.filter(u => {
+        if (rolF && u.rol !== rolF) return false;
+        if (aktifF !== "" && (aktifF === "1") !== u.aktif) return false;
+        if (q) {
+            const hay = (u.kullanici_adi + " " + (u.eposta || "") + " " + (u.ad_soyad || "")).toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+
+    document.getElementById("statsLabel").textContent =
+        `${filtered.length} / ${USERS.length} kullanici`;
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);">
+            ${USERS.length === 0 ? "Hic kullanici yok." : "Filtreyle eslesen yok."}
+        </td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(u => {
+        const permCount = (u.menu_yetkileri || []).length;
+        const lastLogin = u.son_giris ? new Date(u.son_giris).toLocaleString("tr-TR", {dateStyle:"short", timeStyle:"short"}) : "—";
+        return `<tr>
+            <td><strong>${escapeHtml(u.kullanici_adi)}</strong></td>
+            <td>${escapeHtml(u.ad_soyad || "—")}</td>
+            <td>${escapeHtml(u.eposta || "—")}</td>
+            <td><span class="role-badge role-${escapeHtml(u.rol)}">${escapeHtml(u.rol)}</span></td>
+            <td>${u.customer_unvan ? escapeHtml(u.customer_unvan) : "—"}</td>
+            <td>${permCount > 0 ? `<span style="color:var(--teal); font-weight:600;">${permCount} menu</span>` : '<span style="color:var(--slate);">Varsayilan</span>'}</td>
+            <td>${u.aktif ? '<span class="status-aktif">Aktif</span>' : '<span class="status-pasif">Pasif</span>'}</td>
+            <td style="font-size:0.82rem; color:var(--slate);">${lastLogin}</td>
+            <td>
+                <div class="row-actions">
+                    <button onclick="openEditModal(${u.id})" title="Duzenle">✎</button>
+                    <button onclick="openPwdModal(${u.id})" title="Sifre sifirla">🔑</button>
+                    <button class="danger" onclick="deleteUser(${u.id})" title="Sil (pasiflestir)">✕</button>
+                </div>
+            </td>
+        </tr>`;
+    }).join("");
+}
+
+// API: kullanicilari yukle
+async function loadUsers() {
+    try {
+        const r = await fetch("/api/admin/users");
+        if (!r.ok) throw new Error("Yetkiniz yok veya baglanti hatasi");
+        USERS = await r.json();
+        renderUsers();
+    } catch (e) {
+        document.getElementById("usersTbody").innerHTML = `<tr><td colspan="9" style="padding:2rem; text-align:center; color:#DC2626;">${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+// API: musterileri yukle (dropdown icin)
+async function loadCustomers() {
+    try {
+        const r = await fetch("/api/customers");
+        if (!r.ok) return;
+        CUSTOMERS = await r.json();
+        const sel = document.getElementById("f_customer_id");
+        sel.innerHTML = '<option value="">— Yok —</option>' +
+            CUSTOMERS.map(c => `<option value="${c.id}">${escapeHtml(c.unvan)}</option>`).join("");
+    } catch (e) {}
+}
+
+// Modal: yeni
+function openCreateModal() {
+    editingUserId = null;
+    document.getElementById("modalTitle").textContent = "Yeni Kullanici";
+    document.getElementById("pwdHint").textContent = "(yeni hesap icin zorunlu)";
+    document.getElementById("f_kullanici_adi").value = "";
+    document.getElementById("f_eposta").value = "";
+    document.getElementById("f_ad_soyad").value = "";
+    document.getElementById("f_parola").value = "";
+    document.getElementById("f_rol").value = "operator";
+    document.getElementById("f_customer_id").value = "";
+    document.getElementById("f_aktif").checked = true;
+    document.getElementById("modalError").textContent = "";
+    buildPermsGrid([]);
+    document.getElementById("userModal").classList.add("show");
+}
+
+// Modal: duzenle
+function openEditModal(id) {
+    const u = USERS.find(x => x.id === id);
+    if (!u) return;
+    editingUserId = id;
+    document.getElementById("modalTitle").textContent = `Duzenle: ${u.kullanici_adi}`;
+    document.getElementById("pwdHint").textContent = "(degistirmek istemiyorsaniz bos birakin)";
+    document.getElementById("f_kullanici_adi").value = u.kullanici_adi;
+    document.getElementById("f_eposta").value = u.eposta || "";
+    document.getElementById("f_ad_soyad").value = u.ad_soyad || "";
+    document.getElementById("f_parola").value = "";
+    document.getElementById("f_rol").value = u.rol;
+    document.getElementById("f_customer_id").value = u.customer_id || "";
+    document.getElementById("f_aktif").checked = u.aktif;
+    document.getElementById("modalError").textContent = "";
+    buildPermsGrid(u.menu_yetkileri || []);
+    document.getElementById("userModal").classList.add("show");
+}
+
+function closeModal() {
+    document.getElementById("userModal").classList.remove("show");
+}
+
+// Save
+async function saveUser() {
+    const errEl = document.getElementById("modalError");
+    errEl.textContent = "";
+
+    const ka = document.getElementById("f_kullanici_adi").value.trim();
+    if (ka.length < 3) { errEl.textContent = "Kullanici adi en az 3 karakter olmali"; return; }
+
+    const parola = document.getElementById("f_parola").value;
+    if (!editingUserId && parola.length < 6) { errEl.textContent = "Sifre en az 6 karakter olmali"; return; }
+    if (editingUserId && parola && parola.length < 6) { errEl.textContent = "Sifre degisikligi en az 6 karakter olmali"; return; }
+
+    const cid = document.getElementById("f_customer_id").value;
+    const payload = {
+        kullanici_adi: ka,
+        eposta: document.getElementById("f_eposta").value.trim() || null,
+        ad_soyad: document.getElementById("f_ad_soyad").value.trim() || null,
+        rol: document.getElementById("f_rol").value,
+        customer_id: cid ? parseInt(cid) : (editingUserId ? 0 : null),  // 0 = clear in PATCH
+        menu_yetkileri: getSelectedPerms(),
+        aktif: document.getElementById("f_aktif").checked,
+    };
+
+    try {
+        const btn = document.getElementById("saveBtn");
+        btn.disabled = true;
+        btn.textContent = "Kaydediliyor...";
+
+        let res;
+        if (editingUserId) {
+            // PATCH — sifre degisikligi sadece dolu ise gonderme bunu ayri endpoint kullanmali (/reset-pwd)
+            res = await fetch(`/api/admin/users/${editingUserId}`, {
+                method: "PATCH",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload),
+            });
+            if (res.ok && parola) {
+                await fetch(`/api/admin/users/${editingUserId}/reset-pwd`, {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({yeni_parola: parola}),
+                });
+            }
+        } else {
+            payload.parola = parola;
+            res = await fetch("/api/admin/users", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload),
+            });
+        }
+
+        btn.disabled = false;
+        btn.textContent = "Kaydet";
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            errEl.textContent = err.detail || `Hata: ${res.status}`;
+            return;
+        }
+
+        closeModal();
+        showSuccess(editingUserId ? "Kullanici guncellendi" : "Yeni kullanici yaratildi");
+        await loadUsers();
+    } catch (e) {
+        errEl.textContent = "Beklenmeyen hata: " + e.message;
+        document.getElementById("saveBtn").disabled = false;
+        document.getElementById("saveBtn").textContent = "Kaydet";
+    }
+}
+
+// Delete
+async function deleteUser(id) {
+    const u = USERS.find(x => x.id === id);
+    if (!u) return;
+    if (!confirm(`"${u.kullanici_adi}" kullanicisi pasiflestirilecek (silinmez, geri donusumlu). Devam edilsin mi?`)) return;
+    const res = await fetch(`/api/admin/users/${id}`, {method: "DELETE"});
+    if (res.ok) {
+        showSuccess("Kullanici pasiflestirildi");
+        await loadUsers();
+    } else {
+        const err = await res.json().catch(() => ({}));
+        alert("Hata: " + (err.detail || res.status));
+    }
+}
+
+// Password reset
+function openPwdModal(id) {
+    const u = USERS.find(x => x.id === id);
+    if (!u) return;
+    resettingUserId = id;
+    document.getElementById("pwdUserName").textContent = u.kullanici_adi;
+    document.getElementById("f_new_pwd").value = "";
+    document.getElementById("pwdError").textContent = "";
+    document.getElementById("pwdModal").classList.add("show");
+}
+
+function closePwdModal() {
+    document.getElementById("pwdModal").classList.remove("show");
+}
+
+async function savePassword() {
+    const pwd = document.getElementById("f_new_pwd").value;
+    const errEl = document.getElementById("pwdError");
+    if (pwd.length < 6) { errEl.textContent = "Sifre en az 6 karakter olmali"; return; }
+    const res = await fetch(`/api/admin/users/${resettingUserId}/reset-pwd`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({yeni_parola: pwd}),
+    });
+    if (res.ok) {
+        closePwdModal();
+        showSuccess("Sifre sifirlandi");
+    } else {
+        const err = await res.json().catch(() => ({}));
+        errEl.textContent = err.detail || "Hata";
+    }
+}
+
+function showSuccess(msg) {
+    const el = document.getElementById("successAlert");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 3500);
+}
+
+// Init
+loadCustomers();
+loadUsers();
+</script>
+{% endblock %}
