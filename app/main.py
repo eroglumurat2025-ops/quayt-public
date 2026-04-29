@@ -154,6 +154,14 @@ async def security_headers_middleware(request: Request, call_next):
     # HSTS sadece HTTPS uzerinden
     if request.url.scheme == "https":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
+    # HTML sayfalarini tarayici cache'leme — her deploy aninda taze indirilsin.
+    # Static dosyalar (/static/) ve JSON API'ler kendi cache politikasini koruyabilir.
+    ctype = response.headers.get("content-type", "")
+    if ctype.startswith("text/html"):
+        response.headers["Cache-Control"] = "no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
     return response
 
 
