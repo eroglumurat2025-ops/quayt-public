@@ -7,18 +7,21 @@ Admin de portala erisebilir (test amacli).
 """
 
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
+from sqlalchemy import desc, distinct, func, or_
 
 from app.database import get_db
 from app.auth import require_musteri
 from app.models import (
     Customer, Calculation, Invoice, Container, Payment,
     ContainerSlotAssignment, BL, Manifesto, User,
+    BerthAllocation, Vessel, ServiceRequest,
 )
+from app.utils.dt import now_utc
 
 
 router = APIRouter(prefix="/api/portal", tags=["portal"])
@@ -247,3 +250,275 @@ def my_payments(
         }
         for p in rows
     ]
+
+
+# ============================================================
+# YENI: Gemi listesi (musteri konteynerlerinin oldugu gemiler)
+# ============================================================
+
+
+@router.get("/my-vessels")
+def my_vessels(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """
+    Musterinin konteynerlerinin oldugu gemilerin listesi.
+    Vessel detayi: ad, IMO, ETA/ETD, kac konteyneri var, yanasma durumu.
+    """
+    cid = _resolve_customer_id(current_user, db)
+
+    # Musterinin konteynerlerinin baglandigi unique gemiler (manifest > BL > container)
+    vessel_rows = (
+        db.query(
+            Manifesto.id,
+            Manifesto.gemi_adi,
+            Manifesto.imo_no,
+            Manifesto.sefer_no,
+            Manifesto.gelis_tarihi,
+            Manifesto.cikis_tarihi,
+            func.count(distinct(Container.id)).label("konteyner_sayisi"),
+        )
+        .join(BL, BL.manifesto_id == Manifesto.id)
+        .join(Container, Container.bl_id == BL.id)
+        .filter(Container.customer_id == cid)
+        .group_by(
+            Manifesto.id, Manifesto.gemi_adi, Manifesto.imo_no,
+            Manifesto.sefer_no, Manifesto.gelis_tarihi, Manifesto.cikis_tarihi,
+        )
+        .order_by(desc(Manifesto.gelis_tarihi))
+        .all()
+    )
+
+    # Her gemi icin son berth allocation (yanasma durumu)
+    out = []
+    for v in vessel_rows:
+        # Vessel sicilinde aramak icin imo_no kullan
+        alloc = None
+        if v.imo_no:
+            alloc = (
+                db.query(BerthAllocation)
+                .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
+                .filter(Vessel.imo_no == v.imo_no)
+                .order_by(desc(BerthAllocation.basla))
+                .first()
+            )
+        if not alloc:
+            # vessel_name match (fallback)
+            alloc = (
+                db.query(BerthAllocation)
+                .filter(BerthAllocation.vessel_name.ilike(f"%{v.gemi_adi}%"))
+                .order_by(desc(BerthAllocation.basla))
+                .first()
+            )
+
+        out.append({
+            "manifesto_id": v.id,
+            "gemi_adi": v.gemi_adi,
+            "imo_no": v.imo_no,
+            "sefer_no": v.sefer_no,
+            "gelis_tarihi": v.gelis_tarihi.isoformat() if v.gelis_tarihi else None,
+            "cikis_tarihi": v.cikis_tarihi.isoformat() if v.cikis_tarihi else None,
+            "konteyner_sayisi": v.konteyner_sayisi,
+            "yanasma": ({
+                "berth_id": alloc.berth_id,
+                "basla": alloc.basla.isoformat() if alloc.basla else None,
+                "bitis": alloc.bitis.isoformat() if alloc.bitis else None,
+                "durum": alloc.durum,
+            } if alloc else None),
+        })
+    return out
+
+
+# ============================================================
+# YENI: Aktif operasyon canli durumu
+# ============================================================
+
+
+@router.get("/my-operations")
+def my_operations(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """
+    Aktif (su an operasyondaki) gemiler ve ilerlemesi.
+    Yanasma durumu: 'planlanmis' | 'yanasti' | 'cikti' | 'iptal' | 'demir'
+    Aktif olanlar: 'yanasti' veya 'demir' veya bugun-yarin 'planlanmis'.
+    """
+    cid = _resolve_customer_id(current_user, db)
+
+    # Musterinin konteynerlerinin oldugu manifestolar (= gemiler)
+    musteri_imos = (
+        db.query(distinct(Manifesto.imo_no))
+        .join(BL, BL.manifesto_id == Manifesto.id)
+        .join(Container, Container.bl_id == BL.id)
+        .filter(Container.customer_id == cid, Manifesto.imo_no.isnot(None))
+        .all()
+    )
+    imos = [r[0] for r in musteri_imos if r[0]]
+
+    if not imos:
+        return []
+
+    # Bu IMO'lara sahip BerthAllocation'lar
+    allocs = (
+        db.query(BerthAllocation, Vessel)
+        .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
+        .filter(
+            or_(
+                Vessel.imo_no.in_(imos),
+                BerthAllocation.vessel_id.is_(None),  # vessel_id yok ise vessel_name fallback
+            )
+        )
+        .filter(BerthAllocation.durum.in_(["yanasti", "demir", "planlanmis"]))
+        .order_by(desc(BerthAllocation.basla))
+        .all()
+    )
+
+    out = []
+    for alloc, vessel in allocs:
+        # Konteyner istatistikleri (manifesto'dan)
+        manifesto = (
+            db.query(Manifesto)
+            .filter(Manifesto.imo_no == (vessel.imo_no if vessel else None))
+            .order_by(desc(Manifesto.gelis_tarihi))
+            .first()
+        )
+
+        toplam_kont = 0
+        kalan_kont = 0  # hala saha'da olan
+        if manifesto:
+            kont_q = (
+                db.query(Container)
+                .join(BL, Container.bl_id == BL.id)
+                .filter(BL.manifesto_id == manifesto.id, Container.customer_id == cid)
+            )
+            toplam_kont = kont_q.count()
+            kalan_kont = (
+                kont_q.join(
+                    ContainerSlotAssignment,
+                    ContainerSlotAssignment.container_id == Container.id,
+                )
+                .filter(ContainerSlotAssignment.gate_out_tarihi.is_(None))
+                .count()
+            )
+
+        ilerleme = 0
+        if toplam_kont > 0:
+            cikan = toplam_kont - kalan_kont
+            ilerleme = round((cikan / toplam_kont) * 100)
+
+        out.append({
+            "alloc_id": alloc.id,
+            "gemi_adi": alloc.vessel_name,
+            "imo_no": vessel.imo_no if vessel else None,
+            "berth_id": alloc.berth_id,
+            "durum": alloc.durum,
+            "basla": alloc.basla.isoformat() if alloc.basla else None,
+            "bitis": alloc.bitis.isoformat() if alloc.bitis else None,
+            "konteyner_toplam": toplam_kont,
+            "konteyner_kalan": kalan_kont,
+            "ilerleme_yuzde": ilerleme,
+        })
+    return out
+
+
+# ============================================================
+# YENI: Musteri talep girisi + listesi
+# ============================================================
+
+
+class TalepCreate(BaseModel):
+    kategori: str = Field(..., pattern="^(ekipman|izin|rapor|ozel_islem|sikayet|diger)$")
+    baslik: str = Field(..., min_length=3, max_length=200)
+    aciklama: Optional[str] = Field(None, max_length=2000)
+    oncelik: str = Field("normal", pattern="^(dusuk|normal|yuksek|acil)$")
+    container_id: Optional[int] = None
+    iletisim_telefon: Optional[str] = Field(None, max_length=50)
+
+
+@router.get("/my-requests")
+def my_requests(
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Musterinin gonderdigi talepler — durum takibi."""
+    cid = _resolve_customer_id(current_user, db)
+    rows = (
+        db.query(ServiceRequest)
+        .filter(ServiceRequest.customer_id == cid)
+        .order_by(desc(ServiceRequest.talep_tarihi))
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "talep_no": r.talep_no,
+            "kategori": r.kategori,
+            "durum": r.durum,
+            "oncelik": r.oncelik,
+            "baslik": r.baslik,
+            "aciklama": r.aciklama,
+            "yanit": r.yanit,
+            "talep_tarihi": r.talep_tarihi.isoformat(),
+            "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
+            "atanan_kullanici": r.atanan_kullanici,
+        }
+        for r in rows
+    ]
+
+
+@router.post("/request", status_code=201)
+def create_request(
+    payload: TalepCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Musteri yeni operasyon/hizmet talebi gonderir."""
+    cid = _resolve_customer_id(current_user, db)
+    cust = db.query(Customer).filter(Customer.id == cid).first()
+
+    # Container FK kontrolu (varsa kendi konteynerimi olmali)
+    if payload.container_id:
+        cont = (
+            db.query(Container)
+            .filter(Container.id == payload.container_id, Container.customer_id == cid)
+            .first()
+        )
+        if not cont:
+            raise HTTPException(403, "Bu konteyner size ait degil")
+
+    # Talep no uret: TLP-YYYYMMDD-XXX
+    today = now_utc()
+    sayac = (
+        db.query(ServiceRequest)
+        .filter(func.date(ServiceRequest.talep_tarihi) == today.date())
+        .count()
+    ) + 1
+    talep_no = f"TLP-{today.strftime('%Y%m%d')}-{sayac:03d}"
+
+    sr = ServiceRequest(
+        talep_no=talep_no,
+        kategori=payload.kategori,
+        baslik=payload.baslik,
+        aciklama=payload.aciklama,
+        oncelik=payload.oncelik,
+        durum="yeni",
+        customer_id=cid,
+        iletisim_adi=cust.unvan if cust else None,
+        iletisim_telefon=payload.iletisim_telefon,
+        iletisim_eposta=current_user.eposta,
+        container_id=payload.container_id,
+        olusturan_kullanici=current_user.kullanici_adi,
+    )
+    db.add(sr)
+    db.commit()
+    db.refresh(sr)
+    return {
+        "id": sr.id,
+        "talep_no": sr.talep_no,
+        "durum": sr.durum,
+        "talep_tarihi": sr.talep_tarihi.isoformat(),
+    }

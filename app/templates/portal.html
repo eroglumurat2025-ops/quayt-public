@@ -54,13 +54,90 @@
 </div>
 
 <div class="portal-tabs">
-    <button class="portal-tab active" data-pane="calcs">📋 Hesaplarım</button>
-    <button class="portal-tab" data-pane="invoices">🧾 Tahakkuklar</button>
+    <button class="portal-tab active" data-pane="vessels">🚢 Gemilerim</button>
+    <button class="portal-tab" data-pane="ops">🔴 Canlı Operasyon</button>
+    <button class="portal-tab" data-pane="requests">📩 Taleplerim</button>
     <button class="portal-tab" data-pane="containers">📦 Konteynerler</button>
+    <button class="portal-tab" data-pane="calcs">📋 Hesaplar</button>
+    <button class="portal-tab" data-pane="invoices">🧾 Tahakkuklar</button>
     <button class="portal-tab" data-pane="payments">💳 Tahsilatlar</button>
 </div>
 
-<div id="pane-calcs" class="portal-pane active">
+<!-- Gemilerim -->
+<div id="pane-vessels" class="portal-pane active">
+    <div id="vesselsBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<!-- Canli Operasyon -->
+<div id="pane-ops" class="portal-pane">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <div style="font-size:0.9rem; color:var(--slate);">
+            <span id="opsLastUpdate">—</span> · Otomatik yenileme her 30 sn.
+        </div>
+        <button class="btn btn-sm btn-secondary" onclick="loadOps()">🔄 Yenile</button>
+    </div>
+    <div id="opsBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<!-- Talepler -->
+<div id="pane-requests" class="portal-pane">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h3 style="margin:0; font-size:1.05rem;">Taleplerim</h3>
+        <button class="btn btn-primary" onclick="openTalepModal()">+ Yeni Talep</button>
+    </div>
+    <div id="requestsBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<!-- Talep gir modal -->
+<div id="talepModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div style="background:white; border-radius:12px; max-width:560px; width:100%; padding:1.5rem; max-height:90vh; overflow-y:auto;">
+        <h2 style="margin:0 0 1rem; font-size:1.2rem;">Yeni Talep</h2>
+
+        <div style="display:flex; flex-direction:column; gap:0.85rem;">
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Kategori *</label>
+                <select id="t_kategori" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                    <option value="ekipman">Ekipman talebi</option>
+                    <option value="izin">İzin / yetki</option>
+                    <option value="rapor">Rapor talebi</option>
+                    <option value="ozel_islem">Özel işlem</option>
+                    <option value="sikayet">Şikayet</option>
+                    <option value="diger">Diğer</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Öncelik *</label>
+                <select id="t_oncelik" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                    <option value="normal" selected>Normal</option>
+                    <option value="dusuk">Düşük</option>
+                    <option value="yuksek">Yüksek</option>
+                    <option value="acil">Acil</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Başlık *</label>
+                <input id="t_baslik" type="text" placeholder="Kısa özet" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+            </div>
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Detay açıklama</label>
+                <textarea id="t_aciklama" rows="4" placeholder="Detaylı bilgi (opsiyonel)" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:inherit; resize:vertical;"></textarea>
+            </div>
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">İletişim telefon (ops.)</label>
+                <input id="t_telefon" type="text" placeholder="+90 5XX..." style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+            </div>
+        </div>
+
+        <div id="talepError" style="color:#DC2626; font-size:0.85rem; margin-top:0.6rem; min-height:1.2em;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
+            <button class="btn btn-secondary" onclick="closeTalepModal()">İptal</button>
+            <button id="talepSaveBtn" class="btn btn-primary" onclick="submitTalep()">Talep Gönder</button>
+        </div>
+    </div>
+</div>
+
+<div id="pane-calcs" class="portal-pane">
     <div id="calcsBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
 
@@ -247,9 +324,196 @@ async function loadPayments() {
     }
 }
 
+// ============= YENI: Gemilerim =============
+async function loadVessels() {
+    try {
+        const list = await (await fetch('/api/portal/my-vessels')).json();
+        if (!list.length) {
+            document.getElementById('vesselsBody').innerHTML = '<div class="empty-state">Henuz size atanmis konteyner / gemi yok.</div>';
+            return;
+        }
+        let html = '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(380px,1fr)); gap:1rem;">';
+        list.forEach(v => {
+            const yana = v.yanasma;
+            const yanaBadge = yana ? (
+                yana.durum === 'yanasti' ? '<span style="background:#10B981; color:white; padding:0.2rem 0.6rem; border-radius:4px; font-size:0.78rem; font-weight:600;">YANASMIS</span>'
+                : yana.durum === 'demir' ? '<span style="background:#F59E0B; color:white; padding:0.2rem 0.6rem; border-radius:4px; font-size:0.78rem; font-weight:600;">DEMIRDE</span>'
+                : yana.durum === 'planlanmis' ? '<span style="background:#0EA5E9; color:white; padding:0.2rem 0.6rem; border-radius:4px; font-size:0.78rem; font-weight:600;">PLANLI</span>'
+                : `<span style="background:#94A3B8; color:white; padding:0.2rem 0.6rem; border-radius:4px; font-size:0.78rem;">${escapeHtml(yana.durum)}</span>`
+            ) : '<span style="color:var(--slate); font-size:0.78rem; font-style:italic;">Yanasma kaydi yok</span>';
+
+            const gelis = v.gelis_tarihi ? new Date(v.gelis_tarihi).toLocaleDateString('tr-TR') : '—';
+            const cikis = v.cikis_tarihi ? new Date(v.cikis_tarihi).toLocaleDateString('tr-TR') : '—';
+
+            html += `<div style="background:white; border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.25rem; position:relative;">
+                <div style="position:absolute; left:0; top:0; bottom:0; width:4px; background:#00A0A4; border-radius:12px 0 0 12px;"></div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.5rem;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.1rem;">${escapeHtml(v.gemi_adi)}</h3>
+                        <div style="font-size:0.78rem; color:var(--slate); font-family:monospace;">${escapeHtml(v.imo_no || '')} ${v.sefer_no ? '· '+escapeHtml(v.sefer_no) : ''}</div>
+                    </div>
+                    ${yanaBadge}
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem 1rem; font-size:0.85rem; margin-top:0.6rem;">
+                    <div><span style="color:var(--slate);">Geliş:</span> <strong>${gelis}</strong></div>
+                    <div><span style="color:var(--slate);">Çıkış:</span> <strong>${cikis}</strong></div>
+                    <div><span style="color:var(--slate);">Konteynerim:</span> <strong style="color:var(--teal);">${v.konteyner_sayisi}</strong></div>
+                    <div>${yana ? '<span style="color:var(--slate);">Rıhtım:</span> <strong>'+yana.berth_id+'</strong>' : ''}</div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        document.getElementById('vesselsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('vesselsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+    }
+}
+
+// ============= YENI: Canli Operasyon =============
+async function loadOps() {
+    try {
+        const list = await (await fetch('/api/portal/my-operations')).json();
+        document.getElementById('opsLastUpdate').textContent =
+            'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR');
+        if (!list.length) {
+            document.getElementById('opsBody').innerHTML = '<div class="empty-state">Şu an aktif operasyon yok.</div>';
+            return;
+        }
+        let html = '<div style="display:flex; flex-direction:column; gap:0.85rem;">';
+        list.forEach(op => {
+            const durumColor = op.durum === 'yanasti' ? '#10B981' : op.durum === 'demir' ? '#F59E0B' : '#0EA5E9';
+            const ilerleme = op.ilerleme_yuzde || 0;
+            const basla = op.basla ? new Date(op.basla).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '—';
+            const bitis = op.bitis ? new Date(op.bitis).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '—';
+
+            html += `<div style="background:white; border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.4rem; border-left:4px solid ${durumColor};">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div>
+                        <h3 style="margin:0 0 0.2rem; font-size:1.15rem;">${escapeHtml(op.gemi_adi)}</h3>
+                        <div style="font-size:0.78rem; color:var(--slate); font-family:monospace;">IMO ${escapeHtml(op.imo_no || '—')} · Rıhtım ${op.berth_id}</div>
+                    </div>
+                    <span style="background:${durumColor}; color:white; padding:0.25rem 0.7rem; border-radius:6px; font-size:0.8rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${escapeHtml(op.durum)}</span>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:0.5rem 1.5rem; font-size:0.85rem; margin-top:0.85rem; padding-top:0.6rem; border-top:1px solid var(--border);">
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">Başlangıç</div><strong>${basla}</strong></div>
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">Bitiş</div><strong>${bitis}</strong></div>
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">Konteyner</div><strong>${op.konteyner_toplam}</strong> <span style="color:var(--slate);">(${op.konteyner_kalan} kalan)</span></div>
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">İlerleme</div><strong style="color:#10B981;">%${ilerleme}</strong></div>
+                </div>
+                <div style="margin-top:0.6rem; height:6px; background:#E2E8F0; border-radius:3px; overflow:hidden;">
+                    <div style="height:100%; width:${ilerleme}%; background:linear-gradient(90deg, #10B981, #00D4D8); transition:width 0.4s;"></div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        document.getElementById('opsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('opsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+    }
+}
+
+// Operasyon paneli aktifken her 30sn yenile
+let _opsTimer = null;
+document.querySelectorAll('.portal-tab').forEach(b => {
+    b.addEventListener('click', () => {
+        clearInterval(_opsTimer);
+        if (b.dataset.pane === 'ops') {
+            loadOps();
+            _opsTimer = setInterval(loadOps, 30000);
+        }
+    });
+});
+
+// ============= YENI: Talepler =============
+async function loadRequests() {
+    try {
+        const list = await (await fetch('/api/portal/my-requests')).json();
+        if (!list.length) {
+            document.getElementById('requestsBody').innerHTML = '<div class="empty-state">Henüz talep yok. <strong>+ Yeni Talep</strong> ile gönderebilirsiniz.</div>';
+            return;
+        }
+        let html = '<table style="width:100%;"><thead><tr>'
+            + '<th>Talep No</th><th>Kategori</th><th>Başlık</th>'
+            + '<th>Öncelik</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+        list.forEach(t => {
+            const dur = t.durum === 'yeni' ? '#0EA5E9'
+                      : t.durum === 'atandi' ? '#7C3AED'
+                      : t.durum === 'islemde' ? '#F59E0B'
+                      : t.durum === 'tamamlandi' ? '#10B981'
+                      : '#94A3B8';
+            const onc = t.oncelik === 'acil' ? '#DC2626' : t.oncelik === 'yuksek' ? '#F59E0B' : '#64748B';
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(t.talep_no)}</td>
+                <td>${escapeHtml(t.kategori)}</td>
+                <td>${escapeHtml(t.baslik)}${t.aciklama ? '<br><span style="font-size:0.78rem; color:var(--slate);">'+escapeHtml(t.aciklama.slice(0,80))+(t.aciklama.length>80?'…':'')+'</span>' : ''}</td>
+                <td><span style="background:${onc}22; color:${onc}; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600;">${escapeHtml(t.oncelik)}</span></td>
+                <td><span style="background:${dur}22; color:${dur}; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600;">${escapeHtml(t.durum)}</span></td>
+                <td class="text-muted">${new Date(t.talep_tarihi).toLocaleDateString('tr-TR')}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('requestsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('requestsBody').innerHTML = '<div class="empty-state">Hata</div>';
+    }
+}
+
+function openTalepModal() {
+    document.getElementById('t_kategori').value = 'ekipman';
+    document.getElementById('t_oncelik').value = 'normal';
+    document.getElementById('t_baslik').value = '';
+    document.getElementById('t_aciklama').value = '';
+    document.getElementById('t_telefon').value = '';
+    document.getElementById('talepError').textContent = '';
+    document.getElementById('talepModal').style.display = 'flex';
+}
+function closeTalepModal() {
+    document.getElementById('talepModal').style.display = 'none';
+}
+async function submitTalep() {
+    const errEl = document.getElementById('talepError');
+    errEl.textContent = '';
+    const baslik = document.getElementById('t_baslik').value.trim();
+    if (baslik.length < 3) { errEl.textContent = 'Başlık en az 3 karakter olmalı'; return; }
+    const payload = {
+        kategori: document.getElementById('t_kategori').value,
+        oncelik: document.getElementById('t_oncelik').value,
+        baslik,
+        aciklama: document.getElementById('t_aciklama').value.trim() || null,
+        iletisim_telefon: document.getElementById('t_telefon').value.trim() || null,
+    };
+    const btn = document.getElementById('talepSaveBtn');
+    btn.disabled = true; btn.textContent = 'Gönderiliyor...';
+    try {
+        const res = await fetch('/api/portal/request', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(()=>({}));
+            errEl.textContent = err.detail || 'Hata';
+            btn.disabled = false; btn.textContent = 'Talep Gönder';
+            return;
+        }
+        closeTalepModal();
+        await loadRequests();
+        showAlert('Talep gönderildi.', 'success');
+        const a = document.getElementById('alertBox');
+        a.style.background = '#D1FAE5'; a.style.color = '#065F46';
+        setTimeout(()=> a.classList.remove('show'), 3500);
+    } catch (e) {
+        errEl.textContent = 'Beklenmeyen hata: ' + e.message;
+    } finally {
+        btn.disabled = false; btn.textContent = 'Talep Gönder';
+    }
+}
+
 (async () => {
     await loadAccount();
-    await Promise.all([loadCalcs(), loadInvoices(), loadContainers(), loadPayments()]);
+    await Promise.all([
+        loadVessels(), loadOps(), loadRequests(),
+        loadCalcs(), loadInvoices(), loadContainers(), loadPayments(),
+    ]);
 })();
 </script>
 {% endblock %}
