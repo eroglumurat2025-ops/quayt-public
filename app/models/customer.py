@@ -31,6 +31,15 @@ class Customer(Base):
     )
     
     unvan: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    # Musteri tipi — talep kurallari icin onemli:
+    #   'acente'  : gemi acentesi (BL detayli stuffing/stripping)
+    #   '1_sahis' : 1. sahis (kendi adina, ihracatci/ithalatci)
+    #   '3_sahis' : 3. sahis (lojistik firmasi, alici) — talep tarihi
+    #               kurali: bir gun ileri, 17:00 sonrasi 2 gun ileri
+    tip: Mapped[str] = mapped_column(
+        String(20), default="1_sahis", nullable=False, index=True,
+        server_default="1_sahis",
+    )
     vergi_no: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, index=True)
     vergi_dairesi: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     adres: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

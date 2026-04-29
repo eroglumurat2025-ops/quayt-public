@@ -37,8 +37,26 @@ class ServiceRequest(Base):
 
     talep_no: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
 
-    # Kategori: ekipman, izin, rapor, ozel_islem, sikayet, diger
+    # Kategori: ekipman | izin | rapor | ozel_islem | sikayet | diger |
+    #           stuffing (kont ic dolum, acente) |
+    #           stripping (kont ic bosaltma) |
+    #           dolu_cikis (yard'dan kara cikis)
     kategori: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+
+    # BL referansi (acente stuffing/stripping icin BL detayli)
+    bl_no: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
+
+    # Planlanan operasyon tarihi (musteri tarafindan istenen)
+    # 3. sahis kurali: bugun+1, 17:00 sonrasi bugun+2
+    planlanan_tarih: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, index=True)
+
+    # Odeme durumu — 3. sahis musteriler icin onemli:
+    # 'beklemede' (varsayilan, henuz odeme yok) | 'onaylandi' (odeme alindi/anlasmali musteri) | 'iptal'
+    # 3. sahis: planlanan_tarih bir gun oncesi 17:00'a kadar onaylanmazsa iptal
+    odeme_durumu: Mapped[str] = mapped_column(
+        String(20), default="onaylandi", nullable=False, index=True,
+        server_default="onaylandi",
+    )
 
     # Durum: yeni | atandi | islemde | tamamlandi | reddedildi | iptal
     durum: Mapped[str] = mapped_column(

@@ -429,11 +429,16 @@ def my_operations(
 
 
 class TalepCreate(BaseModel):
-    kategori: str = Field(..., pattern="^(ekipman|izin|rapor|ozel_islem|sikayet|diger)$")
+    kategori: str = Field(
+        ...,
+        pattern="^(ekipman|izin|rapor|ozel_islem|sikayet|diger|stuffing|stripping|dolu_cikis)$",
+    )
     baslik: str = Field(..., min_length=3, max_length=200)
     aciklama: Optional[str] = Field(None, max_length=2000)
     oncelik: str = Field("normal", pattern="^(dusuk|normal|yuksek|acil)$")
     container_id: Optional[int] = None
+    bl_no: Optional[str] = Field(None, max_length=50)
+    planlanan_tarih: Optional[str] = None  # ISO format YYYY-MM-DD veya tam datetime
     iletisim_telefon: Optional[str] = Field(None, max_length=50)
 
 
@@ -476,9 +481,20 @@ def create_request(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_musteri),
 ):
-    """Musteri yeni operasyon/hizmet talebi gonderir."""
+    """Musteri yeni operasyon/hizmet talebi gonderir.
+
+    Musteri tipi kurallari:
+        acente: stuffing/stripping kategorilerinde bl_no zorunlu
+        1_sahis: stripping / dolu_cikis serbest, planlanan_tarih bugun+0
+        3_sahis: planlanan_tarih en erken bugun+1; saat>=17:00 ise bugun+2.
+                  odeme_durumu='beklemede' baslar (operator tarafindan
+                  onaylanana kadar talep programa alinmaz).
+    """
+    from datetime import datetime, timedelta, time
+
     cid = _resolve_customer_id(current_user, db)
     cust = db.query(Customer).filter(Customer.id == cid).first()
+    cust_tip = (cust.tip if cust else "1_sahis") or "1_sahis"
 
     # Container FK kontrolu (varsa kendi konteynerimi olmali)
     if payload.container_id:
@@ -489,6 +505,44 @@ def create_request(
         )
         if not cont:
             raise HTTPException(403, "Bu konteyner size ait degil")
+
+    # Acente kurali: stuffing/stripping icin bl_no zorunlu
+    if cust_tip == "acente" and payload.kategori in ("stuffing", "stripping"):
+        if not payload.bl_no or not payload.bl_no.strip():
+            raise HTTPException(
+                400,
+                "Acente stuffing/stripping talebi icin BL numarasi zorunlu",
+            )
+
+    # 3. sahis tarih kurali
+    now = now_utc()
+    planlanan = None
+    if payload.planlanan_tarih:
+        try:
+            # YYYY-MM-DD veya tam ISO formati kabul
+            if "T" in payload.planlanan_tarih:
+                planlanan = datetime.fromisoformat(payload.planlanan_tarih)
+            else:
+                planlanan = datetime.fromisoformat(payload.planlanan_tarih + "T00:00:00")
+        except ValueError:
+            raise HTTPException(400, "Gecersiz planlanan_tarih formati (YYYY-MM-DD)")
+
+    odeme_durumu = "onaylandi"
+    if cust_tip == "3_sahis":
+        odeme_durumu = "beklemede"
+        # En erken kabul edilebilir tarih
+        bugun = now.date()
+        if now.hour >= 17:
+            min_tarih = bugun + timedelta(days=2)
+            kural_msg = "Saat 17:00 sonrasi 3. sahis talebi minimum 2 gun sonrasi olabilir"
+        else:
+            min_tarih = bugun + timedelta(days=1)
+            kural_msg = "3. sahis talebi minimum yarin (1 gun sonrasi) olabilir"
+        if not planlanan:
+            # Tarih verilmemis -> default min_tarih
+            planlanan = datetime.combine(min_tarih, time())
+        elif planlanan.date() < min_tarih:
+            raise HTTPException(400, kural_msg)
 
     # Talep no uret: TLP-YYYYMMDD-XXX
     today = now_utc()
@@ -507,6 +561,9 @@ def create_request(
         oncelik=payload.oncelik,
         durum="yeni",
         customer_id=cid,
+        bl_no=payload.bl_no.strip() if payload.bl_no else None,
+        planlanan_tarih=planlanan,
+        odeme_durumu=odeme_durumu,
         iletisim_adi=cust.unvan if cust else None,
         iletisim_telefon=payload.iletisim_telefon,
         iletisim_eposta=current_user.eposta,
@@ -520,5 +577,31 @@ def create_request(
         "id": sr.id,
         "talep_no": sr.talep_no,
         "durum": sr.durum,
+        "odeme_durumu": sr.odeme_durumu,
+        "planlanan_tarih": sr.planlanan_tarih.isoformat() if sr.planlanan_tarih else None,
         "talep_tarihi": sr.talep_tarihi.isoformat(),
+        "uyari": (
+            "Talep alindi. Odeme onayi sonrasi programa alinacak. "
+            "Bir gun oncesi 17:00'a kadar odeme yapilmayan talepler iptal edilir."
+            if odeme_durumu == "beklemede" else None
+        ),
+    }
+
+
+# Customer tip bilgisi — UI form kurallarini ayarlamak icin
+@router.get("/my-customer-info")
+def my_customer_info(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Musteri tipi + sirket bilgisi — frontend talep formunu buna gore ayarlar."""
+    cid = _resolve_customer_id(current_user, db)
+    cust = db.query(Customer).filter(Customer.id == cid).first()
+    if not cust:
+        raise HTTPException(404, "Musteri bilgisi bulunamadi")
+    return {
+        "id": cust.id,
+        "unvan": cust.unvan,
+        "tip": cust.tip or "1_sahis",
+        "vergi_no": cust.vergi_no,
     }

@@ -24,6 +24,8 @@ router = APIRouter(prefix="/api/customers", tags=["customers"])
 
 class CustomerBase(BaseModel):
     unvan: str = Field(..., min_length=2, max_length=200)
+    # Tip: acente / 1_sahis / 3_sahis — talep kurallarini etkiler
+    tip: str = Field("1_sahis", pattern="^(acente|1_sahis|3_sahis)$")
     vergi_no: Optional[str] = Field(None, max_length=20)
     vergi_dairesi: Optional[str] = Field(None, max_length=100)
     adres: Optional[str] = None
@@ -40,6 +42,7 @@ class CustomerCreate(CustomerBase):
 
 class CustomerUpdate(BaseModel):
     unvan: Optional[str] = None
+    tip: Optional[str] = Field(None, pattern="^(acente|1_sahis|3_sahis)$")
     vergi_no: Optional[str] = None
     vergi_dairesi: Optional[str] = None
     adres: Optional[str] = None

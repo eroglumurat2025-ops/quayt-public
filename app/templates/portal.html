@@ -88,23 +88,50 @@
     <div id="requestsBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
 
-<!-- Talep gir modal -->
+<!-- Talep gir modal (musteri tipine gore dinamik) -->
 <div id="talepModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
-    <div style="background:white; border-radius:12px; max-width:560px; width:100%; padding:1.5rem; max-height:90vh; overflow-y:auto;">
-        <h2 style="margin:0 0 1rem; font-size:1.2rem;">Yeni Talep</h2>
+    <div style="background:white; border-radius:12px; max-width:620px; width:100%; padding:1.5rem; max-height:92vh; overflow-y:auto;">
+        <h2 style="margin:0 0 0.5rem; font-size:1.2rem;">Yeni Talep</h2>
+        <div id="talepCustInfo" style="font-size:0.85rem; color:var(--slate); margin-bottom:1rem; display:none;"></div>
+
+        <div id="talep3sahisHint" style="display:none; background:#FEF3C7; color:#92400E; padding:0.6rem 0.85rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.85rem;">
+            ⚠ <strong>3. şahıs müşteri kuralı:</strong> Talep ertesi gün için açılır. Saat 17:00 sonrası → 2 gün sonrası. <strong>Bir gün öncesi 17:00'a kadar ödeme yapılmazsa talep programa alınmaz.</strong>
+        </div>
 
         <div style="display:flex; flex-direction:column; gap:0.85rem;">
             <div>
-                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Kategori *</label>
-                <select id="t_kategori" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                    <option value="ekipman">Ekipman talebi</option>
-                    <option value="izin">İzin / yetki</option>
-                    <option value="rapor">Rapor talebi</option>
-                    <option value="ozel_islem">Özel işlem</option>
-                    <option value="sikayet">Şikayet</option>
-                    <option value="diger">Diğer</option>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Talep Tipi *</label>
+                <select id="t_kategori" onchange="onKategoriChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                    <optgroup label="Operasyon Talepleri" id="optgrpOp">
+                        <option value="stuffing">Konteyner İç Dolum (Stuffing)</option>
+                        <option value="stripping">Konteyner İç Boşaltma (Stripping)</option>
+                        <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+                    </optgroup>
+                    <optgroup label="Genel Talepler">
+                        <option value="ekipman">Ekipman talebi</option>
+                        <option value="izin">İzin / yetki</option>
+                        <option value="rapor">Rapor talebi</option>
+                        <option value="ozel_islem">Özel işlem</option>
+                        <option value="sikayet">Şikayet</option>
+                        <option value="diger">Diğer</option>
+                    </optgroup>
                 </select>
             </div>
+
+            <!-- BL no — sadece stuffing/stripping icin gorunur -->
+            <div id="blNoField" style="display:none;">
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">BL No <span id="blNoZorunlu" style="color:#DC2626; display:none;">*</span></label>
+                <input id="t_bl_no" type="text" placeholder="Örn: R08883642" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:monospace;">
+                <small id="blNoHint" style="color:var(--slate); font-size:0.78rem;">Acente için BL numarası zorunludur.</small>
+            </div>
+
+            <!-- Planlanan tarih — 3.sahis icin auto-populated -->
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Planlanan Operasyon Tarihi</label>
+                <input id="t_planlanan_tarih" type="date" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                <small id="tarihHint" style="color:var(--slate); font-size:0.78rem;">Operasyonu istediğiniz günü seçin (opsiyonel).</small>
+            </div>
+
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Öncelik *</label>
                 <select id="t_oncelik" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
@@ -120,7 +147,7 @@
             </div>
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Detay açıklama</label>
-                <textarea id="t_aciklama" rows="4" placeholder="Detaylı bilgi (opsiyonel)" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:inherit; resize:vertical;"></textarea>
+                <textarea id="t_aciklama" rows="3" placeholder="Konteyner numaraları, miktar, özel notlar (opsiyonel)" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:inherit; resize:vertical;"></textarea>
             </div>
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">İletişim telefon (ops.)</label>
@@ -458,28 +485,96 @@ async function loadRequests() {
     }
 }
 
+// Musteri tipi bilgisi (sayfa yuklenince cekilir, talep formunu ayarlar)
+let CUSTOMER_TIP = null;
+async function loadCustomerInfo() {
+    try {
+        const res = await fetch('/api/portal/my-customer-info');
+        if (!res.ok) return;
+        const info = await res.json();
+        CUSTOMER_TIP = info.tip;
+        const cust = document.getElementById('talepCustInfo');
+        const tipLabel = info.tip === 'acente' ? '🏢 Acente'
+                       : info.tip === '3_sahis' ? '👥 3. Şahıs Müşteri'
+                       : '👤 1. Şahıs Müşteri';
+        cust.innerHTML = `${escapeHtml(info.unvan)} · <strong>${tipLabel}</strong>`;
+        cust.style.display = 'block';
+    } catch (e) {}
+}
+
+function getMinTalepTarihi() {
+    // 3. sahis kurali: bugun+1 (17:00 sonrasi bugun+2)
+    const now = new Date();
+    const min = new Date();
+    if (CUSTOMER_TIP === '3_sahis') {
+        min.setDate(now.getDate() + (now.getHours() >= 17 ? 2 : 1));
+    } else {
+        min.setDate(now.getDate());
+    }
+    return min.toISOString().slice(0, 10);  // YYYY-MM-DD
+}
+
+function onKategoriChange() {
+    const kat = document.getElementById('t_kategori').value;
+    const blField = document.getElementById('blNoField');
+    const blZorunlu = document.getElementById('blNoZorunlu');
+    const isStuffStrip = kat === 'stuffing' || kat === 'stripping';
+    blField.style.display = isStuffStrip ? '' : 'none';
+    if (CUSTOMER_TIP === 'acente' && isStuffStrip) {
+        blZorunlu.style.display = '';
+    } else {
+        blZorunlu.style.display = 'none';
+    }
+}
+
 function openTalepModal() {
-    document.getElementById('t_kategori').value = 'ekipman';
+    document.getElementById('t_kategori').value = 'stripping';
     document.getElementById('t_oncelik').value = 'normal';
     document.getElementById('t_baslik').value = '';
     document.getElementById('t_aciklama').value = '';
     document.getElementById('t_telefon').value = '';
+    document.getElementById('t_bl_no').value = '';
     document.getElementById('talepError').textContent = '';
+
+    // Tarih min ve default
+    const minDate = getMinTalepTarihi();
+    const tarihEl = document.getElementById('t_planlanan_tarih');
+    tarihEl.min = minDate;
+    tarihEl.value = minDate;
+
+    // 3.sahis uyarisi
+    document.getElementById('talep3sahisHint').style.display =
+        (CUSTOMER_TIP === '3_sahis') ? '' : 'none';
+
+    onKategoriChange();
     document.getElementById('talepModal').style.display = 'flex';
 }
 function closeTalepModal() {
     document.getElementById('talepModal').style.display = 'none';
 }
+
 async function submitTalep() {
     const errEl = document.getElementById('talepError');
     errEl.textContent = '';
     const baslik = document.getElementById('t_baslik').value.trim();
     if (baslik.length < 3) { errEl.textContent = 'Başlık en az 3 karakter olmalı'; return; }
+
+    const kategori = document.getElementById('t_kategori').value;
+    const blNo = document.getElementById('t_bl_no').value.trim();
+
+    // Acente stuffing/stripping icin BL zorunlu (client-side)
+    if (CUSTOMER_TIP === 'acente' && (kategori === 'stuffing' || kategori === 'stripping') && !blNo) {
+        errEl.textContent = 'Acente stuffing/stripping için BL numarası zorunlu';
+        return;
+    }
+
     const payload = {
-        kategori: document.getElementById('t_kategori').value,
+        kategori,
         oncelik: document.getElementById('t_oncelik').value,
         baslik,
         aciklama: document.getElementById('t_aciklama').value.trim() || null,
+        bl_no: blNo || null,
+        planlanan_tarih: document.getElementById('t_planlanan_tarih').value || null,
         iletisim_telefon: document.getElementById('t_telefon').value.trim() || null,
     };
     const btn = document.getElementById('talepSaveBtn');
@@ -495,12 +590,17 @@ async function submitTalep() {
             btn.disabled = false; btn.textContent = 'Talep Gönder';
             return;
         }
+        const respData = await res.json();
         closeTalepModal();
         await loadRequests();
-        showAlert('Talep gönderildi.', 'success');
+
         const a = document.getElementById('alertBox');
+        a.classList.add('show');
         a.style.background = '#D1FAE5'; a.style.color = '#065F46';
-        setTimeout(()=> a.classList.remove('show'), 3500);
+        a.textContent = respData.uyari
+            ? `✓ ${respData.talep_no} alındı. ${respData.uyari}`
+            : `✓ ${respData.talep_no} talebi gönderildi.`;
+        setTimeout(()=> a.classList.remove('show'), 6000);
     } catch (e) {
         errEl.textContent = 'Beklenmeyen hata: ' + e.message;
     } finally {
@@ -509,7 +609,7 @@ async function submitTalep() {
 }
 
 (async () => {
-    await loadAccount();
+    await Promise.all([loadAccount(), loadCustomerInfo()]);
     await Promise.all([
         loadVessels(), loadOps(), loadRequests(),
         loadCalcs(), loadInvoices(), loadContainers(), loadPayments(),
