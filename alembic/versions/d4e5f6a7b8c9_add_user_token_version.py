@@ -21,7 +21,17 @@ depends_on = None
 
 
 def upgrade():
-    """Users tablosuna token_version sutunu ekle (default=1)."""
+    """Users tablosuna token_version sutunu ekle (default=1).
+
+    Idempotent: baseline migration zaman zaman regenere edildiginde
+    bu sutunu da iceriyor (line 473). CI fresh DB'de duplicate column
+    hatasi vermesin diye var olup olmadigini kontrol ediyoruz.
+    """
+    bind = op.get_bind()
+    insp = sa.inspect(bind)
+    cols = {c["name"] for c in insp.get_columns("users")}
+    if "token_version" in cols:
+        return  # baseline veya onceki migration zaten ekledi
     op.add_column(
         "users",
         sa.Column(
@@ -35,4 +45,8 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_column("users", "token_version")
+    bind = op.get_bind()
+    insp = sa.inspect(bind)
+    cols = {c["name"] for c in insp.get_columns("users")}
+    if "token_version" in cols:
+        op.drop_column("users", "token_version")
