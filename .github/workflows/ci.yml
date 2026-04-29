@@ -116,8 +116,11 @@ jobs:
              sleep 8 && \
              echo "[deploy] Alembic migration uygulaniyor..." && \
              docker compose exec -T app python -m app.cli alembic_upgrade && \
-             echo "[deploy] Smoke test..." && \
+             echo "[deploy] Caddy reverse proxy reload (yeni app container IP)..." && \
+             docker compose restart caddy 2>/dev/null || true && \
+             sleep 3 && \
+             echo "[deploy] Smoke test (container icinden)..." && \
              docker compose ps app && \
-             curl -fsSL http://localhost:8000/health'
+             docker compose exec -T app python -c "import urllib.request, sys; r = urllib.request.urlopen(\"http://localhost:8000/health\", timeout=5); sys.exit(0 if r.status == 200 else 1)"'
 
           echo "DEPLOY OK"
