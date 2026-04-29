@@ -100,6 +100,11 @@ def setup_database():
     Base.metadata.drop_all(bind=test_engine)
 
 
+# Test ortaminda RLS bypass: tenant context yoksa otomatik on (mevcut listener
+# zaten bunu yapiyor; ek bir bypass gerekmez). Migration'larin RLS policy
+# olusturmasi test'i etkilemez cunku our listener default 'bypass_rls=on' set ediyor.
+
+
 @pytest.fixture(scope="function")
 def db():
     """

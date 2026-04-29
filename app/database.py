@@ -59,13 +59,43 @@ def get_db() -> Generator[Session, None, None]:
 # Bypass: query.execution_options(skip_tenant_filter=True)
 # (admin cross-tenant raporlar icin)
 
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.orm import Session as _Session, with_loader_criteria
 
 
 def _has_tenant_id(model_cls) -> bool:
     """Model'in tenant_id sutunu var mi?"""
     return hasattr(model_cls, "tenant_id")
+
+
+# ============================================================
+# PostgreSQL RLS — connection-level tenant context
+# ============================================================
+# Her session transaction baslangicinda current_tenant_id ContextVar'i
+# SET LOCAL ile baglantiya aktarilir. PostgreSQL RLS policy bunu okuyup
+# row-level filter uygular. Tenant context yoksa bypass_rls aktif.
+#
+# ORM event listener (yukarida) Python seviyesi filter ekler;
+# RLS DB seviyesi belt+suspenders koruma sağlar (ham SQL bile bypass edemez).
+
+
+@event.listens_for(_Session, "after_begin")
+def _set_tenant_context_on_session(session, transaction, connection):
+    """Her session transaction'i basinda RLS context'i SET LOCAL ile aktar."""
+    if not connection.dialect.name == "postgresql":
+        return  # SQLite/test'lerde RLS yok
+
+    from app.tenant_context import current_tenant_id
+    tid = current_tenant_id.get()
+    try:
+        if tid is None:
+            # CLI, migration, admin operations — RLS bypass
+            connection.execute(text("SET LOCAL app.bypass_rls = 'on'"))
+        else:
+            connection.execute(text(f"SET LOCAL app.current_tenant_id = '{tid}'"))
+    except Exception:
+        # SET LOCAL fail ederse (eski PG, custom config) sessizce gec
+        pass
 
 
 @event.listens_for(_Session, "do_orm_execute")

@@ -63,6 +63,16 @@ jobs:
       - name: Lint (ruff)
         run: ruff check . || echo "Lint warnings (non-blocking)"
 
+      - name: Alembic migration drift check
+        # Models <-> DB schema senkronize mi? Drift varsa yeni migration uretilmemis demektir.
+        # Bu adim Q1 W5'te yasanan 'users.token_version eksik' hatasini onler.
+        run: |
+          # Once mevcut migration'lari uygula
+          alembic upgrade head
+          # Sonra model ile DB karsilastir — drift varsa exit 1
+          alembic check
+        timeout-minutes: 5
+
       - name: Run tests
         run: pytest tests/ -v --tb=short
         timeout-minutes: 15
@@ -98,11 +108,16 @@ jobs:
 
           ssh -o StrictHostKeyChecking=no \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            'cd /opt/quayt && \
+            'set -e && \
+             cd /opt/quayt && \
              git pull origin main && \
              docker compose build app && \
              docker compose up -d app && \
-             sleep 5 && \
-             docker compose ps app'
+             sleep 8 && \
+             echo "[deploy] Alembic migration uygulaniyor..." && \
+             docker compose exec -T app python -m app.cli alembic_upgrade && \
+             echo "[deploy] Smoke test..." && \
+             docker compose ps app && \
+             curl -fsSL http://localhost:8000/health'
 
           echo "DEPLOY OK"
