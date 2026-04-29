@@ -27,6 +27,13 @@ class LiquidTank(Base):
     __tablename__ = "liquid_tanks"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     kod: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
     ad: Mapped[str] = mapped_column(String(100), nullable=False)
 
@@ -65,6 +72,13 @@ class LiquidOperation(Base):
     __tablename__ = "liquid_operations"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     operasyon_no: Mapped[str] = mapped_column(
         String(30), unique=True, nullable=False, index=True
     )

@@ -42,6 +42,12 @@ class Berth(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     # Kullaniciya gorunen kod (orn 'PIER-01', 'PIER-6A', 'ANCHORED')
     kod: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)
     ad: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -92,6 +98,12 @@ class BerthAllocation(Base):
     __tablename__ = "berth_allocations"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
 
     berth_id: Mapped[int] = mapped_column(
         ForeignKey("berths.id"), nullable=False, index=True

@@ -23,6 +23,13 @@ class CfsRequest(Base):
     __tablename__ = "cfs_requests"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     talep_no: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
 
     # Tip: stuffing | stripping | transit

@@ -31,6 +31,12 @@ class ArrivalRequest(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     # GYT-2026-NNNNNN auto
     talep_no: Mapped[str] = mapped_column(
         String(30), unique=True, nullable=False, index=True

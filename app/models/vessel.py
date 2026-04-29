@@ -23,7 +23,13 @@ class Vessel(Base):
     __tablename__ = "vessels"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     # Identifiers
     imo: Mapped[int] = mapped_column(Integer, unique=True, index=True, nullable=False)
     mmsi: Mapped[Optional[int]] = mapped_column(Integer, index=True, nullable=True)

@@ -15,7 +15,7 @@ from datetime import datetime
 from app.utils.dt import now_utc
 from typing import Optional
 
-from sqlalchemy import Integer, String, DateTime, Text, JSON, Index
+from sqlalchemy import Integer, String, DateTime, Text, JSON, Index, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -26,6 +26,12 @@ class EventLog(Base):
     __tablename__ = "event_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
 
     # Olay turu — uygulama dilini takip eden semantic key
     # Ornekler:

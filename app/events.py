@@ -24,6 +24,7 @@ import asyncio
 import json
 from datetime import datetime
 from typing import Optional, Any
+from sqlalchemy import event as sa_event
 from sqlalchemy.orm import Session
 
 from app.models import EventLog
@@ -31,6 +32,9 @@ from app.models import EventLog
 
 # Tum aktif SSE subscriber'lari (asyncio Queue'lar)
 _subscribers: list[asyncio.Queue] = []
+
+# Outbox pattern key — session.info'da pending broadcast event'lerini tutar
+_PENDING_KEY = "_pending_event_broadcasts"
 
 
 def _serialize(ev: EventLog) -> dict:
@@ -59,8 +63,14 @@ def record_event(
     detaylar: Optional[dict[str, Any]] = None,
 ) -> EventLog:
     """
-    DB'ye event kaydeder + bus'a publish eder.
-    Idempotent degil (ayni event tekrar cagrilirsa iki kayit yazar).
+    Outbox pattern: DB'ye event yazar, broadcast'i COMMIT'ten sonra yapar.
+
+    Onceki davranis: db.flush() + immediate broadcast — outer transaction
+    rollback edilirse UI'da olmus gibi gorunen event DB'de yok = tutarsizlik.
+
+    Yeni davranis: event DB'ye yaziliyor, broadcast session.info[_PENDING_KEY]'e
+    queue'lanir. SQLAlchemy after_commit hook'u broadcast'i gerceklestirir.
+    Rollback durumunda after_commit calismaz, event broadcast edilmez.
     """
     ev = EventLog(
         tip=tip,
@@ -75,16 +85,39 @@ def record_event(
     db.flush()
     db.refresh(ev)
 
-    # Bus'a publish — subscribers'a aninda gitsin
+    # Outbox: payload'i session.info'da queue'la — commit sonrasi gonderilecek
     payload = _serialize(ev)
-    for q in list(_subscribers):
-        try:
-            q.put_nowait(payload)
-        except asyncio.QueueFull:
-            # Yavas subscriber — atla
-            pass
+    pending = db.info.setdefault(_PENDING_KEY, [])
+    pending.append(payload)
 
     return ev
+
+
+def _broadcast_pending(session: Session) -> None:
+    """Commit sonrasi pending event'leri SSE bus'a yayinla."""
+    pending = session.info.pop(_PENDING_KEY, [])
+    for payload in pending:
+        for q in list(_subscribers):
+            try:
+                q.put_nowait(payload)
+            except asyncio.QueueFull:
+                pass
+
+
+def _clear_pending(session: Session) -> None:
+    """Rollback'te pending event'leri temizle (broadcast etme)."""
+    session.info.pop(_PENDING_KEY, None)
+
+
+# SQLAlchemy lifecycle hook'larina baglan
+@sa_event.listens_for(Session, "after_commit")
+def _after_commit(session):
+    _broadcast_pending(session)
+
+
+@sa_event.listens_for(Session, "after_rollback")
+def _after_rollback(session):
+    _clear_pending(session)
 
 
 async def subscribe() -> asyncio.Queue:

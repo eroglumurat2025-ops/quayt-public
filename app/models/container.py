@@ -24,7 +24,12 @@ class Manifesto(Base):
     __tablename__ = "manifestos"
 
     id = Column(Integer, primary_key=True)
-    
+    # Multi-tenant izolasyon
+    tenant_id = Column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     # Source file info
     dosya_adi = Column(String(255), nullable=False)
     dosya_boyut = Column(Integer, nullable=True)  # bytes
@@ -68,6 +73,11 @@ class BL(Base):
     __tablename__ = "bls"
 
     id = Column(Integer, primary_key=True)
+    # Multi-tenant izolasyon
+    tenant_id = Column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
     manifesto_id = Column(Integer, ForeignKey("manifestos.id"), nullable=True, index=True)
     
     bl_no = Column(String(100), nullable=False, index=True)

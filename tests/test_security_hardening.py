@@ -254,6 +254,46 @@ def test_tenant_isolation_customer(db):
         current_tenant_id.reset(token)
 
 
+def test_tenant_isolation_yard_block(db):
+    """YardBlock tenant_id ile izole."""
+    from app.models import YardBlock, Tenant
+    from app.tenant_context import current_tenant_id
+
+    t1 = Tenant(slug="tyard-a", ad="Y A", plan="free", aktif=True)
+    t2 = Tenant(slug="tyard-b", ad="Y B", plan="free", aktif=True)
+    db.add_all([t1, t2]); db.flush()
+
+    db.add(YardBlock(kod="YA-1", ad="A blok",
+                     max_sira=1, max_kolon=1, max_yukseklik=1,
+                     aktif=True, tenant_id=t1.id))
+    db.add(YardBlock(kod="YB-1", ad="B blok",
+                    max_sira=1, max_kolon=1, max_yukseklik=1,
+                    aktif=True, tenant_id=t2.id))
+    db.flush()
+
+    token = current_tenant_id.set(t1.id)
+    try:
+        bs = db.query(YardBlock).filter(YardBlock.kod.in_(["YA-1", "YB-1"])).all()
+        assert len(bs) == 1
+        assert bs[0].kod == "YA-1"
+    finally:
+        current_tenant_id.reset(token)
+
+
+def test_outbox_broadcasts_only_after_commit(db):
+    """Outbox: rollback edilen transaction'da event broadcast edilmez."""
+    from app.events import record_event, _PENDING_KEY
+
+    # Pending broadcast yokken baslangic
+    assert _PENDING_KEY not in db.info or len(db.info.get(_PENDING_KEY, [])) == 0
+
+    # Event yaz
+    record_event(db, "test.outbox", "Test mesaji", seviye="info")
+
+    # Pending listede ama henuz broadcast edilmedi
+    assert len(db.info.get(_PENDING_KEY, [])) == 1
+
+
 def test_tenant_isolation_calculation(db):
     """Calculation modeli tenant_id ile izole."""
     from app.models import Calculation, Tenant

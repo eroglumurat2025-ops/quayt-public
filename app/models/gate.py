@@ -37,6 +37,12 @@ class GateEvent(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     # Tip: 'gate_in' (giris) | 'gate_out' (cikis) | 'iptal' (yanlis kayit)
     tip: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
 

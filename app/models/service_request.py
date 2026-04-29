@@ -28,6 +28,13 @@ class ServiceRequest(Base):
     __tablename__ = "service_requests"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     talep_no: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
 
     # Kategori: ekipman, izin, rapor, ozel_islem, sikayet, diger
@@ -100,6 +107,12 @@ class TallyRecord(Base):
     __tablename__ = "tally_records"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    # Multi-tenant izolasyon
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
 
     # Kontrol noktasi: kapi | cfs | yard | gemi | tank
     nokta: Mapped[str] = mapped_column(String(20), nullable=False, index=True)

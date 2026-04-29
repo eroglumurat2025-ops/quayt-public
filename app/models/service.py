@@ -25,8 +25,13 @@ class ServiceCategory(Base):
     Examples: Konteyner Y/B, Ardiye, Terminal Hizmetleri, Guvenlik, etc.
     """
     __tablename__ = "service_categories"
-    
+
     id = Column(Integer, primary_key=True)
+    # Multi-tenant izolasyon
+    tenant_id = Column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
     kod = Column(String(20), unique=True, nullable=False)  # KYB, ARD, TER, GUV
     ad = Column(String(100), nullable=False)                # "Konteyner Y/B"
     aciklama = Column(Text)
@@ -49,9 +54,14 @@ class Service(Base):
     Each service is a chargeable operation with automatic AX code.
     """
     __tablename__ = "services"
-    
+
     id = Column(Integer, primary_key=True)
-    
+    # Multi-tenant izolasyon
+    tenant_id = Column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+
     # Identity
     hizmet_kodu = Column(String(50), unique=True, nullable=False, index=True)
     hizmet_adi = Column(String(200), nullable=False)
