@@ -178,13 +178,15 @@ function render(data) {
         </td>`;
         html += `<td>${c.tip}' ${(c.sinif||'').toUpperCase()}</td>`;
         html += `<td>${durumBadge}</td>`;
-        html += `<td class="text-muted" style="font-size:0.813rem; font-family:monospace;">
+        html += `<td class="text-muted" style="font-family:monospace;">
             ${bl.bl_no ? `<a href="/manifests/${m.id}" class="text-muted">${bl.bl_no}</a>` : '—'}
         </td>`;
-        html += `<td class="text-muted" style="font-size:0.813rem;">${gemi}</td>`;
-        html += `<td class="text-muted" style="font-size:0.813rem;">${pol_pod}</td>`;
+        html += `<td class="text-muted">${gemi}</td>`;
+        html += `<td class="text-muted">${pol_pod}</td>`;
         html += `<td class="text-right">${(c.net_agirlik_kg||0).toFixed(0)} kg</td>`;
-        html += `<td class="text-muted" style="font-size:0.75rem;">${(c.cargo_description||'—').substring(0,30)}</td>`;
+        const cargoFull = c.cargo_description || '—';
+        const cargoShort = cargoFull.length > 24 ? cargoFull.substring(0, 24) + '…' : cargoFull;
+        html += `<td class="text-muted" style="max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${cargoFull.replace(/"/g, '&quot;')}">${cargoShort}</td>`;
         html += `</tr>`;
     });
     tbody.innerHTML = html;

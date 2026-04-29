@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Quayt - Intelligence that moves ports{% endblock %}</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-d">
+    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-e">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -128,10 +128,24 @@
 
         .sb-empty { padding: 0.5rem 0.85rem; color: rgba(255,255,255,0.35); font-style: italic; font-size: 0.78rem; }
 
-        /* Main shift when sidebar visible */
-        body.sidebar-open .main-container { margin-left: var(--sidebar-w); transition: margin-left 0.22s ease; }
-        body.sidebar-collapsed .main-container { margin-left: var(--sidebar-w-collapsed); transition: margin-left 0.22s ease; }
-        body.sidebar-hidden .main-container { margin-left: 0; transition: margin-left 0.22s ease; }
+        /* Main shift when sidebar visible — width AYNI ZAMANDA hesaplanir,
+           yoksa 'width:100% + margin-left:240px' = 100vw + 240px ile sayfa
+           saga tasar (yatay scroll). */
+        body.sidebar-open .main-container {
+            margin-left: var(--sidebar-w);
+            width: calc(100% - var(--sidebar-w));
+            transition: margin-left 0.22s ease, width 0.22s ease;
+        }
+        body.sidebar-collapsed .main-container {
+            margin-left: var(--sidebar-w-collapsed);
+            width: calc(100% - var(--sidebar-w-collapsed));
+            transition: margin-left 0.22s ease, width 0.22s ease;
+        }
+        body.sidebar-hidden .main-container {
+            margin-left: 0;
+            width: 100%;
+            transition: margin-left 0.22s ease, width 0.22s ease;
+        }
 
         @media (max-width: 1100px) {
             body.sidebar-open .main-container { margin-left: 0; }
