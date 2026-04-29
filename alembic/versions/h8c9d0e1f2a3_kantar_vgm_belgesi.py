@@ -87,10 +87,12 @@ def upgrade():
             sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="RESTRICT"),
             sa.ForeignKeyConstraint(["kantar_firma_id"], ["kantar_firmalari.id"]),
             sa.ForeignKeyConstraint(["container_id"], ["containers.id"]),
-            sa.UniqueConstraint("dba_belge_no", name="uq_weighing_dba_belge_no"),
+            # NOT: dba_belge_no unique constraint, asagidaki unique index ile saglaniyor
+            # (model'de unique=True + index=True secildigi icin alembic check
+            # tek bir 'unique index' bekliyor — duplicate constraint olmasin)
         )
         op.create_index("ix_weighing_tickets_tenant_id", "weighing_tickets", ["tenant_id"])
-        op.create_index("ix_weighing_tickets_dba_belge_no", "weighing_tickets", ["dba_belge_no"])
+        op.create_index("ix_weighing_tickets_dba_belge_no", "weighing_tickets", ["dba_belge_no"], unique=True)
         op.create_index("ix_weighing_tickets_tartim_tarihi", "weighing_tickets", ["tartim_tarihi"])
         op.create_index("ix_weighing_tickets_konteyner_no", "weighing_tickets", ["konteyner_no"])
         op.create_index("ix_weighing_tickets_arac_plaka", "weighing_tickets", ["arac_plaka"])

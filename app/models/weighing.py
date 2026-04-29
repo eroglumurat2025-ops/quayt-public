@@ -40,15 +40,13 @@ class KantarFirma(Base):
 
     vergi_no: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
     unvan: Mapped[str] = mapped_column(String(200), nullable=False)
-    operator_no: Mapped[str] = mapped_column(
-        String(50), nullable=False,
-        comment="DGM lisans no (orn: DGM.1102560.Y-1.35.385)",
-    )
+    # operator_no = DGM lisans no (orn: DGM.1102560.Y-1.35.385)
+    operator_no: Mapped[str] = mapped_column(String(50), nullable=False)
     kantar_no: Mapped[str] = mapped_column(String(20), nullable=False)
     lokasyon: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    # yontem: yontem1 (direkt tartim) | yontem2 (hesaplanmis)
     yontem: Mapped[str] = mapped_column(
         String(20), default="yontem1", nullable=False,
-        comment="VGM yontemi: yontem1 (direkt tartim) | yontem2 (hesaplanmis)",
     )
 
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -76,9 +74,9 @@ class WeighingTicket(Base):
     )
 
     # ============ Belge bilgisi ============
+    # dba_belge_no: kantar_no + YYYYMMDD + sira (otomatik uretilir)
     dba_belge_no: Mapped[str] = mapped_column(
         String(30), unique=True, nullable=False, index=True,
-        comment="DBA Belge No (otomatik): kantar_no + YYYYMMDD + sira",
     )
     tartim_tarihi: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False, index=True
@@ -124,9 +122,9 @@ class WeighingTicket(Base):
 
     # ============ Notlar / durum ============
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # durum: taslak | kesin | iptal
     durum: Mapped[str] = mapped_column(
         String(20), default="kesin", nullable=False, index=True,
-        comment="taslak | kesin | iptal",
     )
 
     # ============ Yetki ============
