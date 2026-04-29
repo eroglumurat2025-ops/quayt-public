@@ -88,10 +88,12 @@ BASE_DIR = Path(__file__).resolve().parent
 # Bu yolun dışında her yer login ister.
 PUBLIC_PATHS = {
     "/login",
+    "/logout",                    # her durumda cikis yapilabilsin
     "/landing",
     "/about",
     "/demo",
     "/api/auth/login",
+    "/api/auth/logout",           # POST cikis API'i de public
     "/api/saas/demo-request",
     "/api/saas/sign-up",
     "/health",

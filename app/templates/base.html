@@ -182,12 +182,13 @@
                     </div>
                 </div>
 
-                <div class="nav-user" id="navUser" style="display:none;">
-                    <div class="nav-user-info">
+                <!-- Kullanici bilgisi: login gerceklesince doldurulur, ama Cikis her zaman gorunur -->
+                <div class="nav-user" id="navUser">
+                    <div class="nav-user-info" id="navUserInfo" style="display:none;">
                         <span class="nav-user-name" id="navUserName">-</span>
                         <span class="nav-user-role" id="navUserRole">-</span>
                     </div>
-                    <a href="/logout" class="nav-logout">Çıkış</a>
+                    <a href="/logout" class="nav-logout" title="Cikis yap">Çıkış</a>
                 </div>
             </div>
         </div>
@@ -254,7 +255,8 @@
     </footer>
 
     <script>
-        // Aktif kullanıcı bilgisini navbar'a yaz
+        // Aktif kullanici bilgisini navbar'a yaz.
+        // Cikis butonu HER ZAMAN gorunur — kullanici bilgisi (isim/rol) sadece login varsa.
         (async () => {
             try {
                 const res = await fetch('/api/auth/me');
@@ -262,7 +264,7 @@
                 const u = await res.json();
                 document.getElementById('navUserName').textContent = u.ad_soyad || u.kullanici_adi;
                 document.getElementById('navUserRole').textContent = u.rol;
-                document.getElementById('navUser').style.display = 'flex';
+                document.getElementById('navUserInfo').style.display = 'flex';
                 initEventBell();
             } catch (e) { /* sessizce gec */ }
         })();
