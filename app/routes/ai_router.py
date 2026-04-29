@@ -24,6 +24,7 @@ from app.database import get_db
 from app.events import record_event
 from app.ai import config, copilot, ais, predictive, ocr
 from app.models import Vessel
+from app.rate_limit import limiter
 
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
@@ -53,7 +54,9 @@ class CopilotChatRequest(BaseModel):
 
 
 @router.post("/copilot/chat")
+@limiter.limit("30/minute")
 def copilot_chat(
+    request: Request,
     payload: CopilotChatRequest,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),

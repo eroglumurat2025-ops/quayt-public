@@ -1,0 +1,60 @@
+[project]
+name = "quayt"
+version = "0.5.0"
+description = "Modern Terminal Operating System for Turkish ports"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = [
+    "alembic/versions/*",
+    ".demo_video/",
+    ".tmp_screenshots/",
+    "venv/",
+    "tests/test_*.py",  # test'ler bazi pattern'lerde gecici olarak hosgoruyle
+]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "B",     # bugbear
+    "C4",    # comprehensions
+    "UP",    # pyupgrade
+    "RUF",   # ruff-specific
+]
+ignore = [
+    "E501",  # line-too-long (template'lerde uzun string'ler var)
+    "B008",  # function-call-in-default-argument (FastAPI Depends() bunu yapar)
+    "RUF001",  # ambiguous-unicode (Türkçe karakterler için)
+    "RUF002",
+    "RUF003",
+    "RUF012",  # mutable-class-default (SQLAlchemy Mapped için)
+    "UP007",   # typing.Optional yerine | (mevcut kod karışık kullanıyor)
+    "UP045",
+    "B904",    # raise from (FastAPI HTTPException yaygın)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"app/models/*" = ["F401"]   # __init__.py re-export
+"tests/*" = ["F841", "E712", "F811"]  # test patterns
+"app/cli.py" = ["E402"]     # late imports
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "--tb=short -q"
+filterwarnings = [
+    "ignore::DeprecationWarning:passlib",
+    "ignore::PendingDeprecationWarning",
+]

@@ -42,6 +42,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 # Bu sayede app.config import edildiğinde test DB'ye bağlanır.
 os.environ["DATABASE_URL"] = TEST_DB_URL
 
+# Test ortaminda rate limit devre disi (testler hizli sira ile request yapiyor)
+os.environ["RATE_LIMIT_ENABLED"] = "false"
+
 # Şimdi app modülleri test DB ile gelir
 from app.database import Base, get_db
 from app.main import app

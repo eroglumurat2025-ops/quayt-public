@@ -22,11 +22,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy.orm import Session
 
+from fastapi import Request
 from app.auth import hash_password, require_admin
 from app.database import get_db
 from app.events import record_event
 from app.models import Tenant, DemoRequest, User
 from app.notifications import email as mail
+from app.rate_limit import limiter
 
 
 router = APIRouter(prefix="/api/saas", tags=["saas"])
@@ -74,7 +76,8 @@ class SignUpIn(BaseModel):
 # ============================================================
 
 @router.post("/demo-request", status_code=201)
-def create_demo_request(payload: DemoRequestIn, db: Session = Depends(get_db)):
+@limiter.limit("5/hour")
+def create_demo_request(request: Request, payload: DemoRequestIn, db: Session = Depends(get_db)):
     """Public — login gerektirmez. Lead capture."""
     dr = DemoRequest(
         ad_soyad=payload.ad_soyad.strip(),
@@ -117,7 +120,8 @@ def create_demo_request(payload: DemoRequestIn, db: Session = Depends(get_db)):
 
 
 @router.post("/sign-up", status_code=201)
-def sign_up(payload: SignUpIn, db: Session = Depends(get_db)):
+@limiter.limit("3/hour")
+def sign_up(request: Request, payload: SignUpIn, db: Session = Depends(get_db)):
     """
     Yeni tenant + ilk admin kullanici olusturur. 30 gun free trial.
     Public — login gerektirmez.

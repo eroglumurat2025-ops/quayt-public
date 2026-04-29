@@ -21,6 +21,7 @@ from app.database import get_db
 from app.models import User
 from app.auth import verify_password, create_access_token, decode_token
 from app.config import settings
+from app.rate_limit import limiter
 
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -62,7 +63,9 @@ class LoginResponse(BaseModel):
 # ---- Endpoints ----
 
 @router.post("/login", response_model=LoginResponse)
+@limiter.limit("5/minute")
 def login(
+    request: Request,
     data: LoginRequest,
     response: Response,
     db: Session = Depends(get_db),

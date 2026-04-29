@@ -3,8 +3,48 @@ Quayt - Terminal Operating System
 Main FastAPI application.
 """
 
+import os
 from pathlib import Path
 from contextlib import asynccontextmanager
+
+# === Sentry: olası hatalar production'da görünür olsun ===
+# SENTRY_DSN env'inde ayarlandığında etkin. Yoksa no-op.
+SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+SENTRY_ENV = os.getenv("SENTRY_ENVIRONMENT", "production").strip()
+SENTRY_TRACES_SAMPLE_RATE = float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0.1"))
+
+if SENTRY_DSN:
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.fastapi import FastApiIntegration
+        from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+
+        sentry_sdk.init(
+            dsn=SENTRY_DSN,
+            environment=SENTRY_ENV,
+            traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
+            profiles_sample_rate=0.1,
+            integrations=[
+                FastApiIntegration(transaction_style="endpoint"),
+                SqlalchemyIntegration(),
+            ],
+            # PII (kullanıcı verisi) gönderme — KVKK uyumu
+            send_default_pii=False,
+            # Hangi exception'ları gönderme
+            before_send=lambda event, hint: (
+                None
+                if event.get("logger") in ("uvicorn.access",)
+                else event
+            ),
+        )
+        print(f"[Sentry] Initialized (env={SENTRY_ENV})")
+    except Exception as e:
+        print(f"[Sentry] Init failed (devam ediliyor): {e}")
+else:
+    # Sentry kullanilmadiginda log (production'da uyarici)
+    if SENTRY_ENV == "production":
+        print("[Sentry] DSN yapilandirilmadi — production'da set edin (.env: SENTRY_DSN=https://...)")
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -86,6 +126,18 @@ app = FastAPI(
     version="0.4.0",
     lifespan=lifespan,
 )
+
+# Rate limiter — global state (sadece RATE_LIMIT_ENABLED=true ise)
+from app.rate_limit import limiter, RATE_LIMIT_ENABLED
+
+if RATE_LIMIT_ENABLED:
+    from slowapi import _rate_limit_exceeded_handler
+    from slowapi.errors import RateLimitExceeded
+    from slowapi.middleware import SlowAPIMiddleware
+
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_middleware(SlowAPIMiddleware)
 
 
 # --- Security headers middleware ---
