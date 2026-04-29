@@ -30,6 +30,21 @@ TABLES = ["customers", "calculations", "containers", "invoices", "payments"]
 
 def upgrade():
     """Her tabloya tenant_id sutunu + FK + index ekle."""
+    # 0. Default tenant (id=1) garantile — backfill icin gerekli.
+    # Idempotent: zaten varsa atla.
+    op.execute("""
+        INSERT INTO tenants (id, slug, ad, plan, aktif, created_at, updated_at)
+        VALUES (1, 'default', 'Default Tenant', 'enterprise', true, NOW(), NOW())
+        ON CONFLICT (id) DO NOTHING
+    """)
+    # Auto-increment sequence'i ileri al (sign-up'larda id=1 cakismasin)
+    op.execute("""
+        SELECT setval(
+            pg_get_serial_sequence('tenants', 'id'),
+            (SELECT GREATEST(COALESCE(MAX(id), 0), 1) FROM tenants)
+        )
+    """)
+
     for table in TABLES:
         # 1. Sutun ekle (server_default=1 ile mevcut data backfill olur)
         op.add_column(
