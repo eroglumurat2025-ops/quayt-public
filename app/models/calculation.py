@@ -47,6 +47,13 @@ class Calculation(Base):
         nullable=False, default=1, index=True,
     )
 
+    # Optimistic locking — concurrent edit conflict yakalama.
+    # Iki kullanici ayni hesabi ayni anda guncellerse, ikincisi
+    # StaleDataError alir (DB'de version artmis).
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
     # Unique reference (e.g., "MRT-2026-0001")
     ref_no: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
 

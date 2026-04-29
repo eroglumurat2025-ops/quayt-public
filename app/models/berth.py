@@ -105,6 +105,11 @@ class BerthAllocation(Base):
         nullable=False, default=1, index=True,
     )
 
+    # Optimistic locking — Berth Gantt'ta concurrent yanasma duzenleme
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
     berth_id: Mapped[int] = mapped_column(
         ForeignKey("berths.id"), nullable=False, index=True
     )

@@ -36,6 +36,11 @@ class Invoice(Base):
         nullable=False, default=1, index=True,
     )
 
+    # Optimistic locking — Tahakkuk muhasebe acisindan kritik, race condition yasak.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
     # Unique invoice number, e.g. FTR-2026-0001
     fatura_no: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
 

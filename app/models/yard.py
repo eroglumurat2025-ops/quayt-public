@@ -153,6 +153,11 @@ class ContainerSlotAssignment(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
+    # Optimistic locking — concurrent gate-out (tahliye) race koruma
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
     container_id: Mapped[int] = mapped_column(
         ForeignKey("containers.id"), nullable=False, index=True
     )

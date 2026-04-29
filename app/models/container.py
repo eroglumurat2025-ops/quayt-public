@@ -137,6 +137,11 @@ class Container(Base):
         Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
         nullable=False, default=1, index=True,
     )
+    # Optimistic locking — concurrent edit conflict yakalama
+    version = Column(Integer, nullable=False, default=1)
+
+    __mapper_args__ = {"version_id_col": version}
+
     manifesto_id = Column(Integer, ForeignKey("manifestos.id"), nullable=True, index=True)
     bl_id = Column(Integer, ForeignKey("bls.id"), nullable=True, index=True)
     
