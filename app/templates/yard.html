@@ -149,8 +149,8 @@
     }
 
     .slot-cell {
-        flex: 0 0 60px;          /* sabit genislik — flex container icinde tutarli kalsin */
-        height: 40px;            /* sabit yukseklik */
+        flex: 0 0 70px;          /* sabit genislik — flex container icinde tutarli kalsin */
+        height: 48px;            /* sabit yukseklik */
         background: var(--mist);
         border: 1px solid var(--border);
         border-radius: 4px;
@@ -167,9 +167,71 @@
         user-select: none;
     }
     @media (max-width: 700px) {
-        .slot-cell { flex: 0 0 48px; height: 36px; }
+        .slot-cell { flex: 0 0 52px; height: 40px; }
         .slot-row .row-label { flex: 0 0 22px; }
     }
+
+    /* ===== Tam Ekran Modu ===== */
+    /* "Tam Ekran" butonu basilinca body'e .yard-fullscreen class eklenir.
+       Navbar/sidebar/footer gizlenir, yard layout viewport'u doldurur.
+       Slot hucreleri buyutulur (kullanim kolaylasir). */
+    body.yard-fullscreen .navbar,
+    body.yard-fullscreen .sidebar,
+    body.yard-fullscreen .footer,
+    body.yard-fullscreen .page-header {
+        display: none !important;
+    }
+    body.yard-fullscreen .main-container {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: none !important;
+    }
+    body.yard-fullscreen .yard-layout {
+        height: 100vh;
+        grid-template-columns: 280px 1fr;
+        gap: 0;
+    }
+    body.yard-fullscreen .blocks-pane {
+        max-height: 100vh;
+        overflow-y: auto;
+        border-right: 1px solid var(--border);
+    }
+    body.yard-fullscreen .grid-pane {
+        height: 100vh;
+        overflow: auto;
+        padding: 1rem;
+    }
+    /* Tam ekran modunda slot hucreleri %30 daha buyuk */
+    body.yard-fullscreen .slot-cell {
+        flex: 0 0 95px;
+        height: 65px;
+        font-size: 0.85rem;
+    }
+    body.yard-fullscreen .slot-cont {
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+    body.yard-fullscreen .slot-row .row-label {
+        flex: 0 0 36px;
+        font-size: 0.85rem;
+    }
+    /* Tam ekran exit butonu — sag ust kose floating */
+    .yard-fs-exit {
+        display: none;
+        position: fixed;
+        top: 12px; right: 12px;
+        z-index: 9999;
+        background: #DC2626;
+        color: white; border: none;
+        padding: 0.5rem 0.85rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.85rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .yard-fs-exit:hover { background: #991B1B; }
+    body.yard-fullscreen .yard-fs-exit { display: inline-flex; align-items: center; gap: 0.4rem; }
     .slot-cell:hover {
         border-color: var(--teal);
         transform: scale(1.05);
@@ -370,6 +432,7 @@
     </div>
     <div class="flex gap-1">
         <a href="/yard/raporlar" class="btn btn-secondary">📊 Raporlar</a>
+        <button class="btn btn-secondary" onclick="toggleFullscreen()" title="Tam ekran (ESC ile cik)">⛶ Tam Ekran</button>
         <button id="editToggleBtn" class="edit-toggle" onclick="toggleEditMode()">✏ Düzen Modu</button>
         <button class="btn btn-primary" onclick="openNewBlockModal()">+ Yeni Blok</button>
     </div>
@@ -396,6 +459,9 @@
 </div>
 
 <div id="alertBox" class="alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem;"></div>
+
+<!-- Tam ekran modu exit butonu (sadece fullscreen modda gorunur) -->
+<button class="yard-fs-exit" onclick="toggleFullscreen()" title="Tam ekrandan çık (ESC)">✕ Çık</button>
 
 <div class="yard-layout">
     <div class="blocks-pane">
@@ -1223,6 +1289,45 @@ async function quickDeleteSlot(id, kod) {
         showAlert('Hata: ' + e.message, 'error');
     }
 }
+
+// ===== Tam Ekran Modu =====
+// "⛶ Tam Ekran" butonu → body'e yard-fullscreen class ekler.
+// Navbar/sidebar/footer gizlenir, slot hucreleri buyutulur.
+// ESC veya "✕ Çık" butonu ile cikis.
+function toggleFullscreen() {
+    const isFs = document.body.classList.toggle('yard-fullscreen');
+    // Browser fullscreen API (opsiyonel — F11 etkisi)
+    if (isFs) {
+        try {
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        } catch (e) {}
+    } else {
+        try {
+            if (document.exitFullscreen && document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+        } catch (e) {}
+    }
+    // Re-render grid (hucreler buyumus, layout yenilensin)
+    if (CURRENT_BLOCK) renderGrid();
+}
+
+// ESC ile tam ekran cikis
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('yard-fullscreen')) {
+        toggleFullscreen();
+    }
+});
+
+// Browser fullscreen change event'i — F11 ile cikilirsa class'i da kaldir
+document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('yard-fullscreen')) {
+        document.body.classList.remove('yard-fullscreen');
+        if (CURRENT_BLOCK) renderGrid();
+    }
+});
 
 loadBlocks();
 </script>
