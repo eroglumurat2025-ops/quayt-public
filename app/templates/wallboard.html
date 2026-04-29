@@ -44,13 +44,16 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
 .wb-kpi .value { font-size:2.1rem; font-weight:700; line-height:1.1; margin:0.2rem 0; color:var(--c, #00D4D8); }
 .wb-kpi .sub { font-size:0.78rem; color:rgba(255,255,255,0.65); }
 
-.wb-kpi.green   { --c:#10B981; }
-.wb-kpi.amber   { --c:#F59E0B; }
-.wb-kpi.cyan    { --c:#06B6D4; }
-.wb-kpi.violet  { --c:#8B5CF6; }
-.wb-kpi.pink    { --c:#EC4899; }
-.wb-kpi.red     { --c:#EF4444; }
-.wb-kpi.blue    { --c:#3B82F6; }
+/* Wallboard renk paleti — kurumsal turkuaz aile + sinirli durum renkleri.
+   Operasyonel KPI'lar turkuaz tonlarinda, sadece success (yesil) ve
+   warning/critical icin ek renk korunur. */
+.wb-kpi.cyan    { --c:#00D4D8; }   /* turkuaz primary (default) */
+.wb-kpi.violet  { --c:#00A0A4; }   /* turkuaz koyu */
+.wb-kpi.blue    { --c:#0EA5E9; }   /* mavi-turkuaz (info) */
+.wb-kpi.green   { --c:#10B981; }   /* success — finansal positive */
+.wb-kpi.amber   { --c:#F59E0B; }   /* warning — bekleyen, aciliyet */
+.wb-kpi.red     { --c:#EF4444; }   /* critical — alarm */
+.wb-kpi.pink    { --c:#00A0A4; }   /* unify -> turkuaz koyu */
 
 .wb-row { display:grid; grid-template-columns: 2fr 1fr; gap:0.75rem; margin-top:0.75rem; }
 
@@ -72,7 +75,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
     font-size:0.85rem;
 }
 .wb-vessel-row:last-child { border-bottom:none; }
-.wb-vessel-pier { background:rgba(99,102,241,0.18); color:#A5B4FC; padding:0.15rem 0.45rem; border-radius:4px; font-family:monospace; font-size:0.78rem; font-weight:600; }
+.wb-vessel-pier { background:rgba(0,212,216,0.18); color:#5EEAD4; padding:0.15rem 0.45rem; border-radius:4px; font-family:monospace; font-size:0.78rem; font-weight:600; }
 .wb-vessel-name { color:white; font-weight:600; }
 .wb-vessel-eta { color:rgba(255,255,255,0.55); font-size:0.75rem; }
 .wb-vessel-status { font-size:0.7rem; padding:0.13rem 0.4rem; border-radius:4px; font-weight:600; text-transform:uppercase; }
