@@ -50,14 +50,16 @@ def upgrade():
             "service_requests",
             sa.Column("planlanan_tarih", sa.DateTime(), nullable=True),
         )
-        op.create_index("ix_service_requests_planlanan", "service_requests", ["planlanan_tarih"])
+        # Index ismi SQLAlchemy auto-name (column name ile ayni) — alembic
+        # check drift'e takilmasin diye 'ix_<table>_<col>' formati.
+        op.create_index("ix_service_requests_planlanan_tarih", "service_requests", ["planlanan_tarih"])
 
     if not _has_col(insp, "service_requests", "odeme_durumu"):
         op.add_column(
             "service_requests",
             sa.Column("odeme_durumu", sa.String(20), nullable=False, server_default="onaylandi"),
         )
-        op.create_index("ix_service_requests_odeme", "service_requests", ["odeme_durumu"])
+        op.create_index("ix_service_requests_odeme_durumu", "service_requests", ["odeme_durumu"])
 
 
 def downgrade():
@@ -65,10 +67,10 @@ def downgrade():
     insp = sa.inspect(bind)
 
     if _has_col(insp, "service_requests", "odeme_durumu"):
-        op.drop_index("ix_service_requests_odeme", table_name="service_requests")
+        op.drop_index("ix_service_requests_odeme_durumu", table_name="service_requests")
         op.drop_column("service_requests", "odeme_durumu")
     if _has_col(insp, "service_requests", "planlanan_tarih"):
-        op.drop_index("ix_service_requests_planlanan", table_name="service_requests")
+        op.drop_index("ix_service_requests_planlanan_tarih", table_name="service_requests")
         op.drop_column("service_requests", "planlanan_tarih")
     if _has_col(insp, "service_requests", "bl_no"):
         op.drop_index("ix_service_requests_bl_no", table_name="service_requests")
