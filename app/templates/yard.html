@@ -171,74 +171,37 @@
         .slot-row .row-label { flex: 0 0 22px; }
     }
 
-    /* ===== Tam Ekran Modu ===== */
-    /* "Tam Ekran" butonu basilinca body'e .yard-fullscreen class eklenir.
-       Navbar/sidebar/footer gizlenir, yard layout viewport'u doldurur.
-       Slot hucreleri buyutulur (kullanim kolaylasir). */
-    body.yard-fullscreen .navbar,
-    body.yard-fullscreen .sidebar,
-    body.yard-fullscreen .footer,
-    body.yard-fullscreen .page-header {
-        display: none !important;
-    }
-    body.yard-fullscreen .main-container {
-        margin: 0 !important;
-        padding: 0 !important;
+    /* ===== Buyutulmus Mod (v3) =====
+       Navbar/footer DURUR, sadece sidebar ve sayfa header'i gizlenir.
+       Slot boyutlari render aninda JS ile inline style olarak yazilir
+       (CSS specificity ve browser cache sorunlarini bypass eder). */
+    body.yard-expanded .sidebar { display: none !important; }
+    body.yard-expanded .footer { display: none !important; }
+    body.yard-expanded .main-container {
+        margin-left: 0 !important;
+        padding: 0.75rem 1rem !important;
         max-width: none !important;
     }
-    body.yard-fullscreen .yard-layout {
-        height: 100vh;
-        grid-template-columns: 280px 1fr;
-        gap: 0;
+    body.yard-expanded .page-header { margin-bottom: 0.5rem !important; }
+    body.yard-expanded .page-title { font-size: 1.1rem !important; }
+    body.yard-expanded .page-subtitle { display: none !important; }
+
+    body.yard-expanded .yard-layout {
+        grid-template-columns: 240px 1fr;
+        gap: 0.5rem;
     }
-    body.yard-fullscreen .blocks-pane {
-        max-height: 100vh;
+    body.yard-expanded .blocks-pane {
+        max-height: calc(100vh - 130px);
         overflow-y: auto;
-        border-right: 1px solid var(--border);
     }
-    body.yard-fullscreen .grid-pane {
-        height: 100vh;
+    body.yard-expanded .grid-pane {
+        max-height: calc(100vh - 130px);
         overflow: auto;
-        padding: 1rem;
+        padding: 0.5rem;
     }
-    /* Tam ekran modunda slot hucreleri (FIT-TO-SCREEN v2):
-       Satirdaki tum slot'lar esit genislikte yayilir, kullanilabilir
-       alanin tamamini doldurur. Min 48px (cok slot okunabilir kalsin),
-       max 120px (az slot asiri buyumesin). Yatay scroll yok. */
-    body.yard-fullscreen .slot-grid {
-        gap: 6px;
-        width: 100%;
-    }
-    body.yard-fullscreen .slot-row {
-        gap: 6px;
-        justify-content: flex-start;
-        width: 100%;
-    }
-    body.yard-fullscreen .slot-cell {
-        flex-grow: 1 !important;
-        flex-shrink: 1 !important;
-        flex-basis: 0 !important;
-        min-width: 48px !important;
-        max-width: 120px !important;
-        height: clamp(54px, 7vh, 78px) !important;
-        font-size: 0.95rem;
-    }
-    body.yard-fullscreen .slot-cont {
-        font-size: 0.85rem;
-        font-weight: 600;
-    }
-    body.yard-fullscreen .slot-row .row-label {
-        flex: 0 0 38px !important;
-        font-size: 0.95rem;
-    }
-    /* Yatay scroll fullscreen'de istemiyoruz — slot'lar her zaman sigsin */
-    body.yard-fullscreen .grid-pane {
-        overflow-x: hidden;
-        width: 100%;
-    }
-    body.yard-fullscreen .slots-area {
-        width: 100%;
-    }
+    body.yard-expanded .slot-grid { gap: 5px; }
+    body.yard-expanded .slot-row { gap: 5px; }
+    /* Slot hucre boyutu render aninda JS ile inline yazilir */
     /* Tam ekran exit butonu — sag ust kose floating */
     .yard-fs-exit {
         display: none;
@@ -255,7 +218,7 @@
         box-shadow: 0 4px 12px rgba(0,0,0,0.25);
     }
     .yard-fs-exit:hover { background: #991B1B; }
-    body.yard-fullscreen .yard-fs-exit { display: inline-flex; align-items: center; gap: 0.4rem; }
+    body.yard-expanded .yard-fs-exit { display: inline-flex; align-items: center; gap: 0.4rem; }
     .slot-cell:hover {
         border-color: var(--teal);
         transform: scale(1.05);
@@ -456,7 +419,7 @@
     </div>
     <div class="flex gap-1">
         <a href="/yard/raporlar" class="btn btn-secondary">📊 Raporlar</a>
-        <button class="btn btn-secondary" onclick="toggleFullscreen()" title="Tam ekran (ESC ile cik)">⛶ Tam Ekran</button>
+        <button id="expandBtn" class="btn btn-secondary" onclick="toggleExpanded()" title="Buyut/kucult (ESC ile kucult)">⛶ Büyüt</button>
         <button id="editToggleBtn" class="edit-toggle" onclick="toggleEditMode()">✏ Düzen Modu</button>
         <button class="btn btn-primary" onclick="openNewBlockModal()">+ Yeni Blok</button>
     </div>
@@ -485,7 +448,7 @@
 <div id="alertBox" class="alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem;"></div>
 
 <!-- Tam ekran modu exit butonu (sadece fullscreen modda gorunur) -->
-<button class="yard-fs-exit" onclick="toggleFullscreen()" title="Tam ekrandan çık (ESC)">✕ Çık</button>
+<button class="yard-fs-exit" onclick="toggleExpanded()" title="Kucult (ESC)">⤢ Küçült</button>
 
 <div class="yard-layout">
     <div class="blocks-pane">
@@ -1314,44 +1277,75 @@ async function quickDeleteSlot(id, kod) {
     }
 }
 
-// ===== Tam Ekran Modu =====
-// "⛶ Tam Ekran" butonu → body'e yard-fullscreen class ekler.
-// Navbar/sidebar/footer gizlenir, slot hucreleri buyutulur.
-// ESC veya "✕ Çık" butonu ile cikis.
-function toggleFullscreen() {
-    const isFs = document.body.classList.toggle('yard-fullscreen');
-    // Browser fullscreen API (opsiyonel — F11 etkisi)
-    if (isFs) {
-        try {
-            if (document.documentElement.requestFullscreen) {
-                document.documentElement.requestFullscreen().catch(() => {});
-            }
-        } catch (e) {}
-    } else {
-        try {
-            if (document.exitFullscreen && document.fullscreenElement) {
-                document.exitFullscreen().catch(() => {});
-            }
-        } catch (e) {}
-    }
-    // Re-render grid (hucreler buyumus, layout yenilensin)
-    if (CURRENT_BLOCK) renderGrid();
+// ===== Buyut/Kucult Modu (v3) =====
+// "⛶ Buyut" butonu -> body'e yard-expanded class ekler.
+// Sidebar gizlenir, navbar DURUR. ESC ile cikis.
+// Slot hucreleri JS ile inline width/height yazilir (CSS bypass).
+function toggleExpanded() {
+    const isExp = document.body.classList.toggle('yard-expanded');
+    const btn = document.getElementById('expandBtn');
+    if (btn) btn.innerHTML = isExp ? '⤢ Küçült' : '⛶ Büyüt';
+    // Inline slot fit hesapla
+    requestAnimationFrame(() => fitSlotsToScreen());
 }
 
-// ESC ile tam ekran cikis
+// Slot hucrelerinin genisligini/yuksekligini satira gore esit dagit.
+// Inline style ile yazar -> CSS specificity sorunu yok, browser CSS
+// cache'i bile bunu engelleyemez. Buyutulmus modda yatay scroll cikmaz.
+function fitSlotsToScreen() {
+    const expanded = document.body.classList.contains('yard-expanded');
+    document.querySelectorAll('.slot-row').forEach(row => {
+        const cells = row.querySelectorAll('.slot-cell');
+        if (cells.length === 0) return;
+        if (!expanded) {
+            // Normal mod -> inline style'i temizle, CSS varsayilanini birak
+            cells.forEach(c => { c.style.removeProperty('flex'); c.style.removeProperty('width'); c.style.removeProperty('height'); c.style.removeProperty('font-size'); });
+            return;
+        }
+        // Buyutulmus mod -> satira esit dagit
+        const labelEl = row.querySelector('.row-label');
+        const labelW = labelEl ? labelEl.offsetWidth : 38;
+        const gap = 5;
+        const rowW = row.offsetWidth - labelW - 4;
+        const totalGap = (cells.length - 1) * gap;
+        const cellW = Math.max(48, Math.min(120, Math.floor((rowW - totalGap) / cells.length)));
+        const cellH = Math.max(50, Math.min(78, Math.floor(cellW * 0.7)));
+        cells.forEach(c => {
+            c.style.cssText += `;flex:0 0 ${cellW}px !important;width:${cellW}px !important;height:${cellH}px !important;font-size:${cellW > 80 ? '0.95rem' : '0.82rem'} !important;`;
+        });
+    });
+}
+
+// ESC ile kucult
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && document.body.classList.contains('yard-fullscreen')) {
-        toggleFullscreen();
+    if (e.key === 'Escape' && document.body.classList.contains('yard-expanded')) {
+        toggleExpanded();
     }
 });
 
-// Browser fullscreen change event'i — F11 ile cikilirsa class'i da kaldir
-document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && document.body.classList.contains('yard-fullscreen')) {
-        document.body.classList.remove('yard-fullscreen');
-        if (CURRENT_BLOCK) renderGrid();
-    }
+// Pencere boyutu degisirse fit yeniden hesapla
+let _fitTimer;
+window.addEventListener('resize', () => {
+    clearTimeout(_fitTimer);
+    _fitTimer = setTimeout(fitSlotsToScreen, 120);
 });
+
+// Slot grid DOM'u her degistiginde fit'i tekrar uygula (renderGrid sonrasi).
+// Boylece renderGrid fonksiyonunu sarmalamadan otomatik calisir.
+(function watchSlotGrid() {
+    const watch = () => {
+        const target = document.querySelector('.grid-pane');
+        if (!target) { setTimeout(watch, 200); return; }
+        let pending = false;
+        const observer = new MutationObserver(() => {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(() => { pending = false; fitSlotsToScreen(); });
+        });
+        observer.observe(target, { childList: true, subtree: true });
+    };
+    watch();
+})();
 
 loadBlocks();
 </script>
