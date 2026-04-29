@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konteyner Sorgu - Quayt</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-29-i">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body {
+    margin: 0; padding: 0;
+    background: #F8FAFC;
+    font-family: 'Inter', sans-serif;
+    color: #0A2540;
+}
+.public-nav {
+    background: #0A2540; padding: 0.75rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.public-nav .logo { display: flex; align-items: center; gap: 0.6rem; color: white; text-decoration: none; }
+.public-nav .logo-text { font-size: 1.15rem; font-weight: 700; }
+.public-nav .nav-actions { display: flex; gap: 0.5rem; }
+.public-nav .nav-actions a {
+    padding: 0.45rem 0.95rem; border-radius: 6px; text-decoration: none;
+    color: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.2);
+    font-size: 0.9rem; font-weight: 500;
+}
+.public-nav .nav-actions a:hover { background: rgba(255,255,255,0.1); color: white; }
+.public-nav .nav-actions a.primary {
+    background: #00D4D8; color: #0A2540; border-color: #00D4D8; font-weight: 600;
+}
+.public-nav .nav-actions a.primary:hover { background: #00A0A4; color: white; }
+
+.page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+.track-hero {
+    background: linear-gradient(135deg, #0A2540 0%, #1E3A5F 60%, #00A0A4 100%);
+    color: white; border-radius: 12px;
+    padding: 2.2rem 2.5rem; margin-bottom: 1.5rem;
+    text-align: center;
+}
+.track-hero h1 { margin: 0 0 0.4rem; font-size: 1.9rem; font-weight: 700; }
+.track-hero p { margin: 0; opacity: 0.85; font-size: 1.05rem; }
+
+.track-form {
+    background: white; border: 1px solid #E2E8F0; border-radius: 12px;
+    padding: 1.5rem 2rem; margin-bottom: 1.5rem;
+    max-width: 720px; margin-left: auto; margin-right: auto;
+    box-shadow: 0 4px 16px rgba(10, 37, 64, 0.06);
+}
+.track-form-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.track-tab-btn {
+    padding: 0.55rem 1.1rem; border: 1px solid #E2E8F0; background: white;
+    border-radius: 6px; cursor: pointer; font-size: 0.92rem; color: #64748B;
+}
+.track-tab-btn.active { background: #0A2540; color: white; border-color: #0A2540; }
+
+.track-form-row { display: flex; gap: 0.75rem; align-items: stretch; }
+.track-form input {
+    flex: 1; padding: 0.85rem 1rem; border: 1px solid #E2E8F0;
+    border-radius: 8px; font-size: 1.05rem; outline: none;
+    font-family: inherit;
+}
+.track-form input:focus { border-color: #00D4D8; box-shadow: 0 0 0 3px rgba(0,212,216,0.15); }
+.track-form button {
+    padding: 0.85rem 1.75rem; background: #00D4D8; color: #0A2540;
+    border: 0; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: background 0.15s;
+}
+.track-form button:hover { background: #00A0A4; color: white; }
+.track-form-hint { font-size: 0.85rem; color: #64748B; margin-top: 0.55rem; }
+
+.track-results { max-width: 1100px; margin: 0 auto; }
+.track-error {
+    background: #FEE2E2; color: #991B1B; padding: 0.85rem 1rem;
+    border-radius: 8px; margin-bottom: 1rem; text-align: center; font-weight: 500;
+}
+.track-result-card {
+    background: white; border: 1px solid #E2E8F0; border-radius: 12px;
+    padding: 1.5rem 1.75rem; margin-bottom: 1rem; position: relative;
+    box-shadow: 0 2px 8px rgba(10, 37, 64, 0.05);
+}
+.track-result-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 5px; background: #00A0A4; border-radius: 12px 0 0 12px;
+}
+
+.tr-head {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid #E2E8F0;
+    flex-wrap: wrap; gap: 0.75rem;
+}
+.tr-head h3 {
+    margin: 0; font-size: 1.4rem; font-family: monospace;
+    color: #0A2540; letter-spacing: 0.5px;
+}
+.tr-head .meta { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.badge {
+    padding: 0.3rem 0.75rem; border-radius: 6px; font-size: 0.78rem;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.badge-saha { background: #D1FAE5; color: #065F46; }
+.badge-cikti { background: #FEF3C7; color: #92400E; }
+.badge-yok { background: #F1F5F9; color: #64748B; }
+.badge-dolu { background: #DBEAFE; color: #1E40AF; }
+.badge-bos { background: #F3E8FF; color: #6B21A8; }
+
+.tr-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.85rem 1.5rem; margin-bottom: 1rem;
+}
+.tr-cell .label {
+    display: block; font-size: 0.72rem; color: #64748B;
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.2rem;
+}
+.tr-cell .value { font-size: 1rem; color: #0A2540; font-weight: 500; }
+.mono { font-family: monospace; }
+
+.tr-section-title {
+    font-size: 0.95rem; font-weight: 700; color: #0A2540;
+    margin: 1rem 0 0.6rem; padding-top: 0.85rem; border-top: 1px solid #E2E8F0;
+}
+.tr-services-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.tr-services-table th, .tr-services-table td {
+    padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #E2E8F0;
+}
+.tr-services-table th {
+    background: #F1F5F9; font-size: 0.75rem; text-transform: uppercase;
+    letter-spacing: 0.5px; color: #64748B; font-weight: 600;
+}
+.tr-services-table td.text-right, .tr-services-table th.text-right { text-align: right; }
+.tr-services-empty {
+    text-align: center; padding: 1rem; color: #64748B; font-style: italic;
+    font-size: 0.88rem;
+}
+
+.tr-stats-banner {
+    display: flex; gap: 2rem; padding: 1rem 1.25rem;
+    background: linear-gradient(135deg, #F0F9FA 0%, #E0F4F5 100%);
+    border-radius: 8px; margin-bottom: 1rem; flex-wrap: wrap;
+}
+.tr-stats-banner .stat .v {
+    font-size: 1.7rem; font-weight: 700; color: #00A0A4; line-height: 1;
+}
+.tr-stats-banner .stat .l {
+    font-size: 0.72rem; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 0.25rem;
+}
+
+.bl-summary {
+    background: linear-gradient(135deg, #FEF3C7 0%, #FED7AA 100%);
+    padding: 0.9rem 1.25rem; border-radius: 8px;
+    color: #92400E; font-weight: 500; margin-bottom: 1rem;
+}
+.bl-summary strong { color: #78350F; font-weight: 700; }
+
+.public-footer {
+    text-align: center; margin: 3rem 0 1rem; color: #64748B; font-size: 0.85rem;
+}
+.public-footer a { color: #00A0A4; text-decoration: none; font-weight: 500; }
+.public-footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<nav class="public-nav">
+    <a href="/landing" class="logo">
+        <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="18" stroke="#00D4D8" stroke-width="2"/>
+            <circle cx="20" cy="20" r="12" stroke="#00D4D8" stroke-width="1.5" opacity="0.6"/>
+            <circle cx="20" cy="20" r="2.5" fill="#00D4D8"/>
+        </svg>
+        <span class="logo-text">Quayt</span>
+    </a>
+    <div class="nav-actions">
+        <a href="/landing">Anasayfa</a>
+        <a href="/login" class="primary">Giriş Yap</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="track-hero">
+        <h1>🔎 Konteyner / BL Sorgu</h1>
+        <p>Konteyner numarası veya BL numarası ile statü, gemi, ardiye ve hizmetleri görün — giriş yapmadan.</p>
+    </div>
+
+    <div class="track-form">
+        <div class="track-form-tabs">
+            <button class="track-tab-btn active" data-type="container" onclick="setSearchType('container', this)">📦 Konteyner No</button>
+            <button class="track-tab-btn" data-type="bl" onclick="setSearchType('bl', this)">📋 BL No</button>
+        </div>
+        <div class="track-form-row">
+            <input id="searchInput" type="text" placeholder="Örn: TCLU1234567" autofocus autocomplete="off">
+            <button onclick="doSearch()">Sorgula</button>
+        </div>
+        <div class="track-form-hint" id="searchHint">
+            En az 4 karakter girin. Konteyner numarası harf+sayı (örn TCLU1234567).
+        </div>
+    </div>
+
+    <div id="results" class="track-results"></div>
+</div>
+
+<div class="public-footer">
+    <p>Quayt — Intelligence that moves ports</p>
+    <p style="margin-top:0.4rem;"><a href="/login">Giriş Yap</a> · <a href="/landing">Anasayfa</a></p>
+</div>
+
+<script>
+let SEARCH_TYPE = 'container';
+
+function setSearchType(t, btn) {
+    SEARCH_TYPE = t;
+    document.querySelectorAll('.track-tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const inp = document.getElementById('searchInput');
+    const hint = document.getElementById('searchHint');
+    if (t === 'container') {
+        inp.placeholder = 'Örn: TCLU1234567';
+        hint.textContent = 'En az 4 karakter girin. Konteyner numarası harf+sayı (örn TCLU1234567).';
+    } else {
+        inp.placeholder = 'Örn: R08883642';
+        hint.textContent = 'En az 3 karakter girin. BL numarası ile sorgulayın.';
+    }
+    inp.focus();
+    inp.value = '';
+}
+
+document.getElementById('searchInput').addEventListener('keypress', e => {
+    if (e.key === 'Enter') doSearch();
+});
+
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+async function doSearch() {
+    const val = document.getElementById('searchInput').value.trim();
+    const results = document.getElementById('results');
+    if (val.length < 3) {
+        results.innerHTML = '<div class="track-error">En az 3 karakter girin.</div>';
+        return;
+    }
+    results.innerHTML = '<div style="text-align:center; padding:2rem; color:#64748B;">Sorgulanıyor...</div>';
+
+    const param = SEARCH_TYPE === 'container' ? 'konteyner_no' : 'bl_no';
+    try {
+        const res = await fetch(`/api/public/track?${param}=${encodeURIComponent(val)}`);
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            const detail = err.detail || `Hata ${res.status}`;
+            if (res.status === 429) {
+                results.innerHTML = '<div class="track-error">⏱ Çok fazla istek. Lütfen 1 dakika bekleyip tekrar deneyin.</div>';
+            } else {
+                results.innerHTML = `<div class="track-error">${escapeHtml(detail)}</div>`;
+            }
+            return;
+        }
+        const data = await res.json();
+        renderResults(data);
+    } catch (e) {
+        results.innerHTML = `<div class="track-error">Beklenmeyen hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderResults(data) {
+    const results = document.getElementById('results');
+    if (!data.results || data.results.length === 0) {
+        results.innerHTML = '<div class="track-error">Sonuç bulunamadı.</div>';
+        return;
+    }
+
+    let html = '';
+
+    if (data.search_type === 'bl') {
+        html += `<div class="bl-summary">
+            BL <strong>${escapeHtml(data.bl_no)}</strong> altında
+            <strong>${data.konteyner_sayisi}</strong> konteyner bulundu.
+        </div>`;
+    }
+
+    data.results.forEach(c => {
+        const yard = c.yard;
+        let yardBadge = '<span class="badge badge-yok">Saha kaydı yok</span>';
+        if (yard) {
+            if (yard.saha_da) yardBadge = '<span class="badge badge-saha">SAHADA</span>';
+            else yardBadge = '<span class="badge badge-cikti">ÇIKMIŞ</span>';
+        }
+        const durBadge = c.durum === 'dolu'
+            ? '<span class="badge badge-dolu">DOLU</span>'
+            : c.durum === 'bos' ? '<span class="badge badge-bos">BOŞ</span>'
+            : '';
+
+        const gemi = c.gemi || {};
+        const gelisDate = gemi.gelis_tarihi ? new Date(gemi.gelis_tarihi).toLocaleDateString('tr-TR') : '—';
+        const gateInDate = yard && yard.gate_in_tarihi ? new Date(yard.gate_in_tarihi).toLocaleDateString('tr-TR') : '—';
+
+        let statsBanner = '';
+        if (c.ardiye_gun !== null && c.ardiye_gun !== undefined) {
+            statsBanner += `<div class="stat"><div class="v">${c.ardiye_gun}</div><div class="l">Ardiye Günü</div></div>`;
+        }
+        statsBanner += `<div class="stat"><div class="v">${(c.verilen_hizmetler || []).length}</div><div class="l">Verilen Hizmet</div></div>`;
+        if (c.net_agirlik_kg) {
+            statsBanner += `<div class="stat"><div class="v">${(c.net_agirlik_kg/1000).toFixed(1)}t</div><div class="l">Net Ağırlık</div></div>`;
+        }
+
+        html += `<div class="track-result-card">
+            <div class="tr-head">
+                <h3>${escapeHtml(c.konteyner_no || '?')}</h3>
+                <div class="meta">${durBadge} ${yardBadge}</div>
+            </div>
+
+            <div class="tr-stats-banner">${statsBanner}</div>
+
+            <div class="tr-grid">
+                <div class="tr-cell"><span class="label">Tip / Sınıf</span><span class="value mono">${escapeHtml(c.tip||'?')}' ${escapeHtml((c.sinif||'').toUpperCase())}</span></div>
+                <div class="tr-cell"><span class="label">Rejim</span><span class="value">${escapeHtml(c.rejim || '—')}</span></div>
+                <div class="tr-cell"><span class="label">BL No</span><span class="value mono">${escapeHtml(c.bl_no || '—')}</span></div>
+                <div class="tr-cell"><span class="label">Gemi</span><span class="value">${escapeHtml(gemi.ad || '—')}</span></div>
+                <div class="tr-cell"><span class="label">Sefer</span><span class="value mono">${escapeHtml(gemi.sefer_no || '—')}</span></div>
+                <div class="tr-cell"><span class="label">Geliş Tarihi</span><span class="value">${gelisDate}</span></div>
+                ${yard && yard.saha_da ? `
+                <div class="tr-cell"><span class="label">Yard Pozisyonu</span><span class="value mono">${escapeHtml(yard.blok_kodu || '?')} / ${escapeHtml(yard.slot_kodu || '?')}</span></div>
+                <div class="tr-cell"><span class="label">Gate-In Tarihi</span><span class="value">${gateInDate}</span></div>
+                ` : ''}
+            </div>`;
+
+        const services = c.verilen_hizmetler || [];
+        html += `<div class="tr-section-title">📋 Verilen Hizmetler</div>`;
+        if (services.length === 0) {
+            html += '<div class="tr-services-empty">Bu konteyner için kesinleşmiş hizmet kaydı yok.</div>';
+        } else {
+            html += `<table class="tr-services-table"><thead><tr>
+                <th>Hizmet Kodu</th><th>Hizmet Adı</th>
+                <th class="text-right">Miktar</th><th class="text-right">Gün</th>
+            </tr></thead><tbody>`;
+            services.forEach(s => {
+                html += `<tr>
+                    <td class="mono">${escapeHtml(s.hizmet_kodu)}</td>
+                    <td>${escapeHtml(s.hizmet_adi)}</td>
+                    <td class="text-right">${s.miktar || '—'} ${escapeHtml(s.birim || '')}</td>
+                    <td class="text-right">${s.gun_sayisi || '—'}</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+        }
+
+        html += '</div>';
+    });
+
+    results.innerHTML = html;
+}
+</script>
+</body>
+</html>

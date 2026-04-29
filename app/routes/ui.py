@@ -189,6 +189,14 @@ def admin_users_page(request: Request):
     )
 
 
+@router.get("/sorgu", response_class=HTMLResponse)
+def public_track_page(request: Request):
+    """Public konteyner / BL sorgu sayfasi (login gerekmez)."""
+    return templates.TemplateResponse(
+        request=request, name="track.html", context={},
+    )
+
+
 @router.get("/reports/{report_key}", response_class=HTMLResponse)
 def report_view(report_key: str, request: Request):
     """Tek rapor sayfasi — filter + dinamik tablo + Excel/CSV export."""

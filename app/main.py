@@ -81,6 +81,7 @@ from app.routes import notifications as notif_routes
 from app.routes import bi as bi_routes
 from app.routes import auth as auth_routes
 from app.routes import admin_users
+from app.routes import public_track
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -93,10 +94,12 @@ PUBLIC_PATHS = {
     "/landing",
     "/about",
     "/demo",
+    "/sorgu",                     # public konteyner/BL sorgu sayfasi
     "/api/auth/login",
     "/api/auth/logout",           # POST cikis API'i de public
     "/api/saas/demo-request",
     "/api/saas/sign-up",
+    "/api/public/track",          # public sorgu endpoint
     "/health",
     "/favicon.ico",
 }
@@ -259,6 +262,7 @@ app.include_router(saas.router)
 app.include_router(notif_routes.router)
 app.include_router(bi_routes.router)
 app.include_router(admin_users.router)
+app.include_router(public_track.router)
 
 
 @app.get("/health")
