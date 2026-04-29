@@ -231,6 +231,28 @@ document.getElementById('searchInput').addEventListener('keypress', e => {
     if (e.key === 'Enter') doSearch();
 });
 
+// URL'den otomatik sorgu (Landing'den gelirken konteyner_no=X veya bl_no=X)
+(function autoQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const cn = params.get('konteyner_no');
+    const bl = params.get('bl_no');
+    if (cn) {
+        SEARCH_TYPE = 'container';
+        document.querySelectorAll('.track-tab-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.type === 'container');
+        });
+        document.getElementById('searchInput').value = cn;
+        doSearch();
+    } else if (bl) {
+        SEARCH_TYPE = 'bl';
+        document.querySelectorAll('.track-tab-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.type === 'bl');
+        });
+        document.getElementById('searchInput').value = bl;
+        doSearch();
+    }
+})();
+
 function escapeHtml(s) {
     return (s || '').toString()
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
