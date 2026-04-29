@@ -2,24 +2,20 @@
 {% block title %}Raporlar - Quayt{% endblock %}
 {% block content %}
 <style>
-.r-cat { margin-bottom:1.25rem; }
-.r-cat-title { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.7px; color:var(--slate); font-weight:700; margin:0.5rem 0 0.55rem; }
-.r-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:0.75rem; }
+.r-cat { margin-bottom:1.5rem; }
+.r-cat-title { font-size:0.85rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--slate); font-weight:700; margin:0.5rem 0 0.65rem; }
+.r-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:1rem; }
 .r-card {
-    background:var(--white); border:1px solid var(--border); border-radius:10px;
-    padding:0.85rem 1rem; text-decoration:none; color:var(--ocean);
-    transition:all 0.15s; position:relative; overflow:hidden;
-    display:flex; flex-direction:column; gap:0.3rem; min-height:110px;
+    background:var(--white); border:1px solid var(--border); border-radius:12px;
+    padding:1rem 1.15rem; text-decoration:none; color:var(--ocean);
+    transition:all 0.18s; position:relative; overflow:hidden;
+    display:flex; flex-direction:column; gap:0.4rem; min-height:120px;
 }
 .r-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px rgba(10,37,64,0.08); border-color:var(--teal); }
-.r-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--c, var(--teal)); }
-.r-card.fin { --c:#10B981; }
-.r-card.op  { --c:#0EA5E9; }
-.r-card.op2 { --c:#7C3AED; }
-.r-card.audit { --c:#F59E0B; }
-.r-title { font-size:0.95rem; font-weight:700; line-height:1.2; }
-.r-desc { font-size:0.78rem; color:var(--slate); flex-grow:1; line-height:1.35; }
-.r-foot { font-size:0.7rem; color:var(--teal); font-weight:600; }
+.r-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:#00A0A4; opacity:0.85; }
+.r-title { font-size:1.1rem; font-weight:700; line-height:1.25; }
+.r-desc { font-size:0.92rem; color:var(--slate); flex-grow:1; line-height:1.4; }
+.r-foot { font-size:0.82rem; color:#00A0A4; font-weight:600; }
 </style>
 
 <div class="page-header">

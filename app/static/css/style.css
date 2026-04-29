@@ -16,7 +16,7 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-html { font-size: 14px; }
+html { font-size: 15px; }
 
 body {
     font-family: 'Inter', -apple-system, sans-serif;
@@ -37,8 +37,8 @@ body {
 }
 
 .nav-container {
-    max-width: 1280px;
-    margin: 0 auto;
+    max-width: none;
+    margin: 0;
     padding: 0 1.5rem;
     display: flex;
     justify-content: space-between;
@@ -84,9 +84,9 @@ body {
 
 .main-container {
     flex: 1;
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 1.5rem;
+    max-width: none;          /* sayfayi sag kenara kadar doldur */
+    margin: 0;
+    padding: 1.5rem 2rem;
     width: 100%;
 }
 

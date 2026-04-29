@@ -201,19 +201,37 @@
         overflow: auto;
         padding: 1rem;
     }
-    /* Tam ekran modunda slot hucreleri %30 daha buyuk */
+    /* Tam ekran modunda slot hucreleri:
+       - Satira esit dagilim (flex: 1 1 0) — satirdaki tum slot'lar ayni
+         genislikte ve toplamda kullanilabilir alani doldurur.
+       - min-width 50px: cok slot olsa bile okunabilir kalir.
+       - max-width 110px: az slot olunca asiri buyumesin.
+       - Yukseklik viewport'a duyarli (clamp): 55-78px arasi. */
+    body.yard-fullscreen .slot-grid {
+        gap: 6px;
+    }
+    body.yard-fullscreen .slot-row {
+        gap: 6px;
+        justify-content: stretch;
+    }
     body.yard-fullscreen .slot-cell {
-        flex: 0 0 95px;
-        height: 65px;
-        font-size: 0.85rem;
+        flex: 1 1 0;
+        min-width: 50px;
+        max-width: 110px;
+        height: clamp(55px, 7.5vh, 78px);
+        font-size: 0.95rem;
     }
     body.yard-fullscreen .slot-cont {
-        font-size: 0.78rem;
+        font-size: 0.85rem;
         font-weight: 600;
     }
     body.yard-fullscreen .slot-row .row-label {
-        flex: 0 0 36px;
-        font-size: 0.85rem;
+        flex: 0 0 38px;
+        font-size: 0.95rem;
+    }
+    /* Yatay scroll fullscreen'de istemiyoruz — slot'lar sigsin */
+    body.yard-fullscreen .grid-pane {
+        overflow-x: hidden;
     }
     /* Tam ekran exit butonu — sag ust kose floating */
     .yard-fs-exit {

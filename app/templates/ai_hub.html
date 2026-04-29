@@ -2,21 +2,23 @@
 {% block title %}AI Asistan - Quayt{% endblock %}
 {% block content %}
 <style>
-.ai-hero { background:linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #EC4899 100%); color:white; border-radius:12px; padding:1.25rem 1.5rem; margin-bottom:1.25rem; position:relative; overflow:hidden; }
-.ai-hero h1 { margin:0 0 0.4rem; font-size:1.4rem; }
-.ai-hero p { margin:0; opacity:0.9; }
+.ai-hero { background:linear-gradient(135deg, #0A2540 0%, #1E3A5F 60%, #00A0A4 100%); color:white; border-radius:12px; padding:1.5rem 2rem; margin-bottom:1.5rem; position:relative; overflow:hidden; }
+.ai-hero h1 { margin:0 0 0.4rem; font-size:1.7rem; }
+.ai-hero p { margin:0; opacity:0.9; font-size:1rem; }
 
-.ai-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; }
-.ai-card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; }
-.ai-card h3 { margin:0 0 0.5rem; font-size:1.05rem; display:flex; align-items:center; gap:0.4rem; }
+.ai-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; }
+.ai-card { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:1.15rem 1.35rem; position:relative; }
+.ai-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:#00A0A4; border-radius:12px 0 0 12px; opacity:0.85; }
+.ai-card h3 { margin:0 0 0.6rem; font-size:1.15rem; display:flex; align-items:center; gap:0.4rem; }
+.ai-card p { font-size:0.92rem; }
 .ai-status-dot { width:8px; height:8px; border-radius:50%; }
 .ai-status-dot.ready { background:#10B981; }
 .ai-status-dot.mock { background:#F59E0B; }
 .ai-status-dot.off { background:#94A3B8; }
-.ai-meta { font-size:0.75rem; color:var(--slate); margin-top:0.4rem; }
+.ai-meta { font-size:0.85rem; color:var(--slate); margin-top:0.45rem; }
 
-.ai-feature { display:flex; align-items:center; gap:0.5rem; padding:0.4rem 0; font-size:0.85rem; }
-.ai-feature .k { color:var(--slate); width:90px; }
+.ai-feature { display:flex; align-items:center; gap:0.5rem; padding:0.4rem 0; font-size:0.92rem; }
+.ai-feature .k { color:var(--slate); width:100px; }
 .ai-feature .v { color:var(--ocean); font-weight:500; }
 
 #alertBox { padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none; }
