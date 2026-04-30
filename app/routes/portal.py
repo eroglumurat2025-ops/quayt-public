@@ -134,6 +134,97 @@ def my_calculations(
     return result
 
 
+@router.get("/pending-approval-invoices")
+def pending_approval_invoices(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """
+    Acente onayina gonderilmis tahakkuklar — acente onaylar/reddeder.
+    Sadece acente kullanicisina ait (customer_id eslesen).
+    """
+    cid = _resolve_customer_id(current_user, db)
+    rows = (
+        db.query(Invoice, Calculation)
+        .join(Calculation, Invoice.calculation_id == Calculation.id)
+        .filter(Calculation.customer_id == cid)
+        .filter(Invoice.acente_onay_durumu == "beklemede")
+        .filter(Invoice.durum != "iptal")
+        .order_by(desc(Invoice.created_at))
+        .all()
+    )
+    return [
+        {
+            "id": inv.id,
+            "fatura_no": inv.fatura_no,
+            "calculation_id": calc.id,
+            "ref_no": calc.ref_no,
+            "tarih": inv.tarih.isoformat(),
+            "gemi_adi": calc.gemi_adi,
+            "sefer_no": calc.sefer_no,
+            "kalem_sayisi": len(inv.items),
+            "ara_toplam_usd": inv.ara_toplam_usd,
+            "kdv_usd": inv.kdv_usd,
+            "genel_toplam_usd": inv.genel_toplam_usd,
+            "kur_usd_tl": inv.kur_usd_tl,
+            "aciklama": inv.aciklama,
+            "olusturan_kullanici": inv.olusturan_kullanici,
+        }
+        for inv, calc in rows
+    ]
+
+
+@router.post("/invoices/{invoice_id}/approve")
+def approve_invoice(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Acente tahakkugu onaylar. Cari kaydi acilir."""
+    cid = _resolve_customer_id(current_user, db)
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+    calc = db.query(Calculation).filter(Calculation.id == inv.calculation_id).first()
+    if not calc or calc.customer_id != cid:
+        raise HTTPException(403, "Bu tahakkuk size ait degil")
+    if inv.acente_onay_durumu != "beklemede":
+        raise HTTPException(400, f"Onay icin uygun degil ({inv.acente_onay_durumu})")
+    inv.acente_onay_durumu = "onayli"
+    inv.acente_onay_tarihi = now_utc()
+    inv.acente_onay_yapan = current_user.kullanici_adi
+    db.commit()
+    return {"id": inv.id, "fatura_no": inv.fatura_no, "durum": "onayli"}
+
+
+class _AcenteRed(BaseModel):
+    sebep: str = Field(..., min_length=3, max_length=500)
+
+
+@router.post("/invoices/{invoice_id}/reject")
+def reject_invoice(
+    invoice_id: int,
+    payload: _AcenteRed,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Acente tahakkugu reddeder."""
+    cid = _resolve_customer_id(current_user, db)
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+    calc = db.query(Calculation).filter(Calculation.id == inv.calculation_id).first()
+    if not calc or calc.customer_id != cid:
+        raise HTTPException(403, "Bu tahakkuk size ait degil")
+    if inv.acente_onay_durumu != "beklemede":
+        raise HTTPException(400, "Bu tahakkuk zaten karara baglanmis")
+    inv.acente_onay_durumu = "red"
+    inv.acente_red_sebebi = payload.sebep
+    inv.acente_onay_yapan = current_user.kullanici_adi
+    db.commit()
+    return {"id": inv.id, "fatura_no": inv.fatura_no, "durum": "red"}
+
+
 @router.get("/my-invoices")
 def my_invoices(
     limit: int = 50,

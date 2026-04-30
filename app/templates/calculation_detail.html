@@ -496,6 +496,21 @@ async function loadInvoices() {
                 ? `<button class="btn btn-sm" style="background:#DBEAFE; color:#1E40AF; border:1px solid #93C5FD; margin-right:0.25rem;" onclick="openMarkSentModal(${inv.id}, '${inv.fatura_no}')">ERP'ye Gonderildi</button>`
                 : '';
 
+            // Acente onay akisi
+            const ad = inv.acente_onay_durumu || 'yok';
+            let acenteBadge = '';
+            let acenteBtn = '';
+            if (ad === 'beklemede') {
+                acenteBadge = '<span class="badge" style="background:#FEF3C7; color:#92400E; font-size:0.7rem;">ACENTE BEKLIYOR</span>';
+            } else if (ad === 'onayli') {
+                acenteBadge = '<span class="badge" style="background:#D1FAE5; color:#065F46; font-size:0.7rem;">✓ ACENTE ONAYLI</span>';
+            } else if (ad === 'red') {
+                acenteBadge = '<span class="badge" style="background:#FEE2E2; color:#991B1B; font-size:0.7rem;" title="' + (inv.acente_red_sebebi || '').replace(/"/g, '&quot;') + '">✕ ACENTE RED</span>';
+            }
+            if (ad === 'yok' || ad === 'red') {
+                acenteBtn = `<button class="btn btn-sm" style="background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; margin-right:0.25rem;" onclick="sendToAgent(${inv.id}, '${inv.fatura_no}')">📤 Acente'ye Gönder</button>`;
+            }
+
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${inv.fatura_no}</td>
                 <td>${dtStr}</td>
@@ -503,9 +518,10 @@ async function loadInvoices() {
                 <td class="text-right">${inv.item_count}</td>
                 <td class="text-right text-bold">$${inv.genel_toplam_usd.toFixed(2)}</td>
                 <td class="text-right text-muted">${inv.genel_toplam_tl.toFixed(2)} TL</td>
-                <td><span class="badge" style="${localBadge} font-size:0.7rem;">${inv.durum.toUpperCase()}</span></td>
+                <td><span class="badge" style="${localBadge} font-size:0.7rem;">${inv.durum.toUpperCase()}</span>${acenteBadge ? '<br>' + acenteBadge : ''}</td>
                 <td><span class="badge" style="${erpStyle} font-size:0.7rem;">${erpLabel}</span>${erpExtra}</td>
                 <td style="text-align:right; white-space:nowrap;">
+                    ${acenteBtn}
                     ${sendBtn}
                     <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary" style="margin-right:0.25rem;">PDF</a>
                     <a href="/api/invoices/${inv.id}/excel" class="btn btn-sm btn-secondary">Excel</a>
@@ -534,6 +550,22 @@ function openMarkSentModal(invoiceId, faturaNo) {
 
 function closeMarkSentModal() {
     document.getElementById('markSentModal').style.display = 'none';
+}
+
+// Acente onay akisi — tarife birimi tahakkugu acenteye onaya gonderir
+async function sendToAgent(invoiceId, faturaNo) {
+    if (!confirm(`${faturaNo} tahakkuğunu ACENTEYE ONAYA gönder?\n\n• Acente kendi portalında görür\n• Onaylarsa CARI kaydı açılır (finans takip eder)\n• Reddederse düzeltme yapılır`)) return;
+    try {
+        const r = await fetch(`/api/invoices/${invoiceId}/acente-gonder`, {method: 'POST'});
+        if (!r.ok) {
+            const d = await r.json().catch(()=>({}));
+            alert('Hata: ' + (d.detail || r.status));
+            return;
+        }
+        alert(`✓ ${faturaNo} acente onayına gönderildi`);
+        if (typeof loadInvoices === 'function') loadInvoices();
+        else location.reload();
+    } catch (e) { alert('Hata: ' + e.message); }
 }
 
 async function submitMarkSent() {

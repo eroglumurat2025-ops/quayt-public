@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Cari Hesaplar - Quayt{% endblock %}
+{% block content %}
+<style>
+.cari-stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.85rem; margin-bottom:1rem; }
+.cari-stat {
+    background:white; border:1px solid var(--border); border-radius:10px;
+    padding:0.85rem 1rem; position:relative; overflow:hidden;
+}
+.cari-stat::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+    background:var(--c, var(--teal)); opacity:0.85;
+}
+.cari-stat .l { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--slate); font-weight:600; }
+.cari-stat .v { font-size:1.55rem; font-weight:700; color:var(--c, var(--ocean)); margin:0.2rem 0 0.1rem; }
+.cari-stat .s { font-size:0.78rem; color:var(--slate); }
+.cari-stat.green { --c:#10B981; }
+.cari-stat.amber { --c:#F59E0B; }
+.cari-stat.cyan  { --c:#00D4D8; }
+.cari-stat.red   { --c:#EF4444; }
+
+.tahsil-acik   { background:#FEF3C7; color:#92400E; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+.tahsil-kismi  { background:#DBEAFE; color:#1E40AF; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+.tahsil-kapali { background:#D1FAE5; color:#065F46; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📊 Cari Hesaplar</h1>
+        <p class="page-subtitle">Acente onayı verilmiş ama henüz tahsil edilmemiş tahakkuklar — finans takip listesi</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/" class="btn btn-secondary">← Ana Menü</a>
+        <a href="/vezne" class="btn btn-primary">→ Vezne (Tahsilat)</a>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="cari-stats">
+    <div class="cari-stat amber"><div class="l">Açık Cari (Adet)</div><div class="v" id="sCount">—</div><div class="s">Tahakkuk sayısı</div></div>
+    <div class="cari-stat red"><div class="l">Toplam Bakiye</div><div class="v" id="sBakiye">$ —</div><div class="s">USD</div></div>
+    <div class="cari-stat green"><div class="l">Tahsil Edilen</div><div class="v" id="sTahsil">$ —</div><div class="s">USD</div></div>
+    <div class="cari-stat cyan"><div class="l">Toplam Tahakkuk</div><div class="v" id="sTotal">$ —</div><div class="s">USD</div></div>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Fatura No</th>
+                <th>Müşteri</th>
+                <th>Tip</th>
+                <th class="text-right">Toplam</th>
+                <th class="text-right">Tahsil</th>
+                <th class="text-right">Bakiye</th>
+                <th>Durum</th>
+                <th>Onay Tarihi</th>
+                <th>Onaylayan</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="cariTbody">
+            <tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Yükleniyor...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+function escapeHtml(s) { return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function fmt(n) { return (n || 0).toFixed(2); }
+
+(async () => {
+    const tbody = document.getElementById('cariTbody');
+    try {
+        const list = await (await fetch('/api/invoices/cari/list?limit=500')).json();
+
+        // Stats
+        let totalSum = 0, tahsilSum = 0, bakiyeSum = 0;
+        list.forEach(c => {
+            totalSum += c.genel_toplam_usd || 0;
+            tahsilSum += c.tahsil_edilen_usd || 0;
+            bakiyeSum += c.bakiye_usd || 0;
+        });
+        document.getElementById('sCount').textContent = list.length;
+        document.getElementById('sBakiye').textContent = '$ ' + fmt(bakiyeSum);
+        document.getElementById('sTahsil').textContent = '$ ' + fmt(tahsilSum);
+        document.getElementById('sTotal').textContent = '$ ' + fmt(totalSum);
+
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Açık cari yok. Acente onaylı tüm tahakkuklar tahsil edilmiş.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = list.map(c => {
+            const dt = c.acente_onay_tarihi ? new Date(c.acente_onay_tarihi).toLocaleDateString('tr-TR') : '—';
+            const tipBadge = c.customer_tip === 'acente' ? '🏢' : c.customer_tip === '3_sahis' ? '👥' : '👤';
+            const dStat = c.tahsil_durumu;
+            return `<tr>
+                <td><a href="/calculations/${c.calculation_id}" class="text-bold text-teal" style="font-family:monospace;">${escapeHtml(c.fatura_no)}</a></td>
+                <td>${tipBadge} ${escapeHtml(c.customer_unvan)}</td>
+                <td><small style="color:var(--slate);">${escapeHtml(c.customer_tip || '')}</small></td>
+                <td class="text-right text-bold">$${fmt(c.genel_toplam_usd)}</td>
+                <td class="text-right" style="color:#10B981;">$${fmt(c.tahsil_edilen_usd)}</td>
+                <td class="text-right text-bold" style="color:${c.bakiye_usd > 0.01 ? '#DC2626' : '#10B981'};">$${fmt(c.bakiye_usd)}</td>
+                <td><span class="tahsil-${dStat}">${dStat === 'kapali' ? '✓ Kapalı' : dStat === 'kismi' ? 'Kısmi' : 'Açık'}</span></td>
+                <td class="text-muted">${dt}</td>
+                <td class="text-muted" style="font-size:0.82rem;">${escapeHtml(c.acente_onay_yapan || '—')}</td>
+                <td>
+                    <a href="/api/invoices/${c.invoice_id}/pdf" target="_blank" class="btn btn-sm btn-secondary">📄 PDF</a>
+                </td>
+            </tr>`;
+        }).join('');
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="10" style="padding:2rem; text-align:center; color:#DC2626;">Hata: ${escapeHtml(e.message)}</td></tr>`;
+    }
+})();
+</script>
+{% endblock %}

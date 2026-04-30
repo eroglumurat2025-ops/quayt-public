@@ -90,6 +90,19 @@ class Invoice(Base):
     iptal_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     iptal_yapan: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
+    # Acente onay akisi (yeni): tarife birimi tahakkuk olusturup acente'ye
+    # onaya gonderir. Acente onay verince cari kaydi olusur (finans takibe alir).
+    # 'yok'        -> acente onay akisinda degil (1.sahis musteri tahakkugu)
+    # 'beklemede'  -> tarife acente'ye gonderdi, acente bekliyor
+    # 'onayli'    -> acente onayladi (CARI ACILDI - finans takip eder)
+    # 'red'        -> acente reddetti (tarife duzeltir veya iptal eder)
+    acente_onay_durumu: Mapped[str] = mapped_column(
+        String(20), default="yok", nullable=False, index=True
+    )
+    acente_onay_tarihi: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    acente_red_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    acente_onay_yapan: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
     # ERP entegrasyon durumu (dis fatura programi):
     # 'beklemede' (default) -> 'gonderildi' -> 'fatura_kesildi' / 'reddedildi'
     erp_durum: Mapped[str] = mapped_column(

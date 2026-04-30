@@ -228,6 +228,15 @@ def admin_anchor_zones_page(request: Request):
     )
 
 
+@router.get("/cari", response_class=HTMLResponse)
+def cari_page(request: Request):
+    """Cari hesaplar — acente onaylanmis ama tahsil edilmemis tahakkuklar.
+    Finans/Vezne ekibi takip eder."""
+    return templates.TemplateResponse(
+        request=request, name="cari.html", context={},
+    )
+
+
 @router.get("/reports/{report_key}", response_class=HTMLResponse)
 def report_view(report_key: str, request: Request):
     """Tek rapor sayfasi — filter + dinamik tablo + Excel/CSV export."""

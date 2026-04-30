@@ -141,7 +141,7 @@ MENU_KEY_PREFIXES = [
     # Rihtim Operasyon
     "/manifests", "/arrival", "/berth", "/equipment", "/liquid", "/vessels",
     # Tarife
-    "/services", "/customers", "/vezne", "/calculations",
+    "/services", "/customers", "/vezne", "/calculations", "/cari",
     # Diger UI
     "/reports", "/integrations", "/ai", "/portal",
     # Yonetim

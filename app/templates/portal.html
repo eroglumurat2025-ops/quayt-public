@@ -58,6 +58,7 @@
     <button class="portal-tab" data-pane="ais">🛰 Gemi Takip (AIS)</button>
     <button class="portal-tab" data-pane="vesselEvents">🔔 Bildirim Geçmişi</button>
     <button class="portal-tab" data-pane="ops">🔴 Canlı Operasyon</button>
+    <button class="portal-tab" data-pane="approvals">✅ Onay Bekleyen <span id="approvalsBadge" style="display:none; background:#DC2626; color:white; padding:0.1rem 0.45rem; border-radius:10px; font-size:0.7rem; margin-left:0.25rem;">0</span></button>
     <button class="portal-tab" data-pane="requests">📩 Taleplerim</button>
     <button class="portal-tab" data-pane="containers">📦 Konteynerler</button>
     <button class="portal-tab" data-pane="calcs">📋 Hesaplar</button>
@@ -150,6 +151,15 @@
         <button class="btn btn-sm btn-secondary" onclick="loadOps()">🔄 Yenile</button>
     </div>
     <div id="opsBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<!-- Onay Bekleyen Tahakkuklar (Acente) -->
+<div id="pane-approvals" class="portal-pane">
+    <div style="margin-bottom:0.75rem;">
+        <h3 style="margin:0; font-size:1.05rem;">✅ Onay Bekleyen Tahakkuklar</h3>
+        <small style="color:var(--slate);">Tarife biriminden onaya gönderilen tahakkukları onaylayın veya reddedin. Onay sonrası cari kaydı açılır, finans takibe alır.</small>
+    </div>
+    <div id="approvalsBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
 
 <!-- Talepler -->
@@ -813,6 +823,86 @@ async function untrackVessel(subId, vesselName) {
     }
 }
 
+// ============= Acente Onay Bekleyen Tahakkuklar =============
+async function loadApprovals() {
+    try {
+        const list = await (await fetch('/api/portal/pending-approval-invoices')).json();
+        const badge = document.getElementById('approvalsBadge');
+        if (list.length > 0) {
+            badge.textContent = list.length;
+            badge.style.display = 'inline-block';
+        } else {
+            badge.style.display = 'none';
+        }
+        if (!list.length) {
+            document.getElementById('approvalsBody').innerHTML = '<div class="empty-state">Onayınızı bekleyen tahakkuk yok.</div>';
+            return;
+        }
+        let html = '<div style="display:flex; flex-direction:column; gap:0.85rem;">';
+        list.forEach(inv => {
+            const dt = new Date(inv.tarih).toLocaleDateString('tr-TR');
+            html += `<div style="background:white; border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.4rem; border-left:4px solid #F59E0B;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.1rem; color:var(--ocean); font-family:monospace;">${escapeHtml(inv.fatura_no)}</h3>
+                        <div style="font-size:0.82rem; color:var(--slate); margin-top:0.2rem;">
+                            Ref: ${escapeHtml(inv.ref_no || '—')} · ${escapeHtml(inv.gemi_adi || '—')} ${inv.sefer_no ? '/ '+escapeHtml(inv.sefer_no) : ''} · ${dt}
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:1.4rem; font-weight:700; color:#00A0A4;">$${(inv.genel_toplam_usd||0).toFixed(2)}</div>
+                        <div style="font-size:0.78rem; color:var(--slate);">${inv.kalem_sayisi} kalem · KDV: $${(inv.kdv_usd||0).toFixed(2)}</div>
+                    </div>
+                </div>
+                ${inv.aciklama ? `<div style="margin-top:0.6rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px; font-size:0.88rem;">${escapeHtml(inv.aciklama)}</div>` : ''}
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.85rem; padding-top:0.6rem; border-top:1px solid var(--border); flex-wrap:wrap; gap:0.5rem;">
+                    <span style="font-size:0.78rem; color:var(--slate);">Düzenleyen: ${escapeHtml(inv.olusturan_kullanici || '—')}</span>
+                    <div style="display:flex; gap:0.5rem;">
+                        <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary">📄 PDF Görüntüle</a>
+                        <button onclick="rejectInvoice(${inv.id}, '${escapeHtml(inv.fatura_no)}')" class="btn btn-sm" style="background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5;">✕ Reddet</button>
+                        <button onclick="approveInvoice(${inv.id}, '${escapeHtml(inv.fatura_no)}')" class="btn btn-sm btn-primary" style="background:#10B981;">✓ Onayla</button>
+                    </div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        document.getElementById('approvalsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('approvalsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+    }
+}
+
+async function approveInvoice(id, faturaNo) {
+    if (!confirm(`${faturaNo} tahakkuğunu ONAYLA?\n\nOnayladığınızda:\n• Cari kaydınız açılır\n• Finans takibe başlar\n• Tahsilat süreci başlar`)) return;
+    const r = await fetch(`/api/portal/invoices/${id}/approve`, {method: 'POST'});
+    if (r.ok) {
+        showAlert(`✓ ${faturaNo} onaylandı, cari kaydı açıldı.`, 'success');
+        const a = document.getElementById('alertBox');
+        a.style.background = '#D1FAE5'; a.style.color = '#065F46';
+        setTimeout(()=>a.classList.remove('show'), 4000);
+        await loadApprovals();
+    } else {
+        const d = await r.json().catch(()=>({}));
+        alert('Hata: ' + (d.detail || r.status));
+    }
+}
+
+async function rejectInvoice(id, faturaNo) {
+    const sebep = prompt(`${faturaNo} tahakkuğunu REDDETMEK için sebep girin:`);
+    if (!sebep || sebep.length < 3) return;
+    const r = await fetch(`/api/portal/invoices/${id}/reject`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({sebep})
+    });
+    if (r.ok) {
+        showAlert(`✕ ${faturaNo} reddedildi`, 'success');
+        await loadApprovals();
+    } else {
+        const d = await r.json().catch(()=>({}));
+        alert('Hata: ' + (d.detail || r.status));
+    }
+}
+
 // ============= Vessel Events / Bildirim Gecmisi =============
 async function loadVesselEvents() {
     try {
@@ -861,7 +951,7 @@ async function loadVesselEvents() {
     await Promise.all([loadAccount(), loadCustomerInfo()]);
     await Promise.all([
         loadVessels(), loadOps(), loadRequests(), loadTrackedVessels(),
-        loadVesselEvents(),
+        loadVesselEvents(), loadApprovals(),
         loadCalcs(), loadInvoices(), loadContainers(), loadPayments(),
     ]);
 })();

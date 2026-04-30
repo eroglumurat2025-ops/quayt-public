@@ -82,6 +82,11 @@ class InvoiceResponse(BaseModel):
     erp_gonderim_tarihi: Optional[datetime] = None
     erp_referans: Optional[str] = None
     erp_yanit: Optional[str] = None
+    # Acente onay akisi (yeni)
+    acente_onay_durumu: str = "yok"
+    acente_onay_tarihi: Optional[datetime] = None
+    acente_red_sebebi: Optional[str] = None
+    acente_onay_yapan: Optional[str] = None
     aciklama: Optional[str] = None
     olusturan_kullanici: Optional[str] = None
     created_at: datetime
@@ -389,6 +394,155 @@ def mark_invoice_sent(
     db.commit()
     db.refresh(inv)
     return InvoiceResponse.model_validate(inv)
+
+
+# ============================================================
+# Acente onay akisi (yeni)
+# ============================================================
+
+
+class AcenteRedRequest(BaseModel):
+    sebep: str = Field(..., min_length=3, max_length=500)
+
+
+@router.post("/{invoice_id}/acente-gonder", response_model=InvoiceResponse)
+def send_to_agent_for_approval(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Tarife birimi tahakkugu acente onayina gonderir.
+    durum 'yok' veya 'red' -> 'beklemede'."""
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+    if inv.durum == "iptal":
+        raise HTTPException(400, "Iptal tahakkuk gonderilemez")
+    if inv.acente_onay_durumu == "onayli":
+        raise HTTPException(400, "Bu tahakkuk zaten acente tarafindan onaylanmis")
+    inv.acente_onay_durumu = "beklemede"
+    inv.acente_red_sebebi = None
+    record_event(
+        db, tip="invoice.acente_sent",
+        mesaj=f"Tahakkuk {inv.fatura_no} acente onayina gonderildi",
+        entity_tipi="invoice", entity_id=inv.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit(); db.refresh(inv)
+    return InvoiceResponse.model_validate(inv)
+
+
+@router.post("/{invoice_id}/acente-onayla", response_model=InvoiceResponse)
+def agent_approve(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Acente kullanicisi (rol=musteri, customer_id=invoice'in musterisi)
+    tahakkugu onaylar. Cari kaydi bu noktada acilmis sayilir."""
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+    if inv.acente_onay_durumu != "beklemede":
+        raise HTTPException(400, f"Onay icin uygun durum degil ({inv.acente_onay_durumu})")
+    # Acente kullanici customer_id eslesmesi
+    if current_user.rol == "musteri":
+        if not current_user.customer_id or current_user.customer_id != inv.calculation.customer_id:
+            raise HTTPException(403, "Bu tahakkuk size ait degil")
+    inv.acente_onay_durumu = "onayli"
+    inv.acente_onay_tarihi = now_utc()
+    inv.acente_onay_yapan = current_user.kullanici_adi
+    record_event(
+        db, tip="invoice.acente_approved",
+        mesaj=f"Tahakkuk {inv.fatura_no} acente tarafindan onaylandi (CARI ACILDI)",
+        entity_tipi="invoice", entity_id=inv.id,
+        kullanici=current_user.kullanici_adi, seviye="success",
+    )
+    db.commit(); db.refresh(inv)
+    return InvoiceResponse.model_validate(inv)
+
+
+@router.post("/{invoice_id}/acente-reddet", response_model=InvoiceResponse)
+def agent_reject(
+    invoice_id: int,
+    data: AcenteRedRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Acente tahakkugu reddeder. Tarife duzeltir veya iptal eder."""
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+    if inv.acente_onay_durumu != "beklemede":
+        raise HTTPException(400, "Bu tahakkuk zaten karara baglanmis")
+    if current_user.rol == "musteri":
+        if not current_user.customer_id or current_user.customer_id != inv.calculation.customer_id:
+            raise HTTPException(403, "Bu tahakkuk size ait degil")
+    inv.acente_onay_durumu = "red"
+    inv.acente_red_sebebi = data.sebep
+    inv.acente_onay_yapan = current_user.kullanici_adi
+    record_event(
+        db, tip="invoice.acente_rejected",
+        mesaj=f"Tahakkuk {inv.fatura_no} acente tarafindan reddedildi: {data.sebep[:80]}",
+        entity_tipi="invoice", entity_id=inv.id,
+        kullanici=current_user.kullanici_adi, seviye="warning",
+    )
+    db.commit(); db.refresh(inv)
+    return InvoiceResponse.model_validate(inv)
+
+
+@router.get("/cari/list")
+def cari_list(
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Cari kayitlar (acente onayli + henuz tahsil edilmemis tahakkuklar).
+
+    Tarife/Vezne/Finans paneli bu listeyi gorur. Her satir:
+        invoice no + customer + tutar + acente onay tarihi +
+        tahsil edilen + bakiye.
+    """
+    from app.models import Calculation, Customer, Payment
+    from sqlalchemy import func
+
+    q = (
+        db.query(Invoice, Calculation, Customer)
+        .join(Calculation, Invoice.calculation_id == Calculation.id)
+        .outerjoin(Customer, Calculation.customer_id == Customer.id)
+        .filter(Invoice.acente_onay_durumu == "onayli")
+        .filter(Invoice.durum != "iptal")
+        .order_by(Invoice.acente_onay_tarihi.desc())
+        .limit(limit)
+    )
+
+    out = []
+    for inv, calc, cust in q.all():
+        # Bu calculation icin yapilan tahsilatlar (varsa) — bakiye hesabi
+        tahsil = (
+            db.query(func.coalesce(func.sum(Payment.tutar_usd), 0.0))
+            .filter(Payment.calculation_id == calc.id)
+            .filter(Payment.durum == "tamamlandi")
+            .scalar() or 0.0
+        )
+        bakiye = round(inv.genel_toplam_usd - tahsil, 2)
+        out.append({
+            "invoice_id": inv.id,
+            "fatura_no": inv.fatura_no,
+            "calculation_id": calc.id,
+            "ref_no": calc.ref_no,
+            "customer_id": cust.id if cust else None,
+            "customer_unvan": cust.unvan if cust else "—",
+            "customer_tip": (cust.tip if cust else None),
+            "genel_toplam_usd": inv.genel_toplam_usd,
+            "tahsil_edilen_usd": round(tahsil, 2),
+            "bakiye_usd": bakiye,
+            "tarih": inv.tarih.isoformat() if inv.tarih else None,
+            "acente_onay_tarihi": inv.acente_onay_tarihi.isoformat() if inv.acente_onay_tarihi else None,
+            "acente_onay_yapan": inv.acente_onay_yapan,
+            "tahsil_durumu": "kapali" if bakiye <= 0.01 else ("kismi" if tahsil > 0.01 else "acik"),
+        })
+    return out
 
 
 # ============================================================
