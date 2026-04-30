@@ -158,9 +158,10 @@ def _process_position_message(msg: dict) -> None:
                     timestamp=now_utc(),
                 )
                 db.add(event)
-                logger.info(
-                    "[aisstream] %s (MMSI %d): %s -> %s (%.1f NM)",
-                    vessel.name, mmsi, prev_zone, zone_name, dist or 0,
+                print(
+                    f"[aisstream] {vessel.name} (MMSI {mmsi}): "
+                    f"{prev_zone} -> {zone_name} ({dist or 0:.1f} NM)",
+                    flush=True,
                 )
 
             db.commit()
@@ -180,12 +181,12 @@ async def _listener_loop(api_key: str) -> None:
     delay = RECONNECT_BASE_DELAY
     while True:
         try:
-            logger.info("[aisstream] Baglaniyor: %s", AISSTREAM_URL)
+            print(f"[aisstream] Baglaniyor: {AISSTREAM_URL}", flush=True)
             async with websockets.connect(AISSTREAM_URL) as ws:
                 # Aktif MMSI'lari al, subscribe ol
                 mmsi_set = _get_active_mmsi_set()
                 if not mmsi_set:
-                    logger.info("[aisstream] Aktif MMSI yok — 60 sn sonra tekrar")
+                    print("[aisstream] Aktif MMSI yok — 60 sn sonra tekrar", flush=True)
                     await asyncio.sleep(60)
                     continue
 
@@ -197,10 +198,7 @@ async def _listener_loop(api_key: str) -> None:
                     "FilterMessageTypes": ["PositionReport"],
                 }
                 await ws.send(json.dumps(subscribe_msg))
-                logger.info(
-                    "[aisstream] Subscribed (%d MMSI)",
-                    len(mmsi_set),
-                )
+                print(f"[aisstream] Subscribed ({len(mmsi_set)} MMSI: {sorted(mmsi_set)[:5]}...)", flush=True)
                 delay = RECONNECT_BASE_DELAY  # reset backoff
 
                 # Filter refresh task — her 60 sn aktif MMSI'lari yenile
@@ -216,25 +214,26 @@ async def _listener_loop(api_key: str) -> None:
                         try:
                             _process_position_message(msg)
                         except Exception as e:
-                            logger.warning("[aisstream] msg process hata: %s", e)
+                            print(f"[aisstream] msg process hata: {e}", flush=True)
 
                     # Periyodik filter refresh
                     now = asyncio.get_event_loop().time()
                     if now - last_refresh > FILTER_REFRESH_SEC:
                         new_mmsi = _get_active_mmsi_set()
                         if new_mmsi != mmsi_set:
-                            logger.info(
-                                "[aisstream] MMSI listesi degisti (%d -> %d), reconnect",
-                                len(mmsi_set), len(new_mmsi),
+                            print(
+                                f"[aisstream] MMSI listesi degisti "
+                                f"({len(mmsi_set)} -> {len(new_mmsi)}), reconnect",
+                                flush=True,
                             )
                             break  # while loop reconnect
                         last_refresh = now
 
         except asyncio.CancelledError:
-            logger.info("[aisstream] Listener iptal edildi")
+            print("[aisstream] Listener iptal edildi", flush=True)
             return
         except Exception as e:
-            logger.warning("[aisstream] Baglanti hatasi: %s — %d sn sonra tekrar", e, delay)
+            print(f"[aisstream] Baglanti hatasi: {e} — {delay} sn sonra tekrar", flush=True)
             await asyncio.sleep(delay)
             delay = min(delay * 2, RECONNECT_MAX_DELAY)
 
@@ -245,16 +244,20 @@ def start_listener() -> Optional[asyncio.Task]:
     provider = os.getenv("AIS_PROVIDER", "mock").lower()
     api_key = os.getenv("AIS_API_KEY", "").strip()
 
+    # print() kullan: uvicorn default WARNING seviyesi logger.info'yu yutar.
+    # AIS startup/error mesajlari operatorler icin gorunur olmali.
+    print(f"[aisstream] start_listener cagrildi: AIS_PROVIDER={provider} API_KEY_SET={bool(api_key)}", flush=True)
+
     if provider != "aisstream":
-        logger.info("[aisstream] AIS_PROVIDER=%s — listener baslamadi", provider)
+        print(f"[aisstream] AIS_PROVIDER={provider} — listener baslamadi (mock fallback)", flush=True)
         return None
     if not api_key:
-        logger.warning("[aisstream] AIS_PROVIDER=aisstream ama AIS_API_KEY yok — listener baslamadi")
+        print("[aisstream] AIS_PROVIDER=aisstream ama AIS_API_KEY yok — listener baslamadi", flush=True)
         return None
     if _listener_task is not None and not _listener_task.done():
         return _listener_task
 
-    logger.info("[aisstream] Listener baslatiliyor")
+    print("[aisstream] Listener baslatiliyor (WebSocket task)", flush=True)
     _listener_task = asyncio.create_task(_listener_loop(api_key))
     return _listener_task
 
