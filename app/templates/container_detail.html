@@ -93,10 +93,10 @@
         } else {
             html += `
                 <div style="background:var(--mist); padding:0.75rem 1rem; border-radius:6px;">
-                    <div style="font-size:0.875rem; color:var(--slate);">
+                    <div style="font-size:0.875rem; color:var(--slate); margin-bottom:0.5rem;">
                         Bu konteyner su anda yard'da degil.
-                        <a href="/yard" class="text-teal">Yard sayfasindan</a> bir slota yerlestirebilirsiniz.
                     </div>
+                    <a href="/yard?container_no={{ c.konteyner_no }}" class="btn btn-sm btn-primary">📦 Yard'a Yerleştir</a>
                 </div>
             `;
         }

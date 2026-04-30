@@ -125,12 +125,35 @@ def _hub_stats(db: Session) -> dict:
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
-    """Ana sayfa = modul menusu (kart-hub). Saf navigasyon."""
-    return templates.TemplateResponse(
-        request=request,
-        name="hub.html",
-        context={"stats": _hub_stats(db)},
-    )
+    """Ana sayfa.
+    - Login yapilmamis ziyaretci -> landing.html (public)
+    - Login yapilmis kullanici  -> hub.html (modul menu)
+
+    Auth middleware '/' yolunu PUBLIC_PATHS'a koydugu icin login
+    kontrolu burada manuel yapiyoruz (cookie -> decode_token).
+    """
+    from app.auth import decode_token, COOKIE_NAME
+    token = request.cookies.get(COOKIE_NAME)
+    payload = decode_token(token) if token else None
+
+    if not payload:
+        # Ziyaretci -> landing
+        return templates.TemplateResponse(
+            request=request, name="landing.html", context={},
+        )
+
+    # Login yapilmis -> hub
+    # Tenant context'i set et ki hub_stats DB sorgusu RLS engeline takilmasin
+    from app.tenant_context import current_tenant_id
+    tok = current_tenant_id.set(payload["tenant_id"])
+    try:
+        return templates.TemplateResponse(
+            request=request,
+            name="hub.html",
+            context={"stats": _hub_stats(db)},
+        )
+    finally:
+        current_tenant_id.reset(tok)
 
 
 @router.get("/bi", response_class=HTMLResponse)

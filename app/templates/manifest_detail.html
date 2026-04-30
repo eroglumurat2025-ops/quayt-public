@@ -154,13 +154,14 @@
                 <th>BL No</th>
                 <th class="text-right">Agirlik (kg)</th>
                 <th>Yuk Cinsi</th>
+                <th></th>
             </tr>
         </thead>
         <tbody id="contTableBody">
             {% for c in containers %}
-            <tr class="cont-row" 
-                data-cont="{{ c.konteyner_no|lower }}" 
-                data-tip="{{ c.tip }}" 
+            <tr class="cont-row"
+                data-cont="{{ c.konteyner_no|lower }}"
+                data-tip="{{ c.tip }}"
                 data-durum="{{ c.durum }}">
                 <td class="text-muted">{{ loop.index }}</td>
                 <td class="text-bold" style="font-family:monospace;">{{ c.konteyner_no }}</td>
@@ -178,6 +179,9 @@
                 </td>
                 <td class="text-right">{{ "%.0f"|format(c.net_agirlik_kg or 0) }}</td>
                 <td class="text-muted" style="font-size:0.813rem;">{{ (c.cargo_description or "—")[:40] }}</td>
+                <td>
+                    <a href="/yard?container_no={{ c.konteyner_no }}" class="btn btn-sm btn-secondary" title="Yard'a yerlestir">📦 Yard'a</a>
+                </td>
             </tr>
             {% endfor %}
         </tbody>

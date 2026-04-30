@@ -447,6 +447,17 @@
 
 <div id="alertBox" class="alert" style="display:none; padding:0.75rem 1rem; border-radius:6px; margin-bottom:1rem;"></div>
 
+<!-- Pre-select banner: ?container_no=XXX ile gelirse gosterilir -->
+<div id="preselectBanner" style="display:none; background:linear-gradient(90deg, #00D4D8, #00A0A4); color:white; padding:0.85rem 1.2rem; border-radius:8px; margin-bottom:1rem; box-shadow:0 4px 12px rgba(0,160,164,0.25);">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+            🎯 <strong id="preselectInfo">—</strong>
+            <span style="opacity:0.9; font-size:0.92rem; margin-left:0.5rem;">— yerleştirmek için bir slota tıklayın.</span>
+        </div>
+        <button onclick="clearPreselect()" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.4); color:white; padding:0.3rem 0.85rem; border-radius:4px; font-size:0.85rem; cursor:pointer;">İptal</button>
+    </div>
+</div>
+
 <!-- Tam ekran modu exit butonu (sadece fullscreen modda gorunur) -->
 <button class="yard-fs-exit" onclick="toggleExpanded()" title="Kucult (ESC)">⤢ Küçült</button>
 
@@ -896,6 +907,9 @@ async function submitNewBlock() {
 // ==========================================================
 let asSearchTimer = null;
 
+// URL ?container_no=XXX ile gelirse buraya kaydedilir, slot tiklayinca otomatik secilir
+let PRESELECTED_CONTAINER = null;  // {id, no, tip, sinif, durum}
+
 function onClickEmpty(slotId, slotKod) {
     document.getElementById('asSlotId').value = slotId;
     document.getElementById('asSlotKod').textContent = slotKod;
@@ -907,8 +921,48 @@ function onClickEmpty(slotId, slotKod) {
     document.getElementById('asAciklama').value = '';
     document.getElementById('asSubmitBtn').disabled = true;
     document.getElementById('assignModal').style.display = 'flex';
-    setTimeout(() => document.getElementById('asSearch').focus(), 50);
+
+    // Pre-selected container varsa otomatik doldur
+    if (PRESELECTED_CONTAINER) {
+        const c = PRESELECTED_CONTAINER;
+        pickContainer(c.id, c.no, c.tip || '', c.sinif || '', c.durum || '');
+    } else {
+        setTimeout(() => document.getElementById('asSearch').focus(), 50);
+    }
 }
+
+// URL ?container_no=... -> konteyneri arar, banner'da gosterir
+async function applyPreselectFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const cno = (params.get('container_no') || '').trim();
+    if (!cno) return;
+    try {
+        const res = await fetch(`/api/containers/?konteyner_no=${encodeURIComponent(cno)}&limit=5`);
+        const data = await res.json();
+        const list = data.containers || data;
+        const c = (list || []).find(x => (x.konteyner_no || '').toUpperCase() === cno.toUpperCase()) || (list || [])[0];
+        if (c) {
+            PRESELECTED_CONTAINER = {
+                id: c.id, no: c.konteyner_no, tip: c.tip || '',
+                sinif: c.sinif || '', durum: c.durum || '',
+            };
+            const banner = document.getElementById('preselectBanner');
+            const info = document.getElementById('preselectInfo');
+            info.textContent = `${c.konteyner_no} (${c.tip || '?'} ${(c.sinif || '').toUpperCase()} ${c.durum || ''})`;
+            banner.style.display = '';
+        }
+    } catch (e) { /* sessiz */ }
+}
+function clearPreselect() {
+    PRESELECTED_CONTAINER = null;
+    document.getElementById('preselectBanner').style.display = 'none';
+    // URL'den container_no parametresini sil
+    const url = new URL(window.location);
+    url.searchParams.delete('container_no');
+    window.history.replaceState({}, '', url.toString());
+}
+// Sayfa yuklenince calisir
+applyPreselectFromUrl();
 
 function closeAssignModal() {
     document.getElementById('assignModal').style.display = 'none';

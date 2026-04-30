@@ -91,6 +91,7 @@ BASE_DIR = Path(__file__).resolve().parent
 # Login zorunluluğu OLMAYAN yollar (whitelist).
 # Bu yolun dışında her yer login ister.
 PUBLIC_PATHS = {
+    "/",                          # ana sayfa: login varsa hub, yoksa landing
     "/login",
     "/logout",                    # her durumda cikis yapilabilsin
     "/landing",
