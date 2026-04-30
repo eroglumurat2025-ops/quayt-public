@@ -37,4 +37,4 @@ EXPOSE 8000
 
 # Production için uvicorn (geliştirmede --reload yok!)
 # Worker sayısı: 2 vCPU için 2-4 önerilir, başlangıçta 2 yeterli
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]

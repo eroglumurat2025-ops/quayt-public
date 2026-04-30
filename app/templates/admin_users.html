@@ -411,7 +411,7 @@ async function loadUsers() {
 // API: musterileri yukle (dropdown icin) — tip emoji ile
 async function loadCustomers() {
     try {
-        const r = await fetch("/api/customers");
+        const r = await fetch("/api/customers/");
         if (!r.ok) return;
         CUSTOMERS = await r.json();
         const sel = document.getElementById("f_customer_id");
