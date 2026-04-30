@@ -189,10 +189,16 @@ async def lifespan(app: FastAPI):
     # bildirim dispatch). AIS_SCHEDULER_ENABLED=false ile kapatilabilir.
     from app.scheduler import start_scheduler, shutdown_scheduler
     start_scheduler()
+
+    # aisstream.io WebSocket listener (AIS_PROVIDER=aisstream ise)
+    from app.services.aisstream_listener import start_listener, stop_listener
+    start_listener()
+
     print("[Quayt] Ready!")
     yield
     print("[Quayt] Shutting down...")
     shutdown_scheduler()
+    await stop_listener()
 
 
 app = FastAPI(

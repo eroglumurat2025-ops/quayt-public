@@ -1,0 +1,271 @@
+"""
+Quayt - aisstream.io WebSocket Listener
+
+Aisstream.io ücretsiz AIS akışına bağlanır, takipteki gemilerin
+gerçek pozisyonunu DB'ye yazar.
+
+Çalışma mantığı:
+1. Aktif VesselSubscription'lardaki gemilerin MMSI'larını topla.
+2. Aisstream WebSocket'e bağlan + MMSI filter ile subscribe ol.
+3. PositionReport mesajları geldikçe:
+    - Vessel.mmsi -> MMSI eşle (IMO ile vessel zaten kayıtlı)
+    - VesselPosition kaydet (lat, lon, speed, course, zone, distance)
+    - Zone değişiminde VesselEvent oluştur (notifications_sent=False)
+4. Bağlantı kopunca exponential backoff ile yeniden dene.
+5. Yeni subscription eklendiğinde periyodik olarak filter'ı güncelle
+   (her 60 saniyede bir aktif MMSI listesini yenile).
+
+Lifespan:
+- main.py startup: AIS_PROVIDER=aisstream ise task başlat
+- main.py shutdown: task'i iptal et
+
+Mock provider için: bu task hiç başlamaz, mevcut APScheduler her 10 dk
+get_position() ile sahte data üretir.
+"""
+
+import asyncio
+import json
+import logging
+import os
+from datetime import datetime
+from typing import Optional, Set
+
+logger = logging.getLogger(__name__)
+
+AISSTREAM_URL = "wss://stream.aisstream.io/v0/stream"
+RECONNECT_BASE_DELAY = 5  # saniye
+RECONNECT_MAX_DELAY = 300
+FILTER_REFRESH_SEC = 60  # her 60 sn aktif MMSI listesini yenile
+
+_listener_task: Optional[asyncio.Task] = None
+
+
+def _get_active_mmsi_set() -> Set[int]:
+    """Aktif VesselSubscription'lardan unique MMSI listesi.
+    Vessel.mmsi yoksa AIS verisinden almak gerekir, simdilik atla.
+    """
+    from app.database import SessionLocal
+    from app.models import VesselSubscription, Vessel
+
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(Vessel.mmsi)
+            .join(VesselSubscription, VesselSubscription.vessel_id == Vessel.id)
+            .filter(VesselSubscription.is_active.is_(True))
+            .filter(Vessel.mmsi.isnot(None))
+            .distinct()
+            .all()
+        )
+        return {r[0] for r in rows if r[0]}
+    finally:
+        db.close()
+
+
+def _process_position_message(msg: dict) -> None:
+    """
+    Aisstream PositionReport mesajini al, VesselPosition kaydet,
+    zone transition tespit et + VesselEvent uret.
+    """
+    from app.database import SessionLocal
+    from app.tenant_context import current_tenant_id
+    from app.models import Vessel, VesselPosition, VesselEvent, AnchorZone
+    from app.models.anchor_zone import point_in_polygon, point_in_bbox
+    from app.services.ais_tracker import detect_zone, haversine_nm
+    from app.ai.ais import PORT_COORDS
+    from app.utils.dt import now_utc
+
+    metadata = msg.get("MetaData", {}) or {}
+    message_block = msg.get("Message", {}).get("PositionReport", {}) or {}
+
+    mmsi = metadata.get("MMSI")
+    if not mmsi:
+        return
+
+    lat = metadata.get("latitude") or message_block.get("Latitude")
+    lon = metadata.get("longitude") or message_block.get("Longitude")
+    if lat is None or lon is None:
+        return
+
+    sog = message_block.get("Sog", 0.0) or 0.0  # speed over ground (knots)
+    cog = message_block.get("Cog", 0.0) or 0.0  # course over ground (deg)
+    heading = message_block.get("TrueHeading")
+    if heading == 511:  # AIS undefined
+        heading = None
+
+    db = SessionLocal()
+    try:
+        # MMSI ile vessel'i bul
+        vessel = db.query(Vessel).filter(Vessel.mmsi == mmsi).first()
+        if not vessel:
+            return  # bu MMSI bizim takip listesinde yok
+
+        # Tenant context (RLS bypass icin gerekli)
+        tok = current_tenant_id.set(vessel.tenant_id)
+        try:
+            # Anchor zone'lar (cache edilebilir, simdilik her seferinde fetch)
+            anchor_zones = (
+                db.query(AnchorZone)
+                .filter(AnchorZone.aktif.is_(True))
+                .all()
+            )
+
+            # Hedef liman (en yakin tanimli zone'un port_code'u)
+            port_lat = port_lon = None
+            for z in anchor_zones:
+                if z.port_code and z.port_code in PORT_COORDS:
+                    port_lat, port_lon = PORT_COORDS[z.port_code]
+                    break
+
+            zone_name, dist = detect_zone(lat, lon, port_lat, port_lon, anchor_zones)
+
+            vp = VesselPosition(
+                vessel_id=vessel.id,
+                latitude=lat,
+                longitude=lon,
+                speed_knots=sog,
+                course_deg=cog,
+                heading_deg=heading,
+                zone=zone_name,
+                distance_to_port_nm=dist,
+                timestamp=now_utc(),
+            )
+            db.add(vp)
+
+            # Zone transition kontrolu
+            prev_pos = (
+                db.query(VesselPosition)
+                .filter(
+                    VesselPosition.vessel_id == vessel.id,
+                    VesselPosition.id != vp.id,
+                )
+                .order_by(VesselPosition.timestamp.desc())
+                .first()
+            )
+            prev_zone = prev_pos.zone if prev_pos else None
+
+            if zone_name != prev_zone and zone_name != "unknown":
+                event = VesselEvent(
+                    vessel_id=vessel.id,
+                    event_type=f"zone_change_{zone_name}",
+                    zone_from=prev_zone,
+                    zone_to=zone_name,
+                    distance_nm=dist or 0.0,
+                    eta_minutes=None,
+                    latitude=lat,
+                    longitude=lon,
+                    notifications_sent=False,
+                    timestamp=now_utc(),
+                )
+                db.add(event)
+                logger.info(
+                    "[aisstream] %s (MMSI %d): %s -> %s (%.1f NM)",
+                    vessel.name, mmsi, prev_zone, zone_name, dist or 0,
+                )
+
+            db.commit()
+        finally:
+            current_tenant_id.reset(tok)
+    except Exception as e:
+        logger.exception("[aisstream] _process_position_message hata: %s", e)
+        db.rollback()
+    finally:
+        db.close()
+
+
+async def _listener_loop(api_key: str) -> None:
+    """Ana WebSocket loop — bağlan, dinle, kopunca yeniden dene."""
+    import websockets
+
+    delay = RECONNECT_BASE_DELAY
+    while True:
+        try:
+            logger.info("[aisstream] Baglaniyor: %s", AISSTREAM_URL)
+            async with websockets.connect(AISSTREAM_URL) as ws:
+                # Aktif MMSI'lari al, subscribe ol
+                mmsi_set = _get_active_mmsi_set()
+                if not mmsi_set:
+                    logger.info("[aisstream] Aktif MMSI yok — 60 sn sonra tekrar")
+                    await asyncio.sleep(60)
+                    continue
+
+                subscribe_msg = {
+                    "APIKey": api_key,
+                    # Tum dunya bounding box'i (Afrika+Akdeniz)
+                    "BoundingBoxes": [[[-90, -180], [90, 180]]],
+                    "FiltersShipMMSI": [str(m) for m in mmsi_set],
+                    "FilterMessageTypes": ["PositionReport"],
+                }
+                await ws.send(json.dumps(subscribe_msg))
+                logger.info(
+                    "[aisstream] Subscribed (%d MMSI)",
+                    len(mmsi_set),
+                )
+                delay = RECONNECT_BASE_DELAY  # reset backoff
+
+                # Filter refresh task — her 60 sn aktif MMSI'lari yenile
+                last_refresh = asyncio.get_event_loop().time()
+
+                async for raw_msg in ws:
+                    try:
+                        msg = json.loads(raw_msg)
+                    except Exception:
+                        continue
+                    if msg.get("MessageType") == "PositionReport":
+                        # Sync DB calls — production'da threadpool veya queue'ya tasinabilir
+                        try:
+                            _process_position_message(msg)
+                        except Exception as e:
+                            logger.warning("[aisstream] msg process hata: %s", e)
+
+                    # Periyodik filter refresh
+                    now = asyncio.get_event_loop().time()
+                    if now - last_refresh > FILTER_REFRESH_SEC:
+                        new_mmsi = _get_active_mmsi_set()
+                        if new_mmsi != mmsi_set:
+                            logger.info(
+                                "[aisstream] MMSI listesi degisti (%d -> %d), reconnect",
+                                len(mmsi_set), len(new_mmsi),
+                            )
+                            break  # while loop reconnect
+                        last_refresh = now
+
+        except asyncio.CancelledError:
+            logger.info("[aisstream] Listener iptal edildi")
+            return
+        except Exception as e:
+            logger.warning("[aisstream] Baglanti hatasi: %s — %d sn sonra tekrar", e, delay)
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, RECONNECT_MAX_DELAY)
+
+
+def start_listener() -> Optional[asyncio.Task]:
+    """main.py lifespan'da cagrilir — AIS_PROVIDER=aisstream ise baslar."""
+    global _listener_task
+    provider = os.getenv("AIS_PROVIDER", "mock").lower()
+    api_key = os.getenv("AIS_API_KEY", "").strip()
+
+    if provider != "aisstream":
+        logger.info("[aisstream] AIS_PROVIDER=%s — listener baslamadi", provider)
+        return None
+    if not api_key:
+        logger.warning("[aisstream] AIS_PROVIDER=aisstream ama AIS_API_KEY yok — listener baslamadi")
+        return None
+    if _listener_task is not None and not _listener_task.done():
+        return _listener_task
+
+    logger.info("[aisstream] Listener baslatiliyor")
+    _listener_task = asyncio.create_task(_listener_loop(api_key))
+    return _listener_task
+
+
+async def stop_listener() -> None:
+    """main.py shutdown'da cagrilir."""
+    global _listener_task
+    if _listener_task is not None and not _listener_task.done():
+        _listener_task.cancel()
+        try:
+            await _listener_task
+        except asyncio.CancelledError:
+            pass
+    _listener_task = None
