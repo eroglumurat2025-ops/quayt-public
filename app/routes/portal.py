@@ -19,7 +19,7 @@ from app.auth import require_musteri
 from app.models import (
     Customer, Calculation, Invoice, Container, Payment,
     ContainerSlotAssignment, BL, Manifesto, User,
-    BerthAllocation, Vessel, VesselSubscription, VesselPosition,
+    BerthAllocation, Vessel, VesselSubscription, VesselPosition, VesselEvent,
     ServiceRequest,
 )
 from app.utils.dt import now_utc
@@ -775,3 +775,62 @@ def untrack_vessel(
     sub.is_active = False
     db.commit()
     return None
+
+
+@router.get("/my-vessel-events")
+def my_vessel_events(
+    limit: int = 50,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """
+    Acentenin takip ettigi gemilerin son zone transition event'leri.
+    Email/in-app bildirim gectikten sonra event'ler bu listede gozukur
+    (acente kendi 'bildirim gecmisi'ni gorur).
+    """
+    cid = _resolve_customer_id(current_user, db)
+
+    # Acentenin takip ettigi vessel_id'ler
+    vessel_ids = [
+        s.vessel_id for s in db.query(VesselSubscription)
+        .filter(VesselSubscription.customer_id == cid)
+        .all()
+    ]
+    if not vessel_ids:
+        return []
+
+    events = (
+        db.query(VesselEvent, Vessel)
+        .join(Vessel, VesselEvent.vessel_id == Vessel.id)
+        .filter(VesselEvent.vessel_id.in_(vessel_ids))
+        .order_by(VesselEvent.timestamp.desc())
+        .limit(limit)
+        .all()
+    )
+
+    zone_label_map = {
+        "far": "Limana yaklaşıyor (50 NM)",
+        "approaching": "Yakın bölgede (20 NM)",
+        "anchor": "Demir alanında",
+        "berthed": "Rıhtıma yanaştı",
+        "departed": "Limandan ayrıldı",
+    }
+
+    return [
+        {
+            "id": e.id,
+            "vessel_id": v.id,
+            "imo": v.imo,
+            "vessel_name": v.name,
+            "event_type": e.event_type,
+            "zone_from": e.zone_from,
+            "zone_to": e.zone_to,
+            "zone_label": zone_label_map.get(e.zone_to, e.zone_to),
+            "distance_nm": e.distance_nm,
+            "lat": e.latitude,
+            "lon": e.longitude,
+            "timestamp": e.timestamp.isoformat(),
+            "notified": e.notifications_sent,
+        }
+        for e, v in events
+    ]

@@ -56,6 +56,7 @@
 <div class="portal-tabs">
     <button class="portal-tab active" data-pane="vessels">🚢 Gemilerim</button>
     <button class="portal-tab" data-pane="ais">🛰 Gemi Takip (AIS)</button>
+    <button class="portal-tab" data-pane="vesselEvents">🔔 Bildirim Geçmişi</button>
     <button class="portal-tab" data-pane="ops">🔴 Canlı Operasyon</button>
     <button class="portal-tab" data-pane="requests">📩 Taleplerim</button>
     <button class="portal-tab" data-pane="containers">📦 Konteynerler</button>
@@ -129,6 +130,15 @@
             <button id="trackSaveBtn" class="btn btn-primary" onclick="submitTrack()">Takibe Al</button>
         </div>
     </div>
+</div>
+
+<!-- Vessel Events / Bildirim Gecmisi -->
+<div id="pane-vesselEvents" class="portal-pane">
+    <div style="margin-bottom:0.75rem;">
+        <h3 style="margin:0; font-size:1.05rem;">🔔 Bildirim Geçmişi</h3>
+        <small style="color:var(--slate);">Takip ettiğiniz gemilerin zone değişiklikleri (yaklaşma / demir / yanaşma). Email + in-app bildirim olarak da gönderilir.</small>
+    </div>
+    <div id="vesselEventsBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
 
 <!-- Canli Operasyon -->
@@ -803,10 +813,55 @@ async function untrackVessel(subId, vesselName) {
     }
 }
 
+// ============= Vessel Events / Bildirim Gecmisi =============
+async function loadVesselEvents() {
+    try {
+        const list = await (await fetch('/api/portal/my-vessel-events?limit=50')).json();
+        if (!list.length) {
+            document.getElementById('vesselEventsBody').innerHTML = '<div class="empty-state">Henüz bildirim yok. Takip listenizdeki gemiler zone değiştirdiğinde burada gözükecek.</div>';
+            return;
+        }
+        const zoneEmoji = {
+            far: '🌊', approaching: '📍', anchor: '⚓',
+            berthed: '🛳', departed: '🚢',
+        };
+        const zoneColor = {
+            far: '#0EA5E9', approaching: '#F59E0B',
+            anchor: '#00A0A4', berthed: '#10B981', departed: '#94A3B8',
+        };
+        let html = '<div style="display:flex; flex-direction:column; gap:0.5rem;">';
+        list.forEach(e => {
+            const dt = new Date(e.timestamp).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+            const color = zoneColor[e.zone_to] || '#64748B';
+            const emoji = zoneEmoji[e.zone_to] || '🔔';
+            const dist = e.distance_nm > 0 ? `${e.distance_nm.toFixed(1)} NM` : '—';
+            html += `<div style="background:white; border:1px solid var(--border); border-radius:8px; padding:0.75rem 1rem; border-left:4px solid ${color}; display:flex; gap:0.85rem; align-items:flex-start;">
+                <div style="font-size:1.4rem;">${emoji}</div>
+                <div style="flex:1;">
+                    <div style="display:flex; justify-content:space-between; gap:0.5rem; flex-wrap:wrap;">
+                        <strong style="color:var(--ocean);">${escapeHtml(e.vessel_name)}</strong>
+                        <span style="font-size:0.78rem; color:var(--slate);">${dt}</span>
+                    </div>
+                    <div style="font-size:0.92rem; color:#0A2540; margin-top:0.2rem;">${escapeHtml(e.zone_label)}</div>
+                    <div style="font-size:0.78rem; color:var(--slate); margin-top:0.2rem;">
+                        IMO ${e.imo} · Mesafe: ${dist} · Pozisyon: ${e.lat.toFixed(3)}, ${e.lon.toFixed(3)}
+                        ${e.notified ? ' · <span style="color:#10B981;">✓ Bildirim gönderildi</span>' : ' · <span style="color:#F59E0B;">⏳ Bekliyor</span>'}
+                    </div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        document.getElementById('vesselEventsBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('vesselEventsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+    }
+}
+
 (async () => {
     await Promise.all([loadAccount(), loadCustomerInfo()]);
     await Promise.all([
         loadVessels(), loadOps(), loadRequests(), loadTrackedVessels(),
+        loadVesselEvents(),
         loadCalcs(), loadInvoices(), loadContainers(), loadPayments(),
     ]);
 })();
