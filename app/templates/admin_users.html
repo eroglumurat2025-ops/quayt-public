@@ -424,19 +424,43 @@ async function loadCustomers() {
     } catch (e) {}
 }
 
-// Rol degisince acente bilgi kutusunu goster/gizle
+// Rol degisince acente bilgi kutusunu goster/gizle + customer zorunlulugu
 function onRolChange() {
     const rol = document.getElementById("f_rol").value;
     const info = document.getElementById("acenteInfoBox");
+    const custSel = document.getElementById("f_customer_id");
+    const custLabel = custSel.parentElement.querySelector('label');
+    const custHint = document.getElementById("customerHint");
+
     info.style.display = (rol === 'musteri') ? 'block' : 'none';
+
+    // musteri rolu icin customer ZORUNLU — portal API'si customer_id uzerinden filtreliyor
+    if (rol === 'musteri') {
+        custSel.setAttribute('required', 'required');
+        custSel.style.borderColor = custSel.value ? '' : '#DC2626';
+        custLabel.innerHTML = 'İlgili Müşteri <span style="color:#DC2626;">*</span>';
+        custHint.innerHTML = '<strong style="color:#DC2626;">Zorunlu:</strong> Müşteri rolü için bir müşteri seçin (acente/1.şahıs/3.şahıs).';
+    } else {
+        custSel.removeAttribute('required');
+        custSel.style.borderColor = '';
+        custLabel.innerHTML = 'İlgili Müşteri';
+        custHint.innerHTML = '"Müşteri" rolü için bağlı olduğu müşteri (acente / 1.şahıs / 3.şahıs).';
+    }
     onCustomerChange();
 }
 
-// Musteri secince tip badge'i goster
+// Musteri secince tip badge'i goster + border resetle
 function onCustomerChange() {
     const sel = document.getElementById("f_customer_id");
     const opt = sel.options[sel.selectedIndex];
     const badge = document.getElementById("customerTipBadge");
+    const rol = document.getElementById("f_rol").value;
+    // Musteri rolu icin secim yapilmissa border resetle, yapilmamissa kirmizi
+    if (rol === 'musteri') {
+        sel.style.borderColor = sel.value ? '' : '#DC2626';
+    } else {
+        sel.style.borderColor = '';
+    }
     if (!opt || !opt.value) {
         badge.style.display = 'none';
         return;
@@ -505,12 +529,22 @@ async function saveUser() {
     if (!editingUserId && parola.length < 6) { errEl.textContent = "Sifre en az 6 karakter olmali"; return; }
     if (editingUserId && parola && parola.length < 6) { errEl.textContent = "Sifre degisikligi en az 6 karakter olmali"; return; }
 
+    const rol = document.getElementById("f_rol").value;
     const cid = document.getElementById("f_customer_id").value;
+
+    // musteri rolu icin customer zorunlu (portal API'si customer_id ile filtreliyor)
+    if (rol === 'musteri' && !cid) {
+        errEl.textContent = "Müşteri rolü için bir müşteri seçin (acente / 1.şahıs / 3.şahıs).";
+        document.getElementById("f_customer_id").style.borderColor = "#DC2626";
+        document.getElementById("f_customer_id").focus();
+        return;
+    }
+
     const payload = {
         kullanici_adi: ka,
         eposta: document.getElementById("f_eposta").value.trim() || null,
         ad_soyad: document.getElementById("f_ad_soyad").value.trim() || null,
-        rol: document.getElementById("f_rol").value,
+        rol,
         customer_id: cid ? parseInt(cid) : (editingUserId ? 0 : null),  // 0 = clear in PATCH
         menu_yetkileri: getSelectedPerms(),
         aktif: document.getElementById("f_aktif").checked,
