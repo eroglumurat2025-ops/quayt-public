@@ -83,6 +83,7 @@ from app.routes import auth as auth_routes
 from app.routes import admin_users
 from app.routes import public_track
 from app.routes import anchor_zones as anchor_zones_routes
+from app.routes import container_interchange as interchange_routes
 from app.routes import weighing as weighing_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -363,6 +364,7 @@ app.include_router(bi_routes.router)
 app.include_router(admin_users.router)
 app.include_router(public_track.router)
 app.include_router(anchor_zones_routes.router)
+app.include_router(interchange_routes.router)
 app.include_router(weighing_routes.router)
 
 

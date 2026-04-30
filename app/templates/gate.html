@@ -503,6 +503,10 @@ async function submitGateIn() {
             return;
         }
         showAlert(`Gate-in kayıt edildi: ${data.container_no} (${plaka})`, 'success');
+
+        // EIR (Container Interchange Receipt) sor
+        openEirModal(data.id, data.container_no);
+
         // Form temizle
         clearGateIn();
         ['inPlaka', 'inSurucu', 'inKimlik', 'inNakliye', 'inAcente', 'inAciklama'].forEach(id => {
@@ -512,6 +516,101 @@ async function submitGateIn() {
     } catch (e) {
         showAlert('Bağlantı hatası: ' + e.message, 'error');
         btn.disabled = false; btn.textContent = '↘ Gate-In Kaydet';
+    }
+}
+
+// =====================================================
+// EIR (Equipment Interchange Receipt) — hasar/muhur formu
+// Gate-in sonrasi popup acilir, kullanici hasar varsa isaretler
+// =====================================================
+function openEirModal(gateEventId, konteynerNo) {
+    document.getElementById('eirGateEventId').value = gateEventId;
+    document.getElementById('eirKonteynerNo').textContent = konteynerNo;
+    document.getElementById('eirKonteynerNoHidden').value = konteynerNo;
+    // Reset
+    document.querySelectorAll('#eirModal input[type=checkbox]').forEach(c => c.checked = false);
+    document.querySelectorAll('#eirModal textarea').forEach(t => t.value = '');
+    document.getElementById('eirMuhurNo').value = '';
+    document.getElementById('eirMuhurDurumu').value = 'yok';
+    document.getElementById('eirGenelDurum').value = 'A_temiz';
+    document.getElementById('eirNotlar').value = '';
+    // Hide all damage detail rows
+    ['on','arka','sol','sag','ust','alt'].forEach(b => {
+        document.getElementById('eirRow_'+b).style.display = 'none';
+    });
+    document.getElementById('eirModal').style.display = 'flex';
+}
+
+function closeEirModal() {
+    document.getElementById('eirModal').style.display = 'none';
+}
+
+function toggleEirRegion(bolge) {
+    const cb = document.getElementById('eirCb_' + bolge);
+    document.getElementById('eirRow_' + bolge).style.display = cb.checked ? 'block' : 'none';
+    // Auto-update genel durum: hasar varsa B_hafif default
+    if (cb.checked && document.getElementById('eirGenelDurum').value === 'A_temiz') {
+        document.getElementById('eirGenelDurum').value = 'B_hafif';
+    }
+}
+
+async function submitEir() {
+    const gateEventId = parseInt(document.getElementById('eirGateEventId').value);
+    const muhurDurumu = document.getElementById('eirMuhurDurumu').value;
+    const payload = {
+        gate_event_id: gateEventId,
+        konteyner_no: document.getElementById('eirKonteynerNoHidden').value,
+        muhur_var: muhurDurumu !== 'yok',
+        muhur_no: document.getElementById('eirMuhurNo').value.trim() || null,
+        muhur_durumu: muhurDurumu,
+        on_hasarli:  document.getElementById('eirCb_on').checked,
+        on_aciklama: document.getElementById('eirAcik_on').value.trim() || null,
+        arka_hasarli:  document.getElementById('eirCb_arka').checked,
+        arka_aciklama: document.getElementById('eirAcik_arka').value.trim() || null,
+        sol_hasarli:  document.getElementById('eirCb_sol').checked,
+        sol_aciklama: document.getElementById('eirAcik_sol').value.trim() || null,
+        sag_hasarli:  document.getElementById('eirCb_sag').checked,
+        sag_aciklama: document.getElementById('eirAcik_sag').value.trim() || null,
+        ust_hasarli:  document.getElementById('eirCb_ust').checked,
+        ust_aciklama: document.getElementById('eirAcik_ust').value.trim() || null,
+        alt_hasarli:  document.getElementById('eirCb_alt').checked,
+        alt_aciklama: document.getElementById('eirAcik_alt').value.trim() || null,
+        ic_temiz: null, ic_aciklama: null,
+        genel_durum: document.getElementById('eirGenelDurum').value,
+        notlar: document.getElementById('eirNotlar').value.trim() || null,
+    };
+    const btn = document.getElementById('eirSubmit');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+    try {
+        const r = await fetch('/api/interchange', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (!r.ok) {
+            const d = await r.json().catch(()=>({}));
+            showAlert('EIR hata: ' + (d.detail || r.status), 'error');
+            btn.disabled = false; btn.textContent = '✓ EIR Kaydı Yap';
+            return;
+        }
+        const data = await r.json();
+        const dmgCount = data.hasarli_bolge_sayisi || 0;
+        showAlert(
+            dmgCount > 0
+                ? `⚠ EIR kaydedildi: ${dmgCount} hasarlı bölge (${data.genel_durum})`
+                : `✓ EIR kaydedildi: temiz`,
+            dmgCount > 0 ? 'error' : 'success',
+        );
+        closeEirModal();
+    } catch (e) {
+        showAlert('EIR hata: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false; btn.textContent = '✓ EIR Kaydı Yap';
+    }
+}
+
+function skipEir() {
+    if (confirm('Konteyner durumu kontrol edilmedi mi? EIR (interchange receipt) kaydı atlanacak.')) {
+        closeEirModal();
     }
 }
 
@@ -657,4 +756,84 @@ setInterval(() => {
     loadAll();
 }, 30000);
 </script>
+
+<!-- ====================================================== -->
+<!-- EIR (Equipment Interchange Receipt) Modal — gate-in sonrasi -->
+<!-- ====================================================== -->
+<div id="eirModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div style="background:white; border-radius:12px; max-width:780px; width:100%; max-height:92vh; overflow-y:auto; padding:1.5rem 1.75rem;">
+        <input type="hidden" id="eirGateEventId">
+        <input type="hidden" id="eirKonteynerNoHidden">
+        <h2 style="margin:0 0 0.5rem; font-size:1.25rem; color:var(--ocean);">📋 Konteyner Interchange Kaydı (EIR)</h2>
+        <div style="font-size:0.92rem; color:var(--slate); margin-bottom:1rem;">
+            <strong style="color:var(--ocean); font-family:monospace;" id="eirKonteynerNo">—</strong>
+            için fiziksel durum kaydı. Hasar varsa ilgili bölgeleri işaretleyin.
+        </div>
+
+        <!-- Mühür kontrolü -->
+        <div style="background:var(--mist); padding:0.85rem 1rem; border-radius:8px; margin-bottom:1rem;">
+            <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.95rem;">🔒 Mühür Kontrolü</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                <div>
+                    <label style="font-size:0.82rem; color:var(--slate);">Mühür Durumu</label>
+                    <select id="eirMuhurDurumu" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem;">
+                        <option value="yok">Mühür yok</option>
+                        <option value="saglam">Sağlam (intact)</option>
+                        <option value="kirik">Kırık (broken)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:0.82rem; color:var(--slate);">Mühür No</label>
+                    <input id="eirMuhurNo" type="text" placeholder="Örn: ABC123456" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem; font-family:monospace;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Bölge hasar kontrolü -->
+        <div style="margin-bottom:1rem;">
+            <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.95rem;">🔍 Bölge Hasar Kontrolü</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.5rem 0.85rem;">
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_on" type="checkbox" onchange="toggleEirRegion('on')"> Ön (kapı tarafı)</label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_arka" type="checkbox" onchange="toggleEirRegion('arka')"> Arka</label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_sol" type="checkbox" onchange="toggleEirRegion('sol')"> Sol yan</label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_sag" type="checkbox" onchange="toggleEirRegion('sag')"> Sağ yan</label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_ust" type="checkbox" onchange="toggleEirRegion('ust')"> Üst (çatı)</label>
+                <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_alt" type="checkbox" onchange="toggleEirRegion('alt')"> Alt (taban)</label>
+            </div>
+            <!-- Hasar açıklamaları (dinamik gösterilir) -->
+            <div id="eirRow_on"   style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_on"   rows="2" placeholder="ÖN bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_arka" style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_arka" rows="2" placeholder="ARKA bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_sol"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_sol"  rows="2" placeholder="SOL bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_sag"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_sag"  rows="2" placeholder="SAĞ bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_ust"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_ust"  rows="2" placeholder="ÜST bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_alt"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_alt"  rows="2" placeholder="ALT bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+        </div>
+
+        <!-- Genel durum + notlar -->
+        <div style="display:grid; grid-template-columns:1fr 2fr; gap:0.75rem; margin-bottom:1rem;">
+            <div>
+                <label style="font-size:0.82rem; color:var(--slate);">Genel Sınıf</label>
+                <select id="eirGenelDurum" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem;">
+                    <option value="A_temiz">A — Temiz</option>
+                    <option value="B_hafif">B — Hafif Hasar</option>
+                    <option value="C_orta">C — Orta Hasar</option>
+                    <option value="D_agir">D — Ağır Hasar</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.82rem; color:var(--slate);">Genel Notlar</label>
+                <input id="eirNotlar" type="text" placeholder="Ek notlar (opsiyonel)" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem;">
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; gap:0.5rem; padding-top:1rem; border-top:1px solid var(--border);">
+            <button class="btn btn-secondary" onclick="skipEir()">Atla (kontrol etmedim)</button>
+            <div style="display:flex; gap:0.5rem;">
+                <button class="btn btn-secondary" onclick="closeEirModal()">İptal</button>
+                <button id="eirSubmit" class="btn btn-primary" onclick="submitEir()">✓ EIR Kaydı Yap</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
