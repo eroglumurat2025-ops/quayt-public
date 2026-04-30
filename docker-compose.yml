@@ -34,9 +34,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # .env dosyasinin TUMU container'a aktarilir (AIS_PROVIDER, AIS_API_KEY,
+    # SMTP_*, ANTHROPIC_API_KEY, SENTRY_DSN vs. — tek satir bakim)
+    env_file:
+      - .env
     environment:
+      # Bu degerler env_file'i override eder (acik veriler, hassas degil)
       DATABASE_URL: postgresql://${POSTGRES_USER:-quayt_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-quayt}
-      SECRET_KEY: ${SECRET_KEY}
       ENVIRONMENT: production
     expose:
       - "8000"
