@@ -106,30 +106,43 @@ class VesselPosition(Base):
 
 class VesselSubscription(Base):
     """
-    Tracks which vessels customers want to monitor.
+    Tracks which vessels customers/agents want to monitor.
     When a subscribed vessel enters a zone, we notify the subscriber.
+
+    Acente kullanici takip listesine eklerken customer_id ile baglanir;
+    boylece login yapan acente sadece kendi taleplerini gorur.
     """
     __tablename__ = "vessel_subscriptions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    
+
     vessel_id: Mapped[int] = mapped_column(
         ForeignKey("vessels.id"), index=True, nullable=False
     )
-    
-    # Subscriber info
+
+    # Acente / musteri bagi (login yapip kendi gemilerini gorebilmek icin).
+    # Eski abonelikler null olabilir (geriye uyum).
+    customer_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("customers.id"), nullable=True, index=True,
+    )
+    user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id"), nullable=True, index=True,
+    )
+
+    # Subscriber info (free-form, customer/user yoksa fallback)
     subscriber_name: Mapped[str] = mapped_column(String(200), nullable=False)
     subscriber_email: Mapped[str] = mapped_column(String(200), nullable=False)
-    
+
     # Preferences
-    notify_perimeter: Mapped[bool] = mapped_column(Boolean, default=True)  # 12 NM
-    notify_near: Mapped[bool] = mapped_column(Boolean, default=True)  # 2 NM
-    notify_berthing: Mapped[bool] = mapped_column(Boolean, default=True)  # docked
-    notify_departure: Mapped[bool] = mapped_column(Boolean, default=False)
-    
+    notify_perimeter: Mapped[bool] = mapped_column(Boolean, default=True)   # 50 NM yaklasma
+    notify_near: Mapped[bool] = mapped_column(Boolean, default=True)        # 20 NM yakin
+    notify_anchor: Mapped[bool] = mapped_column(Boolean, default=True)      # demir alaninda
+    notify_berthing: Mapped[bool] = mapped_column(Boolean, default=True)    # yanasti
+    notify_departure: Mapped[bool] = mapped_column(Boolean, default=False)  # cikti
+
     # Status
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    
+
     # Metadata
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False

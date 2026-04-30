@@ -16,6 +16,7 @@ from app.models.gate import GateEvent
 from app.models.berth import Berth, BerthAllocation
 from app.models.equipment import Equipment, EquipmentEvent, WeighingRecord
 from app.models.weighing import KantarFirma, WeighingTicket
+from app.models.anchor_zone import AnchorZone
 from app.models.event_log import EventLog
 from app.models.arrival_request import ArrivalRequest
 from app.models.cfs import CfsRequest
@@ -54,6 +55,8 @@ __all__ = [
     "Equipment", "EquipmentEvent", "WeighingRecord",
     # Kantar / VGM (Faz 3.x)
     "KantarFirma", "WeighingTicket",
+    # AIS Tracking (Faz 3.y) — demir alani polygon
+    "AnchorZone",
     # Event Log (Faz 2B.6)
     "EventLog",
     # Faz 2C.1-5

@@ -55,6 +55,7 @@
 
 <div class="portal-tabs">
     <button class="portal-tab active" data-pane="vessels">🚢 Gemilerim</button>
+    <button class="portal-tab" data-pane="ais">🛰 Gemi Takip (AIS)</button>
     <button class="portal-tab" data-pane="ops">🔴 Canlı Operasyon</button>
     <button class="portal-tab" data-pane="requests">📩 Taleplerim</button>
     <button class="portal-tab" data-pane="containers">📦 Konteynerler</button>
@@ -66,6 +67,68 @@
 <!-- Gemilerim -->
 <div id="pane-vessels" class="portal-pane active">
     <div id="vesselsBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<!-- AIS Gemi Takip -->
+<div id="pane-ais" class="portal-pane">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+            <h3 style="margin:0; font-size:1.05rem;">🛰 Takip Ettiğim Gemiler</h3>
+            <small style="color:var(--slate);">IMO numarası girin, sistem AIS verisi ile gemi pozisyonunu izlesin. Yaklaşma/demir/yanaşma anlarında size bildirim gelir.</small>
+        </div>
+        <button class="btn btn-primary" onclick="openTrackModal()">+ Gemi Takip Ekle</button>
+    </div>
+    <div id="aisBody"><div class="empty-state">Yükleniyor...</div></div>
+</div>
+
+<!-- Track vessel modal -->
+<div id="trackModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div style="background:white; border-radius:12px; max-width:540px; width:100%; padding:1.5rem; max-height:92vh; overflow-y:auto;">
+        <h2 style="margin:0 0 1rem; font-size:1.2rem;">🛰 Gemi Takibe Al</h2>
+
+        <div style="display:flex; flex-direction:column; gap:0.85rem;">
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">IMO Numarası * <small>(7 hane)</small></label>
+                <input id="trk_imo" type="text" maxlength="7" placeholder="9876543" style="width:100%; padding:0.6rem 0.85rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:1.05rem; font-family:monospace; letter-spacing:1px;">
+                <small style="color:var(--slate);">7 haneli rakam. Örnek: 9876543</small>
+            </div>
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Gemi Adı (opsiyonel — bilinmiyorsa boş bırakın)</label>
+                <input id="trk_name" type="text" maxlength="100" placeholder="MSC SARYA" style="width:100%; padding:0.55rem 0.75rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+            </div>
+
+            <div style="background:var(--mist); padding:0.75rem; border-radius:8px;">
+                <div style="font-weight:600; font-size:0.88rem; margin-bottom:0.5rem;">📬 Bildirim Tercihleri</div>
+                <label style="display:flex; align-items:center; gap:0.5rem; padding:0.25rem 0; cursor:pointer; font-size:0.92rem;">
+                    <input type="checkbox" id="trk_perim" checked> 🌊 Yaklaşma (50 NM)
+                </label>
+                <label style="display:flex; align-items:center; gap:0.5rem; padding:0.25rem 0; cursor:pointer; font-size:0.92rem;">
+                    <input type="checkbox" id="trk_near" checked> 📍 Yakın (20 NM)
+                </label>
+                <label style="display:flex; align-items:center; gap:0.5rem; padding:0.25rem 0; cursor:pointer; font-size:0.92rem;">
+                    <input type="checkbox" id="trk_anchor" checked> ⚓ Demir alanına giriş
+                </label>
+                <label style="display:flex; align-items:center; gap:0.5rem; padding:0.25rem 0; cursor:pointer; font-size:0.92rem;">
+                    <input type="checkbox" id="trk_berth" checked> 🛳 Rıhtıma yanaşma
+                </label>
+                <label style="display:flex; align-items:center; gap:0.5rem; padding:0.25rem 0; cursor:pointer; font-size:0.92rem;">
+                    <input type="checkbox" id="trk_dep"> 🚢 Limandan ayrılma
+                </label>
+            </div>
+
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Notlar (opsiyonel)</label>
+                <textarea id="trk_notes" rows="2" placeholder="Sefer no, beklenen yük tipi, vs." style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.92rem; font-family:inherit; resize:vertical;"></textarea>
+            </div>
+        </div>
+
+        <div id="trackError" style="color:#DC2626; font-size:0.85rem; margin-top:0.5rem; min-height:1.2em;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
+            <button class="btn btn-secondary" onclick="closeTrackModal()">İptal</button>
+            <button id="trackSaveBtn" class="btn btn-primary" onclick="submitTrack()">Takibe Al</button>
+        </div>
+    </div>
 </div>
 
 <!-- Canli Operasyon -->
@@ -608,10 +671,142 @@ async function submitTalep() {
     }
 }
 
+// ============= AIS Gemi Takip =============
+async function loadTrackedVessels() {
+    try {
+        const list = await (await fetch('/api/portal/my-tracked-vessels')).json();
+        if (!list.length) {
+            document.getElementById('aisBody').innerHTML = '<div class="empty-state">Henüz takip ettiğiniz gemi yok. <strong>+ Gemi Takip Ekle</strong> ile IMO numarası girip başlatın.</div>';
+            return;
+        }
+        let html = '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:0.85rem;">';
+        list.forEach(v => {
+            const lp = v.last_position;
+            const zoneBadge = lp && lp.zone
+                ? `<span style="background:#00A0A4; color:white; padding:0.2rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; text-transform:uppercase;">${escapeHtml(lp.zone)}</span>`
+                : '<span style="color:var(--slate); font-size:0.75rem; font-style:italic;">Pozisyon henüz alınmadı</span>';
+
+            let posInfo = '<div style="color:var(--slate); font-size:0.82rem; font-style:italic;">AIS verisi bekleniyor (sistem her 10 dk pozisyon çeker)…</div>';
+            if (lp) {
+                const dist = lp.distance_to_port_nm ? `${lp.distance_to_port_nm.toFixed(1)} NM` : '—';
+                const dt = new Date(lp.timestamp).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+                posInfo = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:0.3rem 0.85rem; font-size:0.85rem; margin-top:0.5rem;">
+                    <div><span style="color:var(--slate);">Pozisyon:</span> <span style="font-family:monospace;">${lp.lat.toFixed(3)}, ${lp.lon.toFixed(3)}</span></div>
+                    <div><span style="color:var(--slate);">Hız:</span> <strong>${lp.speed_knots.toFixed(1)} kn</strong></div>
+                    <div><span style="color:var(--slate);">Limandan:</span> <strong>${dist}</strong></div>
+                    <div><span style="color:var(--slate);">Yön:</span> ${lp.course_deg.toFixed(0)}°</div>
+                    <div style="grid-column:1/-1; color:var(--slate); font-size:0.78rem; margin-top:0.2rem;">Son güncelleme: ${dt}</div>
+                </div>`;
+            }
+
+            const np = v.notify_preferences || {};
+            const prefDots = [
+                np.perimeter ? '🌊' : '',
+                np.near ? '📍' : '',
+                np.anchor ? '⚓' : '',
+                np.berthing ? '🛳' : '',
+                np.departure ? '🚢' : '',
+            ].filter(Boolean).join(' ');
+
+            html += `<div style="background:white; border:1px solid var(--border); border-radius:12px; padding:1rem 1.2rem; position:relative;">
+                <div style="position:absolute; left:0; top:0; bottom:0; width:4px; background:#00A0A4; border-radius:12px 0 0 12px;"></div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem;">${escapeHtml(v.name || ('IMO ' + v.imo))}</h3>
+                        <div style="font-size:0.78rem; color:var(--slate); font-family:monospace;">IMO ${v.imo}${v.mmsi ? ' · MMSI '+v.mmsi : ''}${v.flag ? ' · '+escapeHtml(v.flag) : ''}</div>
+                    </div>
+                    ${zoneBadge}
+                </div>
+                ${posInfo}
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.75rem; padding-top:0.6rem; border-top:1px solid var(--border);">
+                    <div style="font-size:0.82rem; color:var(--slate);">Bildirim: <span style="font-size:0.95rem;">${prefDots}</span></div>
+                    <button onclick="untrackVessel(${v.subscription_id}, '${escapeHtml(v.name || ('IMO '+v.imo))}')" style="background:none; border:1px solid #FCA5A5; color:#DC2626; padding:0.25rem 0.6rem; border-radius:4px; font-size:0.78rem; cursor:pointer;">Takibi Bırak</button>
+                </div>
+                ${v.notes ? `<div style="font-size:0.8rem; color:var(--slate); margin-top:0.4rem; font-style:italic;">${escapeHtml(v.notes)}</div>` : ''}
+            </div>`;
+        });
+        html += '</div>';
+        document.getElementById('aisBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('aisBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+    }
+}
+
+function openTrackModal() {
+    document.getElementById('trk_imo').value = '';
+    document.getElementById('trk_name').value = '';
+    document.getElementById('trk_notes').value = '';
+    document.getElementById('trk_perim').checked = true;
+    document.getElementById('trk_near').checked = true;
+    document.getElementById('trk_anchor').checked = true;
+    document.getElementById('trk_berth').checked = true;
+    document.getElementById('trk_dep').checked = false;
+    document.getElementById('trackError').textContent = '';
+    document.getElementById('trackModal').style.display = 'flex';
+    document.getElementById('trk_imo').focus();
+}
+function closeTrackModal() {
+    document.getElementById('trackModal').style.display = 'none';
+}
+async function submitTrack() {
+    const errEl = document.getElementById('trackError');
+    errEl.textContent = '';
+    const imoStr = document.getElementById('trk_imo').value.trim();
+    const imo = parseInt(imoStr);
+    if (!imo || imoStr.length !== 7 || isNaN(imo)) {
+        errEl.textContent = 'IMO 7 haneli sayı olmalı';
+        return;
+    }
+    const payload = {
+        imo,
+        name: document.getElementById('trk_name').value.trim() || null,
+        notify_perimeter: document.getElementById('trk_perim').checked,
+        notify_near: document.getElementById('trk_near').checked,
+        notify_anchor: document.getElementById('trk_anchor').checked,
+        notify_berthing: document.getElementById('trk_berth').checked,
+        notify_departure: document.getElementById('trk_dep').checked,
+        notes: document.getElementById('trk_notes').value.trim() || null,
+    };
+    const btn = document.getElementById('trackSaveBtn');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+    try {
+        const res = await fetch('/api/portal/track-vessel', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(()=>({}));
+            errEl.textContent = err.detail || 'Hata';
+            btn.disabled = false; btn.textContent = 'Takibe Al';
+            return;
+        }
+        closeTrackModal();
+        await loadTrackedVessels();
+        const a = document.getElementById('alertBox');
+        a.classList.add('show');
+        a.style.background = '#D1FAE5'; a.style.color = '#065F46';
+        a.textContent = '✓ Gemi takip listesine eklendi.';
+        setTimeout(()=> a.classList.remove('show'), 3500);
+    } catch (e) {
+        errEl.textContent = 'Beklenmeyen hata: ' + e.message;
+    } finally {
+        btn.disabled = false; btn.textContent = 'Takibe Al';
+    }
+}
+async function untrackVessel(subId, vesselName) {
+    if (!confirm(`"${vesselName}" gemisini takipten çıkar?`)) return;
+    const res = await fetch(`/api/portal/track-vessel/${subId}`, {method: 'DELETE'});
+    if (res.ok) {
+        await loadTrackedVessels();
+    } else {
+        alert('Hata: takipten çıkarılamadı');
+    }
+}
+
 (async () => {
     await Promise.all([loadAccount(), loadCustomerInfo()]);
     await Promise.all([
-        loadVessels(), loadOps(), loadRequests(),
+        loadVessels(), loadOps(), loadRequests(), loadTrackedVessels(),
         loadCalcs(), loadInvoices(), loadContainers(), loadPayments(),
     ]);
 })();

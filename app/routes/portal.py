@@ -19,7 +19,8 @@ from app.auth import require_musteri
 from app.models import (
     Customer, Calculation, Invoice, Container, Payment,
     ContainerSlotAssignment, BL, Manifesto, User,
-    BerthAllocation, Vessel, ServiceRequest,
+    BerthAllocation, Vessel, VesselSubscription, VesselPosition,
+    ServiceRequest,
 )
 from app.utils.dt import now_utc
 
@@ -605,3 +606,172 @@ def my_customer_info(
         "tip": cust.tip or "1_sahis",
         "vergi_no": cust.vergi_no,
     }
+
+
+# =========================================================
+# AIS Tracking — Acente Gemi Takip
+# =========================================================
+
+
+class TrackVesselCreate(BaseModel):
+    imo: int = Field(..., ge=1000000, le=9999999, description="7 hane IMO")
+    name: Optional[str] = Field(None, max_length=100)
+    notify_perimeter: bool = True   # 50 NM yaklasma
+    notify_near: bool = True        # 20 NM yakin
+    notify_anchor: bool = True      # demir alaninda
+    notify_berthing: bool = True    # yanasti
+    notify_departure: bool = False  # cikti
+    notes: Optional[str] = Field(None, max_length=500)
+
+
+@router.post("/track-vessel", status_code=201)
+def track_vessel(
+    payload: TrackVesselCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """
+    Acente / musteri yeni bir gemiyi takibe alir.
+    IMO numarasi DB'de yoksa Vessel kaydi otomatik yaratilir.
+    Mevcut subscription varsa update edilir (idempotent).
+    """
+    cid = _resolve_customer_id(current_user, db)
+
+    # Vessel kaydini bul veya yarat
+    vessel = db.query(Vessel).filter(Vessel.imo == payload.imo).first()
+    if not vessel:
+        vessel = Vessel(
+            imo=payload.imo,
+            name=payload.name or f"IMO {payload.imo}",
+        )
+        db.add(vessel)
+        db.flush()
+
+    # Mevcut subscription var mi (ayni customer + vessel)?
+    sub = (
+        db.query(VesselSubscription)
+        .filter(
+            VesselSubscription.vessel_id == vessel.id,
+            VesselSubscription.customer_id == cid,
+        )
+        .first()
+    )
+    if sub:
+        # Update
+        sub.notify_perimeter = payload.notify_perimeter
+        sub.notify_near = payload.notify_near
+        sub.notify_anchor = payload.notify_anchor
+        sub.notify_berthing = payload.notify_berthing
+        sub.notify_departure = payload.notify_departure
+        sub.notes = payload.notes
+        sub.is_active = True
+        durum = "guncellendi"
+    else:
+        cust = db.query(Customer).filter(Customer.id == cid).first()
+        sub = VesselSubscription(
+            vessel_id=vessel.id,
+            customer_id=cid,
+            user_id=current_user.id,
+            subscriber_name=cust.unvan if cust else current_user.kullanici_adi,
+            subscriber_email=current_user.eposta or "",
+            notify_perimeter=payload.notify_perimeter,
+            notify_near=payload.notify_near,
+            notify_anchor=payload.notify_anchor,
+            notify_berthing=payload.notify_berthing,
+            notify_departure=payload.notify_departure,
+            notes=payload.notes,
+            is_active=True,
+        )
+        db.add(sub)
+        durum = "olusturuldu"
+
+    db.commit()
+    db.refresh(sub)
+    return {
+        "id": sub.id,
+        "vessel_id": vessel.id,
+        "imo": vessel.imo,
+        "vessel_name": vessel.name,
+        "durum": durum,
+    }
+
+
+@router.get("/my-tracked-vessels")
+def my_tracked_vessels(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Acentenin / musterinin takip ettigi gemiler + son pozisyon + zone."""
+    cid = _resolve_customer_id(current_user, db)
+
+    subs = (
+        db.query(VesselSubscription)
+        .filter(
+            VesselSubscription.customer_id == cid,
+            VesselSubscription.is_active.is_(True),
+        )
+        .order_by(VesselSubscription.created_at.desc())
+        .all()
+    )
+
+    out = []
+    for sub in subs:
+        v = sub.vessel
+        # Son pozisyon
+        last_pos = (
+            db.query(VesselPosition)
+            .filter(VesselPosition.vessel_id == v.id)
+            .order_by(VesselPosition.timestamp.desc())
+            .first()
+        )
+        out.append({
+            "subscription_id": sub.id,
+            "vessel_id": v.id,
+            "imo": v.imo,
+            "mmsi": v.mmsi,
+            "name": v.name,
+            "flag": v.flag,
+            "tracked_since": sub.created_at.isoformat(),
+            "is_active": sub.is_active,
+            "last_position": ({
+                "lat": last_pos.latitude,
+                "lon": last_pos.longitude,
+                "speed_knots": last_pos.speed_knots,
+                "course_deg": last_pos.course_deg,
+                "zone": last_pos.zone,
+                "distance_to_port_nm": last_pos.distance_to_port_nm,
+                "timestamp": last_pos.timestamp.isoformat(),
+            } if last_pos else None),
+            "notify_preferences": {
+                "perimeter": sub.notify_perimeter,
+                "near": sub.notify_near,
+                "anchor": sub.notify_anchor,
+                "berthing": sub.notify_berthing,
+                "departure": sub.notify_departure,
+            },
+            "notes": sub.notes,
+        })
+    return out
+
+
+@router.delete("/track-vessel/{subscription_id}", status_code=204)
+def untrack_vessel(
+    subscription_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Takipten cikar (soft delete: is_active=False)."""
+    cid = _resolve_customer_id(current_user, db)
+    sub = (
+        db.query(VesselSubscription)
+        .filter(
+            VesselSubscription.id == subscription_id,
+            VesselSubscription.customer_id == cid,
+        )
+        .first()
+    )
+    if not sub:
+        raise HTTPException(404, "Takip kaydi bulunamadi")
+    sub.is_active = False
+    db.commit()
+    return None
