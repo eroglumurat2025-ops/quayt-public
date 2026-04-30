@@ -168,23 +168,29 @@
         <div class="form-row">
             <div class="form-group">
                 <label>Rol *</label>
-                <select id="f_rol" required>
-                    <option value="operator">Operator</option>
-                    <option value="admin">Admin</option>
-                    <option value="ust_yonetici">Ust Yonetici</option>
-                    <option value="muhasebe">Muhasebe</option>
-                    <option value="veznedar">Veznedar</option>
-                    <option value="musteri">Musteri</option>
+                <select id="f_rol" required onchange="onRolChange()">
+                    <option value="operator">Operator (saha + ofis)</option>
+                    <option value="admin">Admin (sistem yöneticisi)</option>
+                    <option value="ust_yonetici">Üst Yönetici (Dashboard/Wallboard/BI)</option>
+                    <option value="muhasebe">Muhasebe (mali raporlar)</option>
+                    <option value="veznedar">Veznedar (tahsilat/kasa)</option>
+                    <option value="musteri">Müşteri / Acente (portal kullanıcı)</option>
                 </select>
-                <small>Rol bilgi amaclidir; gercek erisim asagidaki menu yetkilerine gore belirlenir.</small>
+                <small>Acente kullanıcısı için: <strong>Rol = Müşteri</strong> seçin, alttaki müşteri listesinden ilgili acenteyi seçin (müşteri tipi "Acente" olarak tanımlanmış olmalı).</small>
             </div>
             <div class="form-group">
-                <label>Musteri (musteri rolu icin)</label>
-                <select id="f_customer_id">
+                <label>İlgili Müşteri</label>
+                <select id="f_customer_id" onchange="onCustomerChange()">
                     <option value="">— Yok —</option>
                 </select>
-                <small>Musteri rolundekiler kendi musterisinin verilerini gorur.</small>
+                <small id="customerHint" style="color:var(--slate);">"Müşteri" rolü için bağlı olduğu müşteri (acente / 1.şahıs / 3.şahıs).</small>
+                <div id="customerTipBadge" style="margin-top:0.4rem; display:none;"></div>
             </div>
+        </div>
+
+        <div id="acenteInfoBox" style="display:none; background:#FEF3C7; color:#92400E; padding:0.65rem 0.85rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.85rem;">
+            ℹ <strong>"Acente" diye ayrı bir rol yoktur.</strong> Acente kullanıcı = Rol "Müşteri" + bağlı olduğu Customer'ın <strong>tip="acente"</strong> olması.
+            Müşteri kaydını <a href="/customers" target="_blank" style="color:#92400E; text-decoration:underline; font-weight:600;">/customers</a> üzerinden tipi "🏢 Acente" olarak güncelleyin.
         </div>
 
         <div class="form-row" style="grid-template-columns:auto 1fr; align-items:center;">
@@ -402,16 +408,47 @@ async function loadUsers() {
     }
 }
 
-// API: musterileri yukle (dropdown icin)
+// API: musterileri yukle (dropdown icin) — tip emoji ile
 async function loadCustomers() {
     try {
         const r = await fetch("/api/customers");
         if (!r.ok) return;
         CUSTOMERS = await r.json();
         const sel = document.getElementById("f_customer_id");
+        const tipEmoji = (t) => t === 'acente' ? '🏢 Acente' : t === '3_sahis' ? '👥 3.Şahıs' : '👤 1.Şahıs';
         sel.innerHTML = '<option value="">— Yok —</option>' +
-            CUSTOMERS.map(c => `<option value="${c.id}">${escapeHtml(c.unvan)}</option>`).join("");
+            CUSTOMERS.map(c => {
+                const t = c.tip || '1_sahis';
+                return `<option value="${c.id}" data-tip="${t}">${escapeHtml(c.unvan)} — ${tipEmoji(t)}</option>`;
+            }).join("");
     } catch (e) {}
+}
+
+// Rol degisince acente bilgi kutusunu goster/gizle
+function onRolChange() {
+    const rol = document.getElementById("f_rol").value;
+    const info = document.getElementById("acenteInfoBox");
+    info.style.display = (rol === 'musteri') ? 'block' : 'none';
+    onCustomerChange();
+}
+
+// Musteri secince tip badge'i goster
+function onCustomerChange() {
+    const sel = document.getElementById("f_customer_id");
+    const opt = sel.options[sel.selectedIndex];
+    const badge = document.getElementById("customerTipBadge");
+    if (!opt || !opt.value) {
+        badge.style.display = 'none';
+        return;
+    }
+    const tip = opt.dataset.tip || '1_sahis';
+    const labels = {
+        'acente':  '<span style="background:#FEF3C7; color:#92400E; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">🏢 Acente</span> → Stuffing/Stripping ile BL detaylı talep, canlı operasyon görür',
+        '1_sahis': '<span style="background:#F1F5F9; color:#64748B; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">👤 1. Şahıs</span> → Standart müşteri, ödeme süresi yok',
+        '3_sahis': '<span style="background:#E0E7FF; color:#3730A3; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">👥 3. Şahıs</span> → Talep ertesi gün için, talep günü 23:59\'a kadar ödeme zorunlu',
+    };
+    badge.innerHTML = labels[tip] || labels['1_sahis'];
+    badge.style.display = 'block';
 }
 
 // Modal: yeni
@@ -429,6 +466,7 @@ function openCreateModal() {
     document.getElementById("modalError").textContent = "";
     buildPermsGrid([]);
     document.getElementById("userModal").classList.add("show");
+    onRolChange();
 }
 
 // Modal: duzenle
@@ -448,6 +486,7 @@ function openEditModal(id) {
     document.getElementById("modalError").textContent = "";
     buildPermsGrid(u.menu_yetkileri || []);
     document.getElementById("userModal").classList.add("show");
+    onRolChange();
 }
 
 function closeModal() {

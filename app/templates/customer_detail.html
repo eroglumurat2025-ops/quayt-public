@@ -202,6 +202,14 @@
                 <input type="text" class="form-control" id="editUnvan" value="{{ customer.unvan }}">
             </div>
             <div class="form-group">
+                <label>Müşteri Tipi *</label>
+                <select class="form-control" id="editTip">
+                    <option value="1_sahis" {% if customer.tip == '1_sahis' %}selected{% endif %}>👤 1. Şahıs Müşteri</option>
+                    <option value="acente" {% if customer.tip == 'acente' %}selected{% endif %}>🏢 Acente</option>
+                    <option value="3_sahis" {% if customer.tip == '3_sahis' %}selected{% endif %}>👥 3. Şahıs Müşteri</option>
+                </select>
+            </div>
+            <div class="form-group">
                 <label>Vergi No</label>
                 <input type="text" class="form-control" id="editVergiNo" value="{{ customer.vergi_no or '' }}">
             </div>
@@ -415,8 +423,10 @@ function hideEditCustomer() {
 }
 
 async function saveCustomer() {
+    const tipEl = document.getElementById('editTip');
     const data = {
         unvan: document.getElementById('editUnvan').value,
+        tip: tipEl ? tipEl.value : undefined,
         vergi_no: document.getElementById('editVergiNo').value || null,
         vergi_dairesi: document.getElementById('editVergiDairesi').value || null,
         yetkili: document.getElementById('editYetkili').value || null,

@@ -17,6 +17,7 @@
         <thead>
             <tr>
                 <th>Unvan</th>
+                <th>Tip</th>
                 <th>Vergi No</th>
                 <th>Yetkili</th>
                 <th>Telefon</th>
@@ -28,6 +29,15 @@
             {% for c in customers %}
             <tr>
                 <td class="text-bold">{{ c.unvan }}</td>
+                <td>
+                    {% if c.tip == "acente" %}
+                        <span style="background:#FEF3C7; color:#92400E; padding:0.15rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">🏢 Acente</span>
+                    {% elif c.tip == "3_sahis" %}
+                        <span style="background:#E0E7FF; color:#3730A3; padding:0.15rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">👥 3. Şahıs</span>
+                    {% else %}
+                        <span style="background:#F1F5F9; color:#64748B; padding:0.15rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">👤 1. Şahıs</span>
+                    {% endif %}
+                </td>
                 <td class="text-muted">{{ c.vergi_no or "—" }}</td>
                 <td>{{ c.yetkili or "—" }}</td>
                 <td class="text-muted">{{ c.telefon or "—" }}</td>
@@ -61,6 +71,15 @@
         <div class="form-group">
             <label>Unvan *</label>
             <input type="text" class="form-control" id="newUnvan" placeholder="Arkas Denizcilik A.Ş." autofocus>
+        </div>
+        <div class="form-group">
+            <label>Müşteri Tipi *</label>
+            <select class="form-control" id="newTip">
+                <option value="1_sahis" selected>👤 1. Şahıs Müşteri (kendi adına ihracatçı/ithalatçı)</option>
+                <option value="acente">🏢 Acente (gemi acentesi — Maersk, MSC vs.)</option>
+                <option value="3_sahis">👥 3. Şahıs Müşteri (lojistik firması, alıcı)</option>
+            </select>
+            <small style="color:var(--slate); font-size:0.78rem;">Tip, talep ve ödeme akışını etkiler. 3. şahıs müşterilerin talepleri "ödeme bekleyen" olarak gelir, gün sonu ödenmezse iptal olur.</small>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
             <div class="form-group">
@@ -122,6 +141,7 @@ async function saveNewCustomer() {
     }
     const data = {
         unvan: unvan,
+        tip: document.getElementById('newTip').value,
         vergi_no: document.getElementById('newVergiNo').value.trim() || null,
         vergi_dairesi: document.getElementById('newVergiDairesi').value.trim() || null,
         yetkili: document.getElementById('newYetkili').value.trim() || null,
