@@ -20,6 +20,7 @@ from app.models import (
     Container, Equipment, WeighingRecord,
     EventLog, ArrivalRequest, CfsRequest,
     LiquidTank, ServiceRequest, TallyRecord,
+    Vessel, VesselPosition, VesselSubscription, VesselEvent,
 )
 
 
@@ -196,3 +197,72 @@ def active_vessels(db: Session = Depends(get_db)):
         }
         for ba, berth in rows
     ]
+
+
+@router.get("/incoming-vessels")
+def incoming_vessels(db: Session = Depends(get_db), limit: int = 15):
+    """
+    AIS takibinde olan, limana yaklasan gemiler.
+    Operasyon paneli widget'i — yaklasma + demir + yanasma durumlarini
+    tek listede gosterir, yanasma talebi (GYT) acmak icin auto-link sunar.
+
+    Sirala: anchor (en yakin) -> berthed -> approaching -> far.
+    """
+    # Aktif takipteki vessel'lar icin son pozisyon
+    subs_vessel_ids = [
+        s.vessel_id
+        for s in db.query(VesselSubscription)
+        .filter(VesselSubscription.is_active.is_(True))
+        .all()
+    ]
+    if not subs_vessel_ids:
+        return []
+
+    # Her vessel'in en son pozisyonu — subquery
+    from sqlalchemy import desc
+    out = []
+    seen = set()
+    for vid in subs_vessel_ids:
+        if vid in seen:
+            continue
+        seen.add(vid)
+        last_pos = (
+            db.query(VesselPosition)
+            .filter(VesselPosition.vessel_id == vid)
+            .order_by(desc(VesselPosition.timestamp))
+            .first()
+        )
+        if not last_pos or last_pos.zone in (None, "unknown"):
+            continue
+        # Sadece yakin / anchor / berthed -> dashboard ilgilensin
+        if last_pos.zone not in ("far", "approaching", "anchor", "berthed"):
+            continue
+        vessel = db.query(Vessel).filter(Vessel.id == vid).first()
+        if not vessel:
+            continue
+        # En son zone-change event'i (acentenin son bildirim alma zamani)
+        last_event = (
+            db.query(VesselEvent)
+            .filter(VesselEvent.vessel_id == vid)
+            .order_by(desc(VesselEvent.timestamp))
+            .first()
+        )
+        out.append({
+            "vessel_id": vid,
+            "imo": vessel.imo,
+            "vessel_name": vessel.name,
+            "zone": last_pos.zone,
+            "distance_nm": last_pos.distance_to_port_nm,
+            "lat": last_pos.latitude,
+            "lon": last_pos.longitude,
+            "speed_knots": last_pos.speed_knots,
+            "last_position_at": last_pos.timestamp.isoformat(),
+            "last_event_at": last_event.timestamp.isoformat() if last_event else None,
+            # GYT auto-link: anchor zone'a giren gemiler icin
+            "can_open_arrival": last_pos.zone in ("anchor", "approaching"),
+        })
+
+    # Sirala
+    zone_priority = {"anchor": 0, "berthed": 1, "approaching": 2, "far": 3}
+    out.sort(key=lambda x: (zone_priority.get(x["zone"], 9), x["distance_nm"] or 9999))
+    return out[:limit]

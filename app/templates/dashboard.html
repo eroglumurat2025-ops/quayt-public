@@ -79,6 +79,17 @@
     <div class="dash-kpi cyan"><div class="l">Sivi Tank</div><div class="v" id="dTankPct">—</div><div class="s">Aktif tank: <span id="dTankCount">—</span></div></div>
 </div>
 
+<!-- 🛰 Yaklasan Gemiler (AIS Tracking) -->
+<div class="card" style="margin-bottom:1rem; border-left:4px solid #00A0A4;">
+    <div class="card-header">
+        <h2 class="card-title">🛰 Yaklaşan Gemiler (AIS Tracking)</h2>
+        <span style="font-size:0.75rem; color:var(--slate);" id="dIncomingStatus">—</span>
+    </div>
+    <div id="dashIncoming" style="padding:0.5rem 1rem;">
+        <div style="color:var(--slate);font-size:0.85rem;padding:1rem 0;text-align:center;">Yukleniyor...</div>
+    </div>
+</div>
+
 <!-- Son Hesaplar + Sik kullanilan moduller -->
 <div class="dash-grid-2">
     <div class="card">
@@ -267,9 +278,50 @@
         };
     } catch (e) {}
 
-    loadKpis(); loadUsage(); loadTimeline(); loadVessels();
+    // === Yaklasan Gemiler (AIS Tracking) widget ===
+    async function loadIncomingVessels() {
+        try {
+            const r = await fetch('/api/dashboard/incoming-vessels?limit=10');
+            if (!r.ok) return;
+            const list = await r.json();
+            const container = document.getElementById('dashIncoming');
+            const status = document.getElementById('dIncomingStatus');
+            if (!list.length) {
+                container.innerHTML = '<div style="color:var(--slate); font-size:0.88rem; padding:0.5rem 0; text-align:center;">Şu an takipte / yaklaşan gemi yok.</div>';
+                status.textContent = '0 gemi';
+                return;
+            }
+            const zoneEmoji = {far:'🌊', approaching:'📍', anchor:'⚓', berthed:'🛳'};
+            const zoneLabel = {far:'YAKLAŞIYOR (50 NM)', approaching:'YAKIN (20 NM)', anchor:'DEMİRDE', berthed:'YANAŞTI'};
+            const zoneColor = {far:'#0EA5E9', approaching:'#F59E0B', anchor:'#00A0A4', berthed:'#10B981'};
+
+            const html = list.map(v => {
+                const dist = v.distance_nm ? `${v.distance_nm.toFixed(1)} NM` : '—';
+                const lastDt = v.last_position_at ? new Date(v.last_position_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '—';
+                const color = zoneColor[v.zone] || '#64748B';
+                const emoji = zoneEmoji[v.zone] || '🚢';
+                const cta = v.can_open_arrival
+                    ? `<a href="/arrival" class="btn btn-sm btn-primary" style="font-size:0.78rem; padding:0.3rem 0.7rem;" title="Yanaşma talebi (GYT) aç">+ GYT Aç</a>`
+                    : '';
+                return `<div style="display:grid; grid-template-columns:32px 1fr auto auto; gap:0.65rem; align-items:center; padding:0.5rem 0; border-bottom:1px solid var(--border);">
+                    <div style="font-size:1.4rem;">${emoji}</div>
+                    <div>
+                        <div style="font-weight:600; color:var(--ocean);">${(v.vessel_name||'').replace(/[<>&"]/g, c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"})[c])}</div>
+                        <div style="font-size:0.75rem; color:var(--slate); font-family:monospace;">IMO ${v.imo} · ${v.lat.toFixed(3)}, ${v.lon.toFixed(3)} · ${v.speed_knots.toFixed(1)} kn · ${lastDt}</div>
+                    </div>
+                    <span style="background:${color}; color:white; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.72rem; font-weight:600; letter-spacing:0.4px; white-space:nowrap;">${zoneLabel[v.zone]||v.zone} · ${dist}</span>
+                    ${cta}
+                </div>`;
+            }).join('');
+            container.innerHTML = html;
+            status.textContent = `${list.length} gemi`;
+        } catch (e) {}
+    }
+
+    loadKpis(); loadUsage(); loadTimeline(); loadVessels(); loadIncomingVessels();
     setInterval(loadKpis, 20000);
     setInterval(loadVessels, 60000);
+    setInterval(loadIncomingVessels, 30000);
 })();
 </script>
 {% endblock %}
