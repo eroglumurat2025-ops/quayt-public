@@ -29,7 +29,10 @@ def upgrade():
         "container_interchanges",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
         sa.Column("tenant_id", sa.Integer(), nullable=False, server_default="1"),
-        sa.Column("gate_event_id", sa.Integer(), nullable=False, unique=True),
+        # gate_event_id unique-ligi asagidaki ix_..._gate_event_id (unique=True)
+        # ile saglaniyor; Column.unique kullanilirsa duplicate constraint olur
+        # ve alembic check drift verir.
+        sa.Column("gate_event_id", sa.Integer(), nullable=False),
         sa.Column("konteyner_no", sa.String(20), nullable=False),
         sa.Column("muhur_var", sa.Boolean(), nullable=False, server_default="false"),
         sa.Column("muhur_no", sa.String(40), nullable=True),
