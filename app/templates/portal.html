@@ -95,6 +95,11 @@
                 <small style="color:var(--slate);">7 haneli rakam. Örnek: 9876543</small>
             </div>
             <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">📡 MMSI (9 hane) <small>— aisstream gerçek zamanlı takip için</small></label>
+                <input id="trk_mmsi" type="text" maxlength="9" placeholder="219019553" style="width:100%; padding:0.6rem 0.85rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:1.05rem; font-family:monospace; letter-spacing:1px;">
+                <small style="color:var(--slate);">Marinetraffic.com'da geminin sayfasında MMSI numarası bulunur. Boş bırakılırsa AIS canlı akışına dahil edilmez (sadece manuel pozisyon güncelleme).</small>
+            </div>
+            <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Gemi Adı (opsiyonel — bilinmiyorsa boş bırakın)</label>
                 <input id="trk_name" type="text" maxlength="100" placeholder="MSC SARYA" style="width:100%; padding:0.55rem 0.75rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
             </div>
@@ -754,6 +759,7 @@ async function loadTrackedVessels() {
 
 function openTrackModal() {
     document.getElementById('trk_imo').value = '';
+    document.getElementById('trk_mmsi').value = '';
     document.getElementById('trk_name').value = '';
     document.getElementById('trk_notes').value = '';
     document.getElementById('trk_perim').checked = true;
@@ -777,8 +783,20 @@ async function submitTrack() {
         errEl.textContent = 'IMO 7 haneli sayı olmalı';
         return;
     }
+    // MMSI opsiyonel — boş geçilebilir, dolu ise 9 hane
+    const mmsiStr = document.getElementById('trk_mmsi').value.trim();
+    let mmsi = null;
+    if (mmsiStr.length > 0) {
+        const m = parseInt(mmsiStr);
+        if (mmsiStr.length !== 9 || isNaN(m)) {
+            errEl.textContent = 'MMSI doluysa 9 haneli sayı olmalı (boş bırakabilirsiniz)';
+            return;
+        }
+        mmsi = m;
+    }
     const payload = {
         imo,
+        mmsi,
         name: document.getElementById('trk_name').value.trim() || null,
         notify_perimeter: document.getElementById('trk_perim').checked,
         notify_near: document.getElementById('trk_near').checked,

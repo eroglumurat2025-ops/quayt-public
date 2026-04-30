@@ -721,6 +721,10 @@ def my_customer_info(
 
 class TrackVesselCreate(BaseModel):
     imo: int = Field(..., ge=1000000, le=9999999, description="7 hane IMO")
+    mmsi: Optional[int] = Field(
+        None, ge=100000000, le=999999999,
+        description="9 hane MMSI (aisstream.io filtresi icin onerilir)",
+    )
     name: Optional[str] = Field(None, max_length=100)
     notify_perimeter: bool = True   # 50 NM yaklasma
     notify_near: bool = True        # 20 NM yakin
@@ -748,10 +752,20 @@ def track_vessel(
     if not vessel:
         vessel = Vessel(
             imo=payload.imo,
+            mmsi=payload.mmsi,  # aisstream filtresi icin gerekli
             name=payload.name or f"IMO {payload.imo}",
         )
         db.add(vessel)
         db.flush()
+    else:
+        # Mevcut vessel — kullanici MMSI girdiyse ve eski kayitta yoksa, ekle
+        if payload.mmsi and not vessel.mmsi:
+            vessel.mmsi = payload.mmsi
+        if payload.name and not vessel.name.startswith("IMO ") and vessel.name != payload.name:
+            # ad guncelleme — sadece ilk yaratilanda 'IMO XXX' default'a karsi
+            pass
+        elif payload.name and vessel.name.startswith("IMO "):
+            vessel.name = payload.name
 
     # Mevcut subscription var mi (ayni customer + vessel)?
     sub = (
