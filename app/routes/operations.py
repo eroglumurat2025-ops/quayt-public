@@ -365,7 +365,11 @@ servreq_router = APIRouter(prefix="/api/service-requests", tags=["service-reques
 
 
 class ServiceRequestCreate(BaseModel):
-    kategori: str = Field(..., pattern="^(ekipman|izin|rapor|ozel_islem|sikayet|diger)$")
+    # 10 yeni operasyon hizmeti + eski genel + stuffing/stripping (geriye uyum)
+    kategori: str = Field(
+        ...,
+        pattern="^(ic_bosaltma|ic_dolum|dolu_cikis|muayene|tam_tespit|aktarma_kapali_depo|ilaclama|yikama|tamir|numune_alma|ekipman|izin|rapor|ozel_islem|sikayet|diger|stuffing|stripping)$",
+    )
     baslik: str = Field(..., min_length=3, max_length=200)
     aciklama: Optional[str] = None
     oncelik: str = Field(default="normal", pattern="^(dusuk|normal|yuksek|acil)$")
@@ -375,6 +379,24 @@ class ServiceRequestCreate(BaseModel):
     iletisim_eposta: Optional[str] = None
     container_id: Optional[int] = None
     calculation_id: Optional[int] = None
+    bl_no: Optional[str] = Field(None, max_length=50)
+    planlanan_tarih: Optional[str] = None  # YYYY-MM-DD
+
+
+class ServiceRequestUpdate(BaseModel):
+    """Operator/admin talep duzenleme — kullanici sonradan duzeltebilsin."""
+    baslik: Optional[str] = Field(None, min_length=3, max_length=200)
+    aciklama: Optional[str] = None
+    oncelik: Optional[str] = Field(None, pattern="^(dusuk|normal|yuksek|acil)$")
+    bl_no: Optional[str] = Field(None, max_length=50)
+    planlanan_tarih: Optional[str] = None
+    iletisim_telefon: Optional[str] = None
+
+
+class OdemeOnay(BaseModel):
+    """3. sahis odeme onay — operatorun '$ alindi' isaretlemesi."""
+    durum: str = Field(..., pattern="^(onaylandi|iptal)$")
+    not_: Optional[str] = Field(None, alias="not", max_length=200)
 
 
 class ServiceRequestAssign(BaseModel):
@@ -414,6 +436,9 @@ def _sr_resp(r: ServiceRequest) -> dict:
         "iletisim_eposta": r.iletisim_eposta,
         "atanan_kullanici": r.atanan_kullanici,
         "container_id": r.container_id, "calculation_id": r.calculation_id,
+        "bl_no": r.bl_no,
+        "planlanan_tarih": r.planlanan_tarih.isoformat() if r.planlanan_tarih else None,
+        "odeme_durumu": r.odeme_durumu,
         "yanit": r.yanit, "kapanma_sebebi": r.kapanma_sebebi,
         "talep_tarihi": r.talep_tarihi.isoformat(),
         "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
@@ -515,6 +540,182 @@ def sr_resolve(
     )
     db.commit(); db.refresh(r)
     return _sr_resp(r)
+
+
+@servreq_router.patch("/{req_id}")
+def sr_update(
+    req_id: int,
+    data: ServiceRequestUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Operator/admin talebi duzenler (baslik/aciklama/oncelik/tarih/BL)."""
+    from datetime import datetime
+    r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "Talep bulunamadi")
+    if r.durum in ("tamamlandi", "iptal"):
+        raise HTTPException(400, "Bu talep duzenlenemez")
+    if data.baslik is not None: r.baslik = data.baslik
+    if data.aciklama is not None: r.aciklama = data.aciklama
+    if data.oncelik is not None: r.oncelik = data.oncelik
+    if data.bl_no is not None: r.bl_no = data.bl_no.strip() or None
+    if data.iletisim_telefon is not None: r.iletisim_telefon = data.iletisim_telefon
+    if data.planlanan_tarih is not None:
+        try:
+            r.planlanan_tarih = datetime.fromisoformat(
+                data.planlanan_tarih + ("T00:00:00" if "T" not in data.planlanan_tarih else "")
+            )
+        except ValueError:
+            raise HTTPException(400, "Gecersiz planlanan_tarih formati")
+    db.commit(); db.refresh(r)
+    return _sr_resp(r)
+
+
+@servreq_router.post("/{req_id}/cancel")
+def sr_cancel(
+    req_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Talebi iptal et."""
+    r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "Talep bulunamadi")
+    if r.durum == "tamamlandi":
+        raise HTTPException(400, "Tamamlanmis talep iptal edilemez")
+    r.durum = "iptal"
+    record_event(
+        db, tip="service_request.cancelled",
+        mesaj=f"Talep {r.talep_no} iptal edildi",
+        entity_tipi="service_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="warning",
+    )
+    db.commit(); db.refresh(r)
+    return _sr_resp(r)
+
+
+@servreq_router.post("/{req_id}/odeme-onay")
+def sr_odeme_onay(
+    req_id: int,
+    data: OdemeOnay,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """3. sahis musteri odemesi alindi mi onayla.
+    durum=onaylandi -> talep ertesi gun programa girer.
+    durum=iptal -> talep iptal (zaten odeme deadline'i kaciris)."""
+    r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "Talep bulunamadi")
+    if data.durum == "onaylandi":
+        r.odeme_durumu = "onaylandi"
+        record_event(
+            db, tip="service_request.payment_approved",
+            mesaj=f"Talep {r.talep_no} odemesi alindi (operator: {current_user.kullanici_adi})",
+            entity_tipi="service_request", entity_id=r.id,
+            kullanici=current_user.kullanici_adi, seviye="success",
+        )
+    else:
+        r.odeme_durumu = "iptal"
+        r.durum = "iptal"
+        record_event(
+            db, tip="service_request.payment_failed",
+            mesaj=f"Talep {r.talep_no} odeme iptal — talep programa alinmiyor",
+            entity_tipi="service_request", entity_id=r.id,
+            kullanici=current_user.kullanici_adi, seviye="warning",
+        )
+    db.commit(); db.refresh(r)
+    return _sr_resp(r)
+
+
+@servreq_router.get("/program")
+def sr_daily_program(
+    tarih: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Verilen tarih icin operasyon hizmet programi (default: yarin).
+    Sadece odeme_durumu='onaylandi' VE durum NOT IN ('iptal','tamamlandi')
+    olanlar listelenir. 3. sahis kuralini otomatik uygular: odenmemis
+    talepler programda gozukmez.
+    """
+    from datetime import datetime, timedelta, date as date_cls
+
+    if tarih:
+        try:
+            target_date = datetime.fromisoformat(tarih).date()
+        except ValueError:
+            raise HTTPException(400, "Tarih formati YYYY-MM-DD olmali")
+    else:
+        target_date = (now_utc() + timedelta(days=1)).date()
+
+    start = datetime.combine(target_date, datetime.min.time())
+    end = start + timedelta(days=1)
+
+    rows = (
+        db.query(ServiceRequest)
+        .filter(
+            ServiceRequest.planlanan_tarih >= start,
+            ServiceRequest.planlanan_tarih < end,
+            ServiceRequest.odeme_durumu == "onaylandi",
+            ServiceRequest.durum.notin_(["iptal", "tamamlandi"]),
+        )
+        .order_by(
+            ServiceRequest.oncelik.desc(),  # acil > yuksek > normal > dusuk
+            ServiceRequest.talep_tarihi.asc(),
+        )
+        .all()
+    )
+
+    # Kategori bazli grupla
+    KAT_LABEL = {
+        "ic_bosaltma": "İç Boşaltma",
+        "ic_dolum": "İç Dolum",
+        "dolu_cikis": "Konteyner Dolu Çıkış",
+        "muayene": "Muayene",
+        "tam_tespit": "Tam Tespit",
+        "aktarma_kapali_depo": "Aktarma Kapalı Depoya",
+        "ilaclama": "İlaçlama",
+        "yikama": "Yıkama",
+        "tamir": "Tamir",
+        "numune_alma": "Numune Alma",
+        "stuffing": "Stuffing (eski)",
+        "stripping": "Stripping (eski)",
+    }
+    grouped = {}
+    for r in rows:
+        key = r.kategori
+        grouped.setdefault(key, []).append(_sr_resp(r))
+
+    # Customer unvani da iliskele (frontend rapor icin)
+    cust_map = {}
+    cust_ids = list({r.customer_id for r in rows if r.customer_id})
+    if cust_ids:
+        from app.models import Customer
+        for c in db.query(Customer).filter(Customer.id.in_(cust_ids)).all():
+            cust_map[c.id] = {"unvan": c.unvan, "tip": c.tip or "1_sahis"}
+
+    # Her kayda customer ekle
+    out_groups = []
+    for kat, items in grouped.items():
+        for it in items:
+            it["customer"] = cust_map.get(it.get("customer_id"))
+        out_groups.append({
+            "kategori": kat,
+            "kategori_label": KAT_LABEL.get(kat, kat),
+            "adet": len(items),
+            "talepler": items,
+        })
+    out_groups.sort(key=lambda g: KAT_LABEL.get(g["kategori"], g["kategori"]))
+
+    return {
+        "tarih": target_date.isoformat(),
+        "toplam_talep": len(rows),
+        "kategori_sayisi": len(grouped),
+        "gruplar": out_groups,
+    }
 
 
 # ============================================================

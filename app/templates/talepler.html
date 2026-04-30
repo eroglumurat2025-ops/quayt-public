@@ -1,127 +1,500 @@
 {% extends "base.html" %}
-{% block title %}Talepler{% endblock %}
+{% block title %}Hizmet Talepleri{% endblock %}
 {% block content %}
 <style>
-.oncelik-acil{color:#991B1B;font-weight:700;}
-.oncelik-yuksek{color:#D97706;font-weight:600;}
+.oncelik-acil   { background:#FEE2E2; color:#991B1B; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; text-transform:uppercase; }
+.oncelik-yuksek { background:#FEF3C7; color:#92400E; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; text-transform:uppercase; }
+.oncelik-normal { background:#E0E7FF; color:#3730A3; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; text-transform:uppercase; }
+.oncelik-dusuk  { background:#F1F5F9; color:#64748B; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; text-transform:uppercase; }
+
+.durum-yeni      { background:#DBEAFE; color:#1E40AF; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+.durum-atandi    { background:#F3E8FF; color:#6B21A8; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+.durum-islemde   { background:#FEF3C7; color:#92400E; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+.durum-tamamlandi{ background:#D1FAE5; color:#065F46; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+.durum-iptal     { background:#F1F5F9; color:#64748B; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; text-decoration:line-through; }
+
+.odeme-onaylandi { color:#10B981; font-weight:600; }
+.odeme-beklemede { color:#F59E0B; font-weight:600; }
+.odeme-iptal     { color:#94A3B8; font-style:italic; }
+
 .alert{padding:0.6rem 1rem;border-radius:6px;margin-bottom:0.75rem;font-size:0.875rem;display:none;}
 .alert.show{display:block;}
 .alert.success{background:#D1FAE5;color:#065F46;}
 .alert.error{background:#FEE2E2;color:#991B1B;}
+
+.row-actions { display:flex; gap:0.3rem; flex-wrap:wrap; }
+.row-actions button {
+    padding:0.25rem 0.55rem; font-size:0.75rem; border-radius:4px;
+    border:1px solid var(--border); background:white; cursor:pointer;
+    color:var(--ocean);
+}
+.row-actions button:hover { border-color:var(--teal); color:var(--teal); }
+.row-actions button.danger { color:#DC2626; }
+.row-actions button.success { color:#10B981; border-color:#A7F3D0; background:#ECFDF5; }
 </style>
+
 <div class="page-header">
-    <div><h1 class="page-title">Talepler</h1>
-    <p class="page-subtitle">Müşteri/acente operasyon talepleri (ekipman, izin, rapor, özel işlem)</p></div>
-    <button class="btn btn-primary" onclick="openNew()" style="background:#EC4899;">+ Yeni Talep</button>
+    <div>
+        <h1 class="page-title">📩 Hizmet Talepleri (Operasyon)</h1>
+        <p class="page-subtitle">Acente ve müşterilerden gelen operasyon hizmet talepleri — iç boşaltma, dolum, muayene, ilaçlama, tamir vs.</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/" class="btn btn-secondary">← Ana Menu</a>
+        <button class="btn btn-secondary" onclick="openProgramModal()">📅 Ertesi Gün Programı</button>
+        <button class="btn btn-primary" onclick="openNew()">+ Yeni Talep</button>
+    </div>
 </div>
+
 <div id="alertBox" class="alert"></div>
 
-<div style="background:var(--white); border:1px solid var(--border); border-radius:8px; padding:0.625rem 0.875rem; margin-bottom:1rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
-    <select id="fDurum" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm durumlar</option><option value="yeni">Yeni</option><option value="atandi">Atandı</option><option value="islemde">İşlemde</option><option value="tamamlandi">Tamamlandı</option><option value="reddedildi">Reddedildi</option></select>
-    <select id="fOncelik" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm öncelikler</option><option value="acil">Acil</option><option value="yuksek">Yüksek</option><option value="normal">Normal</option><option value="dusuk">Düşük</option></select>
-    <select id="fKategori" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm kategoriler</option><option value="ekipman">Ekipman</option><option value="izin">İzin</option><option value="rapor">Rapor</option><option value="ozel_islem">Özel işlem</option><option value="sikayet">Şikayet</option><option value="diger">Diğer</option></select>
+<div style="background:var(--white); border:1px solid var(--border); border-radius:8px; padding:0.625rem 0.875rem; margin-bottom:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+    <select id="fDurum" onchange="loadList()" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
+        <option value="">Tüm durumlar</option>
+        <option value="yeni">Yeni</option>
+        <option value="atandi">Atandı</option>
+        <option value="islemde">İşlemde</option>
+        <option value="tamamlandi">Tamamlandı</option>
+        <option value="iptal">İptal</option>
+    </select>
+    <select id="fOncelik" onchange="loadList()" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
+        <option value="">Tüm öncelikler</option>
+        <option value="acil">Acil</option>
+        <option value="yuksek">Yüksek</option>
+        <option value="normal">Normal</option>
+        <option value="dusuk">Düşük</option>
+    </select>
+    <select id="fKategori" onchange="loadList()" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
+        <option value="">Tüm kategoriler</option>
+        <optgroup label="Operasyon Hizmetleri">
+            <option value="ic_bosaltma">İç Boşaltma</option>
+            <option value="ic_dolum">İç Dolum</option>
+            <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+            <option value="muayene">Muayene</option>
+            <option value="tam_tespit">Tam Tespit</option>
+            <option value="aktarma_kapali_depo">Aktarma Kapalı Depoya</option>
+            <option value="ilaclama">İlaçlama</option>
+            <option value="yikama">Yıkama</option>
+            <option value="tamir">Tamir</option>
+            <option value="numune_alma">Numune Alma</option>
+        </optgroup>
+        <optgroup label="Genel">
+            <option value="ekipman">Ekipman</option>
+            <option value="izin">İzin</option>
+            <option value="rapor">Rapor</option>
+            <option value="ozel_islem">Özel işlem</option>
+            <option value="sikayet">Şikayet</option>
+            <option value="diger">Diğer</option>
+        </optgroup>
+    </select>
+    <span style="margin-left:auto; font-size:0.85rem; color:var(--slate);" id="totalCount">— talep</span>
 </div>
 
-<div class="card"><div id="listBody"><em>Yükleniyor...</em></div></div>
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Talep No</th>
+                <th>Kategori</th>
+                <th>Başlık</th>
+                <th>Müşteri</th>
+                <th>Konteyner / BL</th>
+                <th>Plan</th>
+                <th>Öncelik</th>
+                <th>Durum</th>
+                <th>Ödeme</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="listBody">
+            <tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Yükleniyor...</td></tr>
+        </tbody>
+    </table>
+</div>
 
-<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
-    <div class="card" style="max-width:560px;width:95%;max-height:92vh;overflow-y:auto;">
-        <div class="card-header"><h2 class="card-title" id="mTitle">Yeni Talep</h2><button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button></div>
+<!-- Program rapor modal (ertesi gun) -->
+<div id="programModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div style="background:white; border-radius:12px; max-width:920px; width:100%; max-height:92vh; overflow-y:auto;">
+        <div style="padding:1.25rem 1.5rem; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+            <h2 style="margin:0; font-size:1.2rem;">📅 Operasyon Hizmet Programı</h2>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+                <input id="programTarih" type="date" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
+                <button class="btn btn-sm btn-secondary" onclick="loadProgram()">Yenile</button>
+                <button class="btn btn-sm btn-secondary" onclick="window.print()">🖨 Yazdır</button>
+                <button class="btn btn-sm btn-secondary" onclick="closeProgramModal()">Kapat</button>
+            </div>
+        </div>
+        <div style="padding:1.25rem 1.5rem;" id="programBody">Yükleniyor...</div>
+    </div>
+</div>
+
+<!-- Yeni talep / detay / duzenle modal -->
+<div id="modal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div class="card" style="max-width:620px; width:100%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title" id="mTitle">Yeni Talep</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button>
+        </div>
         <div style="padding:1rem;" id="mBody"></div>
     </div>
 </div>
 
 <script>
-function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
-function showAlert(m,t){const a=document.getElementById('alertBox');a.textContent=m;a.className='alert show '+t;if(t==='success')setTimeout(()=>a.classList.remove('show'),3500);}
+const KAT_LABEL = {
+    "ic_bosaltma": "İç Boşaltma",
+    "ic_dolum": "İç Dolum",
+    "dolu_cikis": "Konteyner Dolu Çıkış",
+    "muayene": "Muayene",
+    "tam_tespit": "Tam Tespit",
+    "aktarma_kapali_depo": "Aktarma Kapalı Depoya",
+    "ilaclama": "İlaçlama",
+    "yikama": "Yıkama",
+    "tamir": "Tamir",
+    "numune_alma": "Numune Alma",
+    "ekipman": "Ekipman",
+    "izin": "İzin",
+    "rapor": "Rapor",
+    "ozel_islem": "Özel İşlem",
+    "sikayet": "Şikayet",
+    "diger": "Diğer",
+    "stuffing": "Stuffing",
+    "stripping": "Stripping",
+};
 
-async function loadList(){
-    const params=new URLSearchParams();
-    ['fDurum','fOncelik','fKategori'].forEach(id=>{const v=document.getElementById(id).value;if(v)params.set(id.slice(1).toLowerCase(),v);});
-    const list=await(await fetch('/api/service-requests/?'+params.toString())).json();
-    if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">Talep yok.</div>';return;}
-    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Talep No</th><th>Başlık</th><th>Kategori</th><th>Öncelik</th><th>Durum</th><th>Atanan</th><th>Tarih</th></tr></thead><tbody>';
-    list.forEach(r=>{
-        html+=`<tr style="cursor:pointer;" onclick="openDetail(${r.id})">
-            <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
-            <td><strong>${escapeHtml(r.baslik)}</strong></td>
-            <td>${escapeHtml(r.kategori)}</td>
-            <td><span class="oncelik-${r.oncelik}">${escapeHtml(r.oncelik)}</span></td>
-            <td>${escapeHtml(r.durum)}</td>
-            <td>${escapeHtml(r.atanan_kullanici||'-')}</td>
-            <td class="text-muted">${new Date(r.talep_tarihi).toLocaleDateString('tr-TR')}</td>
-        </tr>`;
-    });
-    html+='</tbody></table>';
-    document.getElementById('listBody').innerHTML=html;
+let CACHE = [];
+let CUSTOMERS = {};
+
+function escapeHtml(s) { return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function showAlert(m, t) { const a = document.getElementById('alertBox'); a.textContent = m; a.className = 'alert show ' + t; setTimeout(()=>a.classList.remove('show'), 3500); }
+
+async function loadCustomers() {
+    try {
+        const list = await (await fetch('/api/customers/?limit=500')).json();
+        CUSTOMERS = {};
+        (list || []).forEach(c => { CUSTOMERS[c.id] = {unvan: c.unvan, tip: c.tip || '1_sahis'}; });
+    } catch (e) {}
 }
 
-function openNew(){
-    document.getElementById('mTitle').textContent='Yeni Talep';
-    document.getElementById('mBody').innerHTML=`
+async function loadList() {
+    const params = new URLSearchParams();
+    ['fDurum', 'fOncelik', 'fKategori'].forEach(id => {
+        const v = document.getElementById(id).value;
+        if (v) params.set(id.slice(1).toLowerCase(), v);
+    });
+    try {
+        const list = await (await fetch('/api/service-requests/?limit=300&' + params.toString())).json();
+        CACHE = list;
+        document.getElementById('totalCount').textContent = `${list.length} talep`;
+
+        if (!list.length) {
+            document.getElementById('listBody').innerHTML = '<tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Talep yok.</td></tr>';
+            return;
+        }
+        document.getElementById('listBody').innerHTML = list.map(r => {
+            const cust = r.customer_id ? CUSTOMERS[r.customer_id] : null;
+            const custTipBadge = cust ? (
+                cust.tip === 'acente' ? '🏢' :
+                cust.tip === '3_sahis' ? '👥' : '👤'
+            ) : '';
+            const containerOrBl = r.bl_no ? `BL ${escapeHtml(r.bl_no)}`
+                : r.container_id ? `#${r.container_id}` : '—';
+            const plan = r.planlanan_tarih ? new Date(r.planlanan_tarih).toLocaleDateString('tr-TR') : '—';
+
+            // Eylem butonlari (durum + odeme'ye gore)
+            let actions = `<button onclick="event.stopPropagation(); openDetail(${r.id})">📋</button>`;
+            if (!['tamamlandi', 'iptal'].includes(r.durum)) {
+                actions += `<button onclick="event.stopPropagation(); openEdit(${r.id})">✎</button>`;
+                actions += `<button class="danger" onclick="event.stopPropagation(); cancelReq(${r.id})">✕</button>`;
+            }
+            if (r.odeme_durumu === 'beklemede' && cust && cust.tip === '3_sahis') {
+                actions += `<button class="success" onclick="event.stopPropagation(); odemeOnay(${r.id}, 'onaylandi')">$ Onayla</button>`;
+            }
+
+            return `<tr style="cursor:pointer;" onclick="openDetail(${r.id})">
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
+                <td>${escapeHtml(KAT_LABEL[r.kategori] || r.kategori)}</td>
+                <td><strong>${escapeHtml(r.baslik)}</strong></td>
+                <td>${custTipBadge} ${cust ? escapeHtml(cust.unvan) : (escapeHtml(r.iletisim_adi || '—'))}</td>
+                <td style="font-family:monospace; font-size:0.8rem;">${containerOrBl}</td>
+                <td>${plan}</td>
+                <td><span class="oncelik-${r.oncelik}">${escapeHtml(r.oncelik)}</span></td>
+                <td><span class="durum-${r.durum}">${escapeHtml(r.durum)}</span></td>
+                <td><span class="odeme-${r.odeme_durumu||'onaylandi'}">${r.odeme_durumu === 'beklemede' ? '⏳ Beklemede' : r.odeme_durumu === 'iptal' ? '✕ İptal' : '✓ OK'}</span></td>
+                <td><div class="row-actions">${actions}</div></td>
+            </tr>`;
+        }).join('');
+    } catch (e) {
+        document.getElementById('listBody').innerHTML = `<tr><td colspan="10" style="padding:2rem; text-align:center; color:#DC2626;">Hata: ${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+function openNew() {
+    document.getElementById('mTitle').textContent = 'Yeni Talep';
+    document.getElementById('mBody').innerHTML = `
         <div class="form-grid-2">
             <div class="form-group"><label class="form-label">Kategori *</label>
-                <select class="form-select" id="fNkategori"><option value="ekipman">Ekipman</option><option value="izin">İzin</option><option value="rapor">Rapor</option><option value="ozel_islem">Özel işlem</option><option value="sikayet">Şikayet</option><option value="diger">Diğer</option></select>
+                <select class="form-select" id="fNkategori">
+                    <optgroup label="Operasyon">
+                        <option value="ic_bosaltma">İç Boşaltma</option>
+                        <option value="ic_dolum">İç Dolum</option>
+                        <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+                        <option value="muayene">Muayene</option>
+                        <option value="tam_tespit">Tam Tespit</option>
+                        <option value="aktarma_kapali_depo">Aktarma Kapalı Depoya</option>
+                        <option value="ilaclama">İlaçlama</option>
+                        <option value="yikama">Yıkama</option>
+                        <option value="tamir">Tamir</option>
+                        <option value="numune_alma">Numune Alma</option>
+                    </optgroup>
+                    <optgroup label="Genel">
+                        <option value="ekipman">Ekipman</option>
+                        <option value="izin">İzin</option>
+                        <option value="rapor">Rapor</option>
+                        <option value="ozel_islem">Özel İşlem</option>
+                        <option value="sikayet">Şikayet</option>
+                        <option value="diger">Diğer</option>
+                    </optgroup>
+                </select>
             </div>
             <div class="form-group"><label class="form-label">Öncelik</label>
-                <select class="form-select" id="fNoncelik"><option value="dusuk">Düşük</option><option value="normal" selected>Normal</option><option value="yuksek">Yüksek</option><option value="acil">Acil</option></select>
+                <select class="form-select" id="fNoncelik">
+                    <option value="dusuk">Düşük</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="yuksek">Yüksek</option>
+                    <option value="acil">Acil</option>
+                </select>
             </div>
         </div>
         <div class="form-group"><label class="form-label">Başlık *</label><input class="form-input" id="fNbaslik"></div>
         <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="fNaciklama" rows="3"></textarea></div>
         <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">BL No</label><input class="form-input" id="fNbl" placeholder="opsiyonel"></div>
+            <div class="form-group"><label class="form-label">Planlanan Tarih</label><input class="form-input" id="fNtarih" type="date"></div>
+        </div>
+        <div class="form-grid-2">
             <div class="form-group"><label class="form-label">İletişim Adı</label><input class="form-input" id="fNad"></div>
             <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" id="fNtel"></div>
         </div>
-        <div class="form-group"><label class="form-label">E-posta</label><input class="form-input" id="fNeposta"></div>
-        <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Oluştur</button><button class="btn btn-secondary" onclick="closeModal()">İptal</button></div>
-    `;
-    document.getElementById('modal').style.display='flex';
-}
-function closeModal(){document.getElementById('modal').style.display='none';}
-
-async function submitNew(){
-    const payload={
-        kategori:document.getElementById('fNkategori').value,
-        oncelik:document.getElementById('fNoncelik').value,
-        baslik:document.getElementById('fNbaslik').value.trim(),
-        aciklama:document.getElementById('fNaciklama').value.trim()||null,
-        iletisim_adi:document.getElementById('fNad').value.trim()||null,
-        iletisim_telefon:document.getElementById('fNtel').value.trim()||null,
-        iletisim_eposta:document.getElementById('fNeposta').value.trim()||null,
-    };
-    if(payload.baslik.length<3){showAlert('Başlık en az 3 karakter','error');return;}
-    const r=await fetch('/api/service-requests/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    const d=await r.json();if(!r.ok){showAlert('Hata: '+d.detail,'error');return;}
-    showAlert(`Talep ${d.talep_no} olustu`,'success');closeModal();loadList();
-}
-
-async function openDetail(id){
-    const list=await(await fetch('/api/service-requests/?limit=200')).json();
-    const r=list.find(x=>x.id===id);if(!r)return;
-    document.getElementById('mTitle').textContent=`Talep ${r.talep_no}`;
-    let actions='';
-    if(r.durum==='yeni'||r.durum==='atandi')actions+=`<button class="btn btn-sm" onclick="assign(${r.id})">Ata</button>`;
-    if(r.durum==='atandi')actions+=`<button class="btn btn-sm" onclick="start(${r.id})">Başlat</button>`;
-    if(['atandi','islemde'].includes(r.durum))actions+=`<button class="btn btn-sm btn-primary" onclick="resolve(${r.id})" style="background:#10B981;">Çöz</button>`;
-    document.getElementById('mBody').innerHTML=`
-        <div style="font-size:0.875rem;">
-            <div><strong>${escapeHtml(r.baslik)}</strong></div>
-            <div style="margin-top:0.4rem; color:var(--slate);">${r.kategori} · ${r.oncelik} · ${r.durum}</div>
-            ${r.aciklama?`<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px;">${escapeHtml(r.aciklama)}</div>`:''}
-            <div style="margin-top:0.5rem;"><strong>Atanan:</strong> ${escapeHtml(r.atanan_kullanici||'-')}</div>
-            ${r.iletisim_adi?`<div><strong>İletişim:</strong> ${escapeHtml(r.iletisim_adi)} ${escapeHtml(r.iletisim_telefon||'')} ${escapeHtml(r.iletisim_eposta||'')}</div>`:''}
-            ${r.yanit?`<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#D1FAE5; color:#065F46; border-radius:6px;"><strong>Yanıt:</strong> ${escapeHtml(r.yanit)}</div>`:''}
+        <div class="flex gap-1 mt-2">
+            <button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Oluştur</button>
+            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
         </div>
-        <div class="flex gap-1 mt-2">${actions} <button class="btn btn-sm btn-secondary" onclick="closeModal()">Kapat</button></div>
     `;
-    document.getElementById('modal').style.display='flex';
+    document.getElementById('modal').style.display = 'flex';
 }
 
-async function assign(id){const u=prompt('Atanacak kullanıcı:');if(!u)return;const r=await fetch(`/api/service-requests/${id}/assign`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({atanan_kullanici:u})});if(r.ok){showAlert('Atandı','success');closeModal();loadList();}}
-async function start(id){const r=await fetch(`/api/service-requests/${id}/start`,{method:'POST'});if(r.ok){showAlert('Başlatıldı','success');closeModal();loadList();}}
-async function resolve(id){const y=prompt('Çözüm/yanıt:');if(!y||y.length<3)return;const r=await fetch(`/api/service-requests/${id}/resolve`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({yanit:y})});if(r.ok){showAlert('Çözümlendi','success');closeModal();loadList();}}
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
 
-loadList();
+async function submitNew() {
+    const payload = {
+        kategori: document.getElementById('fNkategori').value,
+        oncelik: document.getElementById('fNoncelik').value,
+        baslik: document.getElementById('fNbaslik').value.trim(),
+        aciklama: document.getElementById('fNaciklama').value.trim() || null,
+        bl_no: document.getElementById('fNbl').value.trim() || null,
+        planlanan_tarih: document.getElementById('fNtarih').value || null,
+        iletisim_adi: document.getElementById('fNad').value.trim() || null,
+        iletisim_telefon: document.getElementById('fNtel').value.trim() || null,
+    };
+    if (payload.baslik.length < 3) { showAlert('Başlık en az 3 karakter', 'error'); return; }
+    const r = await fetch('/api/service-requests/', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (!r.ok) { showAlert('Hata: ' + d.detail, 'error'); return; }
+    showAlert(`Talep ${d.talep_no} oluştu`, 'success');
+    closeModal();
+    loadList();
+}
+
+function openDetail(id) {
+    const r = CACHE.find(x => x.id === id);
+    if (!r) return;
+    const cust = r.customer_id ? CUSTOMERS[r.customer_id] : null;
+    document.getElementById('mTitle').textContent = `Talep ${r.talep_no}`;
+
+    let actions = '';
+    if (r.durum === 'yeni' || r.durum === 'atandi') actions += `<button class="btn btn-sm" onclick="assign(${r.id})">Ata</button>`;
+    if (r.durum === 'atandi') actions += `<button class="btn btn-sm" onclick="start(${r.id})">Başlat</button>`;
+    if (['atandi', 'islemde'].includes(r.durum)) actions += `<button class="btn btn-sm btn-primary" onclick="resolve(${r.id})" style="background:#10B981;">Çöz</button>`;
+    if (!['tamamlandi', 'iptal'].includes(r.durum)) {
+        actions += `<button class="btn btn-sm btn-secondary" onclick="openEdit(${r.id})">✎ Düzenle</button>`;
+        actions += `<button class="btn btn-sm" onclick="cancelReq(${r.id})" style="color:#DC2626; border-color:#FCA5A5;">✕ İptal</button>`;
+    }
+    if (r.odeme_durumu === 'beklemede' && cust && cust.tip === '3_sahis') {
+        actions += `<button class="btn btn-sm" onclick="odemeOnay(${r.id}, 'onaylandi')" style="color:#10B981; border-color:#A7F3D0;">$ Ödeme Onayla</button>`;
+        actions += `<button class="btn btn-sm" onclick="odemeOnay(${r.id}, 'iptal')" style="color:#DC2626; border-color:#FCA5A5;">$ Ödeme İptal</button>`;
+    }
+
+    document.getElementById('mBody').innerHTML = `
+        <div style="font-size:0.92rem;">
+            <div style="font-weight:600; font-size:1.1rem; color:var(--ocean);">${escapeHtml(r.baslik)}</div>
+            <div style="margin-top:0.4rem; color:var(--slate);">
+                <strong>${escapeHtml(KAT_LABEL[r.kategori] || r.kategori)}</strong> ·
+                <span class="oncelik-${r.oncelik}">${escapeHtml(r.oncelik)}</span> ·
+                <span class="durum-${r.durum}">${escapeHtml(r.durum)}</span> ·
+                Ödeme: <span class="odeme-${r.odeme_durumu||'onaylandi'}">${escapeHtml(r.odeme_durumu||'onaylandi')}</span>
+            </div>
+            ${r.aciklama ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px;">${escapeHtml(r.aciklama)}</div>` : ''}
+            <div style="margin-top:0.5rem; display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:0.88rem;">
+                ${cust ? `<div><strong>Müşteri:</strong> ${escapeHtml(cust.unvan)} (${cust.tip})</div>` : ''}
+                ${r.iletisim_adi ? `<div><strong>İletişim:</strong> ${escapeHtml(r.iletisim_adi)}</div>` : ''}
+                ${r.iletisim_telefon ? `<div><strong>Telefon:</strong> ${escapeHtml(r.iletisim_telefon)}</div>` : ''}
+                ${r.bl_no ? `<div><strong>BL:</strong> <span style="font-family:monospace;">${escapeHtml(r.bl_no)}</span></div>` : ''}
+                ${r.planlanan_tarih ? `<div><strong>Planlanan:</strong> ${new Date(r.planlanan_tarih).toLocaleDateString('tr-TR')}</div>` : ''}
+                ${r.atanan_kullanici ? `<div><strong>Atanan:</strong> ${escapeHtml(r.atanan_kullanici)}</div>` : ''}
+            </div>
+            ${r.yanit ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#D1FAE5; color:#065F46; border-radius:6px;"><strong>Yanıt:</strong> ${escapeHtml(r.yanit)}</div>` : ''}
+        </div>
+        <div class="flex gap-1 mt-2" style="flex-wrap:wrap;">${actions}<button class="btn btn-sm btn-secondary" onclick="closeModal()">Kapat</button></div>
+    `;
+    document.getElementById('modal').style.display = 'flex';
+}
+
+function openEdit(id) {
+    const r = CACHE.find(x => x.id === id);
+    if (!r) return;
+    document.getElementById('mTitle').textContent = `Düzenle: ${r.talep_no}`;
+    const tarih = r.planlanan_tarih ? r.planlanan_tarih.slice(0, 10) : '';
+    document.getElementById('mBody').innerHTML = `
+        <div class="form-group"><label class="form-label">Başlık *</label><input class="form-input" id="eBaslik" value="${escapeHtml(r.baslik)}"></div>
+        <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="eAciklama" rows="3">${escapeHtml(r.aciklama||'')}</textarea></div>
+        <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">Öncelik</label>
+                <select class="form-select" id="eOncelik">
+                    <option value="dusuk" ${r.oncelik==='dusuk'?'selected':''}>Düşük</option>
+                    <option value="normal" ${r.oncelik==='normal'?'selected':''}>Normal</option>
+                    <option value="yuksek" ${r.oncelik==='yuksek'?'selected':''}>Yüksek</option>
+                    <option value="acil" ${r.oncelik==='acil'?'selected':''}>Acil</option>
+                </select>
+            </div>
+            <div class="form-group"><label class="form-label">Planlanan Tarih</label><input class="form-input" id="eTarih" type="date" value="${tarih}"></div>
+        </div>
+        <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">BL No</label><input class="form-input" id="eBl" value="${escapeHtml(r.bl_no||'')}"></div>
+            <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" id="eTel" value="${escapeHtml(r.iletisim_telefon||'')}"></div>
+        </div>
+        <div class="flex gap-1 mt-2">
+            <button class="btn btn-primary" onclick="submitEdit(${r.id})" style="flex:1;">Kaydet</button>
+            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
+        </div>
+    `;
+    document.getElementById('modal').style.display = 'flex';
+}
+
+async function submitEdit(id) {
+    const payload = {
+        baslik: document.getElementById('eBaslik').value.trim(),
+        aciklama: document.getElementById('eAciklama').value.trim() || null,
+        oncelik: document.getElementById('eOncelik').value,
+        planlanan_tarih: document.getElementById('eTarih').value || null,
+        bl_no: document.getElementById('eBl').value.trim() || null,
+        iletisim_telefon: document.getElementById('eTel').value.trim() || null,
+    };
+    const r = await fetch(`/api/service-requests/${id}`, {
+        method: 'PATCH', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+    });
+    if (r.ok) { showAlert('Güncellendi', 'success'); closeModal(); loadList(); }
+    else { const d = await r.json(); showAlert('Hata: ' + d.detail, 'error'); }
+}
+
+async function cancelReq(id) {
+    if (!confirm('Bu talebi iptal etmek istiyor musunuz?')) return;
+    const r = await fetch(`/api/service-requests/${id}/cancel`, {method: 'POST'});
+    if (r.ok) { showAlert('İptal edildi', 'success'); closeModal(); loadList(); }
+    else { const d = await r.json(); showAlert('Hata: ' + d.detail, 'error'); }
+}
+
+async function odemeOnay(id, durum) {
+    const msg = durum === 'onaylandi' ? 'Ödeme alındı, talep programa girsin?' : 'Ödeme yok, talep iptal edilecek. Onay?';
+    if (!confirm(msg)) return;
+    const r = await fetch(`/api/service-requests/${id}/odeme-onay`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({durum})
+    });
+    if (r.ok) { showAlert(durum === 'onaylandi' ? '✓ Ödeme onaylandı' : '✕ Ödeme iptal', 'success'); closeModal(); loadList(); }
+    else { const d = await r.json(); showAlert('Hata: ' + d.detail, 'error'); }
+}
+
+async function assign(id) {
+    const u = prompt('Atanacak kullanıcı:'); if (!u) return;
+    const r = await fetch(`/api/service-requests/${id}/assign`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({atanan_kullanici: u}),
+    });
+    if (r.ok) { showAlert('Atandı', 'success'); closeModal(); loadList(); }
+}
+async function start(id) {
+    const r = await fetch(`/api/service-requests/${id}/start`, {method: 'POST'});
+    if (r.ok) { showAlert('Başlatıldı', 'success'); closeModal(); loadList(); }
+}
+async function resolve(id) {
+    const y = prompt('Çözüm/yanıt:');
+    if (!y || y.length < 3) return;
+    const r = await fetch(`/api/service-requests/${id}/resolve`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({yanit: y}),
+    });
+    if (r.ok) { showAlert('Çözümlendi', 'success'); closeModal(); loadList(); }
+}
+
+// =============== Ertesi gun program raporu ===============
+function openProgramModal() {
+    // Default tarih = yarin
+    const yarin = new Date(); yarin.setDate(yarin.getDate() + 1);
+    document.getElementById('programTarih').value = yarin.toISOString().slice(0, 10);
+    document.getElementById('programModal').style.display = 'flex';
+    loadProgram();
+}
+function closeProgramModal() { document.getElementById('programModal').style.display = 'none'; }
+
+async function loadProgram() {
+    const tarih = document.getElementById('programTarih').value;
+    const body = document.getElementById('programBody');
+    body.innerHTML = 'Yükleniyor...';
+    try {
+        const r = await fetch(`/api/service-requests/program?tarih=${tarih}`);
+        const d = await r.json();
+        if (!d.toplam_talep) {
+            body.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--slate);">${tarih} için onaylanmış talep yok.</div>`;
+            return;
+        }
+        let html = `<div style="background:#F0F9FA; padding:0.85rem 1rem; border-radius:6px; margin-bottom:1rem;">
+            <strong style="font-size:1.05rem;">📅 ${tarih}</strong> · ${d.toplam_talep} talep · ${d.kategori_sayisi} kategori
+            <div style="font-size:0.82rem; color:var(--slate); margin-top:0.3rem;">Sadece ödeme onayı verilmiş, iptal/tamamlanmamış talepler listelenir. 3. şahıs ödemesi olmayan talepler programda yer almaz.</div>
+        </div>`;
+        d.gruplar.forEach(g => {
+            html += `<div style="margin-bottom:1.25rem;">
+                <h3 style="margin:0 0 0.5rem; font-size:1.05rem; color:var(--ocean); padding-bottom:0.4rem; border-bottom:2px solid #00A0A4;">
+                    ${escapeHtml(g.kategori_label)} <span style="background:#00A0A4; color:white; padding:0.15rem 0.6rem; border-radius:10px; font-size:0.78rem; margin-left:0.5rem;">${g.adet}</span>
+                </h3>
+                <table style="width:100%; font-size:0.88rem;"><thead><tr style="background:var(--mist);">
+                    <th style="text-align:left; padding:0.4rem;">Talep No</th>
+                    <th style="text-align:left; padding:0.4rem;">Müşteri</th>
+                    <th style="text-align:left; padding:0.4rem;">BL/Konteyner</th>
+                    <th style="text-align:left; padding:0.4rem;">Başlık + Detay</th>
+                    <th style="text-align:left; padding:0.4rem;">Öncelik</th>
+                </tr></thead><tbody>`;
+            g.talepler.forEach(t => {
+                const cust = t.customer ? `${escapeHtml(t.customer.unvan)} (${t.customer.tip})` : escapeHtml(t.iletisim_adi || '—');
+                const ref = t.bl_no ? `BL ${escapeHtml(t.bl_no)}` : (t.container_id ? `#${t.container_id}` : '—');
+                html += `<tr>
+                    <td style="padding:0.35rem 0.4rem; font-family:monospace;">${escapeHtml(t.talep_no)}</td>
+                    <td style="padding:0.35rem 0.4rem;">${cust}</td>
+                    <td style="padding:0.35rem 0.4rem; font-family:monospace; font-size:0.82rem;">${ref}</td>
+                    <td style="padding:0.35rem 0.4rem;"><strong>${escapeHtml(t.baslik)}</strong>${t.aciklama?`<br><span style="color:var(--slate); font-size:0.78rem;">${escapeHtml(t.aciklama.slice(0,120))}${t.aciklama.length>120?'…':''}</span>`:''}</td>
+                    <td style="padding:0.35rem 0.4rem;"><span class="oncelik-${t.oncelik}">${escapeHtml(t.oncelik)}</span></td>
+                </tr>`;
+            });
+            html += '</tbody></table></div>';
+        });
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = `<div style="color:#DC2626; padding:1rem;">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+(async () => { await loadCustomers(); await loadList(); })();
 </script>
 {% endblock %}

@@ -37,10 +37,12 @@ class ServiceRequest(Base):
 
     talep_no: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
 
-    # Kategori: ekipman | izin | rapor | ozel_islem | sikayet | diger |
-    #           stuffing (kont ic dolum, acente) |
-    #           stripping (kont ic bosaltma) |
-    #           dolu_cikis (yard'dan kara cikis)
+    # Kategori (operasyon hizmet talepleri):
+    #   ic_bosaltma | ic_dolum | dolu_cikis | muayene | tam_tespit |
+    #   aktarma_kapali_depo | ilaclama | yikama | tamir | numune_alma
+    # Eski genel talepler (geri uyumluluk):
+    #   ekipman | izin | rapor | ozel_islem | sikayet | diger |
+    #   stuffing | stripping
     kategori: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
 
     # BL referansi (acente stuffing/stripping icin BL detayli)

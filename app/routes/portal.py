@@ -432,12 +432,13 @@ def my_operations(
 class TalepCreate(BaseModel):
     kategori: str = Field(
         ...,
-        pattern="^(ekipman|izin|rapor|ozel_islem|sikayet|diger|stuffing|stripping|dolu_cikis)$",
+        pattern="^(ic_bosaltma|ic_dolum|dolu_cikis|muayene|tam_tespit|aktarma_kapali_depo|ilaclama|yikama|tamir|numune_alma|ekipman|izin|rapor|ozel_islem|sikayet|diger|stuffing|stripping)$",
     )
     baslik: str = Field(..., min_length=3, max_length=200)
     aciklama: Optional[str] = Field(None, max_length=2000)
     oncelik: str = Field("normal", pattern="^(dusuk|normal|yuksek|acil)$")
     container_id: Optional[int] = None
+    konteyner_no: Optional[str] = Field(None, max_length=20)
     bl_no: Optional[str] = Field(None, max_length=50)
     planlanan_tarih: Optional[str] = None  # ISO format YYYY-MM-DD veya tam datetime
     iletisim_telefon: Optional[str] = Field(None, max_length=50)
@@ -507,13 +508,27 @@ def create_request(
         if not cont:
             raise HTTPException(403, "Bu konteyner size ait degil")
 
-    # Acente kurali: stuffing/stripping icin bl_no zorunlu
-    if cust_tip == "acente" and payload.kategori in ("stuffing", "stripping"):
-        if not payload.bl_no or not payload.bl_no.strip():
-            raise HTTPException(
-                400,
-                "Acente stuffing/stripping talebi icin BL numarasi zorunlu",
-            )
+    # Operasyon hizmet talepleri: 10 yeni kategori
+    OPERASYON_KATEGORILERI = {
+        "ic_bosaltma", "ic_dolum", "dolu_cikis", "muayene", "tam_tespit",
+        "aktarma_kapali_depo", "ilaclama", "yikama", "tamir", "numune_alma",
+        "stuffing", "stripping",
+    }
+
+    # Acente kurali: konteyner zorunlu DEGIL (BL ile gelebilir, sonradan
+    # konteynerleri secebilir). Stuffing/stripping icin BL hala onerilir.
+    # 1. ve 3. sahis kurali: konteyner_no veya bl_no'dan en az biri zorunlu
+    if (
+        cust_tip != "acente"
+        and payload.kategori in OPERASYON_KATEGORILERI
+        and not payload.konteyner_no
+        and not payload.bl_no
+        and not payload.container_id
+    ):
+        raise HTTPException(
+            400,
+            "Bu talep tipi icin konteyner numarasi VEYA BL numarasi zorunlu",
+        )
 
     # 3. sahis tarih kurali
     now = now_utc()
@@ -530,17 +545,17 @@ def create_request(
 
     odeme_durumu = "onaylandi"
     if cust_tip == "3_sahis":
+        # Yeni kural: 'talep yapildigi gun sonuna kadar (23:59) odeme'.
+        # Ertesi gun programa girer. Operator '/api/service-requests/
+        # {id}/odeme-onay' ile durumu 'onaylandi' yapinca talep aktif.
         odeme_durumu = "beklemede"
-        # En erken kabul edilebilir tarih
         bugun = now.date()
-        if now.hour >= 17:
-            min_tarih = bugun + timedelta(days=2)
-            kural_msg = "Saat 17:00 sonrasi 3. sahis talebi minimum 2 gun sonrasi olabilir"
-        else:
-            min_tarih = bugun + timedelta(days=1)
-            kural_msg = "3. sahis talebi minimum yarin (1 gun sonrasi) olabilir"
+        min_tarih = bugun + timedelta(days=1)  # Her zaman yarin (en erken)
+        kural_msg = (
+            "3. sahis talebi en erken yarin icin acilabilir. "
+            "Bugun 23:59'a kadar odeme yapilmazsa talep iptal edilir."
+        )
         if not planlanan:
-            # Tarih verilmemis -> default min_tarih
             planlanan = datetime.combine(min_tarih, time())
         elif planlanan.date() < min_tarih:
             raise HTTPException(400, kural_msg)

@@ -19,6 +19,7 @@ from typing import Optional
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
+from apscheduler.triggers.cron import CronTrigger
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,60 @@ def _notification_dispatcher_job():
         logger.exception("[Notif] hata: %s", e)
 
 
+def _cancel_unpaid_3sahis_requests_job():
+    """
+    Her gece 00:05'te calisir. 3. sahis musterilerin DUN talep ettigi
+    ama bugune kadar (23:59) ödeme onayi alinmamis taleplerini iptal eder.
+    Bu talepler 'ertesi gun hizmet programina alinmaz' kuralinin
+    teknik karsiligi.
+
+    Kural: planlanan_tarih bugun (yani 'ertesi gun talebi') + odeme_durumu
+    'beklemede' -> durum='iptal', odeme_durumu='iptal'.
+    """
+    from datetime import datetime, timedelta
+    from app.database import SessionLocal
+    from app.models import ServiceRequest, EventLog
+    from app.utils.dt import now_utc
+
+    db = SessionLocal()
+    try:
+        bugun = now_utc().date()
+        start = datetime.combine(bugun, datetime.min.time())
+        end = start + timedelta(days=1)
+        # planlanan_tarih bugun olan + odeme bekleyen + henuz iptal/tamamlanmamis
+        rows = (
+            db.query(ServiceRequest)
+            .filter(
+                ServiceRequest.planlanan_tarih >= start,
+                ServiceRequest.planlanan_tarih < end,
+                ServiceRequest.odeme_durumu == "beklemede",
+                ServiceRequest.durum.notin_(["iptal", "tamamlandi"]),
+            )
+            .all()
+        )
+        if not rows:
+            return
+        for r in rows:
+            r.odeme_durumu = "iptal"
+            r.durum = "iptal"
+            log = EventLog(
+                tip="service_request.auto_cancelled",
+                mesaj=f"Talep {r.talep_no} odeme yapilmadigi icin otomatik iptal",
+                seviye="warning",
+                entity_tipi="service_request",
+                entity_id=r.id,
+                kullanici="system",
+            )
+            db.add(log)
+        db.commit()
+        logger.info("[3.sahis] %d odenmemis talep otomatik iptal edildi", len(rows))
+    except Exception as e:
+        logger.exception("[3.sahis cancel] hata: %s", e)
+        db.rollback()
+    finally:
+        db.close()
+
+
 def start_scheduler() -> Optional[AsyncIOScheduler]:
     """Scheduler'i baslat — main.py lifespan startup'inda cagirilir."""
     global _scheduler
@@ -91,6 +146,16 @@ def start_scheduler() -> Optional[AsyncIOScheduler]:
         trigger=IntervalTrigger(minutes=NOTIF_INTERVAL_MIN),
         id="notification_dispatcher",
         name="Notification Dispatcher",
+        max_instances=1,
+        coalesce=True,
+        replace_existing=True,
+    )
+    # Her gece 00:05 (UTC) — 3. sahis odenmemis taleplerin otomatik iptali
+    _scheduler.add_job(
+        _cancel_unpaid_3sahis_requests_job,
+        trigger=CronTrigger(hour=0, minute=5),
+        id="cancel_unpaid_3sahis",
+        name="3. sahis odenmemis taleplerin otomatik iptali",
         max_instances=1,
         coalesce=True,
         replace_existing=True,
