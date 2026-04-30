@@ -220,6 +220,14 @@ def public_track_page(request: Request):
     )
 
 
+@router.get("/talep", response_class=HTMLResponse)
+def public_request_page(request: Request):
+    """Public hizmet talebi sayfasi (login gerekmez, 3.sahis musteri formu)."""
+    return templates.TemplateResponse(
+        request=request, name="public_request.html", context={},
+    )
+
+
 @router.get("/admin/demir-alanlari", response_class=HTMLResponse)
 def admin_anchor_zones_page(request: Request):
     """Admin: demir alani polygon yonetimi (AIS tracker bunlari kullanir)."""

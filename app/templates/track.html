@@ -231,11 +231,25 @@ document.getElementById('searchInput').addEventListener('keypress', e => {
     if (e.key === 'Enter') doSearch();
 });
 
-// URL'den otomatik sorgu (Landing'den gelirken konteyner_no=X veya bl_no=X)
+// URL'den otomatik sorgu — fallback ile (q, konteyner_no, bl_no)
 (function autoQuery() {
     const params = new URLSearchParams(window.location.search);
-    const cn = params.get('konteyner_no');
-    const bl = params.get('bl_no');
+    let cn = params.get('konteyner_no');
+    let bl = params.get('bl_no');
+    const q = params.get('q');
+
+    // Fallback: ?q=XXX gelirse formatina gore container/bl ayir
+    // (Landing form'unda JS calismazsa veya kullanici manuel yazarsa)
+    if (!cn && !bl && q) {
+        const trimmed = q.trim();
+        // Konteyner formati: 4 harf + 7 rakam
+        if (/^[A-Za-z]{4}\d{7}$/.test(trimmed)) {
+            cn = trimmed;
+        } else {
+            bl = trimmed;
+        }
+    }
+
     if (cn) {
         SEARCH_TYPE = 'container';
         document.querySelectorAll('.track-tab-btn').forEach(b => {

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hizmet Talebi - Quayt</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2026-04-30-d">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body {
+    margin: 0; padding: 0;
+    background: #F8FAFC;
+    font-family: 'Inter', sans-serif;
+    color: #0A2540;
+}
+.public-nav {
+    background: #0A2540; padding: 0.75rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.public-nav .logo { display: flex; align-items: center; gap: 0.6rem; color: white; text-decoration: none; }
+.public-nav .logo-text { font-size: 1.15rem; font-weight: 700; }
+.public-nav .nav-actions { display: flex; gap: 0.5rem; }
+.public-nav .nav-actions a {
+    padding: 0.45rem 0.95rem; border-radius: 6px; text-decoration: none;
+    color: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.2);
+    font-size: 0.9rem; font-weight: 500;
+}
+.public-nav .nav-actions a:hover { background: rgba(255,255,255,0.1); color: white; }
+.public-nav .nav-actions a.primary {
+    background: #00D4D8; color: #0A2540; border-color: #00D4D8; font-weight: 600;
+}
+
+.page { max-width: 760px; margin: 0 auto; padding: 1.5rem 2rem 4rem; }
+
+.req-hero {
+    background: linear-gradient(135deg, #0A2540 0%, #1E3A5F 60%, #00A0A4 100%);
+    color: white; border-radius: 12px;
+    padding: 1.8rem 2rem; margin-bottom: 1.5rem;
+    text-align: center;
+}
+.req-hero h1 { margin: 0 0 0.4rem; font-size: 1.6rem; font-weight: 700; }
+.req-hero p { margin: 0; opacity: 0.85; font-size: 0.95rem; }
+
+.req-info {
+    background: #FEF3C7; color: #92400E;
+    padding: 0.85rem 1rem; border-radius: 8px;
+    margin-bottom: 1rem; font-size: 0.88rem; line-height: 1.5;
+}
+.req-info strong { color: #78350F; }
+
+.req-form {
+    background: white; border: 1px solid #E2E8F0; border-radius: 12px;
+    padding: 1.5rem 1.75rem; box-shadow: 0 4px 16px rgba(10, 37, 64, 0.06);
+}
+.req-section {
+    margin-bottom: 1.25rem; padding-bottom: 1rem;
+    border-bottom: 1px solid #F1F5F9;
+}
+.req-section:last-of-type { border-bottom: 0; }
+.req-section h3 {
+    margin: 0 0 0.75rem; font-size: 1rem; color: #0A2540;
+    display: flex; align-items: center; gap: 0.4rem;
+}
+
+.req-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 0.85rem; }
+.req-row.single { grid-template-columns: 1fr; }
+.req-group { display: flex; flex-direction: column; gap: 0.3rem; }
+.req-group label { font-size: 0.82rem; font-weight: 600; color: #475569; }
+.req-group label .req { color: #DC2626; }
+.req-group input, .req-group select, .req-group textarea {
+    padding: 0.6rem 0.85rem; border: 1px solid #E2E8F0; border-radius: 6px;
+    font-size: 0.95rem; outline: none; font-family: inherit;
+}
+.req-group input:focus, .req-group select:focus, .req-group textarea:focus {
+    border-color: #00D4D8; box-shadow: 0 0 0 3px rgba(0,212,216,0.15);
+}
+.req-group small { color: #64748B; font-size: 0.78rem; }
+
+.req-submit {
+    width: 100%; padding: 0.9rem 1.5rem; background: #00D4D8; color: #0A2540;
+    border: 0; border-radius: 8px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: background 0.15s;
+}
+.req-submit:hover:not(:disabled) { background: #00A0A4; color: white; }
+.req-submit:disabled { opacity: 0.6; cursor: wait; }
+
+.req-error { background: #FEE2E2; color: #991B1B; padding: 0.7rem 0.95rem; border-radius: 6px; font-size: 0.88rem; margin-bottom: 1rem; display: none; }
+.req-success {
+    background: #D1FAE5; color: #065F46;
+    padding: 1.2rem 1.4rem; border-radius: 12px;
+    text-align: center; display: none;
+}
+.req-success h2 { margin: 0 0 0.5rem; color: #064E3B; }
+.req-success .talep-no { font-family: monospace; font-size: 1.5rem; font-weight: 700; color: #065F46; }
+.req-success .uyari { font-size: 0.92rem; margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid rgba(6,95,70,0.18); }
+
+.public-footer {
+    text-align: center; margin: 3rem 0 1rem; color: #64748B; font-size: 0.85rem;
+}
+.public-footer a { color: #00A0A4; text-decoration: none; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<nav class="public-nav">
+    <a href="/landing" class="logo">
+        <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="18" stroke="#00D4D8" stroke-width="2"/>
+            <circle cx="20" cy="20" r="12" stroke="#00D4D8" stroke-width="1.5" opacity="0.6"/>
+            <circle cx="20" cy="20" r="2.5" fill="#00D4D8"/>
+        </svg>
+        <span class="logo-text">Quayt</span>
+    </a>
+    <div class="nav-actions">
+        <a href="/landing">Anasayfa</a>
+        <a href="/sorgu">🔎 Sorgula</a>
+        <a href="/login" class="primary">Giriş</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="req-hero">
+        <h1>📋 Hizmet Talebi</h1>
+        <p>Konteyner operasyon talepleri — giriş yapmadan, hızlı.</p>
+    </div>
+
+    <div class="req-info">
+        <strong>ℹ Bu form 3. şahıs müşteriler içindir.</strong> Acente iseniz lütfen <a href="/login" style="color:#92400E; text-decoration:underline;">giriş yapın</a> — kendi panelinizde tüm talep tipleri ve canlı operasyon takibi mevcut.<br>
+        <span style="display:block; margin-top:0.5rem;">⏰ <strong>Önemli:</strong> Talep ertesi gün için açılır. Talep yaptığınız günün sonuna (23:59) kadar ödeme yapmazsanız talebiniz programa alınmaz, otomatik iptal olur.</span>
+    </div>
+
+    <div id="errBox" class="req-error"></div>
+    <div id="successBox" class="req-success">
+        <h2>✓ Talebiniz Alındı</h2>
+        <p>Talep numaranız:</p>
+        <div class="talep-no" id="talepNo">—</div>
+        <div class="uyari" id="successUyari">—</div>
+        <div style="margin-top:1.2rem;">
+            <a href="/landing" style="color:#065F46; font-weight:600; text-decoration:underline;">← Anasayfaya dön</a>
+        </div>
+    </div>
+
+    <form id="reqForm" class="req-form" onsubmit="return submitForm(event)">
+        <div class="req-section">
+            <h3>🏢 Müşteri Bilgileri</h3>
+            <div class="req-row single">
+                <div class="req-group">
+                    <label>Firma / Müşteri Ünvanı <span class="req">*</span></label>
+                    <input id="f_unvan" type="text" required maxlength="200" placeholder="Şirket ünvanı">
+                </div>
+            </div>
+            <div class="req-row">
+                <div class="req-group">
+                    <label>İlgili Kişi <span class="req">*</span></label>
+                    <input id="f_iletisim_adi" type="text" required maxlength="100" placeholder="Ad Soyad">
+                </div>
+                <div class="req-group">
+                    <label>Telefon <span class="req">*</span></label>
+                    <input id="f_telefon" type="tel" required maxlength="50" placeholder="+90 5XX...">
+                </div>
+            </div>
+            <div class="req-row">
+                <div class="req-group">
+                    <label>E-posta</label>
+                    <input id="f_eposta" type="email" maxlength="200" placeholder="ornek@firma.com">
+                </div>
+                <div class="req-group">
+                    <label>Vergi No</label>
+                    <input id="f_vkn" type="text" maxlength="20" placeholder="opsiyonel">
+                </div>
+            </div>
+        </div>
+
+        <div class="req-section">
+            <h3>📦 Konteyner / BL Bilgisi <small style="font-weight:400; color:#64748B;">(en az biri zorunlu)</small></h3>
+            <div class="req-row">
+                <div class="req-group">
+                    <label>Konteyner No</label>
+                    <input id="f_konteyner_no" type="text" maxlength="20" placeholder="Örn: TCLU1234567" style="font-family:monospace;">
+                </div>
+                <div class="req-group">
+                    <label>BL No</label>
+                    <input id="f_bl_no" type="text" maxlength="50" placeholder="Örn: R08883642" style="font-family:monospace;">
+                </div>
+            </div>
+        </div>
+
+        <div class="req-section">
+            <h3>🔧 Talep Detayı</h3>
+            <div class="req-row">
+                <div class="req-group">
+                    <label>Hizmet Tipi <span class="req">*</span></label>
+                    <select id="f_kategori" required>
+                        <option value="ic_bosaltma">İç Boşaltma</option>
+                        <option value="ic_dolum">İç Dolum</option>
+                        <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+                        <option value="muayene">Muayene</option>
+                        <option value="tam_tespit">Tam Tespit</option>
+                        <option value="aktarma_kapali_depo">Aktarma Kapalı Depoya</option>
+                        <option value="ilaclama">İlaçlama</option>
+                        <option value="yikama">Yıkama</option>
+                        <option value="tamir">Tamir</option>
+                        <option value="numune_alma">Numune Alma</option>
+                    </select>
+                </div>
+                <div class="req-group">
+                    <label>Planlanan Tarih</label>
+                    <input id="f_planlanan_tarih" type="date">
+                    <small id="tarihHint">Boş bırakılırsa otomatik en erken kabul edilebilir tarih kullanılır.</small>
+                </div>
+            </div>
+            <div class="req-row single">
+                <div class="req-group">
+                    <label>Başlık <span class="req">*</span></label>
+                    <input id="f_baslik" type="text" required minlength="3" maxlength="200" placeholder="Talebinizin kısa özeti">
+                </div>
+            </div>
+            <div class="req-row single">
+                <div class="req-group">
+                    <label>Detay Açıklama</label>
+                    <textarea id="f_aciklama" rows="3" maxlength="2000" placeholder="Detaylar, özel istekler, vs."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="req-submit">📤 Talebi Gönder</button>
+    </form>
+</div>
+
+<div class="public-footer">
+    <p>Quayt — Intelligence that moves ports</p>
+    <p style="margin-top:0.4rem;"><a href="/landing">Anasayfa</a> · <a href="/sorgu">Konteyner Sorgula</a> · <a href="/login">Giriş Yap</a></p>
+</div>
+
+<script>
+// Min tarih = bugun + 1 (eger >= 17:00 ise +2)
+const now = new Date();
+const minDate = new Date();
+minDate.setDate(now.getDate() + (now.getHours() >= 17 ? 2 : 1));
+const minDateStr = minDate.toISOString().slice(0, 10);
+const tarihEl = document.getElementById('f_planlanan_tarih');
+tarihEl.min = minDateStr;
+tarihEl.value = minDateStr;
+const tarihHint = document.getElementById('tarihHint');
+tarihHint.textContent = `En erken: ${minDateStr.split('-').reverse().join('.')} ${now.getHours() >= 17 ? '(saat 17:00 sonrası — 2 gün sonra başlar)' : ''}`;
+
+function escapeHtml(s) {
+    return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function submitForm(e) {
+    e.preventDefault();
+    const errBox = document.getElementById('errBox');
+    errBox.style.display = 'none';
+
+    // Konteyner_no veya bl_no zorunlu
+    const knt = document.getElementById('f_konteyner_no').value.trim();
+    const bl = document.getElementById('f_bl_no').value.trim();
+    if (!knt && !bl) {
+        errBox.textContent = 'Konteyner numarası VEYA BL numarası girilmeli.';
+        errBox.style.display = 'block';
+        return false;
+    }
+
+    const payload = {
+        musteri_unvani: document.getElementById('f_unvan').value.trim(),
+        iletisim_adi: document.getElementById('f_iletisim_adi').value.trim(),
+        iletisim_telefon: document.getElementById('f_telefon').value.trim(),
+        iletisim_eposta: document.getElementById('f_eposta').value.trim() || null,
+        vergi_no: document.getElementById('f_vkn').value.trim() || null,
+        kategori: document.getElementById('f_kategori').value,
+        baslik: document.getElementById('f_baslik').value.trim(),
+        aciklama: document.getElementById('f_aciklama').value.trim() || null,
+        konteyner_no: knt.toUpperCase() || null,
+        bl_no: bl.toUpperCase() || null,
+        planlanan_tarih: document.getElementById('f_planlanan_tarih').value || null,
+    };
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Gönderiliyor...';
+
+    try {
+        const res = await fetch('/api/public/request', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            errBox.textContent = err.detail || `Hata ${res.status}`;
+            errBox.style.display = 'block';
+            btn.disabled = false; btn.textContent = '📤 Talebi Gönder';
+            return false;
+        }
+        const data = await res.json();
+        document.getElementById('reqForm').style.display = 'none';
+        document.getElementById('talepNo').textContent = data.talep_no;
+        document.getElementById('successUyari').textContent = data.uyari || '';
+        document.getElementById('successBox').style.display = 'block';
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    } catch (e) {
+        errBox.textContent = 'Beklenmeyen hata: ' + e.message;
+        errBox.style.display = 'block';
+        btn.disabled = false; btn.textContent = '📤 Talebi Gönder';
+    }
+    return false;
+}
+</script>
+</body>
+</html>

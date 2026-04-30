@@ -104,6 +104,8 @@ PUBLIC_PATHS = {
     "/api/saas/demo-request",
     "/api/saas/sign-up",
     "/api/public/track",          # public sorgu endpoint
+    "/api/public/request",        # public talep girisi (3.sahis, login yok)
+    "/talep",                     # public talep formu sayfasi
     "/health",
     "/favicon.ico",
 }
