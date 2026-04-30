@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Demir Alanları - Quayt{% endblock %}
+{% block content %}
+<style>
+.az-toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem; }
+.az-table th, .az-table td { padding:0.6rem 0.85rem; }
+.az-table .pts { font-family:monospace; font-size:0.82rem; color:var(--slate); }
+.az-table .badge {
+    padding:0.18rem 0.55rem; border-radius:4px; font-size:0.75rem;
+    font-weight:600; text-transform:uppercase; letter-spacing:0.4px;
+    background:#D1FAE5; color:#065F46;
+}
+.az-table .badge.pasif { background:#F1F5F9; color:#64748B; }
+.az-table .row-actions button {
+    padding:0.3rem 0.55rem; font-size:0.8rem; border-radius:4px;
+    border:1px solid var(--border); background:white; cursor:pointer;
+    color:var(--ocean); margin-right:0.25rem;
+}
+.az-table .row-actions button.danger { color:#DC2626; }
+
+/* Modal */
+.az-modal-bg {
+    display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5);
+    z-index:200; align-items:center; justify-content:center; padding:1rem;
+}
+.az-modal-bg.show { display:flex; }
+.az-modal {
+    background:white; border-radius:12px; max-width:780px; width:100%;
+    max-height:92vh; overflow-y:auto; padding:1.5rem 1.75rem;
+}
+.az-modal h2 { margin:0 0 1rem; font-size:1.2rem; color:var(--ocean); }
+.az-form-row { display:grid; grid-template-columns:1fr 1fr; gap:0.85rem; margin-bottom:0.85rem; }
+.az-form-group { display:flex; flex-direction:column; gap:0.3rem; }
+.az-form-group label { font-size:0.85rem; font-weight:600; color:var(--slate); }
+.az-form-group input, .az-form-group select, .az-form-group textarea {
+    padding:0.55rem 0.75rem; border:1px solid var(--border); border-radius:6px;
+    font-size:0.95rem; outline:none; font-family:inherit;
+}
+.az-poly-info { background:var(--mist); padding:0.6rem 0.85rem; border-radius:6px; font-size:0.85rem; color:var(--slate); }
+.az-poly-info strong { color:var(--ocean); }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">⚓ Demir Alanları (Anchor Zones)</h1>
+        <p class="page-subtitle">AIS tracker bu polygon'lara giren gemileri "demirde" olarak işaretler ve takip edenlere bildirim gönderir.</p>
+    </div>
+    <div class="flex gap-1">
+        <a href="/" class="btn btn-secondary">← Ana Menu</a>
+        <button class="btn btn-primary" onclick="openCreate()">+ Yeni Demir Alanı</button>
+    </div>
+</div>
+
+<div id="alertBox" style="display:none; padding:0.6rem 0.95rem; border-radius:6px; margin-bottom:1rem; font-size:0.9rem;"></div>
+
+<div class="card">
+    <table class="az-table">
+        <thead>
+            <tr>
+                <th>Kod</th>
+                <th>Ad</th>
+                <th>Liman</th>
+                <th>Tip</th>
+                <th>Polygon</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="zonesTbody">
+            <tr><td colspan="7" style="padding:2rem; text-align:center; color:var(--slate);">Yukleniyor...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal -->
+<div id="zoneModal" class="az-modal-bg">
+    <div class="az-modal">
+        <h2 id="modalTitle">Yeni Demir Alanı</h2>
+
+        <div class="az-form-row">
+            <div class="az-form-group">
+                <label>Kod *</label>
+                <input id="f_kod" type="text" placeholder="MOMBASA_OUTER">
+            </div>
+            <div class="az-form-group">
+                <label>Tip *</label>
+                <select id="f_tipi">
+                    <option value="demir" selected>Demir (Anchor)</option>
+                    <option value="beklemede">Beklemede</option>
+                    <option value="pilot">Pilot bölgesi</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="az-form-row">
+            <div class="az-form-group">
+                <label>Ad *</label>
+                <input id="f_ad" type="text" placeholder="Mombasa Dış Demir Alanı">
+            </div>
+            <div class="az-form-group">
+                <label>Liman Kodu (PORT_COORDS)</label>
+                <select id="f_port_code">
+                    <option value="">— Yok —</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="az-form-group" style="margin-bottom:0.85rem;">
+            <label>Açıklama</label>
+            <input id="f_aciklama" type="text" placeholder="Kısa not...">
+        </div>
+
+        <div class="az-form-group" style="margin-bottom:0.85rem;">
+            <label>Polygon — köşe noktaları (her satıra bir nokta: <strong>lat,lon</strong>)</label>
+            <textarea id="f_polygon" rows="6" placeholder="-4.0500, 39.6500&#10;-4.0500, 39.7000&#10;-4.0900, 39.7000&#10;-4.0900, 39.6500" style="font-family:monospace; padding:0.55rem 0.75rem; border:1px solid var(--border); border-radius:6px; font-size:0.95rem;"></textarea>
+            <div class="az-poly-info" id="polyInfo">
+                <strong>0</strong> nokta · Min 3 nokta gerekli. WGS84 koordinatlar (decimal degrees).
+            </div>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; margin-bottom:0.5rem;">
+            <input id="f_aktif" type="checkbox" checked>
+            <span>Aktif (AIS tracker bu zone'u kontrol eder)</span>
+        </label>
+
+        <div id="modalError" style="color:#DC2626; font-size:0.85rem; min-height:1.2em;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
+            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
+            <button id="saveBtn" class="btn btn-primary" onclick="saveZone()">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// PORT_COORDS sozlugundeki kodlar (ais.py'dan kopyalandı)
+const PORT_CODES = [
+    "TANGER_MED","CASABLANCA","MOMBASA","DURBAN","LAGOS_APAPA","TEMA",
+    "ABIDJAN","LOME","DJIBOUTI","PORT_LOUIS","DAR_ES_SALAAM","WALVIS_BAY",
+    "DAKAR","COTONOU","ALSANCAK","AMBARLI","MERSIN","PIRAEUS","VALENCIA",
+    "GIOIA_TAURO","PORT_SAID",
+];
+
+let ZONES = [];
+let editingId = null;
+
+function escapeHtml(s) {
+    return (s || "").toString()
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function showAlert(msg, type) {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.style.display = 'block';
+    a.style.background = type === 'success' ? '#D1FAE5' : '#FEE2E2';
+    a.style.color = type === 'success' ? '#065F46' : '#991B1B';
+    setTimeout(()=> a.style.display = 'none', 4000);
+}
+
+async function loadZones() {
+    try {
+        const r = await fetch('/api/admin/anchor-zones');
+        if (!r.ok) throw new Error('Yetki yok veya bağlantı hatası');
+        ZONES = await r.json();
+        renderTable();
+    } catch (e) {
+        document.getElementById('zonesTbody').innerHTML = `<tr><td colspan="7" style="padding:2rem; text-align:center; color:#DC2626;">${escapeHtml(e.message)}</td></tr>`;
+    }
+}
+
+function renderTable() {
+    const tbody = document.getElementById('zonesTbody');
+    if (ZONES.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="padding:2rem; text-align:center; color:var(--slate);">Henüz demir alanı tanımlanmamış. + Yeni Demir Alanı ile ekleyin.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = ZONES.map(z => `<tr>
+        <td><strong style="font-family:monospace;">${escapeHtml(z.kod)}</strong></td>
+        <td>${escapeHtml(z.ad)}</td>
+        <td>${escapeHtml(z.port_code || '—')}</td>
+        <td>${escapeHtml(z.zone_tipi)}</td>
+        <td class="pts">${(z.polygon || []).length} nokta</td>
+        <td>${z.aktif ? '<span class="badge">AKTİF</span>' : '<span class="badge pasif">Pasif</span>'}</td>
+        <td>
+            <div class="row-actions">
+                <button onclick="openEdit(${z.id})">✎ Düzenle</button>
+                <button class="danger" onclick="deleteZone(${z.id})">✕ Sil</button>
+            </div>
+        </td>
+    </tr>`).join('');
+}
+
+function fillPortDropdown() {
+    const sel = document.getElementById('f_port_code');
+    sel.innerHTML = '<option value="">— Yok —</option>'
+        + PORT_CODES.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+function parsePolygon(text) {
+    return text.trim().split('\n').map(line => {
+        const parts = line.trim().split(/[,\s]+/).filter(Boolean);
+        if (parts.length < 2) return null;
+        const lat = parseFloat(parts[0]);
+        const lon = parseFloat(parts[1]);
+        if (isNaN(lat) || isNaN(lon)) return null;
+        return [lat, lon];
+    }).filter(Boolean);
+}
+
+document.getElementById('f_polygon').addEventListener('input', () => {
+    const pts = parsePolygon(document.getElementById('f_polygon').value);
+    document.getElementById('polyInfo').innerHTML = `<strong>${pts.length}</strong> nokta` +
+        (pts.length < 3 ? ' · ⚠ Min 3 nokta gerekli' : ' · ✓ Geçerli polygon');
+});
+
+function openCreate() {
+    editingId = null;
+    document.getElementById('modalTitle').textContent = 'Yeni Demir Alanı';
+    document.getElementById('f_kod').value = '';
+    document.getElementById('f_ad').value = '';
+    document.getElementById('f_aciklama').value = '';
+    document.getElementById('f_port_code').value = '';
+    document.getElementById('f_polygon').value = '';
+    document.getElementById('polyInfo').innerHTML = '<strong>0</strong> nokta · Min 3 nokta gerekli.';
+    document.getElementById('f_tipi').value = 'demir';
+    document.getElementById('f_aktif').checked = true;
+    document.getElementById('modalError').textContent = '';
+    document.getElementById('zoneModal').classList.add('show');
+}
+
+function openEdit(id) {
+    const z = ZONES.find(x => x.id === id);
+    if (!z) return;
+    editingId = id;
+    document.getElementById('modalTitle').textContent = `Düzenle: ${z.kod}`;
+    document.getElementById('f_kod').value = z.kod;
+    document.getElementById('f_ad').value = z.ad;
+    document.getElementById('f_aciklama').value = z.aciklama || '';
+    document.getElementById('f_port_code').value = z.port_code || '';
+    document.getElementById('f_polygon').value = (z.polygon || []).map(p => `${p[0]}, ${p[1]}`).join('\n');
+    document.getElementById('polyInfo').innerHTML = `<strong>${(z.polygon||[]).length}</strong> nokta`;
+    document.getElementById('f_tipi').value = z.zone_tipi;
+    document.getElementById('f_aktif').checked = z.aktif;
+    document.getElementById('modalError').textContent = '';
+    document.getElementById('zoneModal').classList.add('show');
+}
+
+function closeModal() {
+    document.getElementById('zoneModal').classList.remove('show');
+}
+
+async function saveZone() {
+    const errEl = document.getElementById('modalError');
+    errEl.textContent = '';
+    const polygon = parsePolygon(document.getElementById('f_polygon').value);
+    if (polygon.length < 3) { errEl.textContent = 'Polygon en az 3 nokta olmalı'; return; }
+
+    const payload = {
+        kod: document.getElementById('f_kod').value.trim(),
+        ad: document.getElementById('f_ad').value.trim(),
+        aciklama: document.getElementById('f_aciklama').value.trim() || null,
+        port_code: document.getElementById('f_port_code').value || null,
+        polygon,
+        zone_tipi: document.getElementById('f_tipi').value,
+        aktif: document.getElementById('f_aktif').checked,
+    };
+
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true; btn.textContent = 'Kaydediliyor...';
+    try {
+        const url = editingId ? `/api/admin/anchor-zones/${editingId}` : '/api/admin/anchor-zones';
+        const method = editingId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+            method, headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(()=>({}));
+            errEl.textContent = err.detail || 'Hata';
+            return;
+        }
+        closeModal();
+        await loadZones();
+        showAlert(editingId ? '✓ Zone güncellendi' : '✓ Yeni zone eklendi', 'success');
+    } catch (e) {
+        errEl.textContent = 'Beklenmeyen hata: ' + e.message;
+    } finally {
+        btn.disabled = false; btn.textContent = 'Kaydet';
+    }
+}
+
+async function deleteZone(id) {
+    const z = ZONES.find(x => x.id === id);
+    if (!z) return;
+    if (!confirm(`"${z.kod}" demir alanını sil? Geri alınamaz.`)) return;
+    const r = await fetch(`/api/admin/anchor-zones/${id}`, {method: 'DELETE'});
+    if (r.ok) {
+        await loadZones();
+        showAlert('✓ Zone silindi', 'success');
+    } else {
+        showAlert('Hata: silinemedi', 'error');
+    }
+}
+
+fillPortDropdown();
+loadZones();
+</script>
+{% endblock %}

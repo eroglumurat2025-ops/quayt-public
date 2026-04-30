@@ -197,6 +197,14 @@ def public_track_page(request: Request):
     )
 
 
+@router.get("/admin/demir-alanlari", response_class=HTMLResponse)
+def admin_anchor_zones_page(request: Request):
+    """Admin: demir alani polygon yonetimi (AIS tracker bunlari kullanir)."""
+    return templates.TemplateResponse(
+        request=request, name="admin_anchor_zones.html", context={},
+    )
+
+
 @router.get("/reports/{report_key}", response_class=HTMLResponse)
 def report_view(report_key: str, request: Request):
     """Tek rapor sayfasi — filter + dinamik tablo + Excel/CSV export."""

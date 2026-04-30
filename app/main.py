@@ -82,6 +82,7 @@ from app.routes import bi as bi_routes
 from app.routes import auth as auth_routes
 from app.routes import admin_users
 from app.routes import public_track
+from app.routes import anchor_zones as anchor_zones_routes
 from app.routes import weighing as weighing_routes
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -143,7 +144,8 @@ MENU_KEY_PREFIXES = [
     # Diger UI
     "/reports", "/integrations", "/ai", "/portal",
     # Yonetim
-    "/dashboard", "/wallboard", "/bi", "/admin/kullanicilar",
+    "/dashboard", "/wallboard", "/bi",
+    "/admin/kullanicilar", "/admin/demir-alanlari",
 ]
 
 
@@ -179,9 +181,14 @@ def check_menu_permission(rol: str, menu_yetkileri: list | None, path: str) -> b
 async def lifespan(app: FastAPI):
     print("[Quayt] Starting up...")
     init_db()
+    # AIS background scheduler (her 10 dk pozisyon sync + her 2 dk
+    # bildirim dispatch). AIS_SCHEDULER_ENABLED=false ile kapatilabilir.
+    from app.scheduler import start_scheduler, shutdown_scheduler
+    start_scheduler()
     print("[Quayt] Ready!")
     yield
     print("[Quayt] Shutting down...")
+    shutdown_scheduler()
 
 
 app = FastAPI(
@@ -354,6 +361,7 @@ app.include_router(notif_routes.router)
 app.include_router(bi_routes.router)
 app.include_router(admin_users.router)
 app.include_router(public_track.router)
+app.include_router(anchor_zones_routes.router)
 app.include_router(weighing_routes.router)
 
 
