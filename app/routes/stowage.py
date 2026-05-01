@@ -379,6 +379,294 @@ def get_slot(slot_id: int, db: Session = Depends(get_db)):
     return _serialize_slot(s)
 
 
+# =====================================================
+# CONTAINER MOVES
+# =====================================================
+
+@router.get("/vessel-calls/{call_id}/moves")
+def list_moves(
+    call_id: int,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=2000),
+    hareket: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    """Bir sefer icin tum konteyner hareketleri (timestamp DESC)."""
+    q = db.query(ContainerMove).filter(ContainerMove.vessel_call_id == call_id)
+    if hareket:
+        q = q.filter(ContainerMove.hareket == hareket)
+    rows = q.order_by(ContainerMove.timestamp.desc()).offset(skip).limit(limit).all()
+    return [
+        {
+            "id": m.id,
+            "konteyner_no": m.konteyner_no,
+            "hareket": m.hareket,
+            "timestamp": m.timestamp.isoformat() if m.timestamp else None,
+            "slot_kodu": m.slot_kodu,
+            "stowage_slot_id": m.stowage_slot_id,
+            "crane_assignment_id": m.crane_assignment_id,
+            "operator_user_id": m.operator_user_id,
+            "yard_slot_id": m.yard_slot_id,
+            "sure_saniye": m.sure_saniye,
+            "notlar": m.notlar,
+        } for m in rows
+    ]
+
+
+@router.post("/vessel-calls/{call_id}/moves", status_code=201)
+def create_move(
+    call_id: int,
+    payload: ContainerMoveCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Manuel/puantor konteyner hareketi kaydi."""
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        raise HTTPException(404, "VesselCall bulunamadi")
+
+    # Slot referansi varsa StowageSlot durumunu da guncelle
+    slot = None
+    if payload.stowage_slot_id:
+        slot = db.query(StowageSlot).filter(StowageSlot.id == payload.stowage_slot_id).first()
+
+    move = ContainerMove(
+        tenant_id=current_user.tenant_id,
+        vessel_call_id=call_id,
+        konteyner_no=payload.konteyner_no.upper().strip(),
+        hareket=payload.hareket,
+        timestamp=payload.timestamp or now_utc(),
+        slot_kodu=payload.slot_kodu or (slot.slot_kodu if slot else None),
+        stowage_slot_id=payload.stowage_slot_id,
+        crane_assignment_id=payload.crane_assignment_id,
+        operator_user_id=current_user.id,
+        sure_saniye=payload.sure_saniye,
+        notlar=payload.notlar,
+    )
+    db.add(move)
+
+    # Slot durum auto-update
+    if slot:
+        if payload.hareket == "discharge":
+            slot.durum = "discharged"
+            slot.discharged_at = move.timestamp
+        elif payload.hareket == "load":
+            slot.durum = "loaded"
+            slot.loaded_at = move.timestamp
+
+    # Crane assignment hareket sayisi guncelle
+    if payload.crane_assignment_id:
+        from app.models import CraneAssignment
+        ca = db.query(CraneAssignment).filter(CraneAssignment.id == payload.crane_assignment_id).first()
+        if ca:
+            ca.hareket_sayisi = (ca.hareket_sayisi or 0) + 1
+
+    db.commit()
+    db.refresh(move)
+    return {
+        "id": move.id, "konteyner_no": move.konteyner_no,
+        "hareket": move.hareket,
+        "timestamp": move.timestamp.isoformat() if move.timestamp else None,
+        "slot_kodu": move.slot_kodu,
+    }
+
+
+# =====================================================
+# CRANE ASSIGNMENTS + VARDIYA
+# =====================================================
+
+@router.get("/vessel-calls/{call_id}/crane-assignments")
+def list_crane_assignments(
+    call_id: int,
+    db: Session = Depends(get_db),
+):
+    """Bir sefer icin tum vinc atamalari + KPI."""
+    from app.models import CraneAssignment, Equipment, VardiyaPostasi
+    rows = (
+        db.query(CraneAssignment, Equipment, VardiyaPostasi)
+        .join(Equipment, CraneAssignment.equipment_id == Equipment.id)
+        .outerjoin(VardiyaPostasi, CraneAssignment.vardiya_postasi_id == VardiyaPostasi.id)
+        .filter(CraneAssignment.vessel_call_id == call_id)
+        .order_by(CraneAssignment.basla.desc())
+        .all()
+    )
+    out = []
+    for ca, eq, vp in rows:
+        # Suresi (saat)
+        sure_saat = None
+        if ca.basla and ca.bitis:
+            sure_saat = (ca.bitis - ca.basla).total_seconds() / 3600.0
+        moves_per_hour = None
+        if sure_saat and sure_saat > 0:
+            moves_per_hour = ca.hareket_sayisi / sure_saat
+        out.append({
+            "id": ca.id,
+            "equipment_id": ca.equipment_id,
+            "equipment_kodu": eq.kod if eq else None,
+            "equipment_tipi": eq.tip if eq else None,
+            "vardiya_postasi_id": ca.vardiya_postasi_id,
+            "vardiya_posta": vp.posta if vp else None,
+            "vardiya_tarih": vp.tarih.isoformat() if vp and vp.tarih else None,
+            "basla": ca.basla.isoformat() if ca.basla else None,
+            "bitis": ca.bitis.isoformat() if ca.bitis else None,
+            "sure_saat": round(sure_saat, 2) if sure_saat else None,
+            "hareket_sayisi": ca.hareket_sayisi or 0,
+            "moves_per_hour": round(moves_per_hour, 1) if moves_per_hour else None,
+            "notlar": ca.notlar,
+        })
+    return out
+
+
+@router.post("/vessel-calls/{call_id}/crane-assignments", status_code=201)
+def create_crane_assignment(
+    call_id: int,
+    payload: CraneAssignmentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Vinc atamasi yarat — vardiya_postasi opsiyonel."""
+    from app.models import CraneAssignment, Equipment
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        raise HTTPException(404, "VesselCall bulunamadi")
+    eq = db.query(Equipment).filter(Equipment.id == payload.equipment_id).first()
+    if not eq:
+        raise HTTPException(404, "Equipment bulunamadi")
+
+    ca = CraneAssignment(
+        tenant_id=current_user.tenant_id,
+        vessel_call_id=call_id,
+        equipment_id=payload.equipment_id,
+        vardiya_postasi_id=payload.vardiya_postasi_id,
+        basla=payload.basla,
+        bitis=payload.bitis,
+        notlar=payload.notlar,
+    )
+    db.add(ca)
+    db.commit()
+    db.refresh(ca)
+    return {"id": ca.id, "equipment_id": ca.equipment_id, "basla": ca.basla.isoformat()}
+
+
+@router.get("/vardiya-postalari")
+def list_vardiya(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    from app.models import VardiyaPostasi
+    rows = (
+        db.query(VardiyaPostasi)
+        .order_by(VardiyaPostasi.tarih.desc())
+        .offset(skip).limit(limit).all()
+    )
+    return [
+        {
+            "id": v.id, "tarih": v.tarih.isoformat() if v.tarih else None,
+            "posta": v.posta,
+            "vardiya_amiri_user_id": v.vardiya_amiri_user_id,
+            "notlar": v.notlar,
+        } for v in rows
+    ]
+
+
+@router.post("/vardiya-postalari", status_code=201)
+def create_vardiya(
+    payload: VardiyaCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    from app.models import VardiyaPostasi
+    # Idempotent — ayni tarih+posta varsa donder
+    existing = (
+        db.query(VardiyaPostasi)
+        .filter(
+            VardiyaPostasi.tarih == payload.tarih,
+            VardiyaPostasi.posta == payload.posta,
+        )
+        .first()
+    )
+    if existing:
+        return {"id": existing.id, "duplicate": True}
+
+    v = VardiyaPostasi(
+        tenant_id=current_user.tenant_id,
+        tarih=payload.tarih,
+        posta=payload.posta,
+        vardiya_amiri_user_id=payload.vardiya_amiri_user_id,
+        notlar=payload.notlar,
+    )
+    db.add(v)
+    db.commit()
+    db.refresh(v)
+    return {"id": v.id, "tarih": v.tarih.isoformat(), "posta": v.posta}
+
+
+# =====================================================
+# PRODUCTIVITY KPI
+# =====================================================
+
+@router.get("/vessel-calls/{call_id}/productivity")
+def vessel_call_productivity(
+    call_id: int,
+    db: Session = Depends(get_db),
+):
+    """Operasyon KPI ozeti — toplam moves, ortalama moves/hour, vinc bazli."""
+    from app.models import CraneAssignment, Equipment
+    from sqlalchemy import func as sa_func
+
+    moves = db.query(ContainerMove).filter(ContainerMove.vessel_call_id == call_id).all()
+    cas = (
+        db.query(CraneAssignment, Equipment)
+        .join(Equipment, CraneAssignment.equipment_id == Equipment.id)
+        .filter(CraneAssignment.vessel_call_id == call_id)
+        .all()
+    )
+
+    discharge_count = sum(1 for m in moves if m.hareket == "discharge")
+    load_count = sum(1 for m in moves if m.hareket == "load")
+    restow_count = sum(1 for m in moves if m.hareket in ("restow_off", "restow_on"))
+
+    # Per-crane KPI
+    crane_stats = []
+    for ca, eq in cas:
+        sure_saat = None
+        if ca.basla and ca.bitis:
+            sure_saat = (ca.bitis - ca.basla).total_seconds() / 3600.0
+        mph = None
+        if sure_saat and sure_saat > 0:
+            mph = round(ca.hareket_sayisi / sure_saat, 1)
+        crane_stats.append({
+            "assignment_id": ca.id,
+            "equipment_kodu": eq.kod,
+            "equipment_tipi": eq.tip,
+            "moves": ca.hareket_sayisi or 0,
+            "sure_saat": round(sure_saat, 2) if sure_saat else None,
+            "moves_per_hour": mph,
+        })
+
+    # Genel ortalama (sefer)
+    if moves and cas:
+        total_hours = sum(
+            (ca.bitis - ca.basla).total_seconds() / 3600.0
+            for ca, _ in cas
+            if ca.basla and ca.bitis
+        )
+        avg_mph = round(len(moves) / total_hours, 1) if total_hours > 0 else None
+    else:
+        avg_mph = None
+
+    return {
+        "vessel_call_id": call_id,
+        "moves_total": len(moves),
+        "discharge_count": discharge_count,
+        "load_count": load_count,
+        "restow_count": restow_count,
+        "avg_moves_per_hour": avg_mph,
+        "crane_stats": crane_stats,
+    }
+
+
 @router.get("/vessel-calls/{call_id}/baplie/export")
 def export_outbound_baplie(
     call_id: int,
@@ -470,6 +758,174 @@ def export_coarri(
         filename = f"COARRI_{call.id}.edi"
         headers["Content-Disposition"] = f"attachment; filename={filename}"
     return Response(content=text, media_type="text/plain", headers=headers)
+
+
+@router.post("/vessel-calls/{call_id}/stowage/clone-outbound")
+def clone_inbound_to_outbound(
+    call_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Aktif inbound plan'i outbound olarak kopyala — drag-drop icin baslangic."""
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        raise HTTPException(404, "VesselCall bulunamadi")
+
+    inbound = (
+        db.query(StowagePlan)
+        .filter(
+            StowagePlan.vessel_call_id == call_id,
+            StowagePlan.yon == "inbound",
+            StowagePlan.aktif.is_(True),
+        )
+        .order_by(StowagePlan.surum.desc())
+        .first()
+    )
+    if not inbound:
+        raise HTTPException(404, "Aktif inbound stowage plan yok — once BAPLIE yukleyin")
+
+    # Mevcut outbound varsa pasiflestir + yeni surum
+    prev = (
+        db.query(StowagePlan)
+        .filter(
+            StowagePlan.vessel_call_id == call_id,
+            StowagePlan.yon == "outbound",
+            StowagePlan.aktif.is_(True),
+        )
+        .order_by(StowagePlan.surum.desc())
+        .first()
+    )
+    next_surum = (prev.surum + 1) if prev else 1
+    if prev:
+        prev.aktif = False
+
+    out_plan = StowagePlan(
+        tenant_id=current_user.tenant_id,
+        vessel_call_id=call_id,
+        yon="outbound",
+        surum=next_surum,
+        kaynak_baplie_id=inbound.kaynak_baplie_id,
+        aktif=True,
+        notlar=f"Inbound plan #{inbound.id} surum {inbound.surum}'den klonlandi",
+    )
+    db.add(out_plan)
+    db.flush()
+
+    # Slot'lari kopyala (durum=onboard_inbound -> outbound icin yon=discharge default)
+    src_slots = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == inbound.id)
+        .all()
+    )
+    for s in src_slots:
+        new_slot = StowageSlot(
+            tenant_id=current_user.tenant_id,
+            stowage_plan_id=out_plan.id,
+            slot_kodu=s.slot_kodu,
+            bay=s.bay, row=s.row, tier=s.tier, deck_ustu=s.deck_ustu,
+            konteyner_no=s.konteyner_no,
+            container_id=s.container_id,
+            iso_tip=s.iso_tip, boy_ft=s.boy_ft, operator_kod=s.operator_kod,
+            pol=s.pol, pod=s.pod,
+            weight_kg=s.weight_kg,
+            is_full=s.is_full, is_dg=s.is_dg, is_reefer=s.is_reefer,
+            is_oog=s.is_oog, imdg_class=s.imdg_class, un_no=s.un_no,
+            # Outbound plan'da konteyner default discharge isaretli — operator
+            # yard'dan yeni yuk koyacaksa drag-drop ile load atar
+            durum="onboard_inbound" if s.konteyner_no else "empty",
+            yon="discharge" if s.konteyner_no else None,
+            ftx_notlar=s.ftx_notlar,
+        )
+        db.add(new_slot)
+
+    db.commit()
+    db.refresh(out_plan)
+
+    return {
+        "outbound_plan_id": out_plan.id,
+        "surum": out_plan.surum,
+        "slot_sayisi": len(src_slots),
+        "kaynak_inbound_plan_id": inbound.id,
+    }
+
+
+class SlotSwapRequest(BaseModel):
+    source_slot_id: int
+    target_slot_id: int
+
+
+class ContainerMoveCreate(BaseModel):
+    konteyner_no: str = Field(..., max_length=20)
+    hareket: str = Field(..., pattern="^(discharge|load|restow_off|restow_on|shifting)$")
+    timestamp: Optional[datetime] = None
+    slot_kodu: Optional[str] = Field(None, max_length=10)
+    stowage_slot_id: Optional[int] = None
+    crane_assignment_id: Optional[int] = None
+    sure_saniye: Optional[int] = None
+    notlar: Optional[str] = None
+
+
+class CraneAssignmentCreate(BaseModel):
+    equipment_id: int
+    vardiya_postasi_id: Optional[int] = None
+    basla: datetime
+    bitis: Optional[datetime] = None
+    notlar: Optional[str] = None
+
+
+class VardiyaCreate(BaseModel):
+    tarih: datetime
+    posta: str = Field(..., pattern="^(00-08|08-16|16-24)$")
+    vardiya_amiri_user_id: Optional[int] = None
+    notlar: Optional[str] = None
+
+
+@router.post("/stowage-slots/swap")
+def swap_slots(
+    payload: SlotSwapRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Iki slot'un konteyner bilgilerini takas et (drag-drop).
+
+    Slot'larin lokasyon (bay/row/tier) bilgileri DEGISMEZ — sadece konteyner
+    + ozellikleri swap edilir. Iki slot da AYNI plan'da olmalidir.
+
+    Use case:
+      - Outbound plan'da operator yard'dan yeni konteyneri bos slota tasir
+        (source = mevcut konteyner, target = bos slot — sonra source'u empty)
+      - Bay icinde restow: iki dolu slot arasi takas
+    """
+    if payload.source_slot_id == payload.target_slot_id:
+        raise HTTPException(400, "Ayni slot")
+
+    source = db.query(StowageSlot).filter(StowageSlot.id == payload.source_slot_id).first()
+    target = db.query(StowageSlot).filter(StowageSlot.id == payload.target_slot_id).first()
+    if not source or not target:
+        raise HTTPException(404, "Slot bulunamadi")
+    if source.stowage_plan_id != target.stowage_plan_id:
+        raise HTTPException(400, "Slot'lar farkli plan'larda")
+
+    # Ozellikleri takas et — slot konumu (bay/row/tier/slot_kodu/deck_ustu) sabit kalir
+    swap_fields = [
+        "konteyner_no", "container_id", "iso_tip", "boy_ft", "operator_kod",
+        "pol", "pod", "weight_kg",
+        "is_full", "is_dg", "is_reefer", "is_oog", "imdg_class", "un_no",
+        "durum", "yon", "ftx_notlar",
+    ]
+    snap_source = {f: getattr(source, f) for f in swap_fields}
+    snap_target = {f: getattr(target, f) for f in swap_fields}
+    for f in swap_fields:
+        setattr(source, f, snap_target[f])
+        setattr(target, f, snap_source[f])
+
+    db.commit()
+    db.refresh(source)
+    db.refresh(target)
+    return {
+        "source": _serialize_slot(source),
+        "target": _serialize_slot(target),
+    }
 
 
 @router.patch("/stowage-slots/{slot_id}")

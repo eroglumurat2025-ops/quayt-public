@@ -49,6 +49,7 @@
 <div class="vc-tab-bar">
     <button class="vc-tab active" data-pane="genel">Genel Bilgi</button>
     <button class="vc-tab" data-pane="stowage">📦 Stowage <span id="stowCount"></span></button>
+    <button class="vc-tab" data-pane="ops">⚓ Operasyon <span id="opsCount"></span></button>
     <button class="vc-tab" data-pane="events">Olay Akisi <span id="evCount"></span></button>
     <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
     <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
@@ -100,6 +101,10 @@
     .stow-cells { display:flex; gap:1px; flex:1; }
     .stow-cell { width:18px; height:18px; border:1px solid #CBD5E1; border-radius:2px; cursor:pointer; position:relative; }
     .stow-cell:hover { box-shadow:0 0 0 2px var(--accent); z-index:5; }
+    .stow-cell[draggable="true"] { cursor:grab; }
+    .stow-cell[draggable="true"]:active { cursor:grabbing; }
+    .stow-cell.drag-over { box-shadow:0 0 0 2px #F59E0B; transform:scale(1.15); z-index:10; }
+    .stow-cell.dragging { opacity:0.4; }
     .stow-cell-empty       { background:#F8FAFC; }
     .stow-cell-discharge   { background:#FCA5A5; border-color:#DC2626; }   /* kirmizi - bosaltilacak */
     .stow-cell-load        { background:#86EFAC; border-color:#16A34A; }   /* yesil - yuklenecek */
@@ -121,12 +126,14 @@
             <option value="outbound">📤 Outbound (cikis BAPLIE)</option>
         </select>
         <button class="btn btn-primary btn-sm" onclick="openBaplieUpload()">+ BAPLIE Yukle</button>
+        <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound()" title="Aktif inbound plan'i outbound olarak kopyala (drag-drop icin baslangic)">📋 Inbound'dan Outbound Klonla</button>
         <button class="btn btn-secondary btn-sm" onclick="loadStowage()">↻ Yenile</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(false)" title="BAPLIE EDIFACT metnini onizle">👁 BAPLIE Onizle</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
         <button class="btn btn-secondary btn-sm" onclick="exportCoarri(true)" title="Operasyon discharge/load raporu">⬇ COARRI Indir</button>
         <button class="btn btn-secondary btn-sm" onclick="window.print()" title="Bay plani yazdir">🖨 Yazdir</button>
         <span class="text-muted" id="stowPlanInfo">—</span>
+        <span id="dragHint" style="display:none; font-size:0.78rem; color:#0F766E; padding:0.2rem 0.5rem; background:#CCFBF1; border-radius:6px;">✋ Surukle-bırak aktif — outbound plan</span>
     </div>
 
     <div class="stow-summary" id="stowSummary">
@@ -164,6 +171,157 @@
                 <button class="btn btn-sm btn-secondary" onclick="closeSlotModal()">X</button>
             </div>
             <div class="card-body" id="slotModalBody">—</div>
+        </div>
+    </div>
+</div>
+
+<!-- ============= OPS / OPERATIONS TAB ============= -->
+<div id="pane-ops" class="vc-tab-pane">
+    <style>
+    .ops-grid { display:grid; grid-template-columns: 1fr 1.5fr; gap:1rem; }
+    .ops-card { background:white; border:1px solid var(--border); border-radius:8px; padding:0.85rem 1rem; }
+    .ops-kpi-row { display:flex; gap:1rem; flex-wrap:wrap; }
+    .ops-kpi { background:#F8FAFC; border:1px solid var(--border); border-radius:6px; padding:0.6rem 0.85rem; min-width:130px; }
+    .ops-kpi-label { font-size:0.72rem; color:var(--slate); text-transform:uppercase; letter-spacing:0.4px; }
+    .ops-kpi-value { font-size:1.25rem; font-weight:700; color:var(--ocean); margin-top:0.1rem; }
+    .ops-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    .ops-table th, .ops-table td { padding:0.4rem 0.6rem; border-bottom:1px solid var(--border); text-align:left; }
+    .ops-table th { font-weight:600; color:var(--slate); font-size:0.74rem; text-transform:uppercase; }
+    @media (max-width:920px) { .ops-grid { grid-template-columns: 1fr; } }
+    </style>
+
+    <div class="ops-grid">
+        <!-- Sol: Vinc atamalari + Yeni move/atama formlari -->
+        <div>
+            <div class="ops-card" style="margin-bottom:0.85rem;">
+                <h3 style="margin:0 0 0.5rem; font-size:0.95rem;">⚙️ Vinc Atamalari</h3>
+                <button class="btn btn-sm btn-primary" onclick="openCraneForm()">+ Yeni Vinc Atamasi</button>
+                <div id="craneList" style="margin-top:0.6rem;">
+                    <div class="text-muted">Yukleniyor...</div>
+                </div>
+            </div>
+            <div class="ops-card">
+                <h3 style="margin:0 0 0.5rem; font-size:0.95rem;">📋 Yeni Move Kaydi</h3>
+                <div class="form-group">
+                    <input id="mvKonteyner" class="form-input" placeholder="Konteyner no (TCLU1234567)" style="text-transform:uppercase;">
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <select id="mvHareket" class="form-select">
+                            <option value="discharge">📤 Discharge</option>
+                            <option value="load">📥 Load</option>
+                            <option value="restow_off">🔁 Restow Off</option>
+                            <option value="restow_on">🔁 Restow On</option>
+                            <option value="shifting">↔ Shifting</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select id="mvCrane" class="form-select"><option value="">Vinc sec (ops)</option></select>
+                    </div>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <input id="mvSlot" class="form-input" placeholder="Slot kodu (0050286)" style="font-family:monospace;">
+                    </div>
+                    <div class="form-group">
+                        <input id="mvSure" type="number" class="form-input" placeholder="Sure (saniye)" min="0">
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="addMove()" style="width:100%;">Move Kaydet</button>
+            </div>
+        </div>
+
+        <!-- Sag: Productivity KPI + Move log -->
+        <div>
+            <div class="ops-card" style="margin-bottom:0.85rem;">
+                <h3 style="margin:0 0 0.5rem; font-size:0.95rem;">📊 Productivity KPI</h3>
+                <div class="ops-kpi-row">
+                    <div class="ops-kpi"><div class="ops-kpi-label">Toplam Move</div><div class="ops-kpi-value" id="kpiTotal">0</div></div>
+                    <div class="ops-kpi"><div class="ops-kpi-label">Discharge</div><div class="ops-kpi-value" id="kpiDisch">0</div></div>
+                    <div class="ops-kpi"><div class="ops-kpi-label">Load</div><div class="ops-kpi-value" id="kpiLoad">0</div></div>
+                    <div class="ops-kpi"><div class="ops-kpi-label">Restow</div><div class="ops-kpi-value" id="kpiRestow">0</div></div>
+                    <div class="ops-kpi"><div class="ops-kpi-label">Ort. Moves/Saat</div><div class="ops-kpi-value" id="kpiMph">—</div></div>
+                </div>
+                <div id="kpiCranes" style="margin-top:0.7rem; font-size:0.85rem;"></div>
+            </div>
+            <div class="ops-card">
+                <h3 style="margin:0 0 0.5rem; font-size:0.95rem;">📋 Hareket Log (son 50)</h3>
+                <div id="moveList" style="max-height:420px; overflow-y:auto;">
+                    <div class="text-muted">Yukleniyor...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Crane Atama Modal -->
+<div id="craneFormModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div class="card" style="max-width:520px; width:100%;">
+        <div class="card-header">
+            <h3 class="card-title">Yeni Vinc Atamasi</h3>
+            <button class="btn btn-sm btn-secondary" onclick="closeCraneForm()">X</button>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Vinc / Equipment <span style="color:#DC2626;">*</span></label>
+                <select id="caEquipmentId" class="form-select"><option value="">— Sec —</option></select>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Vardiya (ops)</label>
+                    <select id="caVardiyaId" class="form-select"><option value="">— Sec —</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">&nbsp;</label>
+                    <button class="btn btn-secondary btn-sm" onclick="openVardiyaForm()" style="width:100%;">+ Yeni Vardiya</button>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Basla <span style="color:#DC2626;">*</span></label>
+                    <input id="caBasla" type="datetime-local" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bitis</label>
+                    <input id="caBitis" type="datetime-local" class="form-input">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notlar</label>
+                <textarea id="caNotlar" class="form-input" rows="2"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveCrane()" style="width:100%;">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<!-- Vardiya Form Modal -->
+<div id="vardiyaFormModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:210; align-items:center; justify-content:center; padding:1rem;">
+    <div class="card" style="max-width:440px; width:100%;">
+        <div class="card-header">
+            <h3 class="card-title">Yeni Vardiya Postasi</h3>
+            <button class="btn btn-sm btn-secondary" onclick="closeVardiyaForm()">X</button>
+        </div>
+        <div class="card-body">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Tarih <span style="color:#DC2626;">*</span></label>
+                    <input id="vrTarih" type="date" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Posta <span style="color:#DC2626;">*</span></label>
+                    <select id="vrPosta" class="form-select">
+                        <option value="00-08">00-08 (gece)</option>
+                        <option value="08-16">08-16 (sabah)</option>
+                        <option value="16-24">16-24 (aksam)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notlar</label>
+                <input id="vrNotlar" class="form-input">
+            </div>
+            <button class="btn btn-primary" onclick="saveVardiya()" style="width:100%;">Kaydet</button>
         </div>
     </div>
 </div>
@@ -414,6 +572,7 @@ function renderStowage(data) {
             '<div class="text-muted" style="padding:2rem; text-align:center;">BAPLIE yuklenmemis. <strong>+ BAPLIE Yukle</strong> ile baslayin.</div>';
         document.getElementById('stowPlanInfo').textContent = '—';
         document.getElementById('stowCount').textContent = '';
+        document.getElementById('dragHint').style.display = 'none';
         ['sToplam','sDolu','sBos','sDisch','sLoad','sDg','sReefer','sOog'].forEach(id => document.getElementById(id).textContent = '0');
         return;
     }
@@ -421,6 +580,9 @@ function renderStowage(data) {
     document.getElementById('stowPlanInfo').textContent =
         `Plan #${p.id} · v${p.surum} · ${p.yon} · ${fmtDt(p.created_at)}`;
     document.getElementById('stowCount').textContent = `(${data.summary.toplam})`;
+    // Drag-drop sadece outbound plan'da aktif (inbound salt-okunur — gelen BAPLIE)
+    window._dragEnabled = (p.yon === 'outbound');
+    document.getElementById('dragHint').style.display = window._dragEnabled ? '' : 'none';
 
     // Summary
     document.getElementById('sToplam').textContent = data.summary.toplam;
@@ -480,7 +642,11 @@ function renderStowage(data) {
                     if (s.is_reefer) flags.push('reefer');
 
                     const title = `${s.slot_kodu} · ${s.konteyner_no || 'BOS'} · ${s.iso_tip || ''} · POL=${s.pol || '-'} POD=${s.pod || '-'} ${s.weight_kg ? '· '+s.weight_kg.toFixed(0)+' kg' : ''}`;
-                    bayHtml += `<div class="stow-cell ${cls} ${flags.join(' ')}" title="${escapeHtml(title)}" onclick="openSlot(${s.id})"></div>`;
+                    // Drag attribute sadece outbound + dolu hucrelerde
+                    const draggable = window._dragEnabled && s.konteyner_no ? ' draggable="true"' : '';
+                    const dropTarget = window._dragEnabled ? ` ondragover="dragOver(event)" ondrop="dropOn(event,${s.id})" ondragleave="dragLeave(event)" ondragend="dragEnd(event)"` : '';
+                    const dragStart = window._dragEnabled && s.konteyner_no ? ` ondragstart="dragStart(event,${s.id})"` : '';
+                    bayHtml += `<div class="stow-cell ${cls} ${flags.join(' ')}" data-slot-id="${s.id}" title="${escapeHtml(title)}" onclick="openSlot(${s.id})"${draggable}${dragStart}${dropTarget}></div>`;
                 } else {
                     bayHtml += '<div class="stow-cell stow-cell-empty"></div>';
                 }
@@ -555,6 +721,264 @@ async function patchSlot(slotId, body) {
     showAlert('Slot guncellendi', 'success');
     closeSlotModal();
     loadStowage();
+}
+
+// ============= INBOUND -> OUTBOUND CLONE =============
+async function cloneInboundToOutbound() {
+    if (!confirm('Aktif inbound plan outbound olarak kopyalanacak (yeni surum). Devam?')) return;
+    const r = await fetch(`/api/vessel-calls/${callId}/stowage/clone-outbound`, {method: 'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const d = await r.json();
+    showAlert(`✓ Outbound plan #${d.outbound_plan_id} (v${d.surum}) yaratildi — ${d.slot_sayisi} slot kopyalandi. Drag-drop ile duzenleyebilirsin.`, 'success');
+    document.getElementById('stowYon').value = 'outbound';
+    loadStowage();
+}
+
+// ============= DRAG-DROP =============
+function dragStart(e, slotId) {
+    e.dataTransfer.setData('text/plain', String(slotId));
+    e.dataTransfer.effectAllowed = 'move';
+    e.target.classList.add('dragging');
+}
+function dragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    e.target.classList.add('drag-over');
+}
+function dragLeave(e) {
+    e.target.classList.remove('drag-over');
+}
+function dragEnd(e) {
+    document.querySelectorAll('.stow-cell.dragging').forEach(c => c.classList.remove('dragging'));
+    document.querySelectorAll('.stow-cell.drag-over').forEach(c => c.classList.remove('drag-over'));
+}
+// ============= OPS / OPERATIONS =============
+async function loadOps() {
+    await Promise.all([loadCranes(), loadMoves(), loadKpi()]);
+}
+
+async function loadCranes() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/crane-assignments`);
+        if (!r.ok) throw new Error('Yetki yok');
+        const list = await r.json();
+        if (!list.length) {
+            document.getElementById('craneList').innerHTML = '<div class="text-muted" style="padding:0.5rem 0;">Atama yok.</div>';
+            document.getElementById('mvCrane').innerHTML = '<option value="">Vinc sec (ops)</option>';
+            return;
+        }
+        document.getElementById('craneList').innerHTML = list.map(c => `
+            <div style="padding:0.45rem 0; border-bottom:1px solid var(--border); font-size:0.85rem;">
+                <div><strong>${escapeHtml(c.equipment_kodu || '?')}</strong> <span class="text-muted">(${escapeHtml(c.equipment_tipi || '')})</span></div>
+                <div class="text-muted" style="font-size:0.78rem;">${fmtDt(c.basla)} → ${c.bitis ? fmtDt(c.bitis) : '— aktif'} ${c.vardiya_posta ? '· '+escapeHtml(c.vardiya_posta) : ''}</div>
+                <div style="font-size:0.78rem; color:var(--accent);">${c.hareket_sayisi} move ${c.moves_per_hour ? '· '+c.moves_per_hour+' moves/saat' : ''}</div>
+            </div>
+        `).join('');
+        // Move form'undaki crane select'i besle
+        document.getElementById('mvCrane').innerHTML =
+            '<option value="">Vinc sec (ops)</option>' +
+            list.map(c => `<option value="${c.id}">${escapeHtml(c.equipment_kodu)}</option>`).join('');
+    } catch (e) {
+        document.getElementById('craneList').innerHTML = `<div style="color:#DC2626;">${escapeHtml(e.message)}</div>`;
+    }
+}
+
+async function loadMoves() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/moves?limit=50`);
+        if (!r.ok) throw new Error('Yetki yok');
+        const list = await r.json();
+        document.getElementById('opsCount').textContent = list.length ? `(${list.length})` : '';
+        if (!list.length) {
+            document.getElementById('moveList').innerHTML = '<div class="text-muted" style="padding:0.5rem 0;">Hareket kaydi yok.</div>';
+            return;
+        }
+        document.getElementById('moveList').innerHTML =
+            '<table class="ops-table"><thead><tr><th>Zaman</th><th>Hareket</th><th>Konteyner</th><th>Slot</th><th>Sure</th></tr></thead><tbody>' +
+            list.map(m => `<tr>
+                <td class="text-muted" style="font-family:monospace; font-size:0.78rem;">${fmtDt(m.timestamp)}</td>
+                <td>${m.hareket}</td>
+                <td style="font-family:monospace;">${escapeHtml(m.konteyner_no)}</td>
+                <td class="text-muted" style="font-family:monospace;">${escapeHtml(m.slot_kodu || '—')}</td>
+                <td class="text-muted">${m.sure_saniye ? m.sure_saniye+'sn' : '—'}</td>
+            </tr>`).join('') +
+            '</tbody></table>';
+    } catch (e) {
+        document.getElementById('moveList').innerHTML = `<div style="color:#DC2626;">${escapeHtml(e.message)}</div>`;
+    }
+}
+
+async function loadKpi() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/productivity`);
+        if (!r.ok) return;
+        const k = await r.json();
+        document.getElementById('kpiTotal').textContent = k.moves_total;
+        document.getElementById('kpiDisch').textContent = k.discharge_count;
+        document.getElementById('kpiLoad').textContent = k.load_count;
+        document.getElementById('kpiRestow').textContent = k.restow_count;
+        document.getElementById('kpiMph').textContent = k.avg_moves_per_hour ?? '—';
+        const cs = k.crane_stats || [];
+        document.getElementById('kpiCranes').innerHTML = cs.length
+            ? cs.map(c => `<div>· <strong>${escapeHtml(c.equipment_kodu)}</strong> ${c.moves} move ${c.sure_saat ? c.sure_saat+'sa' : ''} ${c.moves_per_hour ? '· '+c.moves_per_hour+' moves/sa' : ''}</div>`).join('')
+            : '<span class="text-muted">Vinc atamasi yok.</span>';
+    } catch (e) {}
+}
+
+async function addMove() {
+    const payload = {
+        konteyner_no: (document.getElementById('mvKonteyner').value || '').trim().toUpperCase(),
+        hareket: document.getElementById('mvHareket').value,
+        slot_kodu: document.getElementById('mvSlot').value.trim() || null,
+        crane_assignment_id: document.getElementById('mvCrane').value ? parseInt(document.getElementById('mvCrane').value) : null,
+        sure_saniye: document.getElementById('mvSure').value ? parseInt(document.getElementById('mvSure').value) : null,
+    };
+    if (!payload.konteyner_no) { showAlert('Konteyner no zorunlu', 'error'); return; }
+    const r = await fetch(`/api/vessel-calls/${callId}/moves`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    document.getElementById('mvKonteyner').value = '';
+    document.getElementById('mvSlot').value = '';
+    document.getElementById('mvSure').value = '';
+    showAlert('Move kaydedildi', 'success');
+    loadOps();
+}
+
+async function openCraneForm() {
+    document.getElementById('craneFormModal').style.display = 'flex';
+    document.getElementById('caBasla').value = new Date().toISOString().slice(0,16);
+    // Equipment listesi yükle
+    try {
+        const r = await fetch('/api/equipment/?limit=200');
+        if (r.ok) {
+            const eqs = await r.json();
+            document.getElementById('caEquipmentId').innerHTML =
+                '<option value="">— Sec —</option>' +
+                eqs.filter(e => ['rtg','rmg','sts','crane'].some(t => (e.tip||'').toLowerCase().includes(t)))
+                  .map(e => `<option value="${e.id}">${escapeHtml(e.kod)} (${escapeHtml(e.tip || '')})</option>`).join('');
+            // Eger filter sonucu bos ise tum equipment'i goster
+            if (document.getElementById('caEquipmentId').options.length <= 1) {
+                document.getElementById('caEquipmentId').innerHTML =
+                    '<option value="">— Sec —</option>' +
+                    eqs.map(e => `<option value="${e.id}">${escapeHtml(e.kod)} (${escapeHtml(e.tip || '')})</option>`).join('');
+            }
+        }
+    } catch (e) {}
+    // Vardiya listesi
+    try {
+        const r = await fetch('/api/vardiya-postalari');
+        if (r.ok) {
+            const vs = await r.json();
+            document.getElementById('caVardiyaId').innerHTML =
+                '<option value="">— Sec —</option>' +
+                vs.map(v => `<option value="${v.id}">${v.tarih?.slice(0,10)} · ${v.posta}</option>`).join('');
+        }
+    } catch (e) {}
+}
+function closeCraneForm() { document.getElementById('craneFormModal').style.display = 'none'; }
+
+async function saveCrane() {
+    const eq = document.getElementById('caEquipmentId').value;
+    if (!eq) { showAlert('Vinc sec', 'error'); return; }
+    const payload = {
+        equipment_id: parseInt(eq),
+        vardiya_postasi_id: document.getElementById('caVardiyaId').value ? parseInt(document.getElementById('caVardiyaId').value) : null,
+        basla: document.getElementById('caBasla').value,
+        bitis: document.getElementById('caBitis').value || null,
+        notlar: document.getElementById('caNotlar').value.trim() || null,
+    };
+    if (!payload.basla) { showAlert('Basla zorunlu', 'error'); return; }
+    const r = await fetch(`/api/vessel-calls/${callId}/crane-assignments`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Vinc atamasi kaydedildi', 'success');
+    closeCraneForm();
+    loadOps();
+}
+
+function openVardiyaForm() {
+    document.getElementById('vardiyaFormModal').style.display = 'flex';
+    document.getElementById('vrTarih').value = new Date().toISOString().slice(0,10);
+}
+function closeVardiyaForm() { document.getElementById('vardiyaFormModal').style.display = 'none'; }
+
+async function saveVardiya() {
+    const tarih = document.getElementById('vrTarih').value;
+    if (!tarih) { showAlert('Tarih zorunlu', 'error'); return; }
+    const payload = {
+        tarih: tarih + 'T00:00:00',
+        posta: document.getElementById('vrPosta').value,
+        notlar: document.getElementById('vrNotlar').value.trim() || null,
+    };
+    const r = await fetch('/api/vardiya-postalari', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Vardiya kaydedildi', 'success');
+    closeVardiyaForm();
+    // Vardiya listesi crane form'undaysa yenile
+    if (document.getElementById('craneFormModal').style.display === 'flex') {
+        const vs = await (await fetch('/api/vardiya-postalari')).json();
+        document.getElementById('caVardiyaId').innerHTML =
+            '<option value="">— Sec —</option>' +
+            vs.map(v => `<option value="${v.id}">${v.tarih?.slice(0,10)} · ${v.posta}</option>`).join('');
+    }
+}
+
+// Ops tab lazy load
+document.querySelector('.vc-tab[data-pane="ops"]')?.addEventListener('click', () => {
+    if (!window._opsLoaded) {
+        window._opsLoaded = true;
+        loadOps();
+    }
+});
+
+async function dropOn(e, targetSlotId) {
+    e.preventDefault();
+    e.target.classList.remove('drag-over');
+    const sourceSlotId = parseInt(e.dataTransfer.getData('text/plain'));
+    if (!sourceSlotId || sourceSlotId === targetSlotId) return;
+
+    try {
+        const r = await fetch('/api/stowage-slots/swap', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({source_slot_id: sourceSlotId, target_slot_id: targetSlotId}),
+        });
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            showAlert('Swap hatasi: ' + (d.detail || r.status), 'error');
+            return;
+        }
+        showAlert('✓ Slot takasi yapildi', 'success');
+        loadStowage();
+    } catch (err) {
+        showAlert('Hata: ' + err.message, 'error');
+    } finally {
+        dragEnd(e);
+    }
 }
 function closeSlotModal() { document.getElementById('slotModal').style.display = 'none'; }
 
