@@ -777,6 +777,14 @@ async function loadStowage() {
     loadBaplieFiles();
 }
 
+// State variables — fonksiyonlardan ONCE deklare et (TDZ engellemek icin)
+let _stowageData = null;
+let _currentDetailBay = null;
+let _qdSlot = null;
+let _qdMuhur = null;
+let _qdHasar = null;
+let _qlSlot = null;
+
 // Zoom toggle (sm/md/lg) — localStorage'da sakla
 function setStowZoom(level) {
     document.body.classList.remove('stow-zoom-sm', 'stow-zoom-md', 'stow-zoom-lg');
@@ -807,7 +815,7 @@ function setStowView(mode) {
 })();
 
 // =============== BAY LIST + DETAIL MODAL ===============
-let _stowageData = null;
+// (_stowageData yukari tasindi — IIFE init'te erisilebilmesi icin)
 
 function renderBayList() {
     if (!_stowageData || !_stowageData.bays) {
@@ -849,7 +857,6 @@ function renderBayList() {
     }).join('');
 }
 
-let _currentDetailBay = null;
 function openBayDetail(bay) {
     _currentDetailBay = bay;
     document.getElementById('bayDetailModal').classList.add('show');
@@ -1427,10 +1434,6 @@ async function dropOn(e, targetSlotId) {
 function closeSlotModal() { document.getElementById('slotModal').style.display = 'none'; }
 
 // =============== HIZLI TAHLIYE (popup'tan) ===============
-let _qdSlot = null;
-let _qdMuhur = null;
-let _qdHasar = null;
-
 function openQDischarge(slot) {
     _qdSlot = slot;
     _qdMuhur = null;
@@ -1500,7 +1503,6 @@ async function qdSave() {
 }
 
 // =============== HIZLI YUKLEME (popup'tan) ===============
-let _qlSlot = null;
 function openQLoad(slot) {
     _qlSlot = slot;
     document.getElementById('qlSlotInfo').innerHTML = `
