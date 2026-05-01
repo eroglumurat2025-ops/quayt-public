@@ -175,6 +175,15 @@
            (sidebar acilip kapaniyor gibi gorunuyor sayfa gecislerinde). */
         body.sb-init .main-container,
         body.sb-init .sidebar { transition: none !important; }
+
+        /* FOUC fix #2: permission-controlled nav/sidebar link'lerini
+           /api/auth/me cevabi gelene kadar GORUNMEZ tut. Aksi halde
+           tum link'ler bir an gorunup sonra gizleniyor (musteri rolunde
+           "ana menu acilip kapaniyor" gozlemi). 'visibility: hidden'
+           layout'u korur, JS filtreleyince block kalkar. */
+        body.nav-init .nav-link[data-perm],
+        body.nav-init #sbAll .sb-link,
+        body.nav-init #sbAll .sb-section { visibility: hidden; }
     </style>
 </head>
 <body>
@@ -189,13 +198,19 @@
                 : s === 'hidden' ? 'sidebar-hidden'
                 : 'sidebar-open';
         document.body.classList.add(cls);
-        document.body.classList.add('sb-init');  // ilk render'da transition kapali
-        // Iki frame sonra transition'i tekrar ac (kullanici toggle ettiginde animasyon olsun)
+        document.body.classList.add('sb-init');   // sidebar transition bypass
+        document.body.classList.add('nav-init');  // permission link'leri gizle
+        // Iki frame sonra sidebar transition'i tekrar ac (toggle animasyonu icin)
         requestAnimationFrame(function() {
             requestAnimationFrame(function() {
                 document.body.classList.remove('sb-init');
             });
         });
+        // 'nav-init' /api/auth/me cevabi geldikten sonra applyMenuPerms
+        // tarafindan kaldirilir. Auth fail/network sorunu ise 1.5sn fallback:
+        setTimeout(function() {
+            document.body.classList.remove('nav-init');
+        }, 1500);
     } catch (e) { /* localStorage yoksa sessiz */ }
 })();
 </script>
@@ -331,6 +346,11 @@
                 applyMenuPerms(u);
                 initEventBell();
             } catch (e) { /* sessizce gec */ }
+            finally {
+                // Permission filtresi tamamlandi (basarili ya da auth yok) —
+                // gizli link'leri goster.
+                document.body.classList.remove('nav-init');
+            }
         })();
 
         // Menu yetkilerine gore sidebar/nav ogelerini goster/gizle.
