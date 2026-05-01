@@ -48,6 +48,7 @@
 
 <div class="vc-tab-bar">
     <button class="vc-tab active" data-pane="genel">Genel Bilgi</button>
+    <button class="vc-tab" data-pane="stowage">📦 Stowage <span id="stowCount"></span></button>
     <button class="vc-tab" data-pane="events">Olay Akisi <span id="evCount"></span></button>
     <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
     <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
@@ -70,6 +71,115 @@
         <div class="card-body">
             <div class="vc-timeline" id="eventsList">
                 <div class="text-muted">Olay yok.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============= STOWAGE TAB ============= -->
+<div id="pane-stowage" class="vc-tab-pane">
+    <style>
+    .stow-toolbar { display:flex; gap:0.7rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem; padding:0.75rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; }
+    .stow-summary { display:flex; gap:1rem; flex-wrap:wrap; padding:0.6rem 1rem; background:#F8FAFC; border:1px solid var(--border); border-radius:8px; margin-bottom:0.85rem; font-size:0.85rem; }
+    .stow-summary span { color:var(--slate); }
+    .stow-summary strong { color:var(--ocean); margin-left:0.2rem; }
+    .stow-bays { overflow-x:auto; padding:0.5rem 0.25rem; }
+    .stow-bay-card { display:inline-block; vertical-align:top; margin:0 0.4rem; min-width:150px; background:white; border:1px solid var(--border); border-radius:8px; padding:0.6rem; }
+    .stow-bay-title { font-weight:700; font-size:0.92rem; text-align:center; margin-bottom:0.5rem; color:var(--ocean); border-bottom:1px solid var(--border); padding-bottom:0.3rem; }
+    .stow-tier-row { display:flex; gap:2px; margin-bottom:2px; align-items:center; }
+    .stow-tier-label { width:24px; font-size:0.65rem; color:var(--slate); font-family:monospace; text-align:right; padding-right:3px; }
+    .stow-cells { display:flex; gap:1px; flex:1; }
+    .stow-cell { width:18px; height:18px; border:1px solid #CBD5E1; border-radius:2px; cursor:pointer; position:relative; }
+    .stow-cell:hover { box-shadow:0 0 0 2px var(--accent); z-index:5; }
+    .stow-cell-empty       { background:#F8FAFC; }
+    .stow-cell-discharge   { background:#FCA5A5; border-color:#DC2626; }   /* kirmizi - bosaltilacak */
+    .stow-cell-load        { background:#86EFAC; border-color:#16A34A; }   /* yesil - yuklenecek */
+    .stow-cell-restow      { background:#FCD34D; border-color:#D97706; }   /* sari - restow */
+    .stow-cell-transit     { background:#93C5FD; border-color:#1D4ED8; }   /* mavi - kalir */
+    .stow-cell-discharged  { background:#E5E7EB; border-color:#9CA3AF; }   /* gri - bitti */
+    .stow-cell-loaded      { background:#10B981; border-color:#047857; }
+    .stow-cell.dg::after { content:'⚠'; position:absolute; top:-6px; right:-2px; font-size:9px; color:#DC2626; }
+    .stow-cell.reefer::after { content:'❄'; position:absolute; top:-6px; right:-2px; font-size:8px; color:#0EA5E9; }
+    .stow-deck-line { border-top:2px solid #0F172A; margin:4px 0 6px; }
+    .stow-legend { display:flex; gap:0.7rem; flex-wrap:wrap; font-size:0.78rem; color:var(--slate); margin-top:0.5rem; }
+    .stow-legend-item { display:flex; align-items:center; gap:4px; }
+    .stow-legend-box { width:14px; height:14px; border:1px solid #CBD5E1; border-radius:2px; }
+    </style>
+
+    <div class="stow-toolbar">
+        <select id="stowYon" onchange="loadStowage()">
+            <option value="inbound">📥 Inbound (gelis BAPLIE)</option>
+            <option value="outbound">📤 Outbound (cikis BAPLIE)</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openBaplieUpload()">+ BAPLIE Yukle</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadStowage()">↻ Yenile</button>
+        <span class="text-muted" id="stowPlanInfo">—</span>
+    </div>
+
+    <div class="stow-summary" id="stowSummary">
+        <span>Toplam: <strong id="sToplam">0</strong></span>
+        <span>Dolu: <strong id="sDolu">0</strong></span>
+        <span>Bos: <strong id="sBos">0</strong></span>
+        <span>Bosaltilacak: <strong id="sDisch">0</strong></span>
+        <span>Yuklenecek: <strong id="sLoad">0</strong></span>
+        <span>DG: <strong id="sDg">0</strong></span>
+        <span>Reefer: <strong id="sReefer">0</strong></span>
+        <span>OOG: <strong id="sOog">0</strong></span>
+    </div>
+
+    <div class="stow-bays" id="stowBays">
+        <div class="text-muted" style="padding:2rem; text-align:center;">BAPLIE yuklenmemis. <strong>+ BAPLIE Yukle</strong> ile baslayin.</div>
+    </div>
+
+    <div class="stow-legend">
+        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-empty"></span> Bos</div>
+        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-discharge"></span> Bosaltilacak</div>
+        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-load"></span> Yuklenecek</div>
+        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-transit"></span> Transit (kalir)</div>
+        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-restow"></span> Restow</div>
+        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-discharged"></span> Bosaltildi</div>
+        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-loaded"></span> Yuklendi</div>
+        <div class="stow-legend-item">⚠ DG</div>
+        <div class="stow-legend-item">❄ Reefer</div>
+    </div>
+
+    <!-- Slot detay modal -->
+    <div id="slotModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card" style="max-width:520px; width:100%; max-height:88vh; overflow:auto;">
+            <div class="card-header">
+                <h3 class="card-title" id="slotModalTitle">Slot</h3>
+                <button class="btn btn-sm btn-secondary" onclick="closeSlotModal()">X</button>
+            </div>
+            <div class="card-body" id="slotModalBody">—</div>
+        </div>
+    </div>
+</div>
+
+<!-- BAPLIE upload modal -->
+<div id="baplieUploadModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div class="card" style="max-width:640px; width:100%;">
+        <div class="card-header">
+            <h3 class="card-title">BAPLIE Yukle</h3>
+            <button class="btn btn-sm btn-secondary" onclick="closeBaplieUpload()">X</button>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Yon</label>
+                <select id="bpYon" class="form-select">
+                    <option value="inbound">📥 Inbound (acente -> terminal)</option>
+                    <option value="outbound">📤 Outbound (terminal -> acente)</option>
+                    <option value="coarri">📋 COARRI (operasyon raporu)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">BAPLIE / EDIFACT metni</label>
+                <textarea id="bpText" class="form-input" rows="10" placeholder="UNB+UNOA:1+SENDER+RECEIVER+DATE:TIME+REF'..." style="font-family:monospace; font-size:0.78rem;"></textarea>
+                <small class="text-muted">Acentenin gonderdigi BAPLIE EDIFACT dosyasi metnini buraya yapistirin.</small>
+            </div>
+            <div id="bpResult" style="display:none; padding:0.6rem 0.85rem; border-radius:6px; margin-top:0.6rem; font-size:0.85rem;"></div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="uploadBaplie()" style="flex:1;">Yukle + Parse</button>
+                <button class="btn btn-secondary" onclick="closeBaplieUpload()">Iptal</button>
             </div>
         </div>
     </div>
@@ -265,6 +375,194 @@ async function doTransition(newDurum) {
     showAlert('Durum guncellendi', 'success');
     loadCall();
 }
+
+// ============= STOWAGE =============
+const SLOT_DURUM_LBL = {
+    empty:'Bos', onboard_inbound:'Gelen yuk', discharged:'Bosaltildi',
+    loaded:'Yuklendi', onboard_outbound:'Giden yuk', restow_planned:'Restow planli'
+};
+
+async function loadStowage() {
+    const yon = document.getElementById('stowYon').value;
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/stowage?yon=${yon}`);
+        if (!r.ok) throw new Error('Yetki yok / sunucu hatasi');
+        const data = await r.json();
+        renderStowage(data);
+    } catch (e) {
+        document.getElementById('stowBays').innerHTML =
+            `<div style="padding:2rem; text-align:center; color:#DC2626;">${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderStowage(data) {
+    if (!data.plan || !data.bays || Object.keys(data.bays).length === 0) {
+        document.getElementById('stowBays').innerHTML =
+            '<div class="text-muted" style="padding:2rem; text-align:center;">BAPLIE yuklenmemis. <strong>+ BAPLIE Yukle</strong> ile baslayin.</div>';
+        document.getElementById('stowPlanInfo').textContent = '—';
+        document.getElementById('stowCount').textContent = '';
+        ['sToplam','sDolu','sBos','sDisch','sLoad','sDg','sReefer','sOog'].forEach(id => document.getElementById(id).textContent = '0');
+        return;
+    }
+    const p = data.plan;
+    document.getElementById('stowPlanInfo').textContent =
+        `Plan #${p.id} · v${p.surum} · ${p.yon} · ${fmtDt(p.created_at)}`;
+    document.getElementById('stowCount').textContent = `(${data.summary.toplam})`;
+
+    // Summary
+    document.getElementById('sToplam').textContent = data.summary.toplam;
+    document.getElementById('sDolu').textContent = data.summary.dolu;
+    document.getElementById('sBos').textContent = data.summary.bos;
+    document.getElementById('sDisch').textContent = data.summary.discharge;
+    document.getElementById('sLoad').textContent = data.summary.load;
+    document.getElementById('sDg').textContent = data.summary.dg;
+    document.getElementById('sReefer').textContent = data.summary.reefer;
+    document.getElementById('sOog').textContent = data.summary.oog;
+
+    // Bay'lari sirala (numerik)
+    const bayKeys = Object.keys(data.bays).sort((a,b) => parseInt(a) - parseInt(b));
+
+    // Her bay icin tier'lara gore grid
+    let html = '';
+    bayKeys.forEach(bay => {
+        const slots = data.bays[bay];
+        // Tier bazli grupla
+        const byTier = {};
+        let maxRow = 0;
+        slots.forEach(s => {
+            if (!byTier[s.tier]) byTier[s.tier] = {};
+            byTier[s.tier][s.row] = s;
+            if (s.row > maxRow) maxRow = s.row;
+        });
+        const tiers = Object.keys(byTier).map(Number).sort((a,b) => b - a);  // ust uste, deck ustu yukarida
+
+        let bayHtml = `<div class="stow-bay-card"><div class="stow-bay-title">Bay ${bay}</div>`;
+
+        let lastTierWasDeckUstu = null;
+        tiers.forEach(tier => {
+            const isDeckUstu = tier >= 60;
+            // Deck ayrim cizgisi (deck ustu/alti gecisinde)
+            if (lastTierWasDeckUstu === true && !isDeckUstu) {
+                bayHtml += '<div class="stow-deck-line"></div>';
+            }
+            lastTierWasDeckUstu = isDeckUstu;
+
+            bayHtml += '<div class="stow-tier-row">';
+            bayHtml += `<div class="stow-tier-label">${String(tier).padStart(2,'0')}</div>`;
+            bayHtml += '<div class="stow-cells">';
+            // Row'lari 0..maxRow boyunca dolaş; her hücre dolu mu
+            for (let r = 0; r <= maxRow; r++) {
+                const s = byTier[tier][r];
+                if (s) {
+                    let cls = 'stow-cell-empty';
+                    if (s.durum === 'discharged') cls = 'stow-cell-discharged';
+                    else if (s.durum === 'loaded' || s.durum === 'onboard_outbound') cls = 'stow-cell-loaded';
+                    else if (s.yon === 'discharge' && s.konteyner_no) cls = 'stow-cell-discharge';
+                    else if (s.yon === 'load') cls = 'stow-cell-load';
+                    else if (s.yon === 'restow') cls = 'stow-cell-restow';
+                    else if (s.yon === 'transit' || (s.konteyner_no && !s.yon)) cls = 'stow-cell-transit';
+
+                    const flags = [];
+                    if (s.is_dg) flags.push('dg');
+                    if (s.is_reefer) flags.push('reefer');
+
+                    const title = `${s.slot_kodu} · ${s.konteyner_no || 'BOS'} · ${s.iso_tip || ''} · POL=${s.pol || '-'} POD=${s.pod || '-'} ${s.weight_kg ? '· '+s.weight_kg.toFixed(0)+' kg' : ''}`;
+                    bayHtml += `<div class="stow-cell ${cls} ${flags.join(' ')}" title="${escapeHtml(title)}" onclick="openSlot(${s.id})"></div>`;
+                } else {
+                    bayHtml += '<div class="stow-cell stow-cell-empty"></div>';
+                }
+            }
+            bayHtml += '</div></div>';
+        });
+
+        bayHtml += '</div>';
+        html += bayHtml;
+    });
+
+    document.getElementById('stowBays').innerHTML = html;
+}
+
+async function openSlot(slotId) {
+    document.getElementById('slotModal').style.display = 'flex';
+    document.getElementById('slotModalTitle').textContent = 'Slot Yukleniyor...';
+    document.getElementById('slotModalBody').innerHTML = '<div class="text-muted">...</div>';
+    try {
+        const r = await fetch(`/api/stowage-slots/${slotId}`);
+        if (!r.ok) throw new Error('Bulunamadi');
+        const s = await r.json();
+        document.getElementById('slotModalTitle').textContent = `Slot ${s.slot_kodu}`;
+        const flags = [];
+        if (s.is_dg) flags.push('⚠ DG ' + (s.imdg_class || ''));
+        if (s.is_reefer) flags.push('❄ Reefer');
+        if (s.is_oog) flags.push('📐 OOG');
+        if (s.un_no) flags.push('UN ' + s.un_no);
+        document.getElementById('slotModalBody').innerHTML = `
+            <div class="vc-info-grid">
+                <div class="vc-info-item"><div class="vc-info-label">Slot Kodu</div><div class="vc-info-value">${escapeHtml(s.slot_kodu)}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label">Bay/Row/Tier</div><div class="vc-info-value">${s.bay} / ${s.row} / ${s.tier}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label">Konteyner</div><div class="vc-info-value">${escapeHtml(s.konteyner_no || '— BOS —')}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label">ISO Tip</div><div class="vc-info-value">${escapeHtml(s.iso_tip || '—')} ${s.boy_ft ? '('+s.boy_ft+"')" : ''}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label">Operator</div><div class="vc-info-value">${escapeHtml(s.operator_kod || '—')}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label">POL → POD</div><div class="vc-info-value">${escapeHtml(s.pol || '—')} → ${escapeHtml(s.pod || '—')}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label">Agirlik</div><div class="vc-info-value">${s.weight_kg ? s.weight_kg.toFixed(0) + ' kg' : '—'}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label">Durum</div><div class="vc-info-value">${SLOT_DURUM_LBL[s.durum] || s.durum} · yon=${s.yon || '—'}</div></div>
+                ${flags.length ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">Bayrak</div><div class="vc-info-value">${flags.join(' · ')}</div></div>` : ''}
+                ${s.ftx_notlar ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">FTX</div><div class="vc-info-value">${escapeHtml(s.ftx_notlar)}</div></div>` : ''}
+            </div>
+        `;
+    } catch (e) {
+        document.getElementById('slotModalBody').innerHTML = `<div style="color:#DC2626;">${escapeHtml(e.message)}</div>`;
+    }
+}
+function closeSlotModal() { document.getElementById('slotModal').style.display = 'none'; }
+
+function openBaplieUpload() {
+    document.getElementById('bpText').value = '';
+    document.getElementById('bpResult').style.display = 'none';
+    document.getElementById('baplieUploadModal').style.display = 'flex';
+}
+function closeBaplieUpload() { document.getElementById('baplieUploadModal').style.display = 'none'; }
+
+async function uploadBaplie() {
+    const yon = document.getElementById('bpYon').value;
+    const text = document.getElementById('bpText').value.trim();
+    if (!text) { showAlert('BAPLIE metni bos', 'error'); return; }
+
+    const r = await fetch(`/api/baplie/upload?vessel_call_id=${callId}&yon=${yon}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'text/plain'},
+        body: text,
+    });
+    const d = await r.json();
+    const box = document.getElementById('bpResult');
+    box.style.display = 'block';
+    if (!r.ok) {
+        box.style.background = '#FEE2E2'; box.style.color = '#991B1B';
+        box.textContent = 'Hata: ' + (d.detail || 'parse fail');
+        return;
+    }
+    box.style.background = '#D1FAE5'; box.style.color = '#065F46';
+    let msg = `✓ Yuklendi (file_id=${d.baplie_file_id}). ${d.konteyner_sayisi} konteyner parse edildi. Plan #${d.stowage_plan_id || '-'}.`;
+    if (d.vessel_imo_baplie) msg += ` BAPLIE'deki gemi: ${d.vessel_name_baplie || ''} IMO ${d.vessel_imo_baplie}.`;
+    if (d.uyarilar?.length) msg += ' Uyarilar: ' + d.uyarilar.join('; ');
+    box.textContent = msg;
+    setTimeout(() => {
+        closeBaplieUpload();
+        // Yon'u upload yon'una set et + reload
+        if (yon === 'inbound' || yon === 'outbound') {
+            document.getElementById('stowYon').value = yon;
+        }
+        loadStowage();
+    }, 1500);
+}
+
+// Stowage tab'i ilk acildiginda yukle (lazy load)
+document.querySelector('.vc-tab[data-pane="stowage"]')?.addEventListener('click', () => {
+    if (!window._stowageLoaded) {
+        window._stowageLoaded = true;
+        loadStowage();
+    }
+});
 
 async function addEvent() {
     const evType = document.getElementById('evType').value;

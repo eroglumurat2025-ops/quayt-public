@@ -54,6 +54,7 @@ from app.database import init_db
 from app.auth import decode_token, COOKIE_NAME
 from app.routes import vessels
 from app.routes import vessel_calls
+from app.routes import stowage as stowage_routes
 from app.routes import tariff
 from app.routes import customers
 from app.routes import calculations
@@ -339,6 +340,7 @@ app.mount(
 app.include_router(auth_routes.router)
 app.include_router(vessels.router)
 app.include_router(vessel_calls.router)
+app.include_router(stowage_routes.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)
 app.include_router(calculations.router)

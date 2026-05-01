@@ -30,6 +30,13 @@ from app.models.vessel_call import (
     VesselCall, VesselCallEvent, NoticeOfReadiness, StatementOfFacts,
     GEMI_TIPLERI, DURUM_GECISLERI,
 )
+from app.models.stowage import (
+    BaplieFile, StowagePlan, StowageSlot, ContainerMove,
+    CraneAssignment, VardiyaPostasi,
+    BAPLIE_FORMATLARI, BAPLIE_YONLERI, PARSE_STATUSLARI,
+    STOWAGE_PLAN_YONLERI, STOWAGE_SLOT_DURUMLARI,
+    SLOT_YON_TIPLERI, MOVE_TIPLERI,
+)
 
 __all__ = [
     # Vessels
@@ -79,4 +86,10 @@ __all__ = [
     # Faz 5 — Vessel Call (Sefer / Port Call)
     "VesselCall", "VesselCallEvent", "NoticeOfReadiness", "StatementOfFacts",
     "GEMI_TIPLERI", "DURUM_GECISLERI",
+    # Faz 5.2 — Stowage / BAPLIE / Container Move
+    "BaplieFile", "StowagePlan", "StowageSlot", "ContainerMove",
+    "CraneAssignment", "VardiyaPostasi",
+    "BAPLIE_FORMATLARI", "BAPLIE_YONLERI", "PARSE_STATUSLARI",
+    "STOWAGE_PLAN_YONLERI", "STOWAGE_SLOT_DURUMLARI",
+    "SLOT_YON_TIPLERI", "MOVE_TIPLERI",
 ]
