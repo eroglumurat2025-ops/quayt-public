@@ -438,9 +438,14 @@ def load_confirm(
 # =====================================================
 
 # Upload dizini — production'da volume mount edilebilir.
-# Geçici çözüm: /tmp veya proje data dizini.
-UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "/var/lib/quayt/uploads"))
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+# Default /tmp (CI ve geliştirme için izin sorunu cikarmaz).
+# Production ortamında UPLOAD_DIR env var ile /var/lib/quayt/uploads vb. set edilir.
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "/tmp/quayt_uploads"))
+
+
+def _ensure_upload_dir(target_dir: Path) -> None:
+    """Klasoru lazy yarat — module load aninda izin sorunu olmasin."""
+    target_dir.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 MAX_PHOTO_SIZE = 10 * 1024 * 1024  # 10 MB
@@ -469,10 +474,13 @@ async def upload_foto(
     if len(content) > MAX_PHOTO_SIZE:
         raise HTTPException(413, f"Foto cok buyuk ({len(content)} byte). Max: {MAX_PHOTO_SIZE // (1024*1024)} MB")
 
-    # Tenant + tarih bazli klasor
+    # Tenant + tarih bazli klasor (lazy mkdir)
     today = datetime.utcnow().strftime("%Y%m/%d")
     target_dir = UPLOAD_DIR / f"tenant_{current_user.tenant_id}" / today
-    target_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        _ensure_upload_dir(target_dir)
+    except PermissionError as e:
+        raise HTTPException(500, f"Upload dizini yazilamiyor ({UPLOAD_DIR}): {e}")
 
     # Hash ile unique isim (duplicate de coexist edebilir)
     file_hash = hashlib.sha256(content).hexdigest()[:16]
