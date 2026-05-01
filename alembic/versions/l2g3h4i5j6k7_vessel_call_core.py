@@ -112,10 +112,13 @@ def upgrade():
             sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="SET NULL"),
             sa.ForeignKeyConstraint(["berth_allocation_id"], ["berth_allocations.id"], ondelete="SET NULL"),
         )
+        # Composite — model __table_args__ ile birebir esleseceq
         op.create_index("ix_vc_event_call_time", "vessel_call_events", ["vessel_call_id", "timestamp"])
-        op.create_index("ix_vc_event_type", "vessel_call_events", ["event_type"])
-        op.create_index("ix_vc_event_tenant", "vessel_call_events", ["tenant_id"])
-        op.create_index("ix_vc_event_timestamp", "vessel_call_events", ["timestamp"])
+        # Scalar index'ler — SQLAlchemy convention 'ix_<table>_<column>'
+        op.create_index("ix_vessel_call_events_vessel_call_id", "vessel_call_events", ["vessel_call_id"])
+        op.create_index("ix_vessel_call_events_event_type", "vessel_call_events", ["event_type"])
+        op.create_index("ix_vessel_call_events_tenant_id", "vessel_call_events", ["tenant_id"])
+        op.create_index("ix_vessel_call_events_timestamp", "vessel_call_events", ["timestamp"])
 
     # ============================================================
     # 3) notice_of_readiness
@@ -139,9 +142,9 @@ def upgrade():
             sa.ForeignKeyConstraint(["vessel_call_id"], ["vessel_calls.id"], ondelete="CASCADE"),
             sa.ForeignKeyConstraint(["accepted_by_user_id"], ["users.id"], ondelete="SET NULL"),
         )
-        op.create_index("ix_nor_call_id", "notice_of_readiness", ["vessel_call_id"])
-        op.create_index("ix_nor_tenant", "notice_of_readiness", ["tenant_id"])
-        op.create_index("ix_nor_tendered_at", "notice_of_readiness", ["tendered_at"])
+        op.create_index("ix_notice_of_readiness_vessel_call_id", "notice_of_readiness", ["vessel_call_id"])
+        op.create_index("ix_notice_of_readiness_tenant_id", "notice_of_readiness", ["tenant_id"])
+        op.create_index("ix_notice_of_readiness_tendered_at", "notice_of_readiness", ["tendered_at"])
 
     # ============================================================
     # 4) statement_of_facts
@@ -163,8 +166,8 @@ def upgrade():
             sa.ForeignKeyConstraint(["vessel_call_id"], ["vessel_calls.id"], ondelete="CASCADE"),
             sa.ForeignKeyConstraint(["hazirlayan_user_id"], ["users.id"], ondelete="SET NULL"),
         )
-        op.create_index("ix_sof_call_id", "statement_of_facts", ["vessel_call_id"])
-        op.create_index("ix_sof_tenant", "statement_of_facts", ["tenant_id"])
+        op.create_index("ix_statement_of_facts_vessel_call_id", "statement_of_facts", ["vessel_call_id"])
+        op.create_index("ix_statement_of_facts_tenant_id", "statement_of_facts", ["tenant_id"])
 
     # ============================================================
     # 5) Mevcut tablolara nullable vessel_call_id FK ekle
@@ -196,7 +199,7 @@ def upgrade():
             ["vessel_call_id"], ["id"],
             ondelete="SET NULL",
         )
-        op.create_index("ix_berth_alloc_vessel_call_id", "berth_allocations", ["vessel_call_id"])
+        op.create_index("ix_berth_allocations_vessel_call_id", "berth_allocations", ["vessel_call_id"])
 
     if "arrival_requests" in existing_tables and not _has_column("arrival_requests", "vessel_call_id"):
         op.add_column(
@@ -209,7 +212,7 @@ def upgrade():
             ["vessel_call_id"], ["id"],
             ondelete="SET NULL",
         )
-        op.create_index("ix_arrival_req_vessel_call_id", "arrival_requests", ["vessel_call_id"])
+        op.create_index("ix_arrival_requests_vessel_call_id", "arrival_requests", ["vessel_call_id"])
 
 
 def downgrade():
@@ -223,12 +226,12 @@ def downgrade():
 
     # Once mevcut tablolardan FK + column kaldir
     if _has_column("arrival_requests", "vessel_call_id"):
-        op.drop_index("ix_arrival_req_vessel_call_id", table_name="arrival_requests")
+        op.drop_index("ix_arrival_requests_vessel_call_id", table_name="arrival_requests")
         op.drop_constraint("fk_arrival_req_vessel_call", "arrival_requests", type_="foreignkey")
         op.drop_column("arrival_requests", "vessel_call_id")
 
     if _has_column("berth_allocations", "vessel_call_id"):
-        op.drop_index("ix_berth_alloc_vessel_call_id", table_name="berth_allocations")
+        op.drop_index("ix_berth_allocations_vessel_call_id", table_name="berth_allocations")
         op.drop_constraint("fk_berth_alloc_vessel_call", "berth_allocations", type_="foreignkey")
         op.drop_column("berth_allocations", "vessel_call_id")
 

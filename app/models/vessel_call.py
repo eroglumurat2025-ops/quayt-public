@@ -225,7 +225,7 @@ class NoticeOfReadiness(Base):
     )
 
     # Tendered (acentenin verdiği)
-    tendered_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    tendered_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
     tendered_by: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
 
     # Accepted/Rejected
