@@ -178,7 +178,7 @@ def upgrade():
             sa.Column("created_at", sa.DateTime(), nullable=False),
             sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="RESTRICT"),
             sa.ForeignKeyConstraint(["vessel_call_id"], ["vessel_calls.id"], ondelete="CASCADE"),
-            sa.ForeignKeyConstraint(["equipment_id"], ["equipment.id"], ondelete="RESTRICT"),
+            sa.ForeignKeyConstraint(["equipment_id"], ["equipments.id"], ondelete="RESTRICT"),
             sa.ForeignKeyConstraint(["vardiya_postasi_id"], ["vardiya_postalari.id"], ondelete="SET NULL"),
         )
         op.create_index("ix_crane_assignments_tenant_id", "crane_assignments", ["tenant_id"])

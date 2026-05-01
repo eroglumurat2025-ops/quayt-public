@@ -294,7 +294,7 @@ class CraneAssignment(Base):
     )
 
     equipment_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("equipment.id", ondelete="RESTRICT"),
+        Integer, ForeignKey("equipments.id", ondelete="RESTRICT"),
         nullable=False, index=True,
     )
 
