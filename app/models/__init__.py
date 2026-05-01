@@ -26,6 +26,10 @@ from app.models.service_request import ServiceRequest, TallyRecord
 from app.models.page_visit import PageVisit
 from app.models.tenant import Tenant, DemoRequest
 from app.models.email_log import EmailLog
+from app.models.vessel_call import (
+    VesselCall, VesselCallEvent, NoticeOfReadiness, StatementOfFacts,
+    GEMI_TIPLERI, DURUM_GECISLERI,
+)
 
 __all__ = [
     # Vessels
@@ -72,4 +76,7 @@ __all__ = [
     "Tenant", "DemoRequest",
     # Improvement sprint 2
     "EmailLog",
+    # Faz 5 — Vessel Call (Sefer / Port Call)
+    "VesselCall", "VesselCallEvent", "NoticeOfReadiness", "StatementOfFacts",
+    "GEMI_TIPLERI", "DURUM_GECISLERI",
 ]

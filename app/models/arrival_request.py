@@ -80,6 +80,13 @@ class ArrivalRequest(Base):
         ForeignKey("berth_allocations.id"), nullable=True, index=True
     )
 
+    # Vessel Call (sefer) baglantisi — talep onaylanip operasyona gecince
+    # parent VesselCall yaratilir ve bu FK doldurulur.
+    vessel_call_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("vessel_calls.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+
     aciklama: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)

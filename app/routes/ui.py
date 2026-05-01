@@ -447,6 +447,31 @@ def tariff_page(request: Request):
 
 
 # ============================================================
+# VESSEL CALLS (Sefer / Port Call)
+# ============================================================
+
+@router.get("/vessel-calls", response_class=HTMLResponse)
+def vessel_calls_page(request: Request, db: Session = Depends(get_db)):
+    """Sefer (vessel call) liste + Gantt sayfasi — admin/operator goruntusu."""
+    return templates.TemplateResponse(
+        request=request, name="vessel_calls.html", context={},
+    )
+
+
+@router.get("/vessel-calls/{call_id}", response_class=HTMLResponse)
+def vessel_call_detail_page(call_id: int, request: Request, db: Session = Depends(get_db)):
+    """Tek bir sefer detayi — sekmeli (genel, manifest, NOR/SOF, events, yanasmalar)."""
+    from app.models import VesselCall
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        return HTMLResponse("<h1>Sefer bulunamadi</h1>", status_code=404)
+    return templates.TemplateResponse(
+        request=request, name="vessel_call_detail.html",
+        context={"call_id": call_id},
+    )
+
+
+# ============================================================
 # VESSELS
 # ============================================================
 

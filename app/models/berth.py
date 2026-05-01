@@ -149,6 +149,13 @@ class BerthAllocation(Base):
     aciklama: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
+    # Vessel Call (sefer) baglantisi — bir sefer N yanasma olabilir
+    # (operasyon yarida kesilip demire cikip tekrar yanasma).
+    vessel_call_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("vessel_calls.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False
     )

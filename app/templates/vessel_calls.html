@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}Sefer Yonetimi - Quayt{% endblock %}
+
+{% block content %}
+<style>
+.vc-status-badge { padding:0.18rem 0.6rem; border-radius:12px; font-size:0.74rem; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; }
+.vc-status-pre_arrival   { background:#E0E7FF; color:#3730A3; }
+.vc-status-anchored      { background:#FEF3C7; color:#92400E; }
+.vc-status-alongside     { background:#DCFCE7; color:#166534; }
+.vc-status-working       { background:#CCFBF1; color:#0F766E; }
+.vc-status-shifted_anchor{ background:#FED7AA; color:#9A3412; }
+.vc-status-departed      { background:#F3F4F6; color:#6B7280; }
+.vc-status-cancelled     { background:#FEE2E2; color:#991B1B; }
+
+.vc-tip-pill { padding:0.12rem 0.55rem; border-radius:8px; font-size:0.72rem; font-weight:600; }
+.vc-tip-container { background:#DBEAFE; color:#1E40AF; }
+.vc-tip-bulk      { background:#FEF3C7; color:#92400E; }
+.vc-tip-liquid    { background:#E0F2FE; color:#0369A1; }
+.vc-tip-roro      { background:#FAE8FF; color:#86198F; }
+.vc-tip-general   { background:#F3F4F6; color:#374151; }
+
+.vc-filter-bar { display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.85rem; padding:0.75rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; }
+.vc-filter-bar select, .vc-filter-bar input { padding:0.4rem 0.7rem; border:1px solid var(--border); border-radius:6px; font-size:0.88rem; }
+
+.vc-table { width:100%; border-collapse:collapse; }
+.vc-table th { text-align:left; padding:0.6rem 0.85rem; font-size:0.78rem; text-transform:uppercase; color:var(--slate); border-bottom:2px solid var(--border); }
+.vc-table td { padding:0.7rem 0.85rem; border-bottom:1px solid var(--border); font-size:0.92rem; }
+.vc-table tr:hover { background:#F8FAFC; cursor:pointer; }
+.vc-table .vc-vessel-name { font-weight:600; color:var(--ocean); }
+.vc-table .vc-meta { font-size:0.78rem; color:var(--slate); font-family:monospace; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🚢 Sefer Yonetimi</h1>
+        <p class="page-subtitle">Port call (vessel call) — gemi seferleri, NOR, SOF, manifest ve yanasma kayitlari</p>
+    </div>
+    <button class="btn btn-primary" onclick="openNewCall()">+ Yeni Sefer</button>
+</div>
+
+<div id="alertBox" style="padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none;"></div>
+
+<!-- Filtre bar -->
+<div class="vc-filter-bar">
+    <select id="fDurum" onchange="loadCalls()">
+        <option value="">Tum durumlar</option>
+        <option value="pre_arrival">Geliyor</option>
+        <option value="anchored">Demirli</option>
+        <option value="alongside">Yanasti</option>
+        <option value="working">Operasyonda</option>
+        <option value="shifted_anchor">Demire cikti</option>
+        <option value="departed">Ayrildi</option>
+        <option value="cancelled">Iptal</option>
+    </select>
+    <select id="fTip" onchange="loadCalls()">
+        <option value="">Tum tipler</option>
+        <option value="container">🟦 Konteyner</option>
+        <option value="bulk">🟫 Dokme</option>
+        <option value="liquid">🟦 Sivi</option>
+        <option value="roro">🟪 RoRo</option>
+        <option value="general">⬜ Genel</option>
+    </select>
+    <input type="datetime-local" id="fEtaFrom" onchange="loadCalls()" placeholder="ETA from" style="font-size:0.85rem;">
+    <input type="datetime-local" id="fEtaTo" onchange="loadCalls()" placeholder="ETA to" style="font-size:0.85rem;">
+    <button class="btn btn-sm btn-secondary" onclick="clearFilters()">Sifirla</button>
+</div>
+
+<div class="card" style="padding:0;">
+    <div id="callsBody">
+        <div style="padding:2rem; text-align:center; color:var(--slate);">Yukleniyor...</div>
+    </div>
+</div>
+
+<!-- Yeni sefer modal -->
+<div id="newCallModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
+    <div class="card" style="max-width:640px; width:100%; max-height:92vh; overflow-y:auto;">
+        <div class="card-header">
+            <h2 class="card-title">Yeni Sefer</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeNewCall()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Gemi <span style="color:#DC2626;">*</span></label>
+                    <select id="ncVesselId" class="form-select"><option value="">— Sec —</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tip <span style="color:#DC2626;">*</span></label>
+                    <select id="ncTip" class="form-select">
+                        <option value="container">Konteyner</option>
+                        <option value="bulk">Dokme</option>
+                        <option value="liquid">Sivi</option>
+                        <option value="roro">RoRo</option>
+                        <option value="general">Genel</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Sefer No</label>
+                    <input id="ncSeferNo" class="form-input" placeholder="ARK-2026-014">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Voyage No</label>
+                    <input id="ncVoyageNo" class="form-input" placeholder="V.025E">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">ETA</label>
+                    <input id="ncEta" type="datetime-local" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">ETB</label>
+                    <input id="ncEtb" type="datetime-local" class="form-input">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">ETSO (Op. baslangic)</label>
+                    <input id="ncEtso" type="datetime-local" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">ETD</label>
+                    <input id="ncEtd" type="datetime-local" class="form-input">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Acente</label>
+                    <select id="ncAgentId" class="form-select"><option value="">— Yok —</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Master</label>
+                    <input id="ncMaster" class="form-input" placeholder="Capt. Ahmet Yilmaz">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Geldigi Liman</label>
+                    <input id="ncOrigin" class="form-input" placeholder="TANGER MED">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Hedef Liman</label>
+                    <input id="ncDestination" class="form-input" placeholder="MERSIN">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notlar</label>
+                <textarea id="ncNotlar" class="form-input" rows="2"></textarea>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="saveNewCall()" style="flex:1;">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeNewCall()">Iptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const TIP_LBL = {container:'🟦 Konteyner', bulk:'🟫 Dokme', liquid:'🟦 Sivi', roro:'🟪 RoRo', general:'⬜ Genel'};
+const DURUM_LBL = {
+    pre_arrival:'Geliyor', anchored:'Demirli', alongside:'Yanasti',
+    working:'Operasyonda', shifted_anchor:'Demire cikti', departed:'Ayrildi', cancelled:'Iptal'
+};
+
+function showAlert(msg, type='success') {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.style.display = 'block';
+    a.style.background = type === 'error' ? '#FEE2E2' : '#D1FAE5';
+    a.style.color = type === 'error' ? '#991B1B' : '#065F46';
+    setTimeout(() => a.style.display = 'none', 3500);
+}
+function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function fmtDt(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+}
+
+async function loadCalls() {
+    const params = new URLSearchParams();
+    const durum = document.getElementById('fDurum').value;
+    const tip = document.getElementById('fTip').value;
+    const etaFrom = document.getElementById('fEtaFrom').value;
+    const etaTo = document.getElementById('fEtaTo').value;
+    if (durum) params.set('durum', durum);
+    if (tip) params.set('tip', tip);
+    if (etaFrom) params.set('eta_from', etaFrom);
+    if (etaTo) params.set('eta_to', etaTo);
+
+    try {
+        const r = await fetch('/api/vessel-calls?' + params.toString());
+        if (!r.ok) throw new Error('Yetki yok ya da sunucu hatasi');
+        const list = await r.json();
+        renderCalls(list);
+    } catch (e) {
+        document.getElementById('callsBody').innerHTML =
+            `<div style="padding:2rem; text-align:center; color:#DC2626;">${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderCalls(list) {
+    if (!list.length) {
+        document.getElementById('callsBody').innerHTML =
+            '<div style="padding:2rem; text-align:center; color:var(--slate);">Sefer kaydi yok. <strong>+ Yeni Sefer</strong> ile baslayin.</div>';
+        return;
+    }
+    let html = '<table class="vc-table"><thead><tr>'
+        + '<th>Gemi</th><th>Sefer No</th><th>Tip</th><th>ETA / ATA</th>'
+        + '<th>ETB / ATB</th><th>ETD / ATD</th><th>Durum</th><th>Acente</th>'
+        + '</tr></thead><tbody>';
+    list.forEach(c => {
+        html += `<tr onclick="window.location.href='/vessel-calls/${c.id}'">
+            <td>
+                <div class="vc-vessel-name">${escapeHtml(c.vessel_name || ('Vessel #'+c.vessel_id))}</div>
+                <div class="vc-meta">${c.vessel_imo ? 'IMO '+c.vessel_imo : '—'}${c.vessel_mmsi ? ' · MMSI '+c.vessel_mmsi : ''}</div>
+            </td>
+            <td>${escapeHtml(c.sefer_no || '—')}${c.voyage_no ? '<div class="vc-meta">'+escapeHtml(c.voyage_no)+'</div>' : ''}</td>
+            <td><span class="vc-tip-pill vc-tip-${c.tip}">${TIP_LBL[c.tip] || c.tip}</span></td>
+            <td>${fmtDt(c.eta)}${c.ata ? '<div class="vc-meta">A: '+fmtDt(c.ata)+'</div>' : ''}</td>
+            <td>${fmtDt(c.etb)}${c.atb ? '<div class="vc-meta">A: '+fmtDt(c.atb)+'</div>' : ''}</td>
+            <td>${fmtDt(c.etd)}${c.atd ? '<div class="vc-meta">A: '+fmtDt(c.atd)+'</div>' : ''}</td>
+            <td><span class="vc-status-badge vc-status-${c.durum}">${DURUM_LBL[c.durum] || c.durum}</span></td>
+            <td>${escapeHtml(c.agent_unvan || '—')}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('callsBody').innerHTML = html;
+}
+
+function clearFilters() {
+    document.getElementById('fDurum').value = '';
+    document.getElementById('fTip').value = '';
+    document.getElementById('fEtaFrom').value = '';
+    document.getElementById('fEtaTo').value = '';
+    loadCalls();
+}
+
+async function loadVesselsAndAgents() {
+    try {
+        const [vRes, cRes] = await Promise.all([
+            fetch('/api/vessels/'),
+            fetch('/api/customers/?aktif_only=true&limit=500'),
+        ]);
+        if (vRes.ok) {
+            const vs = await vRes.json();
+            const sel = document.getElementById('ncVesselId');
+            sel.innerHTML = '<option value="">— Sec —</option>' +
+                vs.map(v => `<option value="${v.id}">${escapeHtml(v.name)} (IMO ${v.imo})</option>`).join('');
+        }
+        if (cRes.ok) {
+            const cs = await cRes.json();
+            // Sadece acente tipi listele
+            const acentas = cs.filter(c => c.tip === 'acente');
+            const sel = document.getElementById('ncAgentId');
+            sel.innerHTML = '<option value="">— Yok —</option>' +
+                acentas.map(c => `<option value="${c.id}">${escapeHtml(c.unvan)}</option>`).join('');
+        }
+    } catch (e) {}
+}
+
+function openNewCall() {
+    document.getElementById('newCallModal').style.display = 'flex';
+    loadVesselsAndAgents();
+}
+function closeNewCall() {
+    document.getElementById('newCallModal').style.display = 'none';
+}
+
+async function saveNewCall() {
+    const vId = document.getElementById('ncVesselId').value;
+    if (!vId) { showAlert('Gemi sec', 'error'); return; }
+
+    const payload = {
+        vessel_id: parseInt(vId),
+        tip: document.getElementById('ncTip').value,
+        sefer_no: document.getElementById('ncSeferNo').value.trim() || null,
+        voyage_no: document.getElementById('ncVoyageNo').value.trim() || null,
+        eta: document.getElementById('ncEta').value || null,
+        etb: document.getElementById('ncEtb').value || null,
+        etso: document.getElementById('ncEtso').value || null,
+        etd: document.getElementById('ncEtd').value || null,
+        agent_id: document.getElementById('ncAgentId').value ? parseInt(document.getElementById('ncAgentId').value) : null,
+        master_name: document.getElementById('ncMaster').value.trim() || null,
+        port_of_origin: document.getElementById('ncOrigin').value.trim() || null,
+        port_of_destination: document.getElementById('ncDestination').value.trim() || null,
+        notlar: document.getElementById('ncNotlar').value.trim() || null,
+    };
+
+    const r = await fetch('/api/vessel-calls', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Sefer olusturuldu', 'success');
+    closeNewCall();
+    loadCalls();
+}
+
+// Init
+loadCalls();
+</script>
+{% endblock %}

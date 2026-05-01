@@ -58,6 +58,13 @@ class Manifesto(Base):
     yukleyen = Column(String(100), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+    # Vessel Call (sefer) baglantisi — opsiyonel; backfill sonrasi
+    # operasyonel kayitlar VesselCall'a baglanir.
+    vessel_call_id = Column(
+        Integer, ForeignKey("vessel_calls.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+
     bls = relationship("BL", back_populates="manifesto", cascade="all, delete-orphan")
     containers = relationship("Container", back_populates="manifesto", cascade="all, delete-orphan")
 

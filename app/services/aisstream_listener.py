@@ -187,6 +187,24 @@ def _process_position_message(msg: dict) -> None:
                             flush=True,
                         )
 
+            # VesselCall otomatik durum gecisi — aktif sefer varsa AIS sinyaline
+            # gore durum guncellenir (anchored, alongside, shifted_anchor, departed).
+            # Operator NOR/working durumlarini manuel girer; AIS sadece pozisyon
+            # tabanli durumlari tetikler.
+            try:
+                from app.services.vessel_call import apply_ais_signal
+                vc_event = apply_ais_signal(db, vessel.id, zone_name, dist)
+                if vc_event:
+                    print(
+                        f"[aisstream] {vessel.name}: VesselCall durum "
+                        f"{vc_event.from_durum} -> {vc_event.to_durum} (AIS)",
+                        flush=True,
+                    )
+            except Exception as e:
+                # VesselCall hook hata verirse position kaydi engellenmez —
+                # warning logla, devam et.
+                print(f"[aisstream] VesselCall hook hata: {e}", flush=True)
+
             db.commit()
         finally:
             current_tenant_id.reset(tok)

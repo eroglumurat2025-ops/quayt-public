@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}Sefer Detay - Quayt{% endblock %}
+
+{% block content %}
+<style>
+.vc-tab-bar { display:flex; gap:0.4rem; margin-bottom:1rem; flex-wrap:wrap; border-bottom:2px solid var(--border); padding-bottom:0.4rem; }
+.vc-tab { padding:0.5rem 1rem; border:1px solid transparent; background:transparent; cursor:pointer; border-radius:6px 6px 0 0; font-size:0.9rem; color:var(--slate); }
+.vc-tab.active { background:white; color:var(--ocean); border:1px solid var(--border); border-bottom:2px solid white; margin-bottom:-2px; font-weight:600; }
+.vc-tab-pane { display:none; }
+.vc-tab-pane.active { display:block; }
+
+.vc-status-badge { padding:0.18rem 0.6rem; border-radius:12px; font-size:0.74rem; font-weight:600; text-transform:uppercase; }
+.vc-status-pre_arrival   { background:#E0E7FF; color:#3730A3; }
+.vc-status-anchored      { background:#FEF3C7; color:#92400E; }
+.vc-status-alongside     { background:#DCFCE7; color:#166534; }
+.vc-status-working       { background:#CCFBF1; color:#0F766E; }
+.vc-status-shifted_anchor{ background:#FED7AA; color:#9A3412; }
+.vc-status-departed      { background:#F3F4F6; color:#6B7280; }
+.vc-status-cancelled     { background:#FEE2E2; color:#991B1B; }
+
+.vc-info-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0.85rem 1.2rem; }
+.vc-info-item { padding:0.5rem 0; }
+.vc-info-label { font-size:0.78rem; color:var(--slate); text-transform:uppercase; letter-spacing:0.3px; }
+.vc-info-value { font-size:1rem; font-weight:500; color:var(--ocean); margin-top:0.15rem; }
+
+.vc-timeline { position:relative; padding-left:1.2rem; }
+.vc-timeline::before { content:''; position:absolute; left:0.4rem; top:0.4rem; bottom:0.4rem; width:2px; background:var(--border); }
+.vc-timeline-item { position:relative; padding:0.4rem 0 0.6rem; }
+.vc-timeline-item::before { content:''; position:absolute; left:-1.05rem; top:0.6rem; width:11px; height:11px; border-radius:50%; background:var(--accent); border:2px solid white; box-shadow:0 0 0 1px var(--border); }
+.vc-timeline-time { font-size:0.78rem; color:var(--slate); font-family:monospace; }
+.vc-timeline-event { font-weight:600; font-size:0.92rem; }
+.vc-timeline-note { font-size:0.85rem; color:var(--slate); margin-top:0.2rem; }
+</style>
+
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+    <div>
+        <h1 class="page-title" id="vcTitle">Yukleniyor...</h1>
+        <p class="page-subtitle" id="vcSubtitle">—</p>
+    </div>
+    <div style="display:flex; gap:0.5rem; align-items:center;">
+        <span id="vcStatusBadge"></span>
+        <button class="btn btn-sm btn-secondary" onclick="window.location.href='/vessel-calls'">← Liste</button>
+    </div>
+</div>
+
+<div id="alertBox" style="padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none;"></div>
+
+<div class="vc-tab-bar">
+    <button class="vc-tab active" data-pane="genel">Genel Bilgi</button>
+    <button class="vc-tab" data-pane="events">Olay Akisi <span id="evCount"></span></button>
+    <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
+    <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
+    <button class="vc-tab" data-pane="nor-sof">NOR / SOF</button>
+    <button class="vc-tab" data-pane="actions">Aksiyonlar</button>
+</div>
+
+<div id="pane-genel" class="vc-tab-pane active">
+    <div class="card">
+        <div class="card-body">
+            <div class="vc-info-grid" id="genelGrid">
+                <div class="text-muted">Yukleniyor...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="pane-events" class="vc-tab-pane">
+    <div class="card">
+        <div class="card-body">
+            <div class="vc-timeline" id="eventsList">
+                <div class="text-muted">Olay yok.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="pane-berths" class="vc-tab-pane">
+    <div class="card"><div class="card-body" id="berthsBody">—</div></div>
+</div>
+
+<div id="pane-manifests" class="vc-tab-pane">
+    <div class="card"><div class="card-body" id="manifestsBody">—</div></div>
+</div>
+
+<div id="pane-nor-sof" class="vc-tab-pane">
+    <div class="card"><div class="card-body" id="norSofBody">NOR / SOF yonetimi sonraki fazda — su an sadece event log uzerinden gorunur.</div></div>
+</div>
+
+<div id="pane-actions" class="vc-tab-pane">
+    <div class="card">
+        <div class="card-body">
+            <h3 style="margin-top:0;">Durum Gecisi</h3>
+            <div id="transitionButtons" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <span class="text-muted">Yukleniyor...</span>
+            </div>
+            <h3>Manuel Olay Ekle</h3>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Olay tipi</label>
+                    <select id="evType" class="form-select">
+                        <option value="manuel">Genel not</option>
+                        <option value="nor_tendered">NOR verildi</option>
+                        <option value="nor_accepted">NOR kabul</option>
+                        <option value="nor_rejected">NOR red</option>
+                        <option value="pilot_on_board">Pilot bindi</option>
+                        <option value="pilot_off">Pilot indi</option>
+                        <option value="first_line">Ilk halat</option>
+                        <option value="last_line">Son halat</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Zaman (opsiyonel)</label>
+                    <input id="evTime" type="datetime-local" class="form-input">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Not</label>
+                <textarea id="evNote" class="form-input" rows="2"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="addEvent()">Olay Ekle</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const callId = {{ call_id }};
+const TIP_LBL = {container:'🟦 Konteyner', bulk:'🟫 Dokme', liquid:'🟦 Sivi', roro:'🟪 RoRo', general:'⬜ Genel'};
+const DURUM_LBL = {
+    pre_arrival:'Geliyor', anchored:'Demirli', alongside:'Yanasti',
+    working:'Operasyonda', shifted_anchor:'Demire cikti', departed:'Ayrildi', cancelled:'Iptal'
+};
+
+let CURRENT_CALL = null;
+
+function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDt(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+}
+function showAlert(msg, type='success') {
+    const a = document.getElementById('alertBox');
+    a.textContent = msg;
+    a.style.display = 'block';
+    a.style.background = type === 'error' ? '#FEE2E2' : '#D1FAE5';
+    a.style.color = type === 'error' ? '#991B1B' : '#065F46';
+    setTimeout(() => a.style.display = 'none', 3500);
+}
+
+document.querySelectorAll('.vc-tab').forEach(b => {
+    b.addEventListener('click', () => {
+        document.querySelectorAll('.vc-tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.vc-tab-pane').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        document.getElementById('pane-' + b.dataset.pane).classList.add('active');
+    });
+});
+
+async function loadCall() {
+    const r = await fetch('/api/vessel-calls/' + callId);
+    if (!r.ok) {
+        document.getElementById('vcTitle').textContent = 'Hata: ' + r.status;
+        return;
+    }
+    const c = await r.json();
+    CURRENT_CALL = c;
+    render(c);
+}
+
+function render(c) {
+    document.getElementById('vcTitle').textContent =
+        (c.vessel_name || 'Vessel #'+c.vessel_id) + (c.sefer_no ? ' · ' + c.sefer_no : '');
+    document.getElementById('vcSubtitle').textContent =
+        `${TIP_LBL[c.tip] || c.tip} · ${c.vessel_imo ? 'IMO '+c.vessel_imo : ''} ${c.vessel_mmsi ? '· MMSI '+c.vessel_mmsi : ''}`;
+    document.getElementById('vcStatusBadge').innerHTML =
+        `<span class="vc-status-badge vc-status-${c.durum}">${DURUM_LBL[c.durum] || c.durum}</span>`;
+
+    // Genel Bilgi
+    const items = [
+        ['Sefer No', c.sefer_no],
+        ['Voyage No', c.voyage_no],
+        ['Acente', c.agent_unvan],
+        ['Master', c.master_name],
+        ['ETA', fmtDt(c.eta)], ['ATA', fmtDt(c.ata)],
+        ['ETB', fmtDt(c.etb)], ['ATB', fmtDt(c.atb)],
+        ['ETSO', fmtDt(c.etso)], ['ATSO', fmtDt(c.atso)],
+        ['ETD', fmtDt(c.etd)], ['ATD', fmtDt(c.atd)],
+        ['Geldigi liman', c.port_of_origin],
+        ['Hedef liman', c.port_of_destination],
+        ['Gross tonnage', c.gross_tonnage],
+        ['Deadweight', c.deadweight],
+        ['Varis draft', c.arrival_draft_m ? c.arrival_draft_m + ' m' : null],
+        ['Cikis draft', c.departure_draft_m ? c.departure_draft_m + ' m' : null],
+    ];
+    document.getElementById('genelGrid').innerHTML = items
+        .filter(([k,v]) => v != null && v !== '')
+        .map(([k,v]) => `<div class="vc-info-item"><div class="vc-info-label">${k}</div><div class="vc-info-value">${escapeHtml(v)}</div></div>`)
+        .join('');
+
+    // Events
+    document.getElementById('evCount').textContent = c.events?.length ? `(${c.events.length})` : '';
+    const evHtml = (c.events || []).map(e => `
+        <div class="vc-timeline-item">
+            <div class="vc-timeline-time">${fmtDt(e.timestamp)}</div>
+            <div class="vc-timeline-event">${escapeHtml(e.event_type)}${e.from_durum && e.to_durum && e.from_durum !== e.to_durum ? ` <span style="color:var(--slate); font-weight:400;">(${e.from_durum} → ${e.to_durum})</span>` : ''}</div>
+            ${e.notlar ? `<div class="vc-timeline-note">${escapeHtml(e.notlar)}</div>` : ''}
+        </div>
+    `).join('');
+    document.getElementById('eventsList').innerHTML = evHtml || '<div class="text-muted">Olay yok.</div>';
+
+    // Berths
+    document.getElementById('bAllocCount').textContent = c.berths?.length ? `(${c.berths.length})` : '';
+    const bHtml = (c.berths || []).length
+        ? c.berths.map(b => `<div style="padding:0.5rem 0; border-bottom:1px solid var(--border);">
+            Rihtim #${b.berth_id} · ${escapeHtml(b.vessel_name)} · ${fmtDt(b.basla)} → ${fmtDt(b.bitis)} · <strong>${b.durum}</strong>
+        </div>`).join('')
+        : '<div class="text-muted">Yanasma kaydi yok.</div>';
+    document.getElementById('berthsBody').innerHTML = bHtml;
+
+    // Manifests
+    document.getElementById('mfCount').textContent = c.manifests?.length ? `(${c.manifests.length})` : '';
+    const mHtml = (c.manifests || []).length
+        ? c.manifests.map(m => `<div style="padding:0.5rem 0; border-bottom:1px solid var(--border);">
+            ${escapeHtml(m.manifesto_no || '—')} · ${escapeHtml(m.gemi_adi || '')} · ${m.toplam_konteyner || 0} konteyner · ${m.toplam_bl || 0} BL
+        </div>`).join('')
+        : '<div class="text-muted">Manifest baglantisi yok.</div>';
+    document.getElementById('manifestsBody').innerHTML = mHtml;
+
+    // NOR/SOF body
+    const norHtml = (c.nors || []).map(n => `
+        <div style="padding:0.5rem 0; border-bottom:1px solid var(--border);">
+            <div><strong>NOR Verildi:</strong> ${fmtDt(n.tendered_at)}${n.tendered_by ? ' · '+escapeHtml(n.tendered_by) : ''}</div>
+            ${n.accepted_at ? `<div style="color:#166534;">✓ Kabul: ${fmtDt(n.accepted_at)}</div>` : ''}
+            ${n.rejected_at ? `<div style="color:#991B1B;">✗ Red: ${fmtDt(n.rejected_at)} — ${escapeHtml(n.reject_reason || '')}</div>` : ''}
+        </div>
+    `).join('');
+    const sofHtml = (c.sofs || []).map(s => `
+        <div style="padding:0.5rem 0; border-bottom:1px solid var(--border);">SOF #${s.id} · ${fmtDt(s.hazirlanan_tarih)} · ${s.muhurlu ? '🔒 muhurlu' : 'taslak'}</div>
+    `).join('');
+    document.getElementById('norSofBody').innerHTML =
+        (norHtml || sofHtml)
+            ? `${norHtml ? '<h4>NOR</h4>'+norHtml : ''}${sofHtml ? '<h4>SOF</h4>'+sofHtml : ''}`
+            : 'Henuz NOR / SOF yok. NOR olayi "Aksiyonlar" sekmesinden eklenebilir, SOF generator sonraki fazda gelecek.';
+
+    // Transitions
+    const valid = c.valid_transitions || [];
+    document.getElementById('transitionButtons').innerHTML = valid.length
+        ? valid.map(t => `<button class="btn btn-sm btn-primary" onclick="doTransition('${t}')">→ ${DURUM_LBL[t] || t}</button>`).join('')
+        : '<span class="text-muted">Bu durumdan baska gecis yok (terminal).</span>';
+}
+
+async function doTransition(newDurum) {
+    const note = prompt(`Durum: ${DURUM_LBL[newDurum] || newDurum}\nNot (opsiyonel):`, '');
+    if (note === null) return;
+    const r = await fetch(`/api/vessel-calls/${callId}/transition`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({new_durum: newDurum, notlar: note || null}),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Durum guncellendi', 'success');
+    loadCall();
+}
+
+async function addEvent() {
+    const evType = document.getElementById('evType').value;
+    const evTime = document.getElementById('evTime').value || null;
+    const evNote = document.getElementById('evNote').value.trim() || null;
+    const r = await fetch(`/api/vessel-calls/${callId}/event`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({event_type: evType, timestamp: evTime, notlar: evNote}),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    document.getElementById('evNote').value = '';
+    showAlert('Olay eklendi', 'success');
+    loadCall();
+}
+
+loadCall();
+</script>
+{% endblock %}
