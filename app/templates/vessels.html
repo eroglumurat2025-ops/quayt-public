@@ -25,9 +25,7 @@
 <div class="ais-info">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
     <div>
-        <strong>AIS bağlantısı:</strong> Buradaki gemiler manuel sicile veya AIS akışına eklenir.
-        AIS'i etkinleştirmek için <code>AIS_PROVIDER=aisstream</code> ve <code>AIS_API_KEY=...</code> env vars'ı yapılandırın.
-        AIS aktifken gemiler otomatik gelir; <a href="/ai" style="color:inherit;text-decoration:underline;">AI Asistan → Adapter Durumu</a> ile kontrol edin.
+        Sadece <strong>aktif takipte olan</strong> gemiler listelenir. Gemi demir alanından ayrılınca takip otomatik düşer; manuel takip iptali için müşterinin portal sayfası kullanılır.
     </div>
 </div>
 
@@ -39,10 +37,10 @@
                 <th>IMO</th>
                 <th>Gemi Adı</th>
                 <th>MMSI</th>
-                <th>Tip</th>
-                <th>Bayrak</th>
-                <th class="text-right">LOA</th>
-                <th class="text-right">TEU</th>
+                <th>Konum</th>
+                <th class="text-right">Limana Uzaklık</th>
+                <th>Bölge</th>
+                <th class="text-right">Takipçi</th>
                 <th></th>
             </tr>
         </thead>
@@ -52,10 +50,21 @@
                 <td class="text-bold" style="font-family:monospace;">{{ v.imo }}</td>
                 <td>{{ v.name }}</td>
                 <td class="text-muted" style="font-family:monospace;">{{ v.mmsi or "—" }}</td>
-                <td class="text-muted">{{ v.ship_type or "—" }}</td>
-                <td class="text-muted">{{ v.flag or "—" }}</td>
-                <td class="text-right">{% if v.length_m %}{{ v.length_m|int }} m{% else %}—{% endif %}</td>
-                <td class="text-right">{{ v.teu or "—" }}</td>
+                <td>{{ v.region }}</td>
+                <td class="text-right">{% if v.distance_nm is not none %}{{ "%.1f"|format(v.distance_nm) }} NM{% else %}—{% endif %}</td>
+                <td class="text-muted">
+                    {% if v.zone == "anchorage" %}<span style="background:#FEF3C7;color:#92400E;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.78rem;">⚓ Demirde</span>
+                    {% elif v.zone == "berth" %}<span style="background:#DCFCE7;color:#166534;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.78rem;">🚢 Yanaşık</span>
+                    {% elif v.zone == "near" %}<span style="background:#DBEAFE;color:#1E40AF;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.78rem;">📡 Yakın</span>
+                    {% elif v.zone == "perimeter" %}<span style="background:#E0E7FF;color:#3730A3;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.78rem;">🎯 Yaklaşıyor</span>
+                    {% elif v.zone == "away" %}<span style="background:#F3F4F6;color:#6B7280;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.78rem;">🌊 Açıkta</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td class="text-right">
+                    <button onclick="showSubscribers({{ v.imo }}, '{{ v.name|e }}')" style="background:none;border:1px solid var(--border);color:var(--accent);padding:0.25rem 0.7rem;border-radius:4px;font-size:0.85rem;cursor:pointer;font-weight:600;">
+                        {{ v.subscriber_count }} müşteri
+                    </button>
+                </td>
                 <td><button class="btn btn-sm btn-secondary" onclick="getAisPos({{ v.imo }})">AIS Sorgu</button></td>
             </tr>
             {% endfor %}
@@ -63,11 +72,24 @@
     </table>
     {% else %}
     <div class="empty-state">
-        <h3>Henüz takip edilen gemi yok</h3>
-        <p>Manuel gemi eklemek için <strong>+ Yeni Gemi</strong> butonunu kullanın veya AIS bağlantısı kurun.</p>
+        <h3>Aktif takipte gemi yok</h3>
+        <p>Acente / müşteri portal'da bir gemi takibe alınca burada görünür. Manuel sicil eklemek için aşağıdaki butona basın.</p>
         <button class="btn btn-primary" onclick="openNew()">+ Yeni Gemi</button>
     </div>
     {% endif %}
+</div>
+
+<!-- Subscriber listesi modal -->
+<div id="subsModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
+    <div class="card" style="max-width:560px;width:95%;max-height:80vh;overflow:auto;">
+        <div class="card-header">
+            <h2 class="card-title" id="subsModalTitle">Takip Eden Müşteriler</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeSubs()">X</button>
+        </div>
+        <div id="subsModalBody" style="padding:1rem;">
+            <div class="text-muted">Yükleniyor…</div>
+        </div>
+    </div>
 </div>
 
 <!-- Yeni Gemi Modal -->
@@ -182,5 +204,38 @@ async function getAisPos(imo) {
     const p = await r.json();
     showAlert(`AIS: ${p.lat}, ${p.lon} | ${p.sog} kn | ${p.nav_status || '-'}`, 'success');
 }
+
+const TIP_LBL = {acente: '🏢 Acente', '1_sahis': '👤 1.Şahıs', '3_sahis': '👥 3.Şahıs'};
+function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function showSubscribers(imo, vesselName) {
+    document.getElementById('subsModalTitle').textContent = vesselName + ' — Takip Eden Müşteriler';
+    document.getElementById('subsModalBody').innerHTML = '<div class="text-muted">Yükleniyor…</div>';
+    document.getElementById('subsModal').style.display = 'flex';
+
+    try {
+        const r = await fetch('/api/vessels/' + imo + '/subscribers');
+        if (!r.ok) throw new Error('Yetki yok ya da sunucu hatası');
+        const list = await r.json();
+        if (!list.length) {
+            document.getElementById('subsModalBody').innerHTML = '<div class="text-muted">Aktif takipçi yok.</div>';
+            return;
+        }
+        document.getElementById('subsModalBody').innerHTML = list.map(s => `
+            <div style="padding:0.6rem 0;border-bottom:1px solid var(--border);">
+                <div style="font-weight:600;">${escapeHtml(s.customer_unvan)}
+                    <span style="font-size:0.78rem;color:var(--slate);margin-left:0.4rem;">${TIP_LBL[s.customer_tip] || s.customer_tip || ''}</span>
+                </div>
+                <div style="font-size:0.82rem;color:var(--slate);font-family:monospace;">
+                    ${s.kullanici_adi ? '@'+escapeHtml(s.kullanici_adi) : ''}
+                    ${s.subscriber_email ? ' · '+escapeHtml(s.subscriber_email) : ''}
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {
+        document.getElementById('subsModalBody').innerHTML = `<div style="color:#DC2626;">${escapeHtml(e.message)}</div>`;
+    }
+}
+function closeSubs() { document.getElementById('subsModal').style.display = 'none'; }
 </script>
 {% endblock %}

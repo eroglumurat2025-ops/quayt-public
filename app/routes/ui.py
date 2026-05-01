@@ -446,12 +446,76 @@ def tariff_page(request: Request):
 
 @router.get("/vessels", response_class=HTMLResponse)
 def vessels_page(request: Request, db: Session = Depends(get_db)):
-    from app.models import Vessel
-    vessels = db.query(Vessel).order_by(Vessel.name).all()
+    """Gemiler sayfasi — sadece aktif subscription'i olan vessel'leri gosterir.
+
+    Acente bildirimi olmayan vessel master kayitlari (ornegin AIS akisindan
+    tesadufen gelen veya silinmis subscription'larin sahibi) listede yer almaz.
+    Bu sayede liste suresiz buyumez.
+    """
+    from app.models import Vessel, VesselSubscription, VesselPosition
+    from app.services.region import coarse_region
+    from sqlalchemy import func
+
+    # Aktif subscription'i olan vessel id'leri
+    active_vessel_ids_subq = (
+        db.query(VesselSubscription.vessel_id)
+        .filter(VesselSubscription.is_active.is_(True))
+        .distinct()
+        .subquery()
+    )
+
+    vessels = (
+        db.query(Vessel)
+        .filter(Vessel.id.in_(db.query(active_vessel_ids_subq.c.vessel_id)))
+        .order_by(Vessel.name)
+        .all()
+    )
+
+    # Her vessel icin: son pozisyon + subscriber count
+    enriched = []
+    for v in vessels:
+        last_pos = (
+            db.query(VesselPosition)
+            .filter(VesselPosition.vessel_id == v.id)
+            .order_by(VesselPosition.timestamp.desc())
+            .first()
+        )
+        sub_count = (
+            db.query(func.count(VesselSubscription.id))
+            .filter(
+                VesselSubscription.vessel_id == v.id,
+                VesselSubscription.is_active.is_(True),
+            )
+            .scalar()
+        ) or 0
+
+        if last_pos:
+            region = coarse_region(last_pos.latitude, last_pos.longitude)
+            distance_nm = last_pos.distance_to_port_nm
+            zone = last_pos.zone or ""
+            last_seen = last_pos.timestamp
+        else:
+            region = "—"
+            distance_nm = None
+            zone = ""
+            last_seen = None
+
+        enriched.append({
+            "id": v.id,
+            "imo": v.imo,
+            "mmsi": v.mmsi,
+            "name": v.name,
+            "region": region,
+            "distance_nm": distance_nm,
+            "zone": zone,
+            "last_seen": last_seen,
+            "subscriber_count": sub_count,
+        })
+
     return templates.TemplateResponse(
         request=request,
         name="vessels.html",
-        context={"vessels": vessels}
+        context={"vessels": enriched}
     )
 # ============================================================
 # MANIFESTS

@@ -69,7 +69,7 @@ def _process_position_message(msg: dict) -> None:
     """
     from app.database import SessionLocal
     from app.tenant_context import current_tenant_id
-    from app.models import Vessel, VesselPosition, VesselEvent, AnchorZone
+    from app.models import Vessel, VesselPosition, VesselEvent, AnchorZone, VesselSubscription
     from app.models.anchor_zone import point_in_polygon, point_in_bbox
     from app.services.ais_tracker import detect_zone, haversine_nm
     from app.ai.ais import PORT_COORDS
@@ -163,6 +163,29 @@ def _process_position_message(msg: dict) -> None:
                     f"{prev_zone} -> {zone_name} ({dist or 0:.1f} NM)",
                     flush=True,
                 )
+
+                # Auto-deactivate: gemi demir/yanasik bolgesinden ayrilip
+                # uzaklasiyorsa (zone -> "away") tum aktif subscription'lari pasiflestir.
+                # Acente "Takibi Birak" tiklamasina gerek kalmaz; servis bittiginde
+                # gemi listeden otomatik duser. Yeniden takip icin acente portal'da
+                # tekrar ekleyebilir.
+                LEAVING_FROM = {"anchorage", "berth", "near", "perimeter"}
+                if zone_name == "away" and prev_zone in LEAVING_FROM and (dist or 0) > 30:
+                    deactivated = (
+                        db.query(VesselSubscription)
+                        .filter(
+                            VesselSubscription.vessel_id == vessel.id,
+                            VesselSubscription.is_active.is_(True),
+                        )
+                        .update({"is_active": False}, synchronize_session=False)
+                    )
+                    if deactivated:
+                        print(
+                            f"[aisstream] {vessel.name}: demir/liman alanindan ayrildi "
+                            f"({prev_zone} -> away, {dist:.1f} NM) — "
+                            f"{deactivated} subscription pasiflestirildi",
+                            flush=True,
+                        )
 
             db.commit()
         finally:

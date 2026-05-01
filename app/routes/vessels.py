@@ -121,6 +121,43 @@ def create_vessel(
     return vessel
 
 
+@router.get("/{imo}/subscribers")
+def list_vessel_subscribers(imo: int, db: Session = Depends(get_db)):
+    """Bu vessel'i takip eden aktif musterilerin listesi (admin sayfasi modal'i icin).
+
+    Hem acente hem 1.sahis fark etmez — herkesin Customer.unvan + tip + user.kullanici_adi
+    bilgisi gelir. Subscription pasifse listede yok.
+    """
+    from app.models import Customer, User
+    vessel = db.query(Vessel).filter(Vessel.imo == imo).first()
+    if not vessel:
+        raise HTTPException(status_code=404, detail=f"Vessel IMO {imo} bulunamadi")
+
+    rows = (
+        db.query(VesselSubscription, Customer, User)
+        .join(Customer, Customer.id == VesselSubscription.customer_id)
+        .outerjoin(User, User.id == VesselSubscription.user_id)
+        .filter(
+            VesselSubscription.vessel_id == vessel.id,
+            VesselSubscription.is_active.is_(True),
+        )
+        .order_by(Customer.unvan)
+        .all()
+    )
+    return [
+        {
+            "subscription_id": sub.id,
+            "customer_id": cust.id,
+            "customer_unvan": cust.unvan,
+            "customer_tip": cust.tip,
+            "kullanici_adi": user.kullanici_adi if user else None,
+            "subscriber_email": sub.subscriber_email,
+            "created_at": sub.created_at.isoformat() if sub.created_at else None,
+        }
+        for sub, cust, user in rows
+    ]
+
+
 @router.delete("/{imo}", status_code=204)
 def delete_vessel(imo: int, db: Session = Depends(get_db)):
     """Delete a vessel by IMO number."""
