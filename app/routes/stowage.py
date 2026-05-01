@@ -63,6 +63,37 @@ class SlotPatch(BaseModel):
     notlar: Optional[str] = None
 
 
+class SlotSwapRequest(BaseModel):
+    source_slot_id: int
+    target_slot_id: int
+
+
+class ContainerMoveCreate(BaseModel):
+    konteyner_no: str = Field(..., max_length=20)
+    hareket: str = Field(..., pattern="^(discharge|load|restow_off|restow_on|shifting)$")
+    timestamp: Optional[datetime] = None
+    slot_kodu: Optional[str] = Field(None, max_length=10)
+    stowage_slot_id: Optional[int] = None
+    crane_assignment_id: Optional[int] = None
+    sure_saniye: Optional[int] = None
+    notlar: Optional[str] = None
+
+
+class CraneAssignmentCreate(BaseModel):
+    equipment_id: int
+    vardiya_postasi_id: Optional[int] = None
+    basla: datetime
+    bitis: Optional[datetime] = None
+    notlar: Optional[str] = None
+
+
+class VardiyaCreate(BaseModel):
+    tarih: datetime
+    posta: str = Field(..., pattern="^(00-08|08-16|16-24)$")
+    vardiya_amiri_user_id: Optional[int] = None
+    notlar: Optional[str] = None
+
+
 # =====================================================
 # Helper
 # =====================================================
@@ -847,37 +878,6 @@ def clone_inbound_to_outbound(
         "slot_sayisi": len(src_slots),
         "kaynak_inbound_plan_id": inbound.id,
     }
-
-
-class SlotSwapRequest(BaseModel):
-    source_slot_id: int
-    target_slot_id: int
-
-
-class ContainerMoveCreate(BaseModel):
-    konteyner_no: str = Field(..., max_length=20)
-    hareket: str = Field(..., pattern="^(discharge|load|restow_off|restow_on|shifting)$")
-    timestamp: Optional[datetime] = None
-    slot_kodu: Optional[str] = Field(None, max_length=10)
-    stowage_slot_id: Optional[int] = None
-    crane_assignment_id: Optional[int] = None
-    sure_saniye: Optional[int] = None
-    notlar: Optional[str] = None
-
-
-class CraneAssignmentCreate(BaseModel):
-    equipment_id: int
-    vardiya_postasi_id: Optional[int] = None
-    basla: datetime
-    bitis: Optional[datetime] = None
-    notlar: Optional[str] = None
-
-
-class VardiyaCreate(BaseModel):
-    tarih: datetime
-    posta: str = Field(..., pattern="^(00-08|08-16|16-24)$")
-    vardiya_amiri_user_id: Optional[int] = None
-    notlar: Optional[str] = None
 
 
 @router.post("/stowage-slots/swap")
