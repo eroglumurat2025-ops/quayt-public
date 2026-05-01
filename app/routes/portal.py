@@ -358,6 +358,22 @@ def my_vessels(
     Musterinin konteynerlerinin oldugu gemilerin listesi.
     Vessel detayi: ad, IMO, ETA/ETD, kac konteyneri var, yanasma durumu.
     """
+    try:
+        return _my_vessels_impl(db, current_user)
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        tb = traceback.format_exc()
+        # GECICI: 500 yerine hata detayini frontend'e bas (production debug).
+        # Bug bulundugunda bu try/except kaldirilacak.
+        raise HTTPException(
+            500,
+            detail=f"my-vessels HATA: {type(e).__name__}: {str(e)} | TRACE: {tb[-800:]}",
+        )
+
+
+def _my_vessels_impl(db: Session, current_user: User):
     cid = _resolve_customer_id(current_user, db)
 
     # Musterinin konteynerlerinin baglandigi unique gemiler (manifest > BL > container)
