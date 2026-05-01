@@ -39,11 +39,12 @@ class ContainerInterchange(Base):
     )
 
     # GateEvent ile bagi — gate'ten gecirsen NOT NULL olmali, saha ops
-    # (ship-side discharge inspection) icin NULL. Partial unique index ile
-    # gate_event basina max 1 EIR kuralı korunur.
+    # (ship-side discharge inspection) icin NULL. Partial unique index
+    # __table_args__ icinde tanimli (gate_event_id IS NOT NULL ise unique).
+    # Bu sayede alembic check drift vermez.
     gate_event_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("gate_events.id", ondelete="CASCADE"),
-        nullable=True, index=True,
+        nullable=True,
     )
 
     # Kaynak: gate'ten mi geliyor yoksa saha ops (gemi yaninda) mi
@@ -106,6 +107,14 @@ class ContainerInterchange(Base):
 
     __table_args__ = (
         Index("ix_interchange_genel_durum", "genel_durum"),
+        # Partial unique — sadece gate'ten gelen kayitlarda gate_event_id unique
+        # (saha ops kayitlari NULL olabilir, NULL'lar uniqueness'i bozmaz)
+        Index(
+            "ix_container_interchanges_gate_event_id",
+            "gate_event_id",
+            unique=True,
+            postgresql_where="gate_event_id IS NOT NULL",
+        ),
     )
 
     @property
