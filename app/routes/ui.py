@@ -4,7 +4,7 @@ Quayt - Web UI Routes
 
 from pathlib import Path
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
@@ -142,7 +142,13 @@ def home(request: Request, db: Session = Depends(get_db)):
             request=request, name="landing.html", context={},
         )
 
-    # Login yapilmis -> hub
+    # Musteri rolu hub'daki admin/operator modullerini gormesin —
+    # dogrudan portal sayfasina yonlendir. Acente/musteri kendi alaninda
+    # baslar; "Ana Menu" linkine basinca yine portal'a doner.
+    if payload.get("rol") == "musteri":
+        return RedirectResponse(url="/portal", status_code=302)
+
+    # Login yapilmis (admin/operator/muhasebe/veznedar) -> hub
     # Tenant context'i set et ki hub_stats DB sorgusu RLS engeline takilmasin
     from app.tenant_context import current_tenant_id
     tok = current_tenant_id.set(payload["tenant_id"])
