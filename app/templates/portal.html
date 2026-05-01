@@ -78,7 +78,11 @@
             <h3 style="margin:0; font-size:1.05rem;">🛰 Takip Ettiğim Gemiler</h3>
             <small style="color:var(--slate);">IMO numarası girin, sistem AIS verisi ile gemi pozisyonunu izlesin. Yaklaşma/demir/yanaşma anlarında size bildirim gelir.</small>
         </div>
-        <button class="btn btn-primary" onclick="openTrackModal()">+ Gemi Takip Ekle</button>
+        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <span id="aisLastUpdate" style="font-size:0.78rem; color:var(--slate);" title="Sayfa otomatik 60 saniyede bir yenilenir; manuel için ↻ Yenile butonuna basın."></span>
+            <button onclick="loadTrackedVessels()" title="Şimdi yenile" style="background:none; border:1px solid var(--border); padding:0.35rem 0.65rem; border-radius:6px; cursor:pointer; font-size:0.85rem;">↻ Yenile</button>
+            <button class="btn btn-primary" onclick="openTrackModal()">+ Gemi Takip Ekle</button>
+        </div>
     </div>
     <div id="aisBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
@@ -752,10 +756,40 @@ async function loadTrackedVessels() {
         });
         html += '</div>';
         document.getElementById('aisBody').innerHTML = html;
+        _aisLastFetchAt = Date.now();
+        _refreshAisLastUpdateLabel();
     } catch (e) {
         document.getElementById('aisBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
+
+// === AIS auto-refresh ===
+// 60 sn'de bir my-tracked-vessels'i tazeler. Sekme arka planda ise atla
+// (CPU/quota yormamak icin). Sekme tekrar gorunur olunca hemen tetikle.
+let _aisLastFetchAt = 0;
+const AIS_REFRESH_MS = 60000;
+function _refreshAisLastUpdateLabel() {
+    const el = document.getElementById('aisLastUpdate');
+    if (!el || !_aisLastFetchAt) return;
+    const sec = Math.floor((Date.now() - _aisLastFetchAt) / 1000);
+    el.textContent = sec < 5 ? 'az önce güncellendi'
+        : sec < 60 ? `${sec} sn önce güncellendi`
+        : `${Math.floor(sec/60)} dk önce güncellendi`;
+}
+setInterval(() => {
+    _refreshAisLastUpdateLabel();
+    if (document.hidden) return;
+    if (Date.now() - _aisLastFetchAt < AIS_REFRESH_MS) return;
+    // Sadece AIS pane aktifken cagir — diger pane'lerde bos yere fetch atma.
+    const aisPaneActive = document.getElementById('pane-ais')?.classList.contains('active');
+    if (aisPaneActive) loadTrackedVessels();
+}, 5000);
+// Sekme yeniden gorunur olunca: eger AIS pane aktifse hemen tazele.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const aisPaneActive = document.getElementById('pane-ais')?.classList.contains('active');
+    if (aisPaneActive && Date.now() - _aisLastFetchAt > 30000) loadTrackedVessels();
+});
 
 function openTrackModal() {
     document.getElementById('trk_imo').value = '';
