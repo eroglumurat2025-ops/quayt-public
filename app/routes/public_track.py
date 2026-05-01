@@ -201,11 +201,13 @@ def _build_container_info(container: Container, db: Session) -> dict:
         "net_agirlik_kg": container.net_agirlik_kg,
         "bl_no": bl.bl_no if bl else None,
         "gemi": {
-            "ad": manifesto.gemi_adi if manifesto else None,
-            "imo_no": manifesto.imo_no if manifesto else None,
-            "sefer_no": manifesto.sefer_no if manifesto else None,
-            "gelis_tarihi": manifesto.gelis_tarihi.isoformat() if manifesto and manifesto.gelis_tarihi else None,
-            "cikis_tarihi": manifesto.cikis_tarihi.isoformat() if manifesto and manifesto.cikis_tarihi else None,
+            "ad": manifesto.gemi_adi,
+            # Manifesto modelinde imo_no field'i henuz yok — Vessel sicilinden cekilebilir
+            # ileride: Vessel join'i eklenip gemi_adi ile eslesirse gercek IMO doner
+            "imo_no": None,
+            "sefer_no": manifesto.sefer_no,
+            "gelis_tarihi": manifesto.gemi_gelis.isoformat() if manifesto.gemi_gelis else None,
+            "cikis_tarihi": manifesto.gemi_gidis.isoformat() if manifesto.gemi_gidis else None,
         } if manifesto else None,
         "yard": yard_info,
         "ardiye_gun": ardiye_gun,

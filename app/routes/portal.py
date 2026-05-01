@@ -361,62 +361,46 @@ def my_vessels(
     cid = _resolve_customer_id(current_user, db)
 
     # Musterinin konteynerlerinin baglandigi unique gemiler (manifest > BL > container)
+    # NOT: Manifesto modelinde imo_no field'i yok (gerekiyor); ileride Vessel
+    # join'i ile gemi_adi uzerinden IMO cekilebilir.
     vessel_rows = (
         db.query(
             Manifesto.id,
             Manifesto.gemi_adi,
-            Manifesto.imo_no,
             Manifesto.sefer_no,
-            Manifesto.gelis_tarihi,
-            Manifesto.cikis_tarihi,
+            Manifesto.gemi_gelis,
+            Manifesto.gemi_gidis,
             func.count(distinct(Container.id)).label("konteyner_sayisi"),
         )
         .join(BL, BL.manifesto_id == Manifesto.id)
         .join(Container, Container.bl_id == BL.id)
         .filter(Container.customer_id == cid)
         .group_by(
-            Manifesto.id, Manifesto.gemi_adi, Manifesto.imo_no,
-            Manifesto.sefer_no, Manifesto.gelis_tarihi, Manifesto.cikis_tarihi,
+            Manifesto.id, Manifesto.gemi_adi,
+            Manifesto.sefer_no, Manifesto.gemi_gelis, Manifesto.gemi_gidis,
         )
-        .order_by(desc(Manifesto.gelis_tarihi))
+        .order_by(desc(Manifesto.gemi_gelis))
         .all()
     )
 
     # Her gemi icin son berth allocation (yanasma durumu)
     out = []
     for v in vessel_rows:
-        # Vessel sicilinde aramak icin imo_no kullan
-        alloc = None
-        if v.imo_no:
-            # Manifesto.imo_no string, Vessel.imo Integer — donusum gerekebilir.
-            try:
-                imo_int = int(v.imo_no)
-            except (TypeError, ValueError):
-                imo_int = None
-            if imo_int is not None:
-                alloc = (
-                    db.query(BerthAllocation)
-                    .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
-                    .filter(Vessel.imo == imo_int)
-                    .order_by(desc(BerthAllocation.basla))
-                    .first()
-                )
-        if not alloc:
-            # vessel_name match (fallback)
-            alloc = (
-                db.query(BerthAllocation)
-                .filter(BerthAllocation.vessel_name.ilike(f"%{v.gemi_adi}%"))
-                .order_by(desc(BerthAllocation.basla))
-                .first()
-            )
+        # vessel_name match (Manifesto'da IMO yok — sadece gemi_adi ile fallback)
+        alloc = (
+            db.query(BerthAllocation)
+            .filter(BerthAllocation.vessel_name.ilike(f"%{v.gemi_adi}%"))
+            .order_by(desc(BerthAllocation.basla))
+            .first()
+        ) if v.gemi_adi else None
 
         out.append({
             "manifesto_id": v.id,
             "gemi_adi": v.gemi_adi,
-            "imo_no": v.imo_no,
+            "imo_no": None,  # Manifesto modeline imo_no eklenince doldurulur
             "sefer_no": v.sefer_no,
-            "gelis_tarihi": v.gelis_tarihi.isoformat() if v.gelis_tarihi else None,
-            "cikis_tarihi": v.cikis_tarihi.isoformat() if v.cikis_tarihi else None,
+            "gelis_tarihi": v.gemi_gelis.isoformat() if v.gemi_gelis else None,
+            "cikis_tarihi": v.gemi_gidis.isoformat() if v.gemi_gidis else None,
             "konteyner_sayisi": v.konteyner_sayisi,
             "yanasma": ({
                 "berth_id": alloc.berth_id,
@@ -445,28 +429,26 @@ def my_operations(
     """
     cid = _resolve_customer_id(current_user, db)
 
-    # Musterinin konteynerlerinin oldugu manifestolar (= gemiler)
-    musteri_imos = (
-        db.query(distinct(Manifesto.imo_no))
+    # Musterinin konteynerlerinin oldugu manifestolar (= gemiler) — gemi_adi
+    # bazli (Manifesto'da imo_no yok; ileride eklendiginde IMO ile esleme yapilir)
+    musteri_gemi_adlari = (
+        db.query(distinct(Manifesto.gemi_adi))
         .join(BL, BL.manifesto_id == Manifesto.id)
         .join(Container, Container.bl_id == BL.id)
-        .filter(Container.customer_id == cid, Manifesto.imo_no.isnot(None))
+        .filter(Container.customer_id == cid, Manifesto.gemi_adi.isnot(None))
         .all()
     )
-    imos = [r[0] for r in musteri_imos if r[0]]
+    gemi_adlari = [r[0] for r in musteri_gemi_adlari if r[0]]
 
-    if not imos:
+    if not gemi_adlari:
         return []
 
-    # Bu IMO'lara sahip BerthAllocation'lar
+    # Bu gemilere ait aktif berth allocation'lar (vessel_name ile match)
     allocs = (
         db.query(BerthAllocation, Vessel)
         .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
         .filter(
-            or_(
-                Vessel.imo_no.in_(imos),
-                BerthAllocation.vessel_id.is_(None),  # vessel_id yok ise vessel_name fallback
-            )
+            or_(*[BerthAllocation.vessel_name.ilike(f"%{ad}%") for ad in gemi_adlari])
         )
         .filter(BerthAllocation.durum.in_(["yanasti", "demir", "planlanmis"]))
         .order_by(desc(BerthAllocation.basla))
@@ -475,11 +457,11 @@ def my_operations(
 
     out = []
     for alloc, vessel in allocs:
-        # Konteyner istatistikleri (manifesto'dan)
+        # Konteyner istatistikleri — gemi_adi ile manifesto bul
         manifesto = (
             db.query(Manifesto)
-            .filter(Manifesto.imo_no == (vessel.imo_no if vessel else None))
-            .order_by(desc(Manifesto.gelis_tarihi))
+            .filter(Manifesto.gemi_adi == alloc.vessel_name)
+            .order_by(desc(Manifesto.gemi_gelis))
             .first()
         )
 
@@ -509,7 +491,7 @@ def my_operations(
         out.append({
             "alloc_id": alloc.id,
             "gemi_adi": alloc.vessel_name,
-            "imo_no": vessel.imo_no if vessel else None,
+            "imo_no": vessel.imo if vessel else None,  # Vessel.imo (Integer)
             "berth_id": alloc.berth_id,
             "durum": alloc.durum,
             "basla": alloc.basla.isoformat() if alloc.basla else None,
