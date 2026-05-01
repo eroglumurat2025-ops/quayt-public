@@ -19,13 +19,12 @@ Bu sayede 1 sefer x N yanasma desteklenir (operasyon yarida kesilirse).
 """
 
 from datetime import datetime
-from typing import Optional, TYPE_CHECKING
+from typing import Optional
 from sqlalchemy import (
-    Integer, String, Float, DateTime, Date, Text,
-    ForeignKey, Boolean, Index,
+    Integer, String, Float, DateTime, Text,
+    ForeignKey, Boolean, Index, JSON,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import JSON
 
 from app.database import Base
 from app.utils.dt import now_utc
