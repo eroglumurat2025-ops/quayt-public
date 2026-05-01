@@ -79,6 +79,15 @@
 <!-- ============= STOWAGE TAB ============= -->
 <div id="pane-stowage" class="vc-tab-pane">
     <style>
+    @media print {
+        body * { visibility: hidden; }
+        #pane-stowage, #pane-stowage * { visibility: visible; }
+        #pane-stowage { position: absolute; left: 0; top: 0; width: 100%; padding: 0.5rem; }
+        .stow-toolbar, .vc-tab-bar, .page-header > div:last-child, #alertBox,
+        #baplieUploadModal, #slotModal, .navbar, .footer, .sidebar { display: none !important; }
+        .stow-bay-card { page-break-inside: avoid; box-shadow: none; }
+        .stow-bays { overflow: visible !important; }
+    }
     .stow-toolbar { display:flex; gap:0.7rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem; padding:0.75rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; }
     .stow-summary { display:flex; gap:1rem; flex-wrap:wrap; padding:0.6rem 1rem; background:#F8FAFC; border:1px solid var(--border); border-radius:8px; margin-bottom:0.85rem; font-size:0.85rem; }
     .stow-summary span { color:var(--slate); }
@@ -113,6 +122,10 @@
         </select>
         <button class="btn btn-primary btn-sm" onclick="openBaplieUpload()">+ BAPLIE Yukle</button>
         <button class="btn btn-secondary btn-sm" onclick="loadStowage()">↻ Yenile</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportBaplie(false)" title="BAPLIE EDIFACT metnini onizle">👁 BAPLIE Onizle</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportCoarri(true)" title="Operasyon discharge/load raporu">⬇ COARRI Indir</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.print()" title="Bay plani yazdir">🖨 Yazdir</button>
         <span class="text-muted" id="stowPlanInfo">—</span>
     </div>
 
@@ -509,10 +522,39 @@ async function openSlot(slotId) {
                 ${flags.length ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">Bayrak</div><div class="vc-info-value">${flags.join(' · ')}</div></div>` : ''}
                 ${s.ftx_notlar ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">FTX</div><div class="vc-info-value">${escapeHtml(s.ftx_notlar)}</div></div>` : ''}
             </div>
+            <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px solid var(--border);">
+                <h4 style="margin:0 0 0.5rem; font-size:0.95rem;">Slot Aksiyonlari</h4>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'discharge'})">📤 Bosaltma</button>
+                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'load'})">📥 Yukleme</button>
+                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'transit'})">↔ Transit</button>
+                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'restow'})">🔁 Restow</button>
+                </div>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.5rem;">
+                    <button class="btn btn-sm" style="background:#9CA3AF; color:white;" onclick="patchSlot(${s.id}, {durum:'discharged'})">✓ Bosaltildi</button>
+                    <button class="btn btn-sm" style="background:#10B981; color:white;" onclick="patchSlot(${s.id}, {durum:'loaded'})">✓ Yuklendi</button>
+                </div>
+            </div>
         `;
     } catch (e) {
         document.getElementById('slotModalBody').innerHTML = `<div style="color:#DC2626;">${escapeHtml(e.message)}</div>`;
     }
+}
+
+async function patchSlot(slotId, body) {
+    const r = await fetch(`/api/stowage-slots/${slotId}`, {
+        method: 'PATCH',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Slot guncellendi', 'success');
+    closeSlotModal();
+    loadStowage();
 }
 function closeSlotModal() { document.getElementById('slotModal').style.display = 'none'; }
 
@@ -563,6 +605,49 @@ document.querySelector('.vc-tab[data-pane="stowage"]')?.addEventListener('click'
         loadStowage();
     }
 });
+
+// ============= BAPLIE / COARRI EXPORT =============
+async function exportBaplie(download) {
+    const yon = document.getElementById('stowYon').value;
+    const url = `/api/vessel-calls/${callId}/baplie/export?yon=${yon}&download=${download}`;
+    if (download) {
+        // Tarayicida indirme
+        window.location.href = url;
+        return;
+    }
+    // Onizleme — modal'da goster
+    try {
+        const r = await fetch(url);
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            showAlert('Hata: ' + (d.detail || r.status), 'error');
+            return;
+        }
+        const text = await r.text();
+        showBaplieModal('BAPLIE — ' + yon, text);
+    } catch (e) { showAlert('Hata: ' + e.message, 'error'); }
+}
+
+async function exportCoarri(download) {
+    const url = `/api/vessel-calls/${callId}/coarri/export?download=${download}`;
+    if (download) { window.location.href = url; return; }
+    try {
+        const r = await fetch(url);
+        if (!r.ok) { showAlert('Hata: ' + r.status, 'error'); return; }
+        const text = await r.text();
+        showBaplieModal('COARRI', text);
+    } catch (e) { showAlert('Hata: ' + e.message, 'error'); }
+}
+
+function showBaplieModal(title, text) {
+    // BAPLIE modal'ini onizleme icin reuse et (textarea'ya yaz)
+    const m = document.getElementById('baplieUploadModal');
+    document.querySelector('#baplieUploadModal .card-title').textContent = '📋 ' + title + ' (Onizleme)';
+    document.getElementById('bpText').value = text;
+    document.getElementById('bpResult').style.display = 'none';
+    m.style.display = 'flex';
+    // Butonlari "indir" olarak override etme; var olan upload butonu calismasin
+}
 
 async function addEvent() {
     const evType = document.getElementById('evType').value;

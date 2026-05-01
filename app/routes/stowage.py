@@ -19,15 +19,21 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from fastapi.responses import PlainTextResponse, Response
+
 from app.database import get_db
 from app.auth import require_admin
 from app.models import (
-    BaplieFile, StowagePlan, StowageSlot,
-    VesselCall, User, BAPLIE_FORMATLARI, BAPLIE_YONLERI,
+    BaplieFile, StowagePlan, StowageSlot, ContainerMove,
+    VesselCall, Vessel, User,
+    BAPLIE_FORMATLARI, BAPLIE_YONLERI,
     STOWAGE_SLOT_DURUMLARI, SLOT_YON_TIPLERI,
 )
 from app.services.baplie_parser import (
     parse_baplie, compute_hash, PARSER_VERSION,
+)
+from app.services.baplie_generator import (
+    generate_outbound_baplie, generate_coarri,
 )
 from app.utils.dt import now_utc
 
@@ -371,6 +377,99 @@ def get_slot(slot_id: int, db: Session = Depends(get_db)):
     if not s:
         raise HTTPException(404, "Slot bulunamadi")
     return _serialize_slot(s)
+
+
+@router.get("/vessel-calls/{call_id}/baplie/export")
+def export_outbound_baplie(
+    call_id: int,
+    yon: str = Query("outbound", pattern="^(inbound|outbound|current)$"),
+    download: bool = Query(False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Outbound BAPLIE 2.2 metni uret + indir.
+
+    Plan yon='outbound' ise gemiye gonderilecek cikis BAPLIE'si.
+    Plan yon='inbound' ise mevcut gelis planini geri export edilebilir
+    (tipik degil ama destekleniyor).
+    """
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        raise HTTPException(404, "VesselCall bulunamadi")
+
+    plan = (
+        db.query(StowagePlan)
+        .filter(
+            StowagePlan.vessel_call_id == call_id,
+            StowagePlan.yon == yon,
+            StowagePlan.aktif.is_(True),
+        )
+        .order_by(StowagePlan.surum.desc())
+        .first()
+    )
+    if not plan:
+        raise HTTPException(404, f"Aktif {yon} stowage plan bulunamadi")
+
+    slots = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == plan.id)
+        .all()
+    )
+
+    vessel = db.query(Vessel).filter(Vessel.id == call.vessel_id).first()
+    text = generate_outbound_baplie(
+        call=call, vessel=vessel, plan=plan, slots=slots,
+        sender="QUAYT",
+        receiver="CARRIER",
+    )
+
+    headers = {}
+    if download:
+        filename = f"BAPLIE_{call.id}_{plan.yon}_v{plan.surum}.edi"
+        headers["Content-Disposition"] = f"attachment; filename={filename}"
+    return Response(content=text, media_type="text/plain", headers=headers)
+
+
+@router.get("/vessel-calls/{call_id}/coarri/export")
+def export_coarri(
+    call_id: int,
+    download: bool = Query(False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """COARRI raporu (operasyon discharge/load kayitlari)."""
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        raise HTTPException(404, "VesselCall bulunamadi")
+
+    moves = (
+        db.query(ContainerMove)
+        .filter(ContainerMove.vessel_call_id == call_id)
+        .order_by(ContainerMove.timestamp)
+        .all()
+    )
+
+    discharge_rows = [
+        (m.slot_kodu, m.konteyner_no, None, m.timestamp)
+        for m in moves if m.hareket == "discharge"
+    ]
+    load_rows = [
+        (m.slot_kodu, m.konteyner_no, None, m.timestamp)
+        for m in moves if m.hareket == "load"
+    ]
+
+    vessel = db.query(Vessel).filter(Vessel.id == call.vessel_id).first()
+    text = generate_coarri(
+        call=call, vessel=vessel,
+        discharge_moves=discharge_rows,
+        load_moves=load_rows,
+    )
+
+    headers = {}
+    if download:
+        filename = f"COARRI_{call.id}.edi"
+        headers["Content-Disposition"] = f"attachment; filename={filename}"
+    return Response(content=text, media_type="text/plain", headers=headers)
 
 
 @router.patch("/stowage-slots/{slot_id}")
