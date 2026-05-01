@@ -241,9 +241,33 @@ async def upload_baplie(
         db.flush()
         plan_id = plan.id
 
-        # Slot'lari yarat
+        # Slot'lari yarat (slot_kodu olmayanlar icin de placeholder kayit
+        # — operator daha sonra bay/row/tier atayabilir)
+        slotsuz_sayisi = 0
         for c in parsed.konteynerler:
             if not c.slot_kodu or c.bay is None:
+                # Slotsuz konteyner — yine kaydet ama bay=999 (special UNKNOWN bay)
+                # ve slot_kodu unique olsun diye konteyner_no ile tag'le
+                slotsuz_sayisi += 1
+                placeholder_kodu = f"NA{slotsuz_sayisi:05d}"
+                slot = StowageSlot(
+                    tenant_id=current_user.tenant_id,
+                    stowage_plan_id=plan.id,
+                    slot_kodu=placeholder_kodu,
+                    bay=999, row=99, tier=99, deck_ustu=False,
+                    konteyner_no=c.konteyner_no or None,
+                    iso_tip=c.iso_tip,
+                    boy_ft=c.boy_ft,
+                    operator_kod=c.operator_kod,
+                    pol=c.pol, pod=c.pod,
+                    weight_kg=c.weight_kg,
+                    is_full=c.is_full, is_dg=c.is_dg, is_reefer=c.is_reefer,
+                    is_oog=c.is_oog, imdg_class=c.imdg_class, un_no=c.un_no,
+                    durum="onboard_inbound" if yon == "inbound" else "onboard_outbound",
+                    yon="discharge" if yon == "inbound" else "load",
+                    ftx_notlar=(c.ftx_notlar or "") + " · SLOT_KODU_YOK_BAPLIE",
+                )
+                db.add(slot)
                 continue
             slot = StowageSlot(
                 tenant_id=current_user.tenant_id,
