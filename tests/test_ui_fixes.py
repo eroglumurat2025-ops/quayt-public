@@ -33,10 +33,12 @@ def test_vessels_page_has_new_button(client, login):
 
 
 def test_vessels_page_has_ais_info(client, login):
-    """AIS bağlantı bilgi notu var."""
+    """Sayfa bilgi notu var (aktif takip kapsami)."""
     r = client.get("/vessels")
-    assert "AIS_PROVIDER" in r.text
-    assert "aisstream" in r.text
+    # /vessels artik sadece aktif subscription'i olan gemileri gosteriyor;
+    # AIS_PROVIDER env var notu kaldirildi, yerine takip kapsami aciklamasi kondu.
+    assert "aktif takipte" in r.text
+    assert "demir alan" in r.text
 
 
 def test_vessel_create_via_api(client, login):
