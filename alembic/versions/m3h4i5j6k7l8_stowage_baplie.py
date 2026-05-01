@@ -59,13 +59,13 @@ def upgrade():
             sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="RESTRICT"),
             sa.ForeignKeyConstraint(["vessel_call_id"], ["vessel_calls.id"], ondelete="CASCADE"),
             sa.ForeignKeyConstraint(["yukleyen_user_id"], ["users.id"], ondelete="SET NULL"),
-            sa.UniqueConstraint("dosya_hash", name="uq_baplie_files_dosya_hash"),
         )
         op.create_index("ix_baplie_files_tenant_id", "baplie_files", ["tenant_id"])
         op.create_index("ix_baplie_files_vessel_call_id", "baplie_files", ["vessel_call_id"])
         op.create_index("ix_baplie_files_dosya_format", "baplie_files", ["dosya_format"])
         op.create_index("ix_baplie_files_yon", "baplie_files", ["yon"])
-        op.create_index("ix_baplie_files_dosya_hash", "baplie_files", ["dosya_hash"])
+        # unique+index=True modelde => UNIQUE INDEX (constraint degil)
+        op.create_index("ix_baplie_files_dosya_hash", "baplie_files", ["dosya_hash"], unique=True)
         op.create_index("ix_baplie_files_parse_status", "baplie_files", ["parse_status"])
 
     # ============================================================
