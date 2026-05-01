@@ -811,6 +811,37 @@ def export_outbound_baplie(
         receiver="CARRIER",
     )
 
+    # History: bu export'u baplie_files tablosuna kaydet (audit trail)
+    # Hash dup kontrolu — ayni metin uretilirse tekrar kaydetme
+    file_hash = compute_hash(text)
+    dup = (
+        db.query(BaplieFile)
+        .filter(
+            BaplieFile.dosya_hash == file_hash,
+            BaplieFile.vessel_call_id == call_id,
+        )
+        .first()
+    )
+    if not dup:
+        export_file = BaplieFile(
+            tenant_id=current_user.tenant_id,
+            vessel_call_id=call_id,
+            dosya_adi=f"OUTBOUND_BAPLIE_{call.id}_v{plan.surum}_{datetime.utcnow().strftime('%Y%m%d_%H%M')}.edi",
+            dosya_format="BAPLIE_2_2",
+            yon="outbound",
+            dosya_hash=file_hash,
+            dosya_boyut=len(text.encode("utf-8")),
+            parse_status="success",
+            parser_version="quayt-baplie-gen-1.0",
+            parsed_at=now_utc(),
+            parse_log=f"Generated from StowagePlan #{plan.id} v{plan.surum}",
+            konteyner_sayisi=sum(1 for s in slots if s.konteyner_no),
+            ham_metin=text if len(text) < 1_000_000 else None,
+            yukleyen_user_id=current_user.id,
+        )
+        db.add(export_file)
+        db.commit()
+
     headers = {}
     if download:
         filename = f"BAPLIE_{call.id}_{plan.yon}_v{plan.surum}.edi"

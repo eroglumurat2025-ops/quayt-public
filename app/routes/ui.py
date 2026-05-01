@@ -471,6 +471,48 @@ def vessel_call_detail_page(call_id: int, request: Request, db: Session = Depend
     )
 
 
+@router.get("/vessel-calls/{call_id}/discharge", response_class=HTMLResponse)
+def saha_discharge_page(call_id: int, request: Request, db: Session = Depends(get_db)):
+    """Saha tahliye ekrani — mobil/el terminali."""
+    from app.models import VesselCall, Vessel
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        return HTMLResponse("<h1>Sefer bulunamadi</h1>", status_code=404)
+    vessel = db.query(Vessel).filter(Vessel.id == call.vessel_id).first()
+    return templates.TemplateResponse(
+        request=request, name="saha_discharge.html",
+        context={
+            "call": {
+                "id": call.id,
+                "sefer_no": call.sefer_no,
+                "vessel_name": vessel.name if vessel else None,
+                "vessel_imo": vessel.imo if vessel else None,
+            }
+        },
+    )
+
+
+@router.get("/vessel-calls/{call_id}/load", response_class=HTMLResponse)
+def saha_load_page(call_id: int, request: Request, db: Session = Depends(get_db)):
+    """Saha yukleme ekrani — mobil/el terminali."""
+    from app.models import VesselCall, Vessel
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        return HTMLResponse("<h1>Sefer bulunamadi</h1>", status_code=404)
+    vessel = db.query(Vessel).filter(Vessel.id == call.vessel_id).first()
+    return templates.TemplateResponse(
+        request=request, name="saha_load.html",
+        context={
+            "call": {
+                "id": call.id,
+                "sefer_no": call.sefer_no,
+                "vessel_name": vessel.name if vessel else None,
+                "vessel_imo": vessel.imo if vessel else None,
+            }
+        },
+    )
+
+
 # ============================================================
 # VESSELS
 # ============================================================

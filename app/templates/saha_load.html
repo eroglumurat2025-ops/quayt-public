@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Yukleme - {{ call.vessel_name or 'Sefer' }} - Quayt{% endblock %}
+
+{% block content %}
+<style>
+body { background: #0F172A; }
+body .navbar, body .sidebar, body .footer { display: none !important; }
+body .main-container { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+
+.saha-wrap { max-width: 720px; margin: 0 auto; padding: 0.6rem; color: #F1F5F9; min-height: 100vh; }
+.saha-header { display:flex; justify-content:space-between; align-items:center; padding:0.7rem 0.6rem; background: #1E293B; border-radius: 10px; margin-bottom: 0.7rem; }
+.saha-title { font-size: 1.05rem; font-weight: 700; }
+.saha-subtitle { font-size: 0.78rem; color: #94A3B8; margin-top: 0.15rem; }
+
+.saha-card { background: #1E293B; border-radius: 12px; padding: 0.85rem; margin-bottom: 0.7rem; border: 1px solid #334155; }
+.saha-card h2 { font-size: 1rem; margin: 0 0 0.7rem; color: #F1F5F9; }
+
+.input-saha {
+    width: 100%; padding: 0.95rem; border-radius: 8px;
+    border: 2px solid #475569; background: #0F172A; color: #F1F5F9;
+    font-size: 1.2rem; min-height: 56px; box-sizing: border-box;
+    font-family: monospace; text-transform: uppercase; letter-spacing: 1px;
+}
+.input-saha:focus { outline: none; border-color: #00D4D8; }
+
+.btn-saha {
+    width: 100%; padding: 0.95rem; border-radius: 10px;
+    background: #00A0A4; color: white; border: 0;
+    font-size: 1.05rem; font-weight: 700; cursor: pointer;
+    min-height: 56px; margin-top: 0.4rem;
+}
+.btn-saha:hover { background: #00838A; }
+.btn-saha:disabled { background: #475569; cursor: not-allowed; }
+.btn-saha-success { background: #10B981; }
+.btn-saha-secondary { background: #334155; }
+
+.suggest-card {
+    background: #064E3B; border: 2px solid #10B981; border-radius: 12px;
+    padding: 1rem; margin-bottom: 0.7rem;
+}
+.suggest-slot {
+    font-size: 1.6rem; font-weight: 700; font-family: monospace;
+    text-align: center; margin: 0.5rem 0;
+}
+.suggest-meta { text-align: center; color: #6EE7B7; font-size: 0.95rem; }
+
+.alt-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.alt-btn {
+    flex: 1 1 auto; min-width: 80px;
+    padding: 0.5rem 0.7rem; border-radius: 8px;
+    background: #334155; border: 1px solid #475569; color: #F1F5F9;
+    font-size: 0.85rem; cursor: pointer; min-height: 44px;
+    font-family: monospace;
+}
+.alt-btn:hover { border-color: #00D4D8; }
+
+.toast {
+    position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);
+    padding: 0.85rem 1.4rem; border-radius: 10px;
+    background: #10B981; color: white; font-weight: 600;
+    z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    display: none;
+}
+.toast.error { background: #DC2626; }
+.toast.warn { background: #F59E0B; color: #422006; }
+.toast.show { display: block; }
+</style>
+
+<div class="saha-wrap">
+    <div class="saha-header">
+        <div>
+            <div class="saha-title">📥 Yukleme — {{ call.vessel_name or 'Sefer #' ~ call.id }}</div>
+            <div class="saha-subtitle">{{ call.sefer_no or '' }} · IMO {{ call.vessel_imo or '?' }}</div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="saha-card">
+        <h2>1. Konteyner No</h2>
+        <input id="cnInput" class="input-saha" placeholder="TCLU1234567" autocomplete="off" autofocus>
+        <button class="btn-saha" onclick="suggestSlot()" id="suggestBtn">🔍 Slot Onerisi Al</button>
+        <small style="color:#94A3B8; display:block; margin-top:0.4rem; font-size:0.8rem;">Konteyner numarasini barkod okuyucudan veya elle gir.</small>
+    </div>
+
+    <div id="suggestBlock" style="display:none;">
+        <div class="suggest-card">
+            <h2 style="margin:0 0 0.3rem; font-size:0.9rem; color:#A7F3D0;">ÖNERILEN SLOT</h2>
+            <div class="suggest-slot" id="suggestSlot">—</div>
+            <div class="suggest-meta" id="suggestMeta">—</div>
+        </div>
+
+        <div class="saha-card" id="altCard" style="display:none;">
+            <h2>Alternatifler</h2>
+            <div class="alt-list" id="altList"></div>
+        </div>
+
+        <button class="btn-saha btn-saha-success" onclick="confirmLoad()" id="confirmBtn">✓ YUKLEME ONAYLA</button>
+        <button class="btn-saha btn-saha-secondary" onclick="resetForm()" style="margin-top:0.4rem;">← Yeni konteyner</button>
+    </div>
+</div>
+
+<script>
+const callId = {{ call.id }};
+let CURRENT_SLOT = null;
+let CURRENT_CN = null;
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type;
+    t.classList.add('show');
+    try { beep(type === 'error' ? 'error' : 'ok'); } catch(e) {}
+    setTimeout(() => t.classList.remove('show'), 2200);
+}
+const audioCtx = window.AudioContext || window.webkitAudioContext;
+let _audio = null;
+function beep(kind) {
+    if (!audioCtx) return;
+    if (!_audio) _audio = new audioCtx();
+    const osc = _audio.createOscillator(); const gain = _audio.createGain();
+    osc.connect(gain); gain.connect(_audio.destination);
+    osc.frequency.value = kind === 'error' ? 220 : 880;
+    gain.gain.value = 0.15;
+    osc.start();
+    setTimeout(() => osc.stop(), kind === 'error' ? 350 : 120);
+}
+
+async function suggestSlot() {
+    const cn = document.getElementById('cnInput').value.trim().toUpperCase();
+    if (!cn) { showToast('Konteyner no zorunlu', 'error'); return; }
+    CURRENT_CN = cn;
+    const btn = document.getElementById('suggestBtn');
+    btn.disabled = true; btn.textContent = '⏳ Aranıyor...';
+    try {
+        const r = await fetch(`/api/saha/load/${callId}/suggest?konteyner_no=${encodeURIComponent(cn)}`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Sunucu hatasi');
+
+        if (d.match_type === 'no_slot') {
+            showToast(d.message || 'Bos slot yok', 'error');
+            return;
+        }
+        CURRENT_SLOT = d.slot;
+        renderSuggest(d);
+        document.getElementById('suggestBlock').style.display = 'block';
+        if (d.match_type === 'already_placed') {
+            showToast(d.message, 'warn');
+        }
+    } catch (e) {
+        showToast('Hata: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false; btn.textContent = '🔍 Slot Onerisi Al';
+    }
+}
+
+function renderSuggest(d) {
+    const s = d.slot;
+    document.getElementById('suggestSlot').textContent = s.slot_kodu;
+    document.getElementById('suggestMeta').textContent =
+        `Bay ${String(s.bay).padStart(3,'0')} · Row ${String(s.row).padStart(2,'0')} · Tier ${String(s.tier).padStart(2,'0')} ${s.deck_ustu ? '(deck ustu)' : '(deck alti)'}`;
+
+    if (d.alternatives?.length) {
+        document.getElementById('altCard').style.display = 'block';
+        document.getElementById('altList').innerHTML = d.alternatives.map(a =>
+            `<button class="alt-btn" onclick='selectAlt(${JSON.stringify(a).replace(/'/g, "&apos;")})'>${a.slot_kodu}</button>`
+        ).join('');
+    } else {
+        document.getElementById('altCard').style.display = 'none';
+    }
+}
+
+function selectAlt(slot) {
+    CURRENT_SLOT = slot;
+    document.getElementById('suggestSlot').textContent = slot.slot_kodu;
+    document.getElementById('suggestMeta').textContent =
+        `Bay ${String(slot.bay).padStart(3,'0')} · Row ${String(slot.row).padStart(2,'0')} · Tier ${String(slot.tier).padStart(2,'0')}`;
+    showToast(`Alternatif secildi: ${slot.slot_kodu}`, 'success');
+}
+
+async function confirmLoad() {
+    if (!CURRENT_SLOT || !CURRENT_CN) { showToast('Slot/konteyner secilmemis', 'error'); return; }
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled = true; btn.textContent = '⏳ Kaydediliyor...';
+    try {
+        const r = await fetch(`/api/saha/load/${callId}/slot/${CURRENT_SLOT.id}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({konteyner_no: CURRENT_CN}),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Hata');
+        showToast(`✓ ${CURRENT_CN} ${d.slot_kodu} slotuna yuklendi`, 'success');
+        setTimeout(resetForm, 1500);
+    } catch (e) {
+        showToast('Hata: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false; btn.textContent = '✓ YUKLEME ONAYLA';
+    }
+}
+
+function resetForm() {
+    document.getElementById('cnInput').value = '';
+    document.getElementById('cnInput').focus();
+    document.getElementById('suggestBlock').style.display = 'none';
+    CURRENT_SLOT = null; CURRENT_CN = null;
+}
+
+// Enter ile suggestSlot tetikle
+document.getElementById('cnInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); suggestSlot(); }
+});
+</script>
+{% endblock %}

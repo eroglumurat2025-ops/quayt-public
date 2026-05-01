@@ -38,8 +38,10 @@
         <h1 class="page-title" id="vcTitle">Yukleniyor...</h1>
         <p class="page-subtitle" id="vcSubtitle">—</p>
     </div>
-    <div style="display:flex; gap:0.5rem; align-items:center;">
+    <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
         <span id="vcStatusBadge"></span>
+        <a class="btn btn-sm" style="background:#DC2626; color:white;" href="/vessel-calls/{{ call_id }}/discharge" target="_blank" title="Saha operatoru tahliye ekrani (mobil)">📤 Tahliye</a>
+        <a class="btn btn-sm" style="background:#10B981; color:white;" href="/vessel-calls/{{ call_id }}/load" target="_blank" title="Saha operatoru yukleme ekrani (mobil)">📥 Yukleme</a>
         <button class="btn btn-sm btn-secondary" onclick="window.location.href='/vessel-calls'">← Liste</button>
     </div>
 </div>

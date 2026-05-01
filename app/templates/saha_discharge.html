@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}Tahliye - {{ call.vessel_name or 'Sefer' }} - Quayt{% endblock %}
+
+{% block content %}
+<style>
+/* MOBIL-FIRST — el terminali için büyük dokunmatik */
+body { background: #0F172A; }
+body .navbar, body .sidebar, body .footer { display: none !important; }
+body .main-container { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+
+.saha-wrap { max-width: 720px; margin: 0 auto; padding: 0.6rem; color: #F1F5F9; min-height: 100vh; }
+.saha-header { display:flex; justify-content:space-between; align-items:center; padding:0.7rem 0.6rem; background: #1E293B; border-radius: 10px; margin-bottom: 0.7rem; }
+.saha-title { font-size: 1.05rem; font-weight: 700; }
+.saha-subtitle { font-size: 0.78rem; color: #94A3B8; margin-top: 0.15rem; }
+.saha-back { background: #334155; color: #F1F5F9; border: 0; padding: 0.5rem 0.85rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600; cursor: pointer; min-height: 44px; }
+.saha-back:hover { background: #475569; }
+
+.saha-step { display: none; }
+.saha-step.active { display: block; }
+
+.saha-card { background: #1E293B; border-radius: 12px; padding: 0.85rem; margin-bottom: 0.7rem; border: 1px solid #334155; }
+.saha-card h2 { font-size: 1rem; margin: 0 0 0.7rem; color: #F1F5F9; }
+
+.bay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
+.bay-tile {
+    background: #334155; border: 2px solid #475569; border-radius: 10px;
+    padding: 0.85rem; cursor: pointer; min-height: 90px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: all 0.1s;
+}
+.bay-tile:hover { border-color: #0EA5E9; }
+.bay-tile.done { background: #064E3B; border-color: #10B981; opacity: 0.6; }
+.bay-tile-name { font-size: 1.1rem; font-weight: 700; }
+.bay-tile-stats { font-size: 0.85rem; color: #CBD5E1; margin-top: 0.4rem; }
+.bay-tile-progress { height: 4px; background: #475569; border-radius: 2px; overflow: hidden; margin-top: 0.4rem; }
+.bay-tile-progress > div { height: 100%; background: #10B981; transition: width 0.2s; }
+
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+    gap: 4px;
+}
+.slot-cell {
+    aspect-ratio: 1;
+    border: 2px solid #475569; border-radius: 6px;
+    background: #334155; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 0.62rem; font-family: monospace; color: #F1F5F9;
+    min-height: 44px; padding: 2px;
+}
+.slot-cell:hover { border-color: #0EA5E9; }
+.slot-cell.empty { background: #1E293B; border-color: #334155; cursor: default; }
+.slot-cell.discharged { background: #065F46; border-color: #10B981; opacity: 0.5; }
+.slot-cell.dg { box-shadow: inset 0 0 0 2px #DC2626; }
+.slot-cell.reefer { box-shadow: inset 0 0 0 2px #0EA5E9; }
+.slot-cell-tier { font-size: 0.55rem; opacity: 0.7; }
+.slot-cell-cont { font-weight: 700; font-size: 0.7rem; }
+
+.slot-detail { padding: 0.6rem 0; font-size: 0.92rem; color: #F1F5F9; }
+.slot-detail strong { color: #F1F5F9; }
+.slot-detail .text-muted { color: #94A3B8; }
+.slot-info-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 0.85rem; padding: 0.4rem 0; }
+.slot-info-label { font-size: 0.7rem; color: #94A3B8; text-transform: uppercase; }
+.slot-info-value { font-size: 0.95rem; font-weight: 600; }
+
+.btn-saha {
+    width: 100%; padding: 0.95rem; border-radius: 10px;
+    background: #00A0A4; color: white; border: 0;
+    font-size: 1.05rem; font-weight: 700; cursor: pointer;
+    min-height: 56px; margin-top: 0.4rem;
+}
+.btn-saha:hover { background: #00838A; }
+.btn-saha:disabled { background: #475569; cursor: not-allowed; }
+.btn-saha-secondary { background: #334155; }
+.btn-saha-success { background: #10B981; }
+.btn-saha-warning { background: #F59E0B; color: #422006; }
+.btn-saha-danger { background: #DC2626; }
+
+.choice-row { display:flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+.choice-btn {
+    flex: 1; padding: 0.75rem; border-radius: 8px; border: 2px solid #475569;
+    background: #334155; color: #F1F5F9; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; min-height: 56px;
+}
+.choice-btn.selected { background: #00A0A4; border-color: #00D4D8; }
+.choice-btn:hover { border-color: #0EA5E9; }
+.choice-btn.muhur-saglam.selected { background: #10B981; border-color: #10B981; }
+.choice-btn.muhur-bozuk.selected { background: #DC2626; border-color: #DC2626; }
+.choice-btn.muhur-eksik.selected { background: #F59E0B; border-color: #F59E0B; color:#422006; }
+.choice-btn.muhur-yok.selected { background: #6B7280; border-color: #6B7280; }
+
+.input-saha {
+    width: 100%; padding: 0.75rem; border-radius: 8px;
+    border: 2px solid #475569; background: #0F172A; color: #F1F5F9;
+    font-size: 1rem; min-height: 48px;
+    box-sizing: border-box;
+    font-family: monospace;
+}
+.input-saha:focus { outline: none; border-color: #00D4D8; }
+
+.toast {
+    position: fixed; top: 1rem; left: 50%; transform: translateX(-50%);
+    padding: 0.85rem 1.4rem; border-radius: 10px;
+    background: #10B981; color: white; font-weight: 600;
+    z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    display: none;
+}
+.toast.error { background: #DC2626; }
+.toast.warn { background: #F59E0B; color: #422006; }
+.toast.show { display: block; animation: slideDown 0.2s; }
+@keyframes slideDown { from {transform: translate(-50%, -20px); opacity:0;} to {transform: translate(-50%, 0); opacity:1;} }
+</style>
+
+<div class="saha-wrap">
+    <div class="saha-header">
+        <div>
+            <div class="saha-title">📤 Tahliye — {{ call.vessel_name or 'Sefer #' ~ call.id }}</div>
+            <div class="saha-subtitle">{{ call.sefer_no or '' }} · IMO {{ call.vessel_imo or '?' }}</div>
+        </div>
+        <button class="saha-back" onclick="navStep('bay')">⬅</button>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- Step 1: Bay listesi -->
+    <div id="step-bay" class="saha-step active">
+        <div class="saha-card">
+            <h2>1. Bay Sec</h2>
+            <div id="bayGrid" class="bay-grid">
+                <div style="grid-column:1/-1; text-align:center; padding:1rem; color:#94A3B8;">Yukleniyor…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Slot listesi -->
+    <div id="step-slot" class="saha-step">
+        <div class="saha-card">
+            <h2 id="slotStepTitle">2. Slot Sec</h2>
+            <div id="slotGrid" class="slot-grid">
+                <div style="grid-column:1/-1; text-align:center; padding:1rem; color:#94A3B8;">…</div>
+            </div>
+        </div>
+        <button class="btn-saha btn-saha-secondary" onclick="navStep('bay')">← Bay listesine don</button>
+    </div>
+
+    <!-- Step 3: Konteyner doğrula + mühür + hasar -->
+    <div id="step-confirm" class="saha-step">
+        <div class="saha-card">
+            <h2>3. Konteyner Onayi</h2>
+            <div id="slotInfo" class="slot-detail">…</div>
+            <div class="slot-detail" style="border-top:1px solid #334155; padding-top:0.6rem; margin-top:0.4rem;">
+                <div class="slot-info-label">Konteyner No</div>
+                <input id="cnInput" class="input-saha" style="text-transform:uppercase;" placeholder="CAAU8604032">
+                <small style="color:#94A3B8; font-size:0.78rem;">Plandaki ile farkliysa uyari verilir, yine de kaydedilir.</small>
+            </div>
+        </div>
+
+        <div class="saha-card">
+            <h2>4. Muhur Durumu</h2>
+            <div class="choice-row">
+                <button class="choice-btn muhur-saglam" data-muhur="saglam" onclick="selectMuhur('saglam')">✓ Saglam</button>
+                <button class="choice-btn muhur-bozuk" data-muhur="bozuk" onclick="selectMuhur('bozuk')">⚠ Bozuk</button>
+            </div>
+            <div class="choice-row">
+                <button class="choice-btn muhur-eksik" data-muhur="eksik" onclick="selectMuhur('eksik')">✗ Eksik</button>
+                <button class="choice-btn muhur-yok" data-muhur="yok" onclick="selectMuhur('yok')">— Yok</button>
+            </div>
+            <input id="muhurInput" class="input-saha" style="margin-top:0.4rem;" placeholder="Muhur numarasi (varsa)">
+        </div>
+
+        <div class="saha-card">
+            <h2>5. Hasar Kontrolu</h2>
+            <div class="choice-row">
+                <button class="choice-btn hasar-yok" data-hasar="0" onclick="selectHasar(false)">✓ Hasar Yok</button>
+                <button class="choice-btn hasar-var" data-hasar="1" onclick="selectHasar(true)">⚠ Hasar Var</button>
+            </div>
+            <div id="hasarDetay" style="display:none;">
+                <input id="fotoInput" type="file" accept="image/*" capture="environment" style="margin-top:0.5rem; color:#F1F5F9;">
+                <small style="color:#94A3B8; display:block; margin-top:0.2rem;">Foto cek (kamera) veya gecsiz: Aciklama yaz</small>
+                <textarea id="hasarText" class="input-saha" rows="3" style="margin-top:0.5rem; font-family:inherit;" placeholder="Hasar aciklamasi"></textarea>
+            </div>
+        </div>
+
+        <button class="btn-saha btn-saha-success" onclick="saveDischarge()" id="saveBtn">✓ TAHLIYE ONAYLA</button>
+        <button class="btn-saha btn-saha-secondary" onclick="navStep('slot')" style="margin-top:0.4rem;">← Slot listesine don</button>
+    </div>
+</div>
+
+<script>
+const callId = {{ call.id }};
+let CURRENT_BAY = null;
+let CURRENT_SLOT = null;
+let SELECTED_MUHUR = null;
+let SELECTED_HASAR = null;
+
+function navStep(name) {
+    document.querySelectorAll('.saha-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-' + name).classList.add('active');
+    if (name === 'bay') loadBays();
+    if (name === 'slot' && CURRENT_BAY != null) loadSlots(CURRENT_BAY);
+}
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type;
+    t.classList.add('show');
+    // Sesli geri bildirim
+    try { beep(type === 'error' ? 'error' : 'ok'); } catch(e) {}
+    setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Sesli beep
+const audioCtx = window.AudioContext || window.webkitAudioContext;
+let _audio = null;
+function beep(kind) {
+    if (!audioCtx) return;
+    if (!_audio) _audio = new audioCtx();
+    const osc = _audio.createOscillator();
+    const gain = _audio.createGain();
+    osc.connect(gain);
+    gain.connect(_audio.destination);
+    osc.frequency.value = kind === 'error' ? 220 : 880;
+    gain.gain.value = 0.15;
+    osc.start();
+    setTimeout(() => { osc.stop(); }, kind === 'error' ? 350 : 120);
+}
+
+async function loadBays() {
+    try {
+        const r = await fetch(`/api/saha/discharge/${callId}/bays`);
+        if (!r.ok) throw new Error('Yetki yok / bulunmadi');
+        const d = await r.json();
+        const grid = document.getElementById('bayGrid');
+        if (!d.bays || !d.bays.length) {
+            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:1rem; color:#94A3B8;">Tahliye edilecek bay yok.</div>';
+            return;
+        }
+        grid.innerHTML = d.bays.map(b => {
+            const pct = b.toplam > 0 ? Math.round((b.bitti / b.toplam) * 100) : 0;
+            const done = b.kalan === 0;
+            return `
+                <div class="bay-tile ${done ? 'done' : ''}" onclick="openBay(${b.bay})">
+                    <div class="bay-tile-name">Bay ${String(b.bay).padStart(3,'0')}</div>
+                    <div>
+                        <div class="bay-tile-stats"><strong>${b.kalan}</strong> kalan / ${b.toplam} toplam</div>
+                        <div class="bay-tile-progress"><div style="width:${pct}%;"></div></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        document.getElementById('bayGrid').innerHTML =
+            `<div style="grid-column:1/-1; text-align:center; padding:1rem; color:#FCA5A5;">Hata: ${e.message}</div>`;
+    }
+}
+
+function openBay(bay) {
+    CURRENT_BAY = bay;
+    document.getElementById('slotStepTitle').textContent = `2. Slot Sec — Bay ${String(bay).padStart(3,'0')}`;
+    navStep('slot');
+}
+
+async function loadSlots(bay) {
+    try {
+        const r = await fetch(`/api/saha/discharge/${callId}/bays/${bay}`);
+        if (!r.ok) throw new Error('Slot listesi alinamadi');
+        const d = await r.json();
+        // Tier'a göre düzen — yüksek tier üstte
+        const grid = document.getElementById('slotGrid');
+        if (!d.slots.length) {
+            grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:1rem; color:#94A3B8;">Slot yok.</div>';
+            return;
+        }
+        grid.innerHTML = d.slots.map(s => {
+            const empty = !s.konteyner_no;
+            const done = s.durum === 'discharged';
+            const flags = [];
+            if (s.is_dg) flags.push('dg');
+            if (s.is_reefer) flags.push('reefer');
+            const cnLast = s.konteyner_no ? s.konteyner_no.slice(-4) : '';
+            return `
+                <div class="slot-cell ${empty ? 'empty' : ''} ${done ? 'discharged' : ''} ${flags.join(' ')}"
+                     ${!empty && !done ? `onclick="openSlot(${s.id}, ${JSON.stringify(s).replace(/"/g, '&quot;')})"` : ''}
+                     title="${s.slot_kodu} ${s.konteyner_no || ''}">
+                    <div class="slot-cell-tier">${String(s.tier).padStart(2,'0')}/${String(s.row).padStart(2,'0')}</div>
+                    <div class="slot-cell-cont">${cnLast}</div>
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        document.getElementById('slotGrid').innerHTML =
+            `<div style="grid-column:1/-1; padding:1rem; color:#FCA5A5;">Hata: ${e.message}</div>`;
+    }
+}
+
+function openSlot(slotId, slot) {
+    CURRENT_SLOT = slot;
+    SELECTED_MUHUR = null;
+    SELECTED_HASAR = null;
+    document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('hasarDetay').style.display = 'none';
+
+    const flags = [];
+    if (slot.is_dg) flags.push(`<span style="color:#FCA5A5;">⚠ DG ${slot.imdg_class || ''}</span>`);
+    if (slot.is_reefer) flags.push('<span style="color:#7DD3FC;">❄ Reefer</span>');
+    if (slot.is_oog) flags.push('<span style="color:#FCD34D;">◫ OOG</span>');
+
+    document.getElementById('slotInfo').innerHTML = `
+        <div class="slot-info-grid">
+            <div><div class="slot-info-label">Slot</div><div class="slot-info-value">${slot.slot_kodu}</div></div>
+            <div><div class="slot-info-label">Bay/Row/Tier</div><div class="slot-info-value">${slot.bay}/${slot.row}/${slot.tier}</div></div>
+            <div><div class="slot-info-label">Tip</div><div class="slot-info-value">${slot.iso_tip || '—'} ${slot.boy_ft ? "("+slot.boy_ft+"')" : ''}</div></div>
+            <div><div class="slot-info-label">Tonaj</div><div class="slot-info-value">${slot.weight_kg ? Math.round(slot.weight_kg/1000)+' t' : '—'}</div></div>
+            <div><div class="slot-info-label">POL</div><div class="slot-info-value">${slot.pol || '—'}</div></div>
+            <div><div class="slot-info-label">POD</div><div class="slot-info-value">${slot.pod || '—'}</div></div>
+            ${flags.length ? `<div style="grid-column:1/-1;">${flags.join(' · ')}</div>` : ''}
+        </div>
+    `;
+    document.getElementById('cnInput').value = slot.konteyner_no || '';
+    document.getElementById('muhurInput').value = '';
+    document.getElementById('hasarText').value = '';
+    document.getElementById('fotoInput').value = '';
+    navStep('confirm');
+}
+
+function selectMuhur(value) {
+    SELECTED_MUHUR = value;
+    document.querySelectorAll('.choice-btn[data-muhur]').forEach(b => {
+        b.classList.toggle('selected', b.dataset.muhur === value);
+    });
+}
+function selectHasar(value) {
+    SELECTED_HASAR = value;
+    document.querySelectorAll('.choice-btn[data-hasar]').forEach(b => {
+        b.classList.toggle('selected', b.dataset.hasar === (value ? '1' : '0'));
+    });
+    document.getElementById('hasarDetay').style.display = value ? 'block' : 'none';
+}
+
+async function saveDischarge() {
+    if (!CURRENT_SLOT) { showToast('Slot secilmemis', 'error'); return; }
+    if (!SELECTED_MUHUR) { showToast('Muhur durumu sec', 'error'); return; }
+    if (SELECTED_HASAR === null) { showToast('Hasar durumu sec', 'error'); return; }
+
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Kaydediliyor...';
+
+    // Foto upload (varsa) — sonraki sprint'te endpoint, simdilik base64 ya da skip
+    let foto_path = null;
+    const fotoFile = document.getElementById('fotoInput').files?.[0];
+    if (fotoFile) {
+        try {
+            const fd = new FormData();
+            fd.append('file', fotoFile);
+            const fr = await fetch(`/api/saha/upload-foto`, {method: 'POST', body: fd});
+            if (fr.ok) {
+                const fd2 = await fr.json();
+                foto_path = fd2.path;
+            }
+        } catch (e) { /* foto opsiyonel */ }
+    }
+
+    const payload = {
+        konteyner_no: document.getElementById('cnInput').value.trim().toUpperCase() || null,
+        muhur_durumu: SELECTED_MUHUR,
+        muhur_no: document.getElementById('muhurInput').value.trim() || null,
+        hasar_var: SELECTED_HASAR,
+        hasar_aciklama: document.getElementById('hasarText').value.trim() || null,
+        foto_path: foto_path,
+    };
+
+    try {
+        const r = await fetch(`/api/saha/discharge/${callId}/slot/${CURRENT_SLOT.id}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Hata');
+
+        let msg = '✓ Tahliye onaylandi';
+        if (d.mismatch_warning) {
+            msg = '⚠ Uyari: ' + d.mismatch_warning;
+            showToast(msg, 'warn');
+        } else {
+            showToast(msg, 'success');
+        }
+        // 1 saniye bekle, slot listesine don
+        setTimeout(() => navStep('slot'), 1200);
+    } catch (e) {
+        showToast('Hata: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ TAHLIYE ONAYLA';
+    }
+}
+
+// Init
+loadBays();
+</script>
+{% endblock %}

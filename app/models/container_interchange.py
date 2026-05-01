@@ -38,10 +38,23 @@ class ContainerInterchange(Base):
         nullable=False, default=1, index=True,
     )
 
-    # GateEvent ile bagi (zorunlu, unique — bir gate_event'e bir EIR)
-    gate_event_id: Mapped[int] = mapped_column(
+    # GateEvent ile bagi — gate'ten gecirsen NOT NULL olmali, saha ops
+    # (ship-side discharge inspection) icin NULL. Partial unique index ile
+    # gate_event basina max 1 EIR kuralı korunur.
+    gate_event_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("gate_events.id", ondelete="CASCADE"),
-        nullable=False, unique=True, index=True,
+        nullable=True, index=True,
+    )
+
+    # Kaynak: gate'ten mi geliyor yoksa saha ops (gemi yaninda) mi
+    kaynak: Mapped[str] = mapped_column(
+        String(20), default="gate", nullable=False, index=True,
+    )
+
+    # Vessel call referansi (saha ops icin) — operasyonel takip
+    vessel_call_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("vessel_calls.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     # Konteyner snapshot (gate event'i ile uyumlu olmasi icin)
