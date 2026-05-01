@@ -388,13 +388,19 @@ def my_vessels(
         # Vessel sicilinde aramak icin imo_no kullan
         alloc = None
         if v.imo_no:
-            alloc = (
-                db.query(BerthAllocation)
-                .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
-                .filter(Vessel.imo_no == v.imo_no)
-                .order_by(desc(BerthAllocation.basla))
-                .first()
-            )
+            # Manifesto.imo_no string, Vessel.imo Integer — donusum gerekebilir.
+            try:
+                imo_int = int(v.imo_no)
+            except (TypeError, ValueError):
+                imo_int = None
+            if imo_int is not None:
+                alloc = (
+                    db.query(BerthAllocation)
+                    .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
+                    .filter(Vessel.imo == imo_int)
+                    .order_by(desc(BerthAllocation.basla))
+                    .first()
+                )
         if not alloc:
             # vessel_name match (fallback)
             alloc = (

@@ -169,9 +169,36 @@
         /* Wallboard / fullscreen modu — sidebar gizlenir */
         body.no-chrome .navbar, body.no-chrome .sidebar, body.no-chrome .footer { display: none !important; }
         body.no-chrome .main-container { margin-left: 0 !important; padding: 0 !important; max-width: none !important; }
+
+        /* FOUC fix: ilk render'da sidebar/main-container transition'i bastir.
+           JS state apply ettigi ilk frame'de margin-left animasyonu tetiklemesin
+           (sidebar acilip kapaniyor gibi gorunuyor sayfa gecislerinde). */
+        body.sb-init .main-container,
+        body.sb-init .sidebar { transition: none !important; }
     </style>
 </head>
 <body>
+<script>
+// FOUC fix — sidebar state'ini HTML render olur olmaz body'ye yansit.
+// Boylelikle main-container dogru margin ile DIRECTLY render olur,
+// JS sonradan eklediginde transition animasyonu tetiklenmez.
+(function() {
+    try {
+        var s = localStorage.getItem('quayt_sidebar_state_v1') || 'open';
+        var cls = s === 'collapsed' ? 'sidebar-collapsed'
+                : s === 'hidden' ? 'sidebar-hidden'
+                : 'sidebar-open';
+        document.body.classList.add(cls);
+        document.body.classList.add('sb-init');  // ilk render'da transition kapali
+        // Iki frame sonra transition'i tekrar ac (kullanici toggle ettiginde animasyon olsun)
+        requestAnimationFrame(function() {
+            requestAnimationFrame(function() {
+                document.body.classList.remove('sb-init');
+            });
+        });
+    } catch (e) { /* localStorage yoksa sessiz */ }
+})();
+</script>
     <nav class="navbar">
         <div class="nav-container">
             <button class="nav-burger" id="navBurger" title="Menu">
