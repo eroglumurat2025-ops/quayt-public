@@ -310,13 +310,68 @@
     </div>
 
     <!-- Slot detay modal -->
-    <div id="slotModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
-        <div class="card" style="max-width:520px; width:100%; max-height:88vh; overflow:auto;">
+    <div id="slotModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:400; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card" style="max-width:560px; width:100%; max-height:90vh; overflow:auto;">
             <div class="card-header">
                 <h3 class="card-title" id="slotModalTitle">Slot</h3>
                 <button class="btn btn-sm btn-secondary" onclick="closeSlotModal()">X</button>
             </div>
             <div class="card-body" id="slotModalBody">—</div>
+        </div>
+    </div>
+
+    <!-- Hizli Tahliye modal (slot uzerinden) -->
+    <div id="qDischargeModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.65); z-index:500; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card" style="max-width:480px; width:100%; max-height:92vh; overflow:auto;">
+            <div class="card-header" style="background:#FEE2E2;">
+                <h3 class="card-title" style="color:#991B1B;">📤 Tahliye Onayla</h3>
+                <button class="btn btn-sm btn-secondary" onclick="closeQDischarge()">X</button>
+            </div>
+            <div class="card-body">
+                <div id="qdSlotInfo" style="background:#F8FAFC; padding:0.6rem 0.85rem; border-radius:6px; margin-bottom:0.85rem; font-size:0.9rem;">—</div>
+                <div class="form-group">
+                    <label class="form-label">Konteyner No</label>
+                    <input id="qdCnInput" class="form-input" style="text-transform:uppercase; font-family:monospace;">
+                    <small class="text-muted">BAPLIE'deki ile farkliysa uyari verilir.</small>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Muhur Durumu <span style="color:#DC2626;">*</span></label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+                        <button type="button" class="btn btn-sm" data-qd-muhur="saglam" onclick="qdSelectMuhur('saglam')" style="padding:0.7rem; min-height:50px;">✓ Saglam</button>
+                        <button type="button" class="btn btn-sm" data-qd-muhur="bozuk" onclick="qdSelectMuhur('bozuk')" style="padding:0.7rem; min-height:50px;">⚠ Bozuk</button>
+                        <button type="button" class="btn btn-sm" data-qd-muhur="eksik" onclick="qdSelectMuhur('eksik')" style="padding:0.7rem; min-height:50px;">✗ Eksik</button>
+                        <button type="button" class="btn btn-sm" data-qd-muhur="yok" onclick="qdSelectMuhur('yok')" style="padding:0.7rem; min-height:50px;">— Yok</button>
+                    </div>
+                    <input id="qdMuhurNo" class="form-input" placeholder="Muhur numarasi (varsa)" style="margin-top:0.4rem;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Hasar</label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+                        <button type="button" class="btn btn-sm" data-qd-hasar="0" onclick="qdSelectHasar(false)" style="padding:0.7rem; min-height:50px;">✓ Hasar Yok</button>
+                        <button type="button" class="btn btn-sm" data-qd-hasar="1" onclick="qdSelectHasar(true)" style="padding:0.7rem; min-height:50px;">⚠ Hasar Var</button>
+                    </div>
+                    <textarea id="qdHasarText" class="form-input" rows="2" placeholder="Hasar aciklamasi (varsa)" style="margin-top:0.4rem; display:none;"></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="qdSave()" id="qdSaveBtn" style="width:100%; padding:0.85rem; min-height:54px; font-size:1.05rem; background:#10B981;">✓ TAHLIYE ONAYLA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hizli Yukleme modal -->
+    <div id="qLoadModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.65); z-index:500; align-items:center; justify-content:center; padding:1rem;">
+        <div class="card" style="max-width:440px; width:100%;">
+            <div class="card-header" style="background:#DCFCE7;">
+                <h3 class="card-title" style="color:#166534;">📥 Yukleme Onayla</h3>
+                <button class="btn btn-sm btn-secondary" onclick="closeQLoad()">X</button>
+            </div>
+            <div class="card-body">
+                <div id="qlSlotInfo" style="background:#F8FAFC; padding:0.6rem 0.85rem; border-radius:6px; margin-bottom:0.85rem; font-size:0.9rem;">—</div>
+                <div class="form-group">
+                    <label class="form-label">Konteyner No <span style="color:#DC2626;">*</span></label>
+                    <input id="qlCnInput" class="form-input" style="text-transform:uppercase; font-family:monospace; font-size:1.1rem; padding:0.85rem; min-height:54px;" placeholder="TCLU1234567" autocomplete="off">
+                </div>
+                <button class="btn btn-primary" onclick="qlSave()" id="qlSaveBtn" style="width:100%; padding:0.85rem; min-height:54px; font-size:1.05rem; background:#10B981;">✓ YUKLEME ONAYLA</button>
+            </div>
         </div>
     </div>
 </div>
@@ -1073,17 +1128,21 @@ async function openSlot(slotId) {
                 ${flags.length ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">Bayrak</div><div class="vc-info-value">${flags.join(' · ')}</div></div>` : ''}
                 ${s.ftx_notlar ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">FTX</div><div class="vc-info-value">${escapeHtml(s.ftx_notlar)}</div></div>` : ''}
             </div>
-            <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px solid var(--border);">
-                <h4 style="margin:0 0 0.5rem; font-size:0.95rem;">Slot Aksiyonlari</h4>
+            <div style="margin-top:1rem; padding-top:0.85rem; border-top:2px solid var(--ocean);">
+                <h4 style="margin:0 0 0.6rem; font-size:1rem; color:var(--ocean);">⚡ Hizli Operasyon</h4>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                    ${s.konteyner_no && s.durum !== 'discharged' ? `<button class="btn" style="padding:0.85rem; background:#DC2626; color:white; font-weight:600; min-height:60px;" onclick='openQDischarge(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📤 TAHLIYE ET<br><small style="font-weight:400; opacity:0.9;">muhur + hasar</small></button>` : ''}
+                    ${(!s.konteyner_no || s.durum === 'discharged') ? `<button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📥 YUKLE<br><small style="font-weight:400; opacity:0.9;">konteyner ata</small></button>` : ''}
+                </div>
+            </div>
+
+            <div style="margin-top:0.85rem; padding-top:0.7rem; border-top:1px solid var(--border);">
+                <h4 style="margin:0 0 0.5rem; font-size:0.88rem; color:var(--slate);">Plan Yonu (BAPLIE'de)</h4>
                 <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'discharge'})">📤 Bosaltma</button>
-                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'load'})">📥 Yukleme</button>
+                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'discharge'})">📤 Bosalt</button>
+                    <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'load'})">📥 Yukle</button>
                     <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'transit'})">↔ Transit</button>
                     <button class="btn btn-sm btn-secondary" onclick="patchSlot(${s.id}, {yon:'restow'})">🔁 Restow</button>
-                </div>
-                <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.5rem;">
-                    <button class="btn btn-sm" style="background:#9CA3AF; color:white;" onclick="patchSlot(${s.id}, {durum:'discharged'})">✓ Bosaltildi</button>
-                    <button class="btn btn-sm" style="background:#10B981; color:white;" onclick="patchSlot(${s.id}, {durum:'loaded'})">✓ Yuklendi</button>
                 </div>
             </div>
         `;
@@ -1366,6 +1425,120 @@ async function dropOn(e, targetSlotId) {
     }
 }
 function closeSlotModal() { document.getElementById('slotModal').style.display = 'none'; }
+
+// =============== HIZLI TAHLIYE (popup'tan) ===============
+let _qdSlot = null;
+let _qdMuhur = null;
+let _qdHasar = null;
+
+function openQDischarge(slot) {
+    _qdSlot = slot;
+    _qdMuhur = null;
+    _qdHasar = null;
+    document.querySelectorAll('[data-qd-muhur]').forEach(b => b.style.background = '');
+    document.querySelectorAll('[data-qd-hasar]').forEach(b => b.style.background = '');
+    document.getElementById('qdSlotInfo').innerHTML = `
+        <strong>${escapeHtml(slot.slot_kodu)}</strong> · Bay ${slot.bay}/${slot.row}/${slot.tier}<br>
+        <span style="color:var(--slate);">${escapeHtml(slot.konteyner_no || 'BOS')} · ${escapeHtml(slot.iso_tip || '')} ${slot.weight_kg ? '· '+Math.round(slot.weight_kg/1000)+'t' : ''} ${slot.pod ? '· POD '+escapeHtml(slot.pod) : ''}</span>
+    `;
+    document.getElementById('qdCnInput').value = slot.konteyner_no || '';
+    document.getElementById('qdMuhurNo').value = '';
+    document.getElementById('qdHasarText').value = '';
+    document.getElementById('qdHasarText').style.display = 'none';
+    document.getElementById('qDischargeModal').style.display = 'flex';
+    closeSlotModal();
+}
+function closeQDischarge() { document.getElementById('qDischargeModal').style.display = 'none'; }
+function qdSelectMuhur(v) {
+    _qdMuhur = v;
+    document.querySelectorAll('[data-qd-muhur]').forEach(b => {
+        const sel = b.dataset.qdMuhur === v;
+        b.style.background = sel ? (
+            v === 'saglam' ? '#10B981' :
+            v === 'bozuk' ? '#DC2626' :
+            v === 'eksik' ? '#F59E0B' : '#6B7280'
+        ) : '';
+        b.style.color = sel ? 'white' : '';
+    });
+}
+function qdSelectHasar(v) {
+    _qdHasar = v;
+    document.querySelectorAll('[data-qd-hasar]').forEach(b => {
+        const sel = b.dataset.qdHasar === (v ? '1' : '0');
+        b.style.background = sel ? (v ? '#DC2626' : '#10B981') : '';
+        b.style.color = sel ? 'white' : '';
+    });
+    document.getElementById('qdHasarText').style.display = v ? 'block' : 'none';
+}
+async function qdSave() {
+    if (!_qdSlot) return;
+    if (!_qdMuhur) { showAlert('Muhur durumu sec', 'error'); return; }
+    if (_qdHasar === null) { showAlert('Hasar durumu sec', 'error'); return; }
+    const btn = document.getElementById('qdSaveBtn');
+    btn.disabled = true; btn.textContent = '⏳ Kaydediliyor...';
+    try {
+        const r = await fetch(`/api/saha/discharge/${callId}/slot/${_qdSlot.id}`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                konteyner_no: document.getElementById('qdCnInput').value.trim().toUpperCase() || null,
+                muhur_durumu: _qdMuhur,
+                muhur_no: document.getElementById('qdMuhurNo').value.trim() || null,
+                hasar_var: _qdHasar,
+                hasar_aciklama: document.getElementById('qdHasarText').value.trim() || null,
+            }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Hata');
+        showAlert(d.mismatch_warning ? '⚠ Uyari: '+d.mismatch_warning : '✓ Tahliye onaylandi', d.mismatch_warning ? 'warn' : 'success');
+        closeQDischarge();
+        loadStowage();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false; btn.textContent = '✓ TAHLIYE ONAYLA';
+    }
+}
+
+// =============== HIZLI YUKLEME (popup'tan) ===============
+let _qlSlot = null;
+function openQLoad(slot) {
+    _qlSlot = slot;
+    document.getElementById('qlSlotInfo').innerHTML = `
+        <strong>${escapeHtml(slot.slot_kodu)}</strong> · Bay ${slot.bay}/${slot.row}/${slot.tier}<br>
+        <span style="color:var(--slate);">${slot.konteyner_no ? 'Mevcut: '+escapeHtml(slot.konteyner_no)+' (uzerine yazilir)' : '— BOS slot —'}</span>
+    `;
+    document.getElementById('qlCnInput').value = '';
+    document.getElementById('qLoadModal').style.display = 'flex';
+    closeSlotModal();
+    setTimeout(() => document.getElementById('qlCnInput').focus(), 100);
+}
+function closeQLoad() { document.getElementById('qLoadModal').style.display = 'none'; }
+async function qlSave() {
+    if (!_qlSlot) return;
+    const cn = document.getElementById('qlCnInput').value.trim().toUpperCase();
+    if (!cn) { showAlert('Konteyner no zorunlu', 'error'); return; }
+    const btn = document.getElementById('qlSaveBtn');
+    btn.disabled = true; btn.textContent = '⏳ Kaydediliyor...';
+    try {
+        const r = await fetch(`/api/saha/load/${callId}/slot/${_qlSlot.id}`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({konteyner_no: cn}),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Hata');
+        showAlert(`✓ ${cn} yuklendi (${d.slot_kodu})`, 'success');
+        closeQLoad();
+        loadStowage();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false; btn.textContent = '✓ YUKLEME ONAYLA';
+    }
+}
+// Enter ile yukleme onayla
+document.getElementById('qlCnInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); qlSave(); }
+});
 
 function openBaplieUpload() {
     document.getElementById('bpText').value = '';
