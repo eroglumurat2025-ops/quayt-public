@@ -343,9 +343,15 @@
                 </select>
             </div>
             <div class="form-group">
-                <label class="form-label">BAPLIE / EDIFACT metni</label>
+                <label class="form-label">📁 Dosyadan Yukle</label>
+                <div id="bpDropZone" ondragover="bpDragOver(event)" ondragleave="bpDragLeave(event)" ondrop="bpDropFile(event)" style="border:2px dashed var(--border); border-radius:8px; padding:0.85rem; background:#F8FAFC; transition:all 0.15s;">
+                    <input type="file" id="bpFile" accept=".edi,.txt,.baplie,.coarri,.movins,.edifact" onchange="readBaplieFile(event)" style="width:100%; padding:0.3rem 0;">
+                    <small class="text-muted" id="bpFileInfo" style="display:block; margin-top:0.3rem;">.edi / .txt / .baplie dosyasi sec veya buraya surukle-birak — icerik asagidaki kutuya otomatik yuklenecek.</small>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">BAPLIE / EDIFACT metni <small style="color:var(--slate);">(yukaridaki dosyadan otomatik dolar veya manuel yapistir)</small></label>
                 <textarea id="bpText" class="form-input" rows="10" placeholder="UNB+UNOA:1+SENDER+RECEIVER+DATE:TIME+REF'..." style="font-family:monospace; font-size:0.78rem;"></textarea>
-                <small class="text-muted">Acentenin gonderdigi BAPLIE EDIFACT dosyasi metnini buraya yapistirin.</small>
             </div>
             <div id="bpResult" style="display:none; padding:0.6rem 0.85rem; border-radius:6px; margin-top:0.6rem; font-size:0.85rem;"></div>
             <div class="flex gap-1 mt-2">
@@ -985,9 +991,65 @@ function closeSlotModal() { document.getElementById('slotModal').style.display =
 function openBaplieUpload() {
     document.getElementById('bpText').value = '';
     document.getElementById('bpResult').style.display = 'none';
+    document.getElementById('bpFile').value = '';
+    document.getElementById('bpFileInfo').textContent = '.edi / .txt / .baplie dosyasi sec — icerik asagidaki kutuya otomatik yuklenecek.';
+    document.getElementById('bpFileInfo').style.color = '';
+    document.querySelector('#baplieUploadModal .card-title').textContent = 'BAPLIE Yukle';
     document.getElementById('baplieUploadModal').style.display = 'flex';
 }
 function closeBaplieUpload() { document.getElementById('baplieUploadModal').style.display = 'none'; }
+
+function bpDragOver(e) {
+    e.preventDefault();
+    document.getElementById('bpDropZone').style.borderColor = '#00A0A4';
+    document.getElementById('bpDropZone').style.background = '#CCFBF1';
+}
+function bpDragLeave(e) {
+    document.getElementById('bpDropZone').style.borderColor = '';
+    document.getElementById('bpDropZone').style.background = '#F8FAFC';
+}
+function bpDropFile(e) {
+    e.preventDefault();
+    bpDragLeave(e);
+    const files = e.dataTransfer?.files;
+    if (!files || !files.length) return;
+    // File input'a setle (gorunsun) + readBaplieFile'i tetikle
+    const dt = new DataTransfer();
+    dt.items.add(files[0]);
+    document.getElementById('bpFile').files = dt.files;
+    readBaplieFile({target: {files: [files[0]]}});
+}
+
+function readBaplieFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const info = document.getElementById('bpFileInfo');
+
+    // Boyut kontrolu (10 MB ustu uyari)
+    const sizeKb = file.size / 1024;
+    const sizeText = sizeKb < 1024 ? `${sizeKb.toFixed(1)} KB` : `${(sizeKb/1024).toFixed(2)} MB`;
+    if (file.size > 10 * 1024 * 1024) {
+        info.textContent = `⚠ ${file.name} (${sizeText}) — buyuk dosya, parse zaman alabilir.`;
+        info.style.color = '#92400E';
+    } else {
+        info.textContent = `✓ ${file.name} (${sizeText}) yuklendi — onizleme asagida.`;
+        info.style.color = '#065F46';
+    }
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+        let text = evt.target.result;
+        // Bazi sistemlerde CR/LF'siz tek satir geliyor; bayrak yok bunu temizle
+        // Server-side tokenizer zaten CR/LF temizler.
+        document.getElementById('bpText').value = text;
+    };
+    reader.onerror = () => {
+        info.textContent = `✗ Dosya okunamadi: ${reader.error?.message || 'bilinmeyen hata'}`;
+        info.style.color = '#991B1B';
+    };
+    // BAPLIE EDIFACT genelde ASCII; UTF-8 decode et (Latin-1 chars'i kaybetmez)
+    reader.readAsText(file, 'utf-8');
+}
 
 async function uploadBaplie() {
     const yon = document.getElementById('bpYon').value;
