@@ -1103,19 +1103,41 @@ async function uploadBaplie() {
         box.textContent = 'Hata: ' + (d.detail || 'parse fail');
         return;
     }
-    box.style.background = '#D1FAE5'; box.style.color = '#065F46';
-    let msg = `✓ Yuklendi (file_id=${d.baplie_file_id}). ${d.konteyner_sayisi} konteyner parse edildi. Plan #${d.stowage_plan_id || '-'}.`;
-    if (d.vessel_imo_baplie) msg += ` BAPLIE'deki gemi: ${d.vessel_name_baplie || ''} IMO ${d.vessel_imo_baplie}.`;
-    if (d.uyarilar?.length) msg += ' Uyarilar: ' + d.uyarilar.join('; ');
-    box.textContent = msg;
-    setTimeout(() => {
-        closeBaplieUpload();
-        // Yon'u upload yon'una set et + reload
+    // Konteyner sayisi 0 veya cok az ise debug kirmizi (parse sorunu olabilir)
+    const isSus = (d.konteyner_sayisi || 0) <= 1 && (d.segment_sayisi || 0) > 5;
+    box.style.background = isSus ? '#FEF3C7' : '#D1FAE5';
+    box.style.color = isSus ? '#92400E' : '#065F46';
+
+    let msg = `<div><strong>${isSus ? '⚠' : '✓'} ${d.konteyner_sayisi} konteyner parse edildi</strong> (file_id=${d.baplie_file_id}, plan #${d.stowage_plan_id || '-'})</div>`;
+    if (d.format_baplie) msg += `<div style="font-size:0.82rem; margin-top:0.2rem;">Format: <code>${escapeHtml(d.format_baplie)}</code></div>`;
+    if (d.vessel_imo_baplie) msg += `<div style="font-size:0.82rem;">BAPLIE'deki gemi: <strong>${escapeHtml(d.vessel_name_baplie || '')}</strong> IMO ${d.vessel_imo_baplie}</div>`;
+    if (d.segment_sayisi != null) msg += `<div style="font-size:0.82rem;">Toplam segment: <strong>${d.segment_sayisi}</strong></div>`;
+    if (d.delimiters) msg += `<div style="font-size:0.78rem; font-family:monospace;">Delimiters: seg=${d.delimiters.seg}, elem=${d.delimiters.elem}, comp=${d.delimiters.comp}, esc=${d.delimiters.esc}</div>`;
+    if (d.segment_tag_counts) {
+        const tags = Object.entries(d.segment_tag_counts).sort((a,b) => b[1] - a[1]).slice(0, 12);
+        msg += `<div style="font-size:0.78rem; font-family:monospace; margin-top:0.3rem;">Tag istatistikleri: ${tags.map(([t,c]) => `${t}=${c}`).join(', ')}</div>`;
+    }
+    if (d.uyarilar?.length) msg += `<div style="margin-top:0.3rem; font-size:0.82rem;">Uyarilar: ${d.uyarilar.join('; ')}</div>`;
+    if (isSus) {
+        msg += `<div style="margin-top:0.4rem; padding-top:0.3rem; border-top:1px solid #F59E0B; font-size:0.82rem;">⚠ Az konteyner parse edildi. Tag sayilari yuksekse parser delimiter'i yanlis bulmus olabilir. Dosyanin ilk 200 karakterini paylas — parser'i bu format icin uyarliyabilirim.</div>`;
+    }
+    box.innerHTML = msg;
+    // Modal otomatik kapanma SUSPICIOUS durumda yok — kullanici detayi okumalı
+    if (!isSus) {
+        setTimeout(() => {
+            closeBaplieUpload();
+            if (yon === 'inbound' || yon === 'outbound') {
+                document.getElementById('stowYon').value = yon;
+            }
+            loadStowage();
+        }, 2000);
+    } else {
+        // Sus durumda Stowage'i yine yenile arkaplanda ama modal'i kapatma
         if (yon === 'inbound' || yon === 'outbound') {
             document.getElementById('stowYon').value = yon;
         }
         loadStowage();
-    }, 1500);
+    }
 }
 
 // Stowage tab'i ilk acildiginda yukle (lazy load)

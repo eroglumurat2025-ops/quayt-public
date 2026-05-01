@@ -54,6 +54,10 @@ class BaplieUploadResponse(BaseModel):
     hata: Optional[str] = None
     vessel_imo_baplie: Optional[int] = None
     vessel_name_baplie: Optional[str] = None
+    segment_sayisi: Optional[int] = None
+    segment_tag_counts: Optional[dict] = None  # debug — kac EQD/LOC/MEA bulundu
+    delimiters: Optional[dict] = None
+    format_baplie: Optional[str] = None
 
 
 class SlotPatch(BaseModel):
@@ -173,6 +177,19 @@ async def upload_baplie(
     # Parse
     parsed = parse_baplie(text)
 
+    # Parse log: hata + uyarilar + segment istatistikleri (debug icin)
+    import json as _json
+    log_parts = []
+    if parsed.hata:
+        log_parts.append(f"HATA: {parsed.hata}")
+    if parsed.uyarilar:
+        log_parts.append("Uyarilar: " + "; ".join(parsed.uyarilar))
+    log_parts.append(
+        f"Segments: {parsed.segment_sayisi} · Konteyner: {len(parsed.konteynerler)} · "
+        f"Delimiters: {parsed.delimiters} · "
+        f"TagCounts: {_json.dumps(parsed.segment_tag_counts, ensure_ascii=False)}"
+    )
+
     # BaplieFile kaydi
     bfile = BaplieFile(
         tenant_id=current_user.tenant_id,
@@ -185,7 +202,7 @@ async def upload_baplie(
         parse_status="success" if not parsed.hata else ("partial" if parsed.konteynerler else "failed"),
         parser_version=PARSER_VERSION,
         parsed_at=now_utc(),
-        parse_log="\n".join(parsed.uyarilar) if parsed.uyarilar else parsed.hata,
+        parse_log="\n".join(log_parts),
         konteyner_sayisi=len(parsed.konteynerler),
         ham_metin=text if len(text) < 1_000_000 else None,
         yukleyen_user_id=current_user.id,
@@ -266,6 +283,10 @@ async def upload_baplie(
         hata=parsed.hata,
         vessel_imo_baplie=parsed.vessel_imo,
         vessel_name_baplie=parsed.vessel_name,
+        segment_sayisi=parsed.segment_sayisi,
+        segment_tag_counts=parsed.segment_tag_counts,
+        delimiters=parsed.delimiters,
+        format_baplie=parsed.format,
     )
 
 

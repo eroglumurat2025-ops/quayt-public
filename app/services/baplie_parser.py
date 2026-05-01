@@ -102,6 +102,8 @@ class BaplieParseResult:
     uyarilar: list[str] = field(default_factory=list)
     hata: Optional[str] = None
     segment_sayisi: int = 0
+    segment_tag_counts: dict = field(default_factory=dict)  # {EQD: 120, LOC: 240, ...}
+    delimiters: dict = field(default_factory=dict)  # {seg, elem, comp, esc}
 
 
 # =====================================================
@@ -127,15 +129,23 @@ class Segment:
         return idx < len(self.elements) and comp < len(self.elements[idx]) and self.elements[idx][comp] != ""
 
 
-def tokenize_edifact(text: str) -> list[Segment]:
+def tokenize_edifact(text: str) -> tuple[list["Segment"], dict]:
     """EDIFACT metni segment listesine ayrir.
 
     Standart delimiter'lar varsayilir:
         ' segment, + element, : component, ? escape
     UNA segment'i ile delimiter override edilebilir (basit destek).
+
+    Returns: (segments, delimiters_used) — debug icin delimiter raporlanir.
     """
     if not text:
-        return []
+        return [], {}
+
+    # UTF-8 BOM strip — bazi acente sistemleri BOM ekler, "UNA" tanimini bozar
+    if text.startswith("﻿"):
+        text = text[1:]
+    # Bazen iki katli BOM (rare)
+    text = text.lstrip("﻿")
 
     seg_sep = "'"
     elem_sep = "+"
@@ -153,6 +163,11 @@ def tokenize_edifact(text: str) -> list[Segment]:
             seg_sep = text[8]
         # UNA segment'ini at
         text = text[9:].lstrip("\r\n ")
+
+    delimiters_used = {
+        "seg": repr(seg_sep), "elem": repr(elem_sep),
+        "comp": repr(comp_sep), "esc": repr(esc),
+    }
 
     # CR/LF temizle (segment ayraci ' veya \n olabilir farkli sistemlerde)
     text = text.replace("\r", "").replace("\n", "")
@@ -192,7 +207,7 @@ def tokenize_edifact(text: str) -> list[Segment]:
             _split_escaped(e, comp_sep, esc) for e in elems_raw[1:]
         ]
         out.append(Segment(tag=tag, elements=elements))
-    return out
+    return out, delimiters_used
 
 
 def _split_escaped(s: str, sep: str, esc: str) -> list[str]:
@@ -229,16 +244,23 @@ def parse_baplie(text: str) -> BaplieParseResult:
         return result
 
     try:
-        segments = tokenize_edifact(text)
+        segments, delim = tokenize_edifact(text)
     except Exception as e:
         result.hata = f"Tokenize hatasi: {e}"
         return result
 
     result.segment_sayisi = len(segments)
+    result.delimiters = delim
 
     if not segments:
-        result.hata = "Segment bulunamadi"
+        result.hata = "Segment bulunamadi (delimiter sorunu olabilir — UNA kontrol et)"
         return result
+
+    # Segment tag istatistikleri (debug icin)
+    tag_counts: dict = {}
+    for seg in segments:
+        tag_counts[seg.tag] = tag_counts.get(seg.tag, 0) + 1
+    result.segment_tag_counts = tag_counts
 
     current: Optional[BaplieContainer] = None
 
