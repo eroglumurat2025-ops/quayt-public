@@ -269,6 +269,30 @@ async def upload_baplie(
     )
 
 
+@router.get("/vessel-calls/{call_id}/baplie-files")
+def list_baplie_files(call_id: int, db: Session = Depends(get_db)):
+    """Bir sefer icin yuklenmis tum BAPLIE/COARRI/MOVINS dosyalari."""
+    rows = (
+        db.query(BaplieFile)
+        .filter(BaplieFile.vessel_call_id == call_id)
+        .order_by(BaplieFile.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": b.id,
+            "dosya_adi": b.dosya_adi,
+            "dosya_format": b.dosya_format,
+            "yon": b.yon,
+            "dosya_boyut": b.dosya_boyut,
+            "parse_status": b.parse_status,
+            "konteyner_sayisi": b.konteyner_sayisi,
+            "parsed_at": b.parsed_at.isoformat() if b.parsed_at else None,
+            "created_at": b.created_at.isoformat() if b.created_at else None,
+        } for b in rows
+    ]
+
+
 @router.get("/baplie/{file_id}")
 def get_baplie_file(file_id: int, db: Session = Depends(get_db)):
     """BAPLIE dosyasi metadata + parse log."""

@@ -136,6 +136,11 @@
         <span id="dragHint" style="display:none; font-size:0.78rem; color:#0F766E; padding:0.2rem 0.5rem; background:#CCFBF1; border-radius:6px;">✋ Surukle-bırak aktif — outbound plan</span>
     </div>
 
+    <div id="baplieFilesList" style="margin-bottom:0.85rem; padding:0.6rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; font-size:0.85rem; display:none;">
+        <strong style="display:block; margin-bottom:0.4rem;">📁 Yuklu BAPLIE/COARRI Dosyalari:</strong>
+        <div id="baplieFilesBody">—</div>
+    </div>
+
     <div class="stow-summary" id="stowSummary">
         <span>Toplam: <strong id="sToplam">0</strong></span>
         <span>Dolu: <strong id="sDolu">0</strong></span>
@@ -570,6 +575,35 @@ async function loadStowage() {
         document.getElementById('stowBays').innerHTML =
             `<div style="padding:2rem; text-align:center; color:#DC2626;">${escapeHtml(e.message)}</div>`;
     }
+    // BAPLIE dosya listesi (yon'den bagimsiz, tum yuklu dosyalari goster)
+    loadBaplieFiles();
+}
+
+async function loadBaplieFiles() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/baplie-files`);
+        if (!r.ok) return;
+        const list = await r.json();
+        const wrap = document.getElementById('baplieFilesList');
+        if (!list.length) {
+            wrap.style.display = 'none';
+            return;
+        }
+        wrap.style.display = 'block';
+        const yonIcon = {inbound:'📥', outbound:'📤', coarri:'📋', movins:'🔁'};
+        document.getElementById('baplieFilesBody').innerHTML = list.map(b => `
+            <div style="padding:0.3rem 0; border-bottom:1px dashed #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                <div style="flex:1; min-width:0;">
+                    <span>${yonIcon[b.yon] || '📄'}</span>
+                    <strong>${escapeHtml(b.dosya_adi)}</strong>
+                    <span class="text-muted" style="font-size:0.78rem;">· ${b.dosya_format} · ${b.yon}</span>
+                </div>
+                <div class="text-muted" style="font-size:0.78rem; white-space:nowrap;">
+                    ${b.konteyner_sayisi || 0} kont · ${b.parse_status} · ${fmtDt(b.created_at)}
+                </div>
+            </div>
+        `).join('');
+    } catch (e) {}
 }
 
 function renderStowage(data) {
