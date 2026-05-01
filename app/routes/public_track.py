@@ -27,7 +27,8 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, cast
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.database import get_db
 from app.models import (
@@ -166,8 +167,9 @@ def _build_container_info(container: Container, db: Session) -> dict:
         .filter(Calculation.durum == "kesinlesmis")
         .filter(
             or_(
-                # Konteyner ozel olarak secilmis
-                CalculationItem.secili_konteynerler.contains([container.id]),
+                # Konteyner ozel olarak secilmis — JSON column'da contains icin
+                # JSONB cast gerekir (PostgreSQL JSON type'inda @> operatoru yok)
+                cast(CalculationItem.secili_konteynerler, JSONB).contains([container.id]),
                 # Veya BL'in tumunu kapsiyor
                 CalculationItem.kapsam_tipi.in_(["tum_bl", "tum_konteynerler"]),
             )
