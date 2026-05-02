@@ -62,6 +62,7 @@ from app.routes import work_orders
 from app.routes import sof_nor
 from app.routes import tahakkuk
 from app.routes import acente_billing
+from app.routes import efatura
 from app.routes import operational_reports
 from app.routes import tariff
 from app.routes import customers
@@ -116,8 +117,10 @@ PUBLIC_PATHS = {
     "/api/saas/sign-up",
     "/api/public/track",          # public sorgu endpoint
     "/api/public/request",        # public talep girisi (3.sahis, login yok)
+    "/api/efatura/webhook",       # provider callback (Faz 14a)
     "/talep",                     # public talep formu sayfasi
     "/health",
+    "/health/ready",
     "/favicon.ico",
 }
 PUBLIC_PREFIXES = (
@@ -375,6 +378,7 @@ app.include_router(work_orders.router)
 app.include_router(sof_nor.router)
 app.include_router(tahakkuk.router)
 app.include_router(acente_billing.router)
+app.include_router(efatura.router)
 app.include_router(operational_reports.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)

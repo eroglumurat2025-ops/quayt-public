@@ -4342,8 +4342,32 @@ async function acenteToppluFatura(customerId, unvan) {
         alert(detayMsg);
     }
 
-    if (confirm('Fatura PDF açılsın mı?')) {
-        window.open(`/api/invoices/${res.invoice_id}/pdf`, '_blank');
+    // Faz 14a — e-Fatura gönderme teklifi
+    const efaturaOnay = confirm(
+        `Fatura ${res.fatura_no} kesildi.\n\n` +
+        `Şimdi GİB'e e-Fatura olarak gönderilsin mi?\n\n` +
+        `Evet: GİB'e iletim başlar (mock provider varsa simüle edilir)\n` +
+        `Hayır: PDF açılır, gönderim sonra yapılabilir`
+    );
+    if (efaturaOnay) {
+        const ef = await fetch(`/api/invoices/${res.invoice_id}/efatura/gonder`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({fatura_tip: 'auto'}),
+        });
+        if (ef.ok) {
+            const efRes = await ef.json();
+            const okMsg = efRes.success
+                ? `✓ e-Fatura gönderildi: ${efRes.status} (${efRes.gib_uuid?.slice(0,8) || '—'}...)`
+                : `⚠ e-Fatura gönderilemedi: ${efRes.error_message || efRes.status}`;
+            showAlert(okMsg, efRes.success ? 'success' : 'error');
+        } else {
+            showAlert('e-Fatura gönderim hatası', 'error');
+        }
+    } else {
+        if (confirm('Fatura PDF açılsın mı?')) {
+            window.open(`/api/invoices/${res.invoice_id}/pdf`, '_blank');
+        }
     }
     loadAcenteFat();
     if (typeof loadTahkList === 'function') loadTahkList();
