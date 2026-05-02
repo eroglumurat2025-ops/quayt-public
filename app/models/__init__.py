@@ -40,6 +40,7 @@ from app.models.stowage import (
 from app.models.vessel_service import (
     VesselService, HIZMET_TIPLERI, HIZMET_DURUMLARI, PARA_BIRIMLERI,
 )
+from app.models.work_order import WorkOrder, WORK_ORDER_DURUMLARI
 
 __all__ = [
     # Vessels
@@ -97,4 +98,6 @@ __all__ = [
     "SLOT_YON_TIPLERI", "MOVE_TIPLERI",
     # Faz 6.f — Yardimci Hizmetler
     "VesselService", "HIZMET_TIPLERI", "HIZMET_DURUMLARI", "PARA_BIRIMLERI",
+    # Faz 10 — Saha Is Emri (Work Order)
+    "WorkOrder", "WORK_ORDER_DURUMLARI",
 ]

@@ -58,6 +58,7 @@ from app.routes import stowage as stowage_routes
 from app.routes import saha_ops
 from app.routes import operations_stream
 from app.routes import vessel_services
+from app.routes import work_orders
 from app.routes import sof_nor
 from app.routes import tahakkuk
 from app.routes import operational_reports
@@ -352,6 +353,7 @@ app.include_router(stowage_routes.router)
 app.include_router(saha_ops.router)
 app.include_router(operations_stream.router)
 app.include_router(vessel_services.router)
+app.include_router(work_orders.router)
 app.include_router(sof_nor.router)
 app.include_router(tahakkuk.router)
 app.include_router(operational_reports.router)
