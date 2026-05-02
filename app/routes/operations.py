@@ -608,6 +608,7 @@ def sr_odeme_onay(
     r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
     if not r:
         raise HTTPException(404, "Talep bulunamadi")
+    auto_wo = None
     if data.durum == "onaylandi":
         r.odeme_durumu = "onaylandi"
         record_event(
@@ -616,6 +617,18 @@ def sr_odeme_onay(
             entity_tipi="service_request", entity_id=r.id,
             kullanici=current_user.kullanici_adi, seviye="success",
         )
+        # Faz 10h — Otomatik is emri olustur
+        from app.services.work_order_auto import auto_create_work_order_for_request
+        auto_wo = auto_create_work_order_for_request(
+            db, r, created_by_user=current_user,
+        )
+        if auto_wo:
+            record_event(
+                db, tip="work_order.auto_created",
+                mesaj=f"Talep {r.talep_no} -> Is Emri {auto_wo.is_emri_no} otomatik acildi",
+                entity_tipi="work_order", entity_id=auto_wo.id,
+                kullanici=current_user.kullanici_adi, seviye="info",
+            )
     else:
         r.odeme_durumu = "iptal"
         r.durum = "iptal"
@@ -626,7 +639,12 @@ def sr_odeme_onay(
             kullanici=current_user.kullanici_adi, seviye="warning",
         )
     db.commit(); db.refresh(r)
-    return _sr_resp(r)
+    resp = _sr_resp(r)
+    if auto_wo:
+        resp["is_emri"] = {
+            "id": auto_wo.id, "is_emri_no": auto_wo.is_emri_no, "durum": auto_wo.durum,
+        }
+    return resp
 
 
 @servreq_router.get("/program")
