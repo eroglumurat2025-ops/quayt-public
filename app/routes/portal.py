@@ -840,6 +840,31 @@ def create_request(
         if cfs:
             cfs_no = cfs.talep_no
 
+    # Faz 14c — Notification: talep alindi
+    try:
+        from app.services.notification import notify
+        template = "request.received_paid" if cfs_no else "request.received"
+        notify(
+            db=db,
+            template=template,
+            context={
+                "musteri_unvan": cust.unvan if cust else "Musteri",
+                "talep_no": sr.talep_no,
+                "kategori": sr.kategori,
+                "baslik": sr.baslik,
+                "cfs_no": cfs_no or "—",
+                "planlanan_tarih": (
+                    sr.planlanan_tarih.strftime("%d.%m.%Y") if sr.planlanan_tarih else "—"
+                ),
+            },
+            email=current_user.eposta,
+            phone=sr.iletisim_telefon,
+        )
+    except Exception as e:
+        # Notification basarisiz olsa bile talep akisi devam etsin
+        import logging
+        logging.getLogger(__name__).warning(f"Talep notification hatasi: {e}")
+
     db.commit()
     db.refresh(sr)
     return {

@@ -7,19 +7,53 @@ import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-# === Sentry: olası hatalar production'da görünür olsun ===
-# SENTRY_DSN env'inde ayarlandığında etkin. Yoksa no-op.
+# === Sentry (Faz 14d — full enhancement) ===
+# Production'da hata izleme + release tracking + user context.
 SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
 SENTRY_ENV = os.getenv("SENTRY_ENVIRONMENT", "production").strip()
 SENTRY_TRACES_SAMPLE_RATE = float(os.getenv("SENTRY_TRACES_SAMPLE_RATE", "0.1"))
+# CI/CD bu env'i set eder (commit hash veya version tag)
+SENTRY_RELEASE = os.getenv("SENTRY_RELEASE", "").strip() or os.getenv("GITHUB_SHA", "").strip()
+
+
+def _sentry_before_send(event, hint):
+    """Sensitive veri redact + uvicorn access loglarini at."""
+    # uvicorn.access loglari spam — atla
+    if event.get("logger") in ("uvicorn.access",):
+        return None
+
+    # Request body'de sensitive alanlari redact (kart no, parola, vs.)
+    request = event.get("request", {})
+    if request:
+        # Headers'tan auth/cookie'leri at
+        headers = request.get("headers", {})
+        for k in list(headers.keys()):
+            if k.lower() in ("authorization", "cookie", "x-api-key"):
+                headers[k] = "[Filtered]"
+
+        # Body / form data redact
+        data = request.get("data") or {}
+        if isinstance(data, dict):
+            for sensitive_key in (
+                "parola", "password", "kart_no", "cvv", "pin",
+                "totp_code", "secret_key", "api_key",
+                "kart_no_hash", "card", "ccnumber",
+            ):
+                if sensitive_key in data:
+                    data[sensitive_key] = "[Filtered]"
+
+    return event
+
 
 if SENTRY_DSN:
     try:
         import sentry_sdk
         from sentry_sdk.integrations.fastapi import FastApiIntegration
         from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+        from sentry_sdk.integrations.logging import LoggingIntegration
+        import logging as _logging
 
-        sentry_sdk.init(
+        init_kwargs = dict(
             dsn=SENTRY_DSN,
             environment=SENTRY_ENV,
             traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
@@ -27,21 +61,21 @@ if SENTRY_DSN:
             integrations=[
                 FastApiIntegration(transaction_style="endpoint"),
                 SqlalchemyIntegration(),
+                LoggingIntegration(level=_logging.INFO, event_level=_logging.WARNING),
             ],
-            # PII (kullanıcı verisi) gönderme — KVKK uyumu
             send_default_pii=False,
-            # Hangi exception'ları gönderme
-            before_send=lambda event, hint: (
-                None
-                if event.get("logger") in ("uvicorn.access",)
-                else event
-            ),
+            before_send=_sentry_before_send,
+            attach_stacktrace=True,
+            max_breadcrumbs=50,
         )
-        print(f"[Sentry] Initialized (env={SENTRY_ENV})")
+        if SENTRY_RELEASE:
+            init_kwargs["release"] = f"quayt@{SENTRY_RELEASE[:12]}"
+
+        sentry_sdk.init(**init_kwargs)
+        print(f"[Sentry] Initialized (env={SENTRY_ENV}, release={SENTRY_RELEASE[:12] or 'none'})")
     except Exception as e:
         print(f"[Sentry] Init failed (devam ediliyor): {e}")
 else:
-    # Sentry kullanilmadiginda log (production'da uyarici)
     if SENTRY_ENV == "production":
         print("[Sentry] DSN yapilandirilmadi — production'da set edin (.env: SENTRY_DSN=https://...)")
 
@@ -308,6 +342,19 @@ async def require_auth_middleware(request: Request, call_next):
     request.state.user_id = payload["user_id"]
     request.state.tenant_id = payload["tenant_id"]
     request.state.rol = payload["rol"]
+
+    # Faz 14d — Sentry user/tenant context (PII off ama ID sayisal OK)
+    if SENTRY_DSN:
+        try:
+            import sentry_sdk
+            sentry_sdk.set_user({
+                "id": str(payload["user_id"]),
+                # PII sebebiyle email/username gondermiyoruz (send_default_pii=False)
+            })
+            sentry_sdk.set_tag("tenant_id", str(payload["tenant_id"]))
+            sentry_sdk.set_tag("user_role", payload["rol"])
+        except Exception:
+            pass
 
     # Menu yetki kontrolu — UI gizliyor ama URL elle yazilabilir.
     # Sadece admin disi roller icin DB'ye git, menu_yetkileri'ni cek.

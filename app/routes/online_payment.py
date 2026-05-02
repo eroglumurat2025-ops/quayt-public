@@ -240,6 +240,30 @@ async def payment_callback(
                 entity_tipi="service_request", entity_id=sr.id,
                 kullanici="system", seviye="warning",
             )
+
+        # Faz 14c — Notification: odeme basarili
+        try:
+            from app.services.notification import notify
+            from app.models import Customer
+            cust = db.query(Customer).filter(Customer.id == sr.customer_id).first() \
+                if sr.customer_id else None
+            notify(
+                db=db,
+                template="payment.success",
+                context={
+                    "musteri_unvan": cust.unvan if cust else "Musteri",
+                    "talep_no": sr.talep_no,
+                    "amount": result.amount or sr.payment_amount or 0,
+                    "masked_card": result.masked_card or "—",
+                    "transaction_id": result.transaction_id or "—",
+                    "cfs_no": auto_cfs.talep_no if auto_cfs else "—",
+                },
+                email=sr.iletisim_eposta,
+                phone=sr.iletisim_telefon,
+            )
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"Odeme notification: {e}")
     else:
         record_event(
             db, tip="payment.failed",
@@ -251,6 +275,26 @@ async def payment_callback(
             kullanici="system",
             seviye="warning",
         )
+        # Faz 14c — Notification: odeme basarisiz
+        try:
+            from app.services.notification import notify
+            from app.models import Customer
+            cust = db.query(Customer).filter(Customer.id == sr.customer_id).first() \
+                if sr.customer_id else None
+            notify(
+                db=db,
+                template="payment.failed",
+                context={
+                    "musteri_unvan": cust.unvan if cust else "Musteri",
+                    "talep_no": sr.talep_no,
+                    "error_message": result.error_message or "Banka reddetti",
+                },
+                email=sr.iletisim_eposta,
+                phone=sr.iletisim_telefon,
+            )
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"Odeme fail notification: {e}")
 
     db.commit()
 

@@ -270,6 +270,28 @@ def acente_toplu_fatura(
     db.commit()
     db.refresh(inv)
 
+    # Faz 14c — Notification: acente toplu fatura
+    try:
+        from app.services.notification import notify
+        notify(
+            db=db,
+            template="invoice.acente_toplu",
+            context={
+                "musteri_unvan": customer.unvan,
+                "fatura_no": inv.fatura_no,
+                "kalem_sayisi": len(invoice_items_data),
+                "tutar_tl": f"{inv.genel_toplam_tl:.2f}",
+                "gemi_adi": gemi_adi or "—",
+                "sefer_no": call.sefer_no or "—",
+                "pdf_url": f"https://tos.quayt.io/api/invoices/{inv.id}/pdf",
+            },
+            email=customer.eposta,
+            phone=customer.telefon,
+        )
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).warning(f"Acente toplu fatura notif: {e}")
+
     return {
         "invoice_id": inv.id,
         "fatura_no": inv.fatura_no,

@@ -202,7 +202,7 @@ def cfs_complete(
     resp = _cfs_resp(r)
     if auto_calc:
         # Faz 13a: 3.sahis icin Invoice'i de bul (cfs_calculation.py olusturdu)
-        from app.models import Invoice
+        from app.models import Invoice, Customer, ServiceRequest
         auto_inv = (
             db.query(Invoice)
             .filter(Invoice.calculation_id == auto_calc.id)
@@ -222,6 +222,50 @@ def cfs_complete(
                 "genel_toplam_usd": auto_inv.genel_toplam_usd,
                 "pdf_url": f"/api/invoices/{auto_inv.id}/pdf",
             }
+
+        # Faz 14c — Notification: CFS tamamlandi + (varsa) fatura
+        try:
+            from app.services.notification import notify
+            cust = db.query(Customer).filter(Customer.id == r.customer_id).first() \
+                if r.customer_id else None
+            sr = (
+                db.query(ServiceRequest).filter(ServiceRequest.id == r.service_request_id).first()
+                if r.service_request_id else None
+            )
+            iletisim_email = sr.iletisim_eposta if sr else (cust.eposta if cust else None)
+            iletisim_tel = sr.iletisim_telefon if sr else (cust.telefon if cust else None)
+
+            notify(
+                db=db,
+                template="cfs.completed",
+                context={
+                    "musteri_unvan": cust.unvan if cust else "Musteri",
+                    "talep_no": sr.talep_no if sr else "—",
+                    "cfs_no": r.talep_no,
+                },
+                email=iletisim_email,
+                phone=iletisim_tel,
+            )
+
+            if auto_inv:
+                notify(
+                    db=db,
+                    template="invoice.created",
+                    context={
+                        "musteri_unvan": cust.unvan if cust else "Musteri",
+                        "fatura_no": auto_inv.fatura_no,
+                        "tutar_tl": f"{auto_inv.genel_toplam_tl:.2f}",
+                        "tutar_usd": f"{auto_inv.genel_toplam_usd:.2f}",
+                        "tarih": auto_inv.tarih.strftime("%d.%m.%Y") if auto_inv.tarih else "—",
+                        "pdf_url": f"https://tos.quayt.io/api/invoices/{auto_inv.id}/pdf",
+                    },
+                    email=iletisim_email,
+                    phone=iletisim_tel,
+                )
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"CFS notification: {e}")
+
     return resp
 
 
