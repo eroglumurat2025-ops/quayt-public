@@ -228,6 +228,15 @@
     .stow-cell-loaded      { background:#10B981; border-color:#047857; }
     .stow-cell.dg::after { content:'⚠'; position:absolute; top:-6px; right:-2px; font-size:9px; color:#DC2626; }
     .stow-cell.reefer::after { content:'❄'; position:absolute; top:-6px; right:-2px; font-size:8px; color:#0EA5E9; }
+    /* DG segregation conflict — animasyonlu uyari */
+    .stow-cell.dg-conflict, .bdm-cell.dg-conflict {
+        box-shadow: 0 0 0 2px #DC2626, 0 0 8px rgba(220,38,38,0.5) !important;
+        animation: dg-pulse 2s ease-in-out infinite;
+    }
+    @keyframes dg-pulse {
+        0%, 100% { box-shadow: 0 0 0 2px #DC2626, 0 0 4px rgba(220,38,38,0.4) !important; }
+        50% { box-shadow: 0 0 0 3px #DC2626, 0 0 12px rgba(220,38,38,0.8) !important; }
+    }
     .stow-deck-line { border-top:2px solid #0F172A; margin:4px 0 6px; }
     .stow-legend { display:flex; gap:0.7rem; flex-wrap:wrap; font-size:0.78rem; color:var(--slate); margin-top:0.5rem; }
     .stow-legend-item { display:flex; align-items:center; gap:4px; }
@@ -281,6 +290,7 @@
         <span>DG: <strong id="sDg">0</strong></span>
         <span>Reefer: <strong id="sReefer">0</strong></span>
         <span>OOG: <strong id="sOog">0</strong></span>
+        <span style="color:#DC2626; cursor:pointer;" onclick="openDgConflicts()" title="IMDG segregation uyumsuzluk listesi">🔥 DG Uyumsuz: <strong id="sDgConflict">0</strong></span>
     </div>
 
     <div class="stow-bays" id="stowBays">
@@ -315,6 +325,17 @@
             <div id="diffBody" style="overflow:auto; padding:0.5rem;">
                 <div class="text-muted" style="padding:1rem; text-align:center;">Yukleniyor...</div>
             </div>
+        </div>
+    </div>
+
+    <!-- DG Conflicts Modal -->
+    <div id="dgConflictModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
+        <div class="card" style="max-width:900px; width:100%; max-height:88vh; margin:auto; display:flex; flex-direction:column;">
+            <div class="card-header" style="background:#FEE2E2;">
+                <h3 class="card-title" style="color:#991B1B;">🔥 IMDG Segregation Uyumsuzluklari</h3>
+                <button class="btn btn-sm btn-secondary" onclick="closeDgConflicts()">X</button>
+            </div>
+            <div id="dgConflictBody" style="overflow:auto; padding:1rem; font-size:0.88rem;">—</div>
         </div>
     </div>
 
@@ -836,6 +857,7 @@ let _qdSlot = null;
 let _qdMuhur = null;
 let _qdHasar = null;
 let _qlSlot = null;
+let _dgConflicts = [];
 
 // =============== ISO 9711-1 Row sirası ===============
 // Gemiden bakış (önden):
@@ -852,6 +874,70 @@ function sortRowsIso(rows) {
 
 // Bay tipi: cift=40' standart, tek=20' standart
 function bayBoyStd(bay) { return (bay % 2 === 0) ? 40 : 20; }
+
+// =============== IMDG SEGREGATION (basit v1) ===============
+// IMDG Code Vol I Ch 7.2 — class'lar arasi minimum mesafe matrisi.
+// Tam matris ~20 class * 20 class kompleks; ilk versiyonda basit "ayni
+// hucrede / komsu hucrede yasak" cifteler:
+//   1=away from, 2=separated from, 3=separated by complete compartment,
+//   4=separated longitudinally
+// Burada 2+ -> 'incompatible neighbor' kabul edilir (yan yana olmamali).
+// Sayilar IMDG class'in ilk hanesi (ornegin '1.4' -> 1, '5.1' -> 5).
+const IMDG_MATRIX = {
+    // class A : { class B : segregation_level }
+    "1": { "1":3,"2":4,"3":4,"4":4,"5":4,"6":2,"7":2,"8":4,"9":1 },
+    "2": { "1":4,"2":1,"3":2,"4":1,"5":2,"6":1,"7":1,"8":2,"9":1 },
+    "3": { "1":4,"2":2,"3":1,"4":2,"5":2,"6":2,"7":2,"8":2,"9":1 },
+    "4": { "1":4,"2":1,"3":2,"4":1,"5":2,"6":1,"7":1,"8":2,"9":1 },
+    "5": { "1":4,"2":2,"3":2,"4":2,"5":2,"6":1,"7":1,"8":2,"9":1 },
+    "6": { "1":2,"2":1,"3":2,"4":1,"5":1,"6":1,"7":1,"8":1,"9":1 },
+    "7": { "1":2,"2":1,"3":2,"4":1,"5":1,"6":1,"7":1,"8":2,"9":1 },
+    "8": { "1":4,"2":2,"3":2,"4":2,"5":2,"6":1,"7":2,"8":1,"9":1 },
+    "9": { "1":1,"2":1,"3":1,"4":1,"5":1,"6":1,"7":1,"8":1,"9":1 },
+};
+
+function imdgClassDigit(cls) {
+    if (!cls) return null;
+    const m = String(cls).match(/^(\d)/);
+    return m ? m[1] : null;
+}
+
+function getSegLevel(clsA, clsB) {
+    const a = imdgClassDigit(clsA), b = imdgClassDigit(clsB);
+    if (!a || !b) return 0;
+    return (IMDG_MATRIX[a] && IMDG_MATRIX[a][b]) || 0;
+}
+
+// Slot listesinde komsu (yan + ust/alt) DG uyumsuzluklari bul.
+// Komsuluk: ayni bay icinde tier ±1 veya row ±1 (basit yaklasim — gercek
+// kontrol bay genisligi ve container boyu gerektirir).
+function findDgConflicts(slots) {
+    const dgSlots = slots.filter(s => s.is_dg && s.imdg_class);
+    if (dgSlots.length < 2) return [];
+    const conflicts = [];
+    const seen = new Set();
+    for (let i = 0; i < dgSlots.length; i++) {
+        for (let j = i + 1; j < dgSlots.length; j++) {
+            const a = dgSlots[i], b = dgSlots[j];
+            // Komsuluk testi: ayni bay (zaten ayni cluster icinde geldigi icin)
+            // tier farki <= 1, row farki <= 1
+            if (Math.abs(a.tier - b.tier) > 2) continue;
+            if (Math.abs(a.row - b.row) > 2) continue;
+            const level = getSegLevel(a.imdg_class, b.imdg_class);
+            if (level >= 2) {  // 2+ = ayri tutulmali
+                const key = [a.id, b.id].sort().join('-');
+                if (seen.has(key)) continue;
+                seen.add(key);
+                conflicts.push({
+                    slotA: a, slotB: b,
+                    classA: a.imdg_class, classB: b.imdg_class,
+                    level: level,
+                });
+            }
+        }
+    }
+    return conflicts;
+}
 
 // Tek bay'in icerigini render et (tiers + rows ISO siralamasi)
 function renderBayInner(bay, slots, sharedTiers, hideTierLabel) {
@@ -1041,6 +1127,9 @@ function renderBayList() {
         const flags = [];
         if (mixed) flags.push(`<span class="bl-flag dg" title="${mixed}">⚠ Mix 20/40</span>`);
         if (dg) flags.push(`<span class="bl-flag dg">⚠ DG ${dg}</span>`);
+        // Bu bay'in DG conflict sayisi
+        const bayConflicts = _dgConflicts.filter(c => c.bay === k).length;
+        if (bayConflicts) flags.push(`<span class="bl-flag dg" style="background:#7F1D1D; color:white;" title="Komsu DG uyumsuzlugu">🔥 ${bayConflicts}</span>`);
         if (reefer) flags.push(`<span class="bl-flag reefer">❄ ${reefer}</span>`);
         if (oog) flags.push(`<span class="bl-flag">◫ OOG ${oog}</span>`);
         if (podFilter) flags.push(`<span class="bl-flag" style="background:#0F766E; color:white;">📍 ${escapeHtml(podFilter)}: ${filteredDolu}</span>`);
@@ -1285,6 +1374,8 @@ function renderStowage(data) {
     document.getElementById('stowBays').innerHTML = html;
     // Bay listesi de varsa onu da render et
     _stowageData = data;
+    // DG conflict tespiti — tum bay'ler icin
+    applyDgConflicts(data);
     populatePodFilter(data);
     applyPodFilter();
     if (document.body.classList.contains('stow-view-list')) renderBayList();
@@ -1321,6 +1412,30 @@ function countSlotsForPod(data, pod) {
         slots.forEach(s => { if (s.pod && s.pod.toUpperCase() === pod) n++; });
     });
     return n;
+}
+
+function applyDgConflicts(data) {
+    _dgConflicts = [];
+    if (!data || !data.bays) return;
+    Object.entries(data.bays).forEach(([bay, slots]) => {
+        const conflicts = findDgConflicts(slots);
+        conflicts.forEach(c => {
+            _dgConflicts.push({ ...c, bay });
+        });
+    });
+    // Hucrelere conflict class'ini uygula
+    const conflictSlotIds = new Set();
+    _dgConflicts.forEach(c => {
+        conflictSlotIds.add(c.slotA.id);
+        conflictSlotIds.add(c.slotB.id);
+    });
+    document.querySelectorAll('.stow-cell[data-slot-id], .bdm-cell[data-slot-id]').forEach(el => {
+        const id = parseInt(el.dataset.slotId);
+        el.classList.toggle('dg-conflict', conflictSlotIds.has(id));
+    });
+    // Summary'ye DG conflict count ekle
+    const dgConfElem = document.getElementById('sDgConflict');
+    if (dgConfElem) dgConfElem.textContent = _dgConflicts.length;
 }
 
 function applyPodFilter() {
@@ -1861,6 +1976,47 @@ function renderPlanDiff(data) {
     });
     html += '</tbody></table>';
     document.getElementById('diffBody').innerHTML = html;
+}
+
+// =============== DG CONFLICT MODAL ===============
+function openDgConflicts() {
+    document.getElementById('dgConflictModal').style.display = 'block';
+    renderDgConflicts();
+}
+function closeDgConflicts() { document.getElementById('dgConflictModal').style.display = 'none'; }
+
+function renderDgConflicts() {
+    const body = document.getElementById('dgConflictBody');
+    if (!_dgConflicts || _dgConflicts.length === 0) {
+        body.innerHTML = '<div style="text-align:center; padding:1.5rem; color:#10B981;">✓ Tespit edilen IMDG segregation uyumsuzlugu yok.</div>';
+        return;
+    }
+    let html = `<div style="margin-bottom:0.7rem; padding:0.6rem 0.85rem; background:#FEE2E2; border-radius:6px;">
+        <strong>${_dgConflicts.length}</strong> potansiyel uyumsuz cift tespit edildi.
+        Komsuluk testi: ayni bay icinde tier ±2, row ±2. IMDG Code Vol I Ch 7.2'ye gore segregation level >= 2.
+        <br><small style="opacity:0.9;">Not: bu basit kontrol — gercek IMDG matrisinde class.subdivision (1.4, 5.1 vb) detaylari var. Operator manual dogrulama yapmali.</small>
+    </div>`;
+    html += '<table style="width:100%; border-collapse:collapse;">';
+    html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
+        <th style="padding:0.5rem; text-align:left;">Bay</th>
+        <th style="padding:0.5rem; text-align:left;">Slot A</th>
+        <th style="padding:0.5rem; text-align:center;">Class A</th>
+        <th style="padding:0.5rem; text-align:left;">Slot B</th>
+        <th style="padding:0.5rem; text-align:center;">Class B</th>
+        <th style="padding:0.5rem; text-align:center;">Seg. Lvl</th>
+    </tr></thead><tbody>`;
+    _dgConflicts.forEach(c => {
+        html += `<tr style="border-bottom:1px solid var(--border); background:#FFF1F2;">
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(c.bay)}</td>
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(c.slotA.slot_kodu)}<br><span style="font-size:0.78rem; color:var(--slate);">${escapeHtml(c.slotA.konteyner_no || '')}</span></td>
+            <td style="padding:0.45rem; text-align:center;"><span style="background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:4px; font-weight:600;">${escapeHtml(c.classA)}</span></td>
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(c.slotB.slot_kodu)}<br><span style="font-size:0.78rem; color:var(--slate);">${escapeHtml(c.slotB.konteyner_no || '')}</span></td>
+            <td style="padding:0.45rem; text-align:center;"><span style="background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:4px; font-weight:600;">${escapeHtml(c.classB)}</span></td>
+            <td style="padding:0.45rem; text-align:center; font-weight:700; color:#DC2626;">${c.level}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
 }
 
 // =============== MISMATCH MODAL ===============
