@@ -319,6 +319,7 @@
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
         <button class="btn btn-secondary btn-sm" onclick="exportCoarri(true)" title="Operasyon discharge/load raporu">⬇ COARRI Indir</button>
         <button class="btn btn-secondary btn-sm" onclick="openDischargeSequence()" title="Tahliye sira onerisi (akilli algoritma)">📋 Tahliye Sirasi</button>
+        <button class="btn btn-secondary btn-sm" onclick="openStabilityModal()" title="Yuk dagilimi: bay/tier/row, LCG/VCG/TCG indikator">📊 Stabilite</button>
         <button class="btn btn-secondary btn-sm" onclick="openPlanDiff()" title="Iki stowage plani karsilastir (inbound vs actual)">🔀 Plan Karsilastir</button>
         <button class="btn btn-secondary btn-sm" onclick="openMismatches()" title="Tahliye sirasinda tespit edilen uyumsuzluklar">⚠ Mismatch</button>
         <button class="btn btn-secondary btn-sm" onclick="prepPrint()" title="Bay plani yazdir">🖨 Yazdir</button>
@@ -389,6 +390,17 @@
             <div id="diffBody" style="overflow:auto; padding:0.5rem;">
                 <div class="text-muted" style="padding:1rem; text-align:center;">Yukleniyor...</div>
             </div>
+        </div>
+    </div>
+
+    <!-- Stabilite/Dagilim Modal -->
+    <div id="stabilityModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
+        <div class="card" style="max-width:1100px; width:100%; max-height:92vh; margin:auto; display:flex; flex-direction:column;">
+            <div class="card-header" style="background:#FEF3C7;">
+                <h3 class="card-title" style="color:#92400E;">📊 Stabilite / Yuk Dagilimi (gosterge)</h3>
+                <button class="btn btn-sm btn-secondary" onclick="closeStabilityModal()">X</button>
+            </div>
+            <div id="stabilityBody" style="overflow:auto; padding:1rem;">—</div>
         </div>
     </div>
 
@@ -1561,7 +1573,153 @@ function renderStowage(data) {
     }
 }
 
-// =============== TAHLIYE SIRA ALGORITMASI ===============
+// =============== STABILITE / AGIRLIK DAGILIMI ===============
+// Tam stability hesabi vessel hidrostatik tablosu gerektirir (NaviStow, MACS3
+// gibi yazilimlar). Burada **gosterge** veriyoruz — gercek karar destek icin
+// kaptan + class society tablosu kullanilmali.
+//
+// Hesap:
+//  LCG (Longitudinal CG): bay no agirlikli ortalama (bay 1 bash, 99 kic)
+//  VCG (Vertical CG): tier agirlikli ortalama (02 dip, 92 ust)
+//  TCG (Transverse CG): row agirlikli ortalama (cift=sancak, tek=iskele)
+//  Imbalance: sancak/iskele ton farki, dip/ust ton farki, bash/kic ton farki
+function computeCargoDistribution(data) {
+    let totalWeight = 0;
+    let sumLcg = 0, sumVcg = 0, sumTcgSign = 0;
+    let portWeight = 0, stbdWeight = 0, centerWeight = 0;
+    let deckBelow = 0, deckAbove = 0;
+    const bayWeights = {};   // bay -> total kg
+    const tierWeights = {};  // tier -> total kg
+    let containerCount = 0;
+    let dgCount = 0, reeferCount = 0;
+
+    Object.values(data.bays).forEach(slots => {
+        slots.forEach(s => {
+            if (!s.konteyner_no) return;
+            containerCount++;
+            if (s.is_dg) dgCount++;
+            if (s.is_reefer) reeferCount++;
+            const w = s.weight_kg || 0;
+            totalWeight += w;
+            sumLcg += w * s.bay;
+            sumVcg += w * s.tier;
+            // TCG: ISO 9711 — tek=iskele (negatif), cift=sancak (pozitif), 0=center
+            const tcgPos = s.row === 0 ? 0 : (s.row % 2 === 0 ? s.row : -s.row);
+            sumTcgSign += w * tcgPos;
+            if (s.row === 0) centerWeight += w;
+            else if (s.row % 2 === 0) stbdWeight += w;
+            else portWeight += w;
+            if (s.tier >= 60) deckAbove += w;
+            else deckBelow += w;
+            bayWeights[s.bay] = (bayWeights[s.bay] || 0) + w;
+            tierWeights[s.tier] = (tierWeights[s.tier] || 0) + w;
+        });
+    });
+
+    // Imbalance yuzdesi: ton fark / total
+    const transversePct = totalWeight ? ((stbdWeight - portWeight) / totalWeight * 100) : 0;
+    const verticalPct = totalWeight ? ((deckAbove - deckBelow) / totalWeight * 100) : 0;
+
+    return {
+        totalWeight, containerCount, dgCount, reeferCount,
+        lcg: totalWeight ? sumLcg / totalWeight : 0,
+        vcg: totalWeight ? sumVcg / totalWeight : 0,
+        tcg: totalWeight ? sumTcgSign / totalWeight : 0,
+        portWeight, stbdWeight, centerWeight,
+        deckBelow, deckAbove,
+        transversePct, verticalPct,
+        bayWeights, tierWeights,
+    };
+}
+
+function openStabilityModal() {
+    if (!_stowageData) {
+        showAlert('Stowage data yok', 'error');
+        return;
+    }
+    const dist = computeCargoDistribution(_stowageData);
+    renderStabilityModal(dist);
+    document.getElementById('stabilityModal').style.display = 'block';
+}
+function closeStabilityModal() { document.getElementById('stabilityModal').style.display = 'none'; }
+
+function renderStabilityModal(d) {
+    const body = document.getElementById('stabilityBody');
+    if (!d.containerCount) {
+        body.innerHTML = '<div class="text-muted" style="text-align:center; padding:1rem;">Konteyner yok.</div>';
+        return;
+    }
+
+    // Trim (transverse) durumu
+    const trimAbs = Math.abs(d.transversePct);
+    let trimAlert = '';
+    if (trimAbs > 10) trimAlert = '<span style="background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:4px; font-size:0.78rem; font-weight:600;">⚠ KRITIK</span>';
+    else if (trimAbs > 5) trimAlert = '<span style="background:#FEF3C7; color:#92400E; padding:2px 8px; border-radius:4px; font-size:0.78rem; font-weight:600;">⚠ Dikkat</span>';
+    else trimAlert = '<span style="background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:4px; font-size:0.78rem; font-weight:600;">✓ Dengeli</span>';
+
+    // Bay weight bar chart
+    const bayKeys = Object.keys(d.bayWeights).sort((a, b) => parseInt(a) - parseInt(b));
+    const maxBayW = Math.max(...Object.values(d.bayWeights));
+    const bayChart = bayKeys.map(b => {
+        const w = d.bayWeights[b];
+        const pct = maxBayW > 0 ? (w / maxBayW * 100) : 0;
+        return `<div style="display:flex; align-items:center; gap:0.5rem; font-size:0.78rem; padding:1px 0;">
+            <span style="width:55px; font-family:monospace; color:var(--slate);">Bay ${b}</span>
+            <div style="flex:1; background:#E2E8F0; height:14px; border-radius:3px; overflow:hidden;">
+                <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, #00A0A4, #00D4D8);"></div>
+            </div>
+            <span style="width:60px; text-align:right; font-family:monospace;">${Math.round(w/1000)}t</span>
+        </div>`;
+    }).join('');
+
+    body.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.85rem; margin-bottom:1rem;">
+            <div style="background:#F8FAFC; padding:0.85rem; border-radius:8px; border-left:4px solid #00A0A4;">
+                <div style="font-size:0.78rem; color:var(--slate); text-transform:uppercase;">Toplam Yuk</div>
+                <div style="font-size:1.7rem; font-weight:700; color:var(--ocean);">${Math.round(d.totalWeight/1000).toLocaleString('tr-TR')} <span style="font-size:0.95rem; color:var(--slate);">ton</span></div>
+                <div style="font-size:0.78rem; color:var(--slate); margin-top:0.2rem;">${d.containerCount} konteyner${d.dgCount ? ' · ⚠ '+d.dgCount+' DG' : ''}${d.reeferCount ? ' · ❄ '+d.reeferCount : ''}</div>
+            </div>
+            <div style="background:#F8FAFC; padding:0.85rem; border-radius:8px; border-left:4px solid #3B82F6;">
+                <div style="font-size:0.78rem; color:var(--slate); text-transform:uppercase;">Iskele / Sancak ${trimAlert}</div>
+                <div style="font-size:1.4rem; font-weight:700; color:var(--ocean);">
+                    ${Math.round(d.portWeight/1000)}t <span style="color:var(--slate);">/</span> ${Math.round(d.stbdWeight/1000)}t
+                </div>
+                <div style="font-size:0.78rem; color:var(--slate); margin-top:0.2rem;">
+                    Imbalance: <strong>${d.transversePct >= 0 ? 'sancak' : 'iskele'} +${Math.abs(d.transversePct).toFixed(1)}%</strong>
+                    ${d.centerWeight ? ' · merkez '+Math.round(d.centerWeight/1000)+'t' : ''}
+                </div>
+            </div>
+            <div style="background:#F8FAFC; padding:0.85rem; border-radius:8px; border-left:4px solid #8B5CF6;">
+                <div style="font-size:0.78rem; color:var(--slate); text-transform:uppercase;">Deck Alti / Ustu</div>
+                <div style="font-size:1.4rem; font-weight:700; color:var(--ocean);">
+                    ${Math.round(d.deckBelow/1000)}t <span style="color:var(--slate);">/</span> ${Math.round(d.deckAbove/1000)}t
+                </div>
+                <div style="font-size:0.78rem; color:var(--slate); margin-top:0.2rem;">
+                    VCG indikator: ${d.verticalPct >= 0 ? 'ust agir' : 'alt agir'} (${Math.abs(d.verticalPct).toFixed(0)}%)
+                </div>
+            </div>
+            <div style="background:#F8FAFC; padding:0.85rem; border-radius:8px; border-left:4px solid #F59E0B;">
+                <div style="font-size:0.78rem; color:var(--slate); text-transform:uppercase;">CG Indikator</div>
+                <div style="font-size:0.92rem; line-height:1.5; margin-top:0.3rem;">
+                    LCG ≈ Bay <strong>${d.lcg.toFixed(1)}</strong><br>
+                    VCG ≈ Tier <strong>${d.vcg.toFixed(0)}</strong><br>
+                    TCG ≈ Row <strong>${d.tcg.toFixed(2)}</strong> ${d.tcg > 0.5 ? '(sancak)' : d.tcg < -0.5 ? '(iskele)' : '(merkez)'}
+                </div>
+            </div>
+        </div>
+
+        <div style="background:#FEF3C7; padding:0.6rem 0.85rem; border-radius:6px; font-size:0.82rem; margin-bottom:1rem;">
+            <strong>⚠ Bu basit gosterge — gercek stability hesabi vessel hidrostatik tablosu gerektirir.</strong>
+            Lightship CG, ballast tank durumu, fuel/water tank, ve free-surface effect dahil edilmedi.
+            Operasyonel karar kaptanın stabiliteryazılımı (NaviStow / MACS3 / LoadStar) ile dogrulanmali.
+        </div>
+
+        <h4 style="margin:0.7rem 0 0.4rem; font-size:0.95rem; color:var(--ocean);">Bay-by-Bay Ağırlık Dağılımı</h4>
+        <div style="background:white; padding:0.7rem; border:1px solid var(--border); border-radius:6px; max-height:50vh; overflow:auto;">
+            ${bayChart}
+        </div>
+    `;
+}
 // Operatorun hangi slot'tan baslayacagini onerir.
 // Oncelik kurallari (skor en dusuk = once):
 //  1) Deck ustu (tier >= 60) once — vinc ulasimi kolay
