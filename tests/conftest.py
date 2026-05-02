@@ -282,3 +282,123 @@ def make_customer_tariff(db):
         return ct
 
     return _make
+
+
+@pytest.fixture
+def make_user(db):
+    """User factory fixture (conftest'te paylasilan)."""
+    from app.models import User
+    from app.auth import hash_password
+
+    def _make(
+        kullanici_adi: str = "testuser",
+        parola: str = "test1234",
+        rol: str = "admin",
+        aktif: bool = True,
+        ad_soyad: str = None,
+        eposta: str = None,
+        tenant_id: int = 1,
+        customer_id: int = None,
+    ):
+        u = User(
+            tenant_id=tenant_id,
+            kullanici_adi=kullanici_adi,
+            parola_hash=hash_password(parola),
+            rol=rol,
+            aktif=aktif,
+            ad_soyad=ad_soyad,
+            eposta=eposta,
+            customer_id=customer_id,
+        )
+        db.add(u)
+        db.flush()
+        return u
+
+    return _make
+
+
+@pytest.fixture
+def auth_client(client, make_user):
+    """Login yapilmis TestClient — admin kullanici ile."""
+    user = make_user(kullanici_adi="testadmin", parola="admin1234", rol="admin")
+    r = client.post("/api/auth/login", json={
+        "kullanici_adi": "testadmin",
+        "parola": "admin1234",
+    })
+    assert r.status_code == 200, f"Login failed: {r.status_code} {r.text}"
+    return client
+
+
+@pytest.fixture
+def make_vessel_call(db):
+    """VesselCall factory."""
+    from app.models import VesselCall, Vessel
+
+    def _make(
+        vessel_ad: str = "M/V TEST",
+        sefer_no: str = "TEST-001",
+        durum: str = "alongside",
+        tenant_id: int = 1,
+        **extra,
+    ):
+        # Vessel
+        v = Vessel(
+            tenant_id=tenant_id,
+            ad=vessel_ad,
+            tip="container",
+            imo=1234567,
+        )
+        db.add(v)
+        db.flush()
+
+        call = VesselCall(
+            tenant_id=tenant_id,
+            vessel_id=v.id,
+            sefer_no=sefer_no,
+            durum=durum,
+            tip="container",
+            **extra,
+        )
+        db.add(call)
+        db.flush()
+        return call
+
+    return _make
+
+
+@pytest.fixture
+def make_cfs_request(db):
+    """CfsRequest factory."""
+    from app.models import CfsRequest
+
+    def _make(
+        talep_no: str = None,
+        tip: str = "stripping",
+        durum: str = "operasyonda",
+        customer_id: int = None,
+        konteyner_no: str = "TCLU1234567",
+        paket_sayisi: int = 1,
+        toplam_agirlik_kg: float = 1000.0,
+        tenant_id: int = 1,
+        **extra,
+    ):
+        from datetime import datetime
+        if not talep_no:
+            talep_no = f"CFS-TEST-{datetime.utcnow().strftime('%H%M%S%f')[:8]}"
+        cfs = CfsRequest(
+            tenant_id=tenant_id,
+            talep_no=talep_no,
+            tip=tip,
+            durum=durum,
+            customer_id=customer_id,
+            konteyner_no=konteyner_no,
+            paket_sayisi=paket_sayisi,
+            toplam_agirlik_kg=toplam_agirlik_kg,
+            olusturan_kullanici="test",
+            **extra,
+        )
+        db.add(cfs)
+        db.flush()
+        return cfs
+
+    return _make
