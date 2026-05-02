@@ -79,10 +79,10 @@ def upgrade():
         sa.ForeignKeyConstraint(["onaylayan_user_id"], ["users.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["created_by_user_id"], ["users.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["vessel_service_id"], ["vessel_services.id"], ondelete="SET NULL"),
-        sa.UniqueConstraint("is_emri_no"),
     )
     op.create_index("ix_work_orders_tenant_id", "work_orders", ["tenant_id"])
-    op.create_index("ix_work_orders_is_emri_no", "work_orders", ["is_emri_no"])
+    # is_emri_no — model'de unique=True + index=True -> tek unique index
+    op.create_index("ix_work_orders_is_emri_no", "work_orders", ["is_emri_no"], unique=True)
     op.create_index("ix_work_orders_service_request_id", "work_orders", ["service_request_id"])
     op.create_index("ix_work_orders_vessel_call_id", "work_orders", ["vessel_call_id"])
     op.create_index("ix_work_orders_container_id", "work_orders", ["container_id"])
