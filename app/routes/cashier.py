@@ -443,3 +443,58 @@ def cash_report(
         "ozet": ozet,
         "hareketler": hareketler,
     }
+
+
+# ============================================================
+# Faz 13d — Bekleyen 3. sahis talepleri (vezne icin)
+# ============================================================
+
+@router.get("/pending-3sahis")
+def pending_3sahis_requests(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_veznedar),
+):
+    """Vezne dashboard — odeme bekleyen 3. sahis talepleri.
+
+    Veznedar bu listeyi gorur, musteri parayi getirince /odeme-onay ile
+    onaylar -> CFS otomatik acilir, operasyon basliyor.
+    """
+    from app.models import ServiceRequest
+
+    # Bekleyen 3.sahis talepleri (musteri tipi acente degil + odeme beklemede)
+    rows = (
+        db.query(ServiceRequest, Customer)
+        .outerjoin(Customer, Customer.id == ServiceRequest.customer_id)
+        .filter(ServiceRequest.odeme_durumu == "beklemede")
+        .filter(ServiceRequest.durum != "iptal")
+        .order_by(ServiceRequest.talep_tarihi.desc())
+        .limit(200)
+        .all()
+    )
+
+    out = []
+    for sr, cust in rows:
+        cust_tip = (cust.tip if cust else "1_sahis") or "1_sahis"
+        # Sadece 3. sahis ve 1. sahis (acente'nin odemesi farkli akista)
+        if cust_tip == "acente":
+            continue
+        out.append({
+            "id": sr.id,
+            "talep_no": sr.talep_no,
+            "kategori": sr.kategori,
+            "baslik": sr.baslik,
+            "musteri_id": sr.customer_id,
+            "musteri_unvan": cust.unvan if cust else "—",
+            "musteri_tip": cust_tip,
+            "iletisim_telefon": sr.iletisim_telefon,
+            "iletisim_eposta": sr.iletisim_eposta,
+            "planlanan_tarih": sr.planlanan_tarih.isoformat() if sr.planlanan_tarih else None,
+            "talep_tarihi": sr.talep_tarihi.isoformat(),
+            "konteyner_no": None,  # SR'da yok, talep formundan geliyor
+            "bl_no": sr.bl_no,
+            "aciklama": sr.aciklama,
+        })
+    return {
+        "toplam": len(out),
+        "items": out,
+    }

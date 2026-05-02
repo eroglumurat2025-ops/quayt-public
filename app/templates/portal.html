@@ -249,9 +249,18 @@
 
         <div id="talepError" style="color:#DC2626; font-size:0.85rem; margin-top:0.6rem; min-height:1.2em;"></div>
 
-        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
-            <button class="btn btn-secondary" onclick="closeTalepModal()">İptal</button>
-            <button id="talepSaveBtn" class="btn btn-primary" onclick="submitTalep()">Talep Gönder</button>
+        <!-- Faz 13c: Fiyat tahmini -->
+        <div id="talepFiyatBox" style="display:none; margin-top:0.8rem; padding:0.8rem; background:#F0F9FF; border-radius:6px; border:1px solid #BAE6FD;">
+            <div style="font-weight:600; color:#0E7490; margin-bottom:0.4rem;">💰 Fiyat Tahmini</div>
+            <div id="talepFiyatDetay" style="font-size:0.85rem;"></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
+            <button class="btn btn-secondary" onclick="getFiyatTahmin()" style="background:#06B6D4; color:white;">💰 Fiyat Tahmin Et</button>
+            <div style="display:flex; gap:0.5rem;">
+                <button class="btn btn-secondary" onclick="closeTalepModal()">İptal</button>
+                <button id="talepSaveBtn" class="btn btn-primary" onclick="submitTalep()">Talep Gönder</button>
+            </div>
         </div>
     </div>
 </div>
@@ -553,7 +562,7 @@ async function loadRequests() {
         }
         let html = '<table style="width:100%;"><thead><tr>'
             + '<th>Talep No</th><th>Kategori</th><th>Başlık</th>'
-            + '<th>Öncelik</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+            + '<th>Öncelik</th><th>Durum</th><th>CFS / Fatura</th><th>Tarih</th></tr></thead><tbody>';
         list.forEach(t => {
             const dur = t.durum === 'yeni' ? '#0EA5E9'
                       : t.durum === 'atandi' ? '#7C3AED'
@@ -564,12 +573,30 @@ async function loadRequests() {
             const odeme = t.odeme_durumu === 'beklemede'
                 ? '<br><span style="color:#F59E0B; font-size:0.7rem;">⏳ Ödeme bekleniyor</span>'
                 : '';
+
+            // Faz 13b: CFS + Fatura görünürlüğü
+            let cfsFatHtml = '<span class="text-muted" style="font-size:0.75rem;">—</span>';
+            if (t.fatura) {
+                cfsFatHtml = `
+                    <div style="font-size:0.78rem;">
+                        <a href="${t.fatura.pdf_url}" target="_blank" style="color:#10B981; font-weight:600;">📄 ${escapeHtml(t.fatura.fatura_no)}</a><br>
+                        <span style="color:#0E7490; font-weight:600;">$${t.fatura.tutar_usd.toFixed(2)}</span>
+                        <span style="color:var(--slate); font-size:0.7rem;">/ ${t.fatura.tutar_tl.toFixed(2)} TL</span>
+                    </div>`;
+            } else if (t.cfs) {
+                const cfsDur = t.cfs.durum;
+                const cfsColor = cfsDur === 'tamamlandi' ? '#8B5CF6' : cfsDur === 'operasyonda' ? '#10B981' : '#3B82F6';
+                cfsFatHtml = `<span style="font-family:monospace; font-size:0.78rem;">${escapeHtml(t.cfs.talep_no)}</span><br>
+                              <span style="background:${cfsColor}22; color:${cfsColor}; padding:0.1rem 0.4rem; border-radius:3px; font-size:0.7rem; font-weight:600;">${escapeHtml(cfsDur)}</span>`;
+            }
+
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(t.talep_no)}</td>
                 <td>${escapeHtml(t.kategori)}</td>
                 <td>${escapeHtml(t.baslik)}${t.aciklama ? '<br><span style="font-size:0.78rem; color:var(--slate);">'+escapeHtml(t.aciklama.slice(0,80))+(t.aciklama.length>80?'…':'')+'</span>' : ''}</td>
                 <td><span style="background:${onc}22; color:${onc}; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600;">${escapeHtml(t.oncelik)}</span></td>
                 <td><span style="background:${dur}22; color:${dur}; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600;">${escapeHtml(t.durum)}</span>${odeme}</td>
+                <td>${cfsFatHtml}</td>
                 <td class="text-muted">${new Date(t.talep_tarihi).toLocaleDateString('tr-TR')}</td>
             </tr>`;
         });
@@ -646,6 +673,57 @@ function openTalepModal() {
 }
 function closeTalepModal() {
     document.getElementById('talepModal').style.display = 'none';
+}
+
+// Faz 13c — Fiyat tahmini
+async function getFiyatTahmin() {
+    const errEl = document.getElementById('talepError');
+    errEl.textContent = '';
+    const fbox = document.getElementById('talepFiyatBox');
+    const fdetay = document.getElementById('talepFiyatDetay');
+    fbox.style.display = 'block';
+    fdetay.innerHTML = '<em>Hesaplanıyor...</em>';
+
+    const payload = {
+        kategori: document.getElementById('t_kategori').value,
+        oncelik: document.getElementById('t_oncelik').value,
+        baslik: document.getElementById('t_baslik').value.trim() || 'tahmin',
+        aciklama: null,
+        bl_no: document.getElementById('t_bl_no').value.trim() || null,
+    };
+    try {
+        const r = await fetch('/api/portal/talep-fiyat-tahmin', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (!r.ok) {
+            const err = await r.json().catch(() => ({}));
+            fdetay.innerHTML = `<span style="color:#DC2626;">Hata: ${escapeHtml(err.detail||'tahmin yapilamadi')}</span>`;
+            return;
+        }
+        const d = await r.json();
+        if (d.tahmin_yapilamadi) {
+            fdetay.innerHTML = `<span style="color:#92400E;">⚠ ${escapeHtml(d.sebep)}</span>`;
+            return;
+        }
+        fdetay.innerHTML = `
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                <div><b>Hizmet:</b> ${escapeHtml(d.hizmet_adi)}</div>
+                <div><b>Tip:</b> ${escapeHtml(d.musteri_tip)}</div>
+                <div><b>Birim Fiyat:</b> $${d.birim_fiyat_usd.toFixed(2)}</div>
+                <div><b>Ara Toplam:</b> $${d.ara_toplam_usd.toFixed(2)}</div>
+                <div><b>KDV (%${d.kdv_pct}):</b> $${d.kdv_usd.toFixed(2)}</div>
+                <div style="grid-column:1/-1; padding-top:0.4rem; border-top:1px solid #BAE6FD; margin-top:0.4rem;">
+                    <b style="color:#0E7490; font-size:1.05rem;">Genel Toplam: $${d.genel_toplam_usd.toFixed(2)}</b>
+                    <span style="color:#6B7280;"> / TRY ${d.genel_toplam_tl.toFixed(2)}</span>
+                </div>
+            </div>
+            ${d.uyari ? `<div style="margin-top:0.5rem; font-size:0.78rem; color:#92400E;">⚠ ${escapeHtml(d.uyari)}</div>` : ''}
+        `;
+    } catch (e) {
+        fdetay.innerHTML = `<span style="color:#DC2626;">Bağlantı hatası</span>`;
+    }
 }
 
 async function submitTalep() {

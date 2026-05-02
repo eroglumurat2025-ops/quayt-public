@@ -529,12 +529,13 @@ def my_requests(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_musteri),
 ):
-    """Musterinin gonderdigi talepler — durum takibi.
+    """Musterinin gonderdigi talepler + bagli CFS + fatura takibi.
 
-    Acente/3.sahis taleplerinin yasam dongusu: talep -> islemde -> tamamlandi.
-    Saha tarafinda puantor el terminalinden gerceklesmesi yapilir; CFS modulunden
-    takip edilir. Rihtim operasyon is emri (WorkOrder) ayri bir surec.
+    3.sahis musteri: talep -> CFS -> tamamlandi -> Calculation kesinlesmis -> Invoice (pesin)
+    Acente: talep -> CFS -> tamamlandi -> Calculation taslak (sefer kalkisinda toplu)
     """
+    from app.models import CfsRequest, Calculation, Invoice
+
     cid = _resolve_customer_id(current_user, db)
     rows = (
         db.query(ServiceRequest)
@@ -543,8 +544,53 @@ def my_requests(
         .limit(limit)
         .all()
     )
-    return [
-        {
+    sr_ids = [r.id for r in rows]
+
+    # Bagli CFS'leri map'le
+    cfs_map: dict = {}
+    if sr_ids:
+        for c in (
+            db.query(CfsRequest)
+            .filter(CfsRequest.service_request_id.in_(sr_ids))
+            .all()
+        ):
+            cfs_map[c.service_request_id] = c
+
+    # Bagli Calculation + Invoice'lari da map'le (CFS'in kaynagi olarak)
+    cfs_ids = [c.id for c in cfs_map.values()]
+    calc_map: dict = {}
+    inv_map: dict = {}
+    if cfs_ids:
+        # CFS bazli Calculation match: kapsam_aciklamasi + ek_bilgi.cfs_id
+        # CalculationItem.kaynak_tip='cfs' + kaynak_id mucalasi
+        from app.models import CalculationItem
+        rows_ci = (
+            db.query(Calculation, CalculationItem)
+            .join(CalculationItem, CalculationItem.calculation_id == Calculation.id)
+            .filter(CalculationItem.kaynak_tip == "cfs")
+            .filter(CalculationItem.kaynak_id.in_(cfs_ids))
+            .all()
+        )
+        for calc, item in rows_ci:
+            calc_map[item.kaynak_id] = calc
+
+        calc_ids = [c.id for c in calc_map.values()]
+        if calc_ids:
+            for inv in (
+                db.query(Invoice)
+                .filter(Invoice.calculation_id.in_(calc_ids))
+                .filter(Invoice.durum == "kesinlesmis")
+                .all()
+            ):
+                inv_map[inv.calculation_id] = inv
+
+    out = []
+    for r in rows:
+        cfs = cfs_map.get(r.id)
+        calc = calc_map.get(cfs.id) if cfs else None
+        inv = inv_map.get(calc.id) if calc else None
+
+        out.append({
             "id": r.id,
             "talep_no": r.talep_no,
             "kategori": r.kategori,
@@ -558,9 +604,120 @@ def my_requests(
             "talep_tarihi": r.talep_tarihi.isoformat(),
             "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
             "atanan_kullanici": r.atanan_kullanici,
+            "cfs": {
+                "id": cfs.id,
+                "talep_no": cfs.talep_no,
+                "tip": cfs.tip,
+                "durum": cfs.durum,
+            } if cfs else None,
+            "tahakkuk": {
+                "id": calc.id,
+                "ref_no": calc.ref_no,
+                "durum": calc.durum,
+                "tutar_usd": calc.genel_toplam_usd,
+            } if calc else None,
+            "fatura": {
+                "id": inv.id,
+                "fatura_no": inv.fatura_no,
+                "tutar_usd": inv.genel_toplam_usd,
+                "tutar_tl": inv.genel_toplam_tl,
+                "pdf_url": f"/api/invoices/{inv.id}/pdf",
+            } if inv else None,
+        })
+    return out
+
+
+@router.post("/talep-fiyat-tahmin")
+def talep_fiyat_tahmin(
+    payload: TalepCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Faz 13c — Talep formu icinden fiyat tahmini (DB'ye yazmadan).
+
+    Musteri talep gondermeden ne odeyecegini gorur. 3.sahis icin onemli
+    cunku odeme yaparak talebi onaylar; pesin tutari onceden bilmek lazim.
+
+    Mantik:
+      - kategori -> hizmet_kodu prefix mapping (cfs_calculation.py ile ayni)
+      - Service.hizmet_kodu match
+      - ServiceRate (yil + opsiyonel kont_tip) -> birim_fiyat
+      - miktar = paket_sayisi varsa o, yoksa 1
+      - tutar = miktar * birim_fiyat
+      - kdv = %20 varsayim
+    """
+    from app.services.cfs_calculation import (
+        SR_KATEGORI_HIZMET_MAP, _find_service_by_kod, _service_rate_for,
+    )
+    from app.models import Container
+
+    cid = _resolve_customer_id(current_user, db)
+    cust = db.query(Customer).filter(Customer.id == cid).first()
+    cust_tip = (cust.tip if cust else "1_sahis") or "1_sahis"
+
+    # Hizmet kodu mapping
+    hizmet_kodu_prefix = SR_KATEGORI_HIZMET_MAP.get(payload.kategori)
+    if not hizmet_kodu_prefix:
+        return {
+            "tahmin_yapilamadi": True,
+            "sebep": f"'{payload.kategori}' kategorisi icin fiyat tahmini yapilamiyor",
+            "musteri_tip": cust_tip,
         }
-        for r in rows
-    ]
+
+    service = _find_service_by_kod(db, hizmet_kodu_prefix)
+    if not service:
+        return {
+            "tahmin_yapilamadi": True,
+            "sebep": f"Hizmet katalogunda eslesme yok ({hizmet_kodu_prefix})",
+            "musteri_tip": cust_tip,
+            "hizmet_kodu_aranan": hizmet_kodu_prefix,
+        }
+
+    # Konteyner varsa kont_tip al
+    cont = None
+    if payload.container_id:
+        cont = db.query(Container).filter(
+            Container.id == payload.container_id,
+            Container.customer_id == cid,
+        ).first()
+
+    rate = _service_rate_for(db, service, cont.tip if cont else None)
+    if not rate:
+        return {
+            "tahmin_yapilamadi": True,
+            "sebep": "Bu hizmet icin guncel tarife bulunamadi",
+            "hizmet_adi": service.hizmet_adi,
+            "musteri_tip": cust_tip,
+        }
+
+    miktar = 1.0
+    birim_fiyat = float(rate.birim_fiyat_usd or 0)
+    tutar_usd = round(miktar * birim_fiyat, 2)
+    kdv_pct = 20.0
+    kdv_usd = round(tutar_usd * (kdv_pct / 100.0), 2)
+    genel_usd = round(tutar_usd + kdv_usd, 2)
+    kur_usd_tl = 38.5  # TODO: Faz 14'te ayar tablosundan
+    genel_tl = round(genel_usd * kur_usd_tl, 2)
+
+    return {
+        "tahmin_yapilamadi": False,
+        "musteri_tip": cust_tip,
+        "hizmet_adi": service.hizmet_adi,
+        "hizmet_kodu": service.hizmet_kodu,
+        "kont_tip": cont.tip if cont else None,
+        "miktar": miktar,
+        "miktar_birim": "adet",
+        "birim_fiyat_usd": birim_fiyat,
+        "ara_toplam_usd": tutar_usd,
+        "kdv_pct": kdv_pct,
+        "kdv_usd": kdv_usd,
+        "genel_toplam_usd": genel_usd,
+        "genel_toplam_tl": genel_tl,
+        "uyari": (
+            "Bu fiyat tahmindir; kesin tutar talep onaylandiktan sonra olusur. "
+            + ("3. sahis musteri olarak pesin odeme yapmaniz gerekir." if cust_tip == "3_sahis" else "")
+        ),
+    }
 
 
 @router.post("/request", status_code=201)

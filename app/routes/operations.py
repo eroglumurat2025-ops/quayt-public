@@ -201,12 +201,27 @@ def cfs_complete(
     db.commit(); db.refresh(r)
     resp = _cfs_resp(r)
     if auto_calc:
+        # Faz 13a: 3.sahis icin Invoice'i de bul (cfs_calculation.py olusturdu)
+        from app.models import Invoice
+        auto_inv = (
+            db.query(Invoice)
+            .filter(Invoice.calculation_id == auto_calc.id)
+            .filter(Invoice.durum == "kesinlesmis")
+            .first()
+        )
         resp["tahakkuk"] = {
             "id": auto_calc.id,
             "ref_no": auto_calc.ref_no,
             "durum": auto_calc.durum,
             "tutar_usd": auto_calc.genel_toplam_usd,
         }
+        if auto_inv:
+            resp["fatura"] = {
+                "id": auto_inv.id,
+                "fatura_no": auto_inv.fatura_no,
+                "genel_toplam_usd": auto_inv.genel_toplam_usd,
+                "pdf_url": f"/api/invoices/{auto_inv.id}/pdf",
+            }
     return resp
 
 

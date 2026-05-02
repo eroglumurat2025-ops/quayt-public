@@ -28,6 +28,7 @@ from app.models import (
     CfsRequest, Calculation, CalculationItem,
     Customer, Service, ServiceRate,
     ServiceRequest,
+    Invoice, InvoiceItem,
 )
 
 
@@ -313,4 +314,86 @@ def auto_create_calc_for_cfs(
     calc.genel_toplam_tl = round(calc.genel_toplam_usd * calc.kur_usd_tl, 2)
 
     db.flush()
+
+    # Faz 13a — 3.sahis ise otomatik Invoice (pesin makbuz)
+    if cust_tip == "3_sahis" and durum == "kesinlesmis":
+        _create_invoice_for_calc_3sahis(db, calc, customer)
+
     return calc
+
+
+def _next_invoice_no(db: Session) -> str:
+    """FTR-YYYY-NNNN format."""
+    yil = datetime.utcnow().year
+    prefix = f"FTR-{yil}-"
+    last = (
+        db.query(Invoice)
+        .filter(Invoice.fatura_no.like(prefix + "%"))
+        .order_by(desc(Invoice.id))
+        .first()
+    )
+    n = 1
+    if last:
+        try:
+            n = int(last.fatura_no.rsplit("-", 1)[1]) + 1
+        except (ValueError, IndexError):
+            n = (last.id or 0) + 1
+    return f"{prefix}{n:04d}"
+
+
+def _create_invoice_for_calc_3sahis(
+    db: Session, calc: Calculation, customer: Customer
+) -> Invoice:
+    """3.sahis Calculation'i icin otomatik Invoice (pesin odeme makbuzu).
+
+    NOT: db.commit() yapilmaz — caller commit eder. Sadece flush.
+    """
+    fatura_no = _next_invoice_no(db)
+    items = list(calc.items)
+
+    inv = Invoice(
+        tenant_id=calc.tenant_id or 1,
+        fatura_no=fatura_no,
+        calculation_id=calc.id,
+        tarih=datetime.utcnow(),
+        musteri_id=customer.id,
+        musteri_unvan=customer.unvan,
+        musteri_vergi_no=customer.vergi_no,
+        musteri_vergi_dairesi=customer.vergi_dairesi,
+        musteri_adres=customer.adres,
+        gemi_adi=calc.gemi_adi,
+        sefer_no=calc.sefer_no,
+        ref_no=calc.ref_no,
+        kdv_pct=calc.kdv_pct or 20.0,
+        kur_usd_tl=calc.kur_usd_tl or 38.5,
+        kur_eur_usd=calc.kur_eur_usd or 1.08,
+        ara_toplam_usd=calc.toplam_usd or 0.0,
+        kdv_usd=calc.kdv_usd or 0.0,
+        genel_toplam_usd=calc.genel_toplam_usd or 0.0,
+        genel_toplam_tl=calc.genel_toplam_tl or 0.0,
+        durum="kesinlesmis",
+        aciklama=(
+            f"3. sahis pesin odeme. CFS otomatik makbuz. "
+            f"Tahakkuk: {calc.ref_no}"
+        ),
+        olusturan_kullanici="system",
+    )
+    db.add(inv)
+    db.flush()
+
+    for idx, ci in enumerate(items, start=1):
+        db.add(InvoiceItem(
+            invoice_id=inv.id,
+            calculation_item_id=ci.id,
+            sira=idx,
+            hizmet_kodu=ci.hizmet_kodu,
+            hizmet_adi=ci.hizmet_adi,
+            miktar=float(ci.miktar or 0),
+            miktar_birim=ci.miktar_birim or "adet",
+            birim_fiyat=float(ci.birim_fiyat or 0),
+            tutar_usd=float(ci.tutar_usd or 0),
+            tutar_tl=float(ci.tutar_tl or 0),
+            aciklama=ci.aciklama,
+        ))
+    db.flush()
+    return inv

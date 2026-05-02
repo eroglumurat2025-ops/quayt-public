@@ -180,7 +180,21 @@
         <p class="page-subtitle">Hesap goruntuleme ve tahsilat</p>
     </div>
     <div class="flex gap-1">
+        <button class="btn btn-secondary" onclick="loadPending3Sahis()">🔄 Bekleyen Talepler</button>
         <button class="btn btn-secondary" onclick="openCashReport()">Kasa Raporu</button>
+    </div>
+</div>
+
+<!-- Faz 13d — Bekleyen 3.sahis talepleri -->
+<div class="card" style="margin-bottom:1rem; border-left:4px solid #F59E0B;">
+    <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 class="card-title">⏳ Ödeme Bekleyen 3. Şahıs Talepleri <span id="pending3Count" style="font-size:0.85rem; color:#92400E;"></span></h2>
+        <small class="text-muted">Para tahsil edildiği anda "Onayla" → CFS otomatik açılır</small>
+    </div>
+    <div class="card-body" style="padding:0;">
+        <div id="pending3List" style="overflow-x:auto;">
+            <div class="text-muted" style="padding:1rem;">Yükleniyor...</div>
+        </div>
     </div>
 </div>
 
@@ -871,9 +885,90 @@
     }
     setInterval(refocusLookup, 1500);
 
+    // Faz 13d — Bekleyen 3.sahis talepleri
+    async function loadPending3Sahis() {
+        try {
+            const r = await fetch('/api/cashier/pending-3sahis');
+            if (!r.ok) throw new Error();
+            const d = await r.json();
+            const el = document.getElementById('pending3List');
+            const cntEl = document.getElementById('pending3Count');
+            cntEl.textContent = d.toplam ? `(${d.toplam} bekliyor)` : '(yok)';
+            if (!d.items.length) {
+                el.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bekleyen 3.şahıs talebi yok 🎉</div>';
+                return;
+            }
+            el.innerHTML = `<table style="width:100%; font-size:0.85rem;">
+                <thead><tr>
+                    <th>Talep No</th>
+                    <th>Müşteri</th>
+                    <th>Kategori</th>
+                    <th>Başlık</th>
+                    <th>Planlanan</th>
+                    <th>İletişim</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>${d.items.map(t => `<tr>
+                    <td><b style="font-family:monospace;">${escapeHtml(t.talep_no)}</b></td>
+                    <td>${escapeHtml(t.musteri_unvan)} <small style="color:var(--slate);">(${escapeHtml(t.musteri_tip)})</small></td>
+                    <td>${escapeHtml(t.kategori)}</td>
+                    <td>${escapeHtml(t.baslik || '')}</td>
+                    <td>${t.planlanan_tarih ? new Date(t.planlanan_tarih).toLocaleDateString('tr-TR') : '—'}</td>
+                    <td style="font-size:0.78rem;">${escapeHtml(t.iletisim_telefon || '—')}<br><span class="text-muted">${escapeHtml(t.iletisim_eposta || '')}</span></td>
+                    <td>
+                        <button class="btn btn-success btn-sm" onclick="approveOdeme(${t.id}, '${escapeHtml(t.talep_no)}')">✓ Ödeme Onayla</button>
+                        <button class="btn btn-secondary btn-sm" onclick="iptalOdeme(${t.id}, '${escapeHtml(t.talep_no)}')" style="margin-left:0.3rem;">⊘ İptal</button>
+                    </td>
+                </tr>`).join('')}</tbody></table>`;
+        } catch {
+            document.getElementById('pending3List').innerHTML = '<div class="text-muted" style="padding:1rem;">Yüklenemedi</div>';
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function approveOdeme(talepId, talepNo) {
+        if (!confirm(`${talepNo} ödemesi alındı mı? Onaylanırsa CFS otomatik açılır.`)) return;
+        const r = await fetch(`/api/service-requests/${talepId}/odeme-onay`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({durum: 'onaylandi'}),
+        });
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            showAlert('Onaylanamadı: ' + (d.detail || r.status), 'error');
+            return;
+        }
+        const data = await r.json();
+        let msg = `${talepNo} ödemesi onaylandı.`;
+        if (data.cfs) msg += ` CFS ${data.cfs.talep_no} açıldı.`;
+        showAlert(msg, 'success');
+        loadPending3Sahis();
+    }
+
+    async function iptalOdeme(talepId, talepNo) {
+        if (!confirm(`${talepNo} talebi iptal edilsin mi? Geri alınamaz.`)) return;
+        const r = await fetch(`/api/service-requests/${talepId}/odeme-onay`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({durum: 'iptal'}),
+        });
+        if (!r.ok) {
+            showAlert('İptal edilemedi: ' + r.status, 'error');
+            return;
+        }
+        showAlert(`${talepNo} iptal edildi.`, 'success');
+        loadPending3Sahis();
+    }
+
     (async () => {
         await detectRole();
         loadPayments();
+        loadPending3Sahis();
+        // 30 saniyede bir yenile (canli takip)
+        setInterval(loadPending3Sahis, 30000);
     })();
 </script>
 {% endblock %}
