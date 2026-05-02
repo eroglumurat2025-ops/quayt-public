@@ -60,6 +60,7 @@ from app.routes import operations_stream
 from app.routes import vessel_services
 from app.routes import sof_nor
 from app.routes import tahakkuk
+from app.routes import operational_reports
 from app.routes import tariff
 from app.routes import customers
 from app.routes import calculations
@@ -351,6 +352,7 @@ app.include_router(operations_stream.router)
 app.include_router(vessel_services.router)
 app.include_router(sof_nor.router)
 app.include_router(tahakkuk.router)
+app.include_router(operational_reports.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)
 app.include_router(calculations.router)
