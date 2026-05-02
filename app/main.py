@@ -57,6 +57,7 @@ from app.routes import vessel_calls
 from app.routes import stowage as stowage_routes
 from app.routes import saha_ops
 from app.routes import operations_stream
+from app.routes import vessel_services
 from app.routes import tariff
 from app.routes import customers
 from app.routes import calculations
@@ -345,6 +346,7 @@ app.include_router(vessel_calls.router)
 app.include_router(stowage_routes.router)
 app.include_router(saha_ops.router)
 app.include_router(operations_stream.router)
+app.include_router(vessel_services.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)
 app.include_router(calculations.router)

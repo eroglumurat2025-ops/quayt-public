@@ -127,6 +127,7 @@ def _add_tenant_filter(execute_state):
         VesselCall, VesselCallEvent, NoticeOfReadiness, StatementOfFacts,
         BaplieFile, StowagePlan, StowageSlot, ContainerMove,
         CraneAssignment, VardiyaPostasi,
+        VesselService,
     )
 
     # tenant_id sutunu olan modellere filter uygula.
@@ -140,6 +141,7 @@ def _add_tenant_filter(execute_state):
             VesselCall, VesselCallEvent, NoticeOfReadiness, StatementOfFacts,
             BaplieFile, StowagePlan, StowageSlot, ContainerMove,
             CraneAssignment, VardiyaPostasi,
+            VesselService,
         ]
         if _has_tenant_id(m)
     ]

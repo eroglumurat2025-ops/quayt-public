@@ -56,6 +56,7 @@
     <button class="vc-tab" data-pane="events">Olay Akisi <span id="evCount"></span></button>
     <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
     <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
+    <button class="vc-tab" data-pane="services">🛠 Hizmetler <span id="svcCount"></span></button>
     <button class="vc-tab" data-pane="nor-sof">NOR / SOF</button>
     <button class="vc-tab" data-pane="actions">Aksiyonlar</button>
 </div>
@@ -746,6 +747,123 @@
 
 <div id="pane-manifests" class="vc-tab-pane">
     <div class="card"><div class="card-body" id="manifestsBody">—</div></div>
+</div>
+
+<!-- ============= HIZMETLER TAB ============= -->
+<div id="pane-services" class="vc-tab-pane">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.7rem; flex-wrap:wrap; gap:0.5rem;">
+        <h3 style="margin:0;">🛠 Yardimci Hizmetler</h3>
+        <button class="btn btn-primary btn-sm" onclick="openNewServiceModal()">+ Yeni Hizmet</button>
+    </div>
+
+    <div id="svcTotals" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.7rem;"></div>
+
+    <div class="card">
+        <div class="card-body" id="servicesBody">
+            <div class="text-muted" style="padding:1rem; text-align:center;">Yukleniyor...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Yeni/Duzenle Hizmet Modal -->
+<div id="serviceModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.55); z-index:300; padding:1rem;">
+    <div class="card" style="max-width:640px; width:100%; margin:auto; max-height:92vh; overflow:auto;">
+        <div class="card-header">
+            <h3 class="card-title" id="svcModalTitle">Yeni Hizmet</h3>
+            <button class="btn btn-sm btn-secondary" onclick="closeServiceModal()">X</button>
+        </div>
+        <div class="card-body">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Hizmet Tipi <span style="color:#DC2626;">*</span></label>
+                    <select id="svcTipi" class="form-select" onchange="onServiceTypeChange()">
+                        <option value="pilot">🧭 Pilot (kilavuz)</option>
+                        <option value="tug">🚤 Tug (romorkor)</option>
+                        <option value="bunker">⛽ Bunker (yakit)</option>
+                        <option value="provision">🍽 Provision (provizyon)</option>
+                        <option value="water">💧 Water (tatli su)</option>
+                        <option value="waste_marpol">🗑 Waste/MARPOL (atik)</option>
+                        <option value="lashing">🔗 Lashing (sabitleme)</option>
+                        <option value="pilotage_tax">💰 Pilotage Tax (kilavuzluk vergi)</option>
+                        <option value="other">Diger</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tedarikci</label>
+                    <input id="svcTedarikci" class="form-input" placeholder="Romorkor sirketi / Bunker firmasi..." list="svcCustomers">
+                    <datalist id="svcCustomers"></datalist>
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Basla</label>
+                    <input id="svcBasla" type="datetime-local" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bitis</label>
+                    <input id="svcBitis" type="datetime-local" class="form-input">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Miktar</label>
+                    <input id="svcMiktar" type="number" step="0.01" class="form-input" oninput="recalcSvcTutar()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Birim</label>
+                    <input id="svcBirim" class="form-input" placeholder="saat / litre / m3 / adet / ton">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Birim Fiyat</label>
+                    <input id="svcBirimFiyat" type="number" step="0.01" class="form-input" oninput="recalcSvcTutar()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tutar</label>
+                    <input id="svcTutar" type="number" step="0.01" class="form-input" placeholder="otomatik">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Para Birimi</label>
+                    <select id="svcParaBirimi" class="form-select">
+                        <option value="TRY">TRY</option>
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="GBP">GBP</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Durum</label>
+                    <select id="svcDurum" class="form-select">
+                        <option value="planlandi">Planlandi</option>
+                        <option value="verildi">Verildi</option>
+                        <option value="faturali">Faturali</option>
+                        <option value="iptal">Iptal</option>
+                    </select>
+                </div>
+            </div>
+            <!-- Tip-specific detay alanlari -->
+            <div id="svcDetayBox" style="background:#F8FAFC; padding:0.7rem; border-radius:6px; margin-bottom:0.7rem; display:none;">
+                <h4 style="margin:0 0 0.5rem; font-size:0.88rem; color:var(--ocean);">Detay</h4>
+                <div id="svcDetayFields"></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Fatura No</label>
+                <input id="svcFaturaNo" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notlar</label>
+                <textarea id="svcNotlar" class="form-input" rows="2"></textarea>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="saveService()" id="svcSaveBtn" style="flex:1;">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeServiceModal()">Iptal</button>
+                <button class="btn btn-secondary" onclick="deleteService()" id="svcDeleteBtn" style="display:none; background:#DC2626; color:white; border-color:#DC2626;">Sil</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div id="pane-nor-sof" class="vc-tab-pane">
@@ -2735,6 +2853,281 @@ document.querySelector('.vc-tab[data-pane="stowage"]')?.addEventListener('click'
     if (!window._stowageLoaded) {
         window._stowageLoaded = true;
         loadStowage();
+    }
+});
+
+// =============== HIZMETLER ===============
+const HIZMET_TIPI_LBL = {
+    pilot: '🧭 Pilot', tug: '🚤 Tug', bunker: '⛽ Bunker',
+    provision: '🍽 Provision', water: '💧 Water',
+    waste_marpol: '🗑 Waste/MARPOL', lashing: '🔗 Lashing',
+    pilotage_tax: '💰 Pilotage Tax', other: 'Diger',
+};
+const SVC_DURUM_LBL = {planlandi:'⏳ Planlandi', verildi:'✓ Verildi', faturali:'🧾 Faturali', iptal:'✗ Iptal'};
+const SVC_DURUM_BG = {planlandi:'#FEF3C7', verildi:'#DBEAFE', faturali:'#DCFCE7', iptal:'#FEE2E2'};
+const SVC_DURUM_FG = {planlandi:'#92400E', verildi:'#1E40AF', faturali:'#166534', iptal:'#991B1B'};
+
+let _editingServiceId = null;
+let _svcCustomers = [];
+
+async function loadServices() {
+    try {
+        const [r1, r2] = await Promise.all([
+            fetch(`/api/vessel-calls/${callId}/services`),
+            fetch(`/api/vessel-calls/${callId}/services/totals`),
+        ]);
+        if (!r1.ok) throw new Error('Yetki yok');
+        const list = await r1.json();
+        const totals = r2.ok ? await r2.json() : {by_currency:{}, by_type:[]};
+        renderServices(list, totals);
+    } catch (e) {
+        document.getElementById('servicesBody').innerHTML =
+            `<div style="padding:1rem; color:#DC2626;">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderServices(list, totals) {
+    document.getElementById('svcCount').textContent = list.length ? `(${list.length})` : '';
+
+    // Totals badge'leri
+    const totEntries = Object.entries(totals.by_currency || {});
+    document.getElementById('svcTotals').innerHTML = totEntries.length
+        ? totEntries.map(([cur, sum]) =>
+            `<div style="background:#F8FAFC; border:1px solid var(--border); padding:0.5rem 0.85rem; border-radius:8px; font-size:0.88rem;">
+                <span style="color:var(--slate);">${escapeHtml(cur)}</span>
+                <strong style="margin-left:0.4rem; font-size:1.05rem; color:var(--ocean);">${sum.toLocaleString('tr-TR', {maximumFractionDigits:2})}</strong>
+            </div>`).join('')
+        : '';
+
+    // Liste
+    if (!list.length) {
+        document.getElementById('servicesBody').innerHTML =
+            '<div class="text-muted" style="padding:1rem; text-align:center;">Henuz hizmet kaydi yok. <strong>+ Yeni Hizmet</strong> ile baslayin.</div>';
+        return;
+    }
+    let html = '<table style="width:100%; border-collapse:collapse; font-size:0.88rem;">';
+    html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
+        <th style="padding:0.5rem; text-align:left;">Tip</th>
+        <th style="padding:0.5rem; text-align:left;">Tedarikci</th>
+        <th style="padding:0.5rem; text-align:left;">Basla / Bitis</th>
+        <th style="padding:0.5rem; text-align:right;">Miktar</th>
+        <th style="padding:0.5rem; text-align:right;">Tutar</th>
+        <th style="padding:0.5rem; text-align:left;">Durum</th>
+        <th style="padding:0.5rem; width:60px;"></th>
+    </tr></thead><tbody>`;
+    list.forEach(s => {
+        html += `<tr style="border-bottom:1px solid var(--border); cursor:pointer;" onclick='editService(${s.id})'>
+            <td style="padding:0.5rem;">${HIZMET_TIPI_LBL[s.hizmet_tipi] || s.hizmet_tipi}</td>
+            <td style="padding:0.5rem;">${escapeHtml(s.tedarikci_unvan || '—')}</td>
+            <td style="padding:0.5rem; font-size:0.78rem; color:var(--slate);">
+                ${s.basla ? fmtDt(s.basla) : '—'}<br>
+                ${s.bitis ? fmtDt(s.bitis) : '—'}
+            </td>
+            <td style="padding:0.5rem; text-align:right;">${s.miktar != null ? s.miktar : '—'}${s.birim ? ' '+escapeHtml(s.birim) : ''}</td>
+            <td style="padding:0.5rem; text-align:right; font-weight:600;">${s.tutar != null ? s.tutar.toLocaleString('tr-TR', {maximumFractionDigits:2}) + ' ' + s.para_birimi : '—'}</td>
+            <td style="padding:0.5rem;">
+                <span style="background:${SVC_DURUM_BG[s.durum]||'#F3F4F6'}; color:${SVC_DURUM_FG[s.durum]||'#374151'}; padding:2px 8px; border-radius:4px; font-size:0.78rem; font-weight:600;">${SVC_DURUM_LBL[s.durum] || s.durum}</span>
+            </td>
+            <td style="padding:0.5rem; text-align:right;"><span style="color:var(--slate); font-size:0.78rem;">→</span></td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('servicesBody').innerHTML = html;
+}
+
+async function loadSvcCustomers() {
+    try {
+        const r = await fetch('/api/customers/?aktif_only=true&limit=500');
+        if (!r.ok) return;
+        _svcCustomers = await r.json();
+        document.getElementById('svcCustomers').innerHTML =
+            _svcCustomers.map(c => `<option value="${escapeHtml(c.unvan)}" data-id="${c.id}">`).join('');
+    } catch (e) {}
+}
+
+function openNewServiceModal() {
+    _editingServiceId = null;
+    document.getElementById('svcModalTitle').textContent = 'Yeni Hizmet';
+    document.getElementById('svcDeleteBtn').style.display = 'none';
+    ['svcTedarikci','svcBasla','svcBitis','svcMiktar','svcBirim','svcBirimFiyat','svcTutar','svcFaturaNo','svcNotlar'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('svcTipi').value = 'pilot';
+    document.getElementById('svcParaBirimi').value = 'TRY';
+    document.getElementById('svcDurum').value = 'planlandi';
+    onServiceTypeChange();
+    loadSvcCustomers();
+    document.getElementById('serviceModal').style.display = 'block';
+}
+
+async function editService(id) {
+    _editingServiceId = id;
+    document.getElementById('svcModalTitle').textContent = `Hizmet #${id}`;
+    document.getElementById('svcDeleteBtn').style.display = 'inline-block';
+    try {
+        const r = await fetch(`/api/vessel-services/${id}`);
+        if (!r.ok) throw new Error('Bulunamadi');
+        const s = await r.json();
+        document.getElementById('svcTipi').value = s.hizmet_tipi;
+        document.getElementById('svcTedarikci').value = s.tedarikci_unvan || '';
+        document.getElementById('svcBasla').value = s.basla ? s.basla.slice(0, 16) : '';
+        document.getElementById('svcBitis').value = s.bitis ? s.bitis.slice(0, 16) : '';
+        document.getElementById('svcMiktar').value = s.miktar ?? '';
+        document.getElementById('svcBirim').value = s.birim || '';
+        document.getElementById('svcBirimFiyat').value = s.birim_fiyat ?? '';
+        document.getElementById('svcTutar').value = s.tutar ?? '';
+        document.getElementById('svcParaBirimi').value = s.para_birimi || 'TRY';
+        document.getElementById('svcDurum').value = s.durum || 'planlandi';
+        document.getElementById('svcFaturaNo').value = s.fatura_no || '';
+        document.getElementById('svcNotlar').value = s.notlar || '';
+        onServiceTypeChange();
+        // Detay alanlari doldur
+        if (s.detay && typeof s.detay === 'object') {
+            Object.entries(s.detay).forEach(([k, v]) => {
+                const el = document.getElementById('svcDetay_' + k);
+                if (el) el.value = v;
+            });
+        }
+        loadSvcCustomers();
+        document.getElementById('serviceModal').style.display = 'block';
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+function closeServiceModal() {
+    document.getElementById('serviceModal').style.display = 'none';
+}
+
+function recalcSvcTutar() {
+    const m = parseFloat(document.getElementById('svcMiktar').value);
+    const bf = parseFloat(document.getElementById('svcBirimFiyat').value);
+    if (!isNaN(m) && !isNaN(bf)) {
+        document.getElementById('svcTutar').value = (m * bf).toFixed(2);
+    }
+}
+
+// Tip-spesifik detay alanlari
+const SVC_DETAY_FIELDS = {
+    pilot: [
+        {k: 'pilot_adi', label: 'Pilot Adi', type: 'text'},
+        {k: 'alma_noktasi', label: 'Alma Noktasi', type: 'text'},
+        {k: 'birakma_noktasi', label: 'Birakma Noktasi', type: 'text'},
+    ],
+    tug: [
+        {k: 'romorkor_sayisi', label: 'Romorkor Sayisi', type: 'number'},
+        {k: 'romorkor_adlari', label: 'Romorkor Adlari', type: 'text'},
+        {k: 'motor_gucu_hp', label: 'Motor Gucu (HP)', type: 'number'},
+    ],
+    bunker: [
+        {k: 'yakit_turu', label: 'Yakit Turu (HFO/MDO/MGO/VLSFO)', type: 'text'},
+        {k: 'yogunluk_g_l', label: 'Yogunluk (g/L)', type: 'number'},
+        {k: 'sicaklik_c', label: 'Sicaklik (°C)', type: 'number'},
+    ],
+    water: [
+        {k: 'kalite', label: 'Kalite (icme/jenerator)', type: 'text'},
+    ],
+    waste_marpol: [
+        {k: 'atik_tipi', label: 'Atik Tipi (slop/bilge/garbage/oil/sewage)', type: 'text'},
+        {k: 'marpol_annex', label: 'MARPOL Annex (I/II/IV/V)', type: 'text'},
+    ],
+    lashing: [
+        {k: 'lashing_tipi', label: 'Lashing Tipi (twist lock / lashing rod / cone)', type: 'text'},
+        {k: 'konteyner_sayisi', label: 'Konteyner Sayisi', type: 'number'},
+    ],
+};
+
+function onServiceTypeChange() {
+    const tip = document.getElementById('svcTipi').value;
+    const fields = SVC_DETAY_FIELDS[tip] || [];
+    const box = document.getElementById('svcDetayBox');
+    if (!fields.length) {
+        box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'block';
+    document.getElementById('svcDetayFields').innerHTML = fields.map(f => `
+        <div class="form-group" style="margin-bottom:0.4rem;">
+            <label class="form-label" style="font-size:0.82rem;">${escapeHtml(f.label)}</label>
+            <input id="svcDetay_${f.k}" type="${f.type}" class="form-input" ${f.type==='number'?'step="0.01"':''}>
+        </div>
+    `).join('');
+}
+
+function collectSvcDetay() {
+    const tip = document.getElementById('svcTipi').value;
+    const fields = SVC_DETAY_FIELDS[tip] || [];
+    const out = {};
+    fields.forEach(f => {
+        const el = document.getElementById('svcDetay_' + f.k);
+        if (el && el.value) {
+            out[f.k] = f.type === 'number' ? parseFloat(el.value) : el.value;
+        }
+    });
+    return Object.keys(out).length ? out : null;
+}
+
+async function saveService() {
+    const tedarikciInput = document.getElementById('svcTedarikci').value.trim();
+    let tedarikci_id = null;
+    if (tedarikciInput) {
+        const match = _svcCustomers.find(c => c.unvan === tedarikciInput);
+        if (match) tedarikci_id = match.id;
+    }
+    const payload = {
+        hizmet_tipi: document.getElementById('svcTipi').value,
+        tedarikci_id: tedarikci_id,
+        tedarikci_unvan: tedarikciInput || null,
+        basla: document.getElementById('svcBasla').value || null,
+        bitis: document.getElementById('svcBitis').value || null,
+        miktar: parseFloat(document.getElementById('svcMiktar').value) || null,
+        birim: document.getElementById('svcBirim').value.trim() || null,
+        birim_fiyat: parseFloat(document.getElementById('svcBirimFiyat').value) || null,
+        tutar: parseFloat(document.getElementById('svcTutar').value) || null,
+        para_birimi: document.getElementById('svcParaBirimi').value,
+        durum: document.getElementById('svcDurum').value,
+        fatura_no: document.getElementById('svcFaturaNo').value.trim() || null,
+        notlar: document.getElementById('svcNotlar').value.trim() || null,
+        detay: collectSvcDetay(),
+    };
+    const url = _editingServiceId
+        ? `/api/vessel-services/${_editingServiceId}`
+        : `/api/vessel-calls/${callId}/services`;
+    const method = _editingServiceId ? 'PATCH' : 'POST';
+    try {
+        const r = await fetch(url, {
+            method, headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            throw new Error(d.detail || 'Hata');
+        }
+        showAlert(_editingServiceId ? 'Hizmet guncellendi' : 'Hizmet eklendi', 'success');
+        closeServiceModal();
+        loadServices();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function deleteService() {
+    if (!_editingServiceId) return;
+    if (!confirm('Hizmet kaydini silmek istediginize emin misiniz?')) return;
+    try {
+        const r = await fetch(`/api/vessel-services/${_editingServiceId}`, {method: 'DELETE'});
+        if (!r.ok && r.status !== 204) throw new Error('Hata');
+        showAlert('Hizmet silindi', 'success');
+        closeServiceModal();
+        loadServices();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+// Hizmetler tab'i acildiginda lazy load
+document.querySelector('.vc-tab[data-pane="services"]')?.addEventListener('click', () => {
+    if (!window._svcLoaded) {
+        window._svcLoaded = true;
+        loadServices();
     }
 });
 

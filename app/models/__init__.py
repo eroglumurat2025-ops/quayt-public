@@ -37,6 +37,9 @@ from app.models.stowage import (
     STOWAGE_PLAN_YONLERI, STOWAGE_SLOT_DURUMLARI,
     SLOT_YON_TIPLERI, MOVE_TIPLERI,
 )
+from app.models.vessel_service import (
+    VesselService, HIZMET_TIPLERI, HIZMET_DURUMLARI, PARA_BIRIMLERI,
+)
 
 __all__ = [
     # Vessels
@@ -92,4 +95,6 @@ __all__ = [
     "BAPLIE_FORMATLARI", "BAPLIE_YONLERI", "PARSE_STATUSLARI",
     "STOWAGE_PLAN_YONLERI", "STOWAGE_SLOT_DURUMLARI",
     "SLOT_YON_TIPLERI", "MOVE_TIPLERI",
+    # Faz 6.f — Yardimci Hizmetler
+    "VesselService", "HIZMET_TIPLERI", "HIZMET_DURUMLARI", "PARA_BIRIMLERI",
 ]
