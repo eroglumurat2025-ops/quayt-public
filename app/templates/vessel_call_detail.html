@@ -785,6 +785,31 @@ let _qdMuhur = null;
 let _qdHasar = null;
 let _qlSlot = null;
 
+// =============== ISO 9711-1 Row sirası ===============
+// Gemiden bakış (önden):
+//   ISKELE (port)          CENTERLINE         SANCAK (starboard)
+//   tek tek tek tek tek    00                 cift cift cift cift
+//   ...07 05 03 01         00                 02 04 06 08...
+// Yani soldan saga: iskele tekleri (yuksek-dusuk) -> 00 -> sancak ciftleri (dusuk-yuksek)
+function sortRowsIso(rows) {
+    const odd = rows.filter(r => r > 0 && r % 2 === 1).sort((a,b) => b - a);  // 09,07,05,03,01
+    const center = rows.includes(0) ? [0] : [];
+    const even = rows.filter(r => r > 0 && r % 2 === 0).sort((a,b) => a - b); // 02,04,06,08
+    return [...odd, ...center, ...even];
+}
+
+// Bay tipi: cift=40' standart, tek=20' standart
+function bayBoyStd(bay) { return (bay % 2 === 0) ? 40 : 20; }
+
+// Mixed-bay tespit: ayni bay'de hem 20' hem 40'/45' var (BAPLIE veri kontrolu)
+function detectMixedBay(slots) {
+    const has20 = slots.some(s => s.konteyner_no && s.boy_ft === 20);
+    const has40 = slots.some(s => s.konteyner_no && (s.boy_ft === 40 || s.boy_ft === 45));
+    if (!has20 || !has40) return null;
+    const std = bayBoyStd(slots[0]?.bay || 0);
+    return std === 40 ? 'cift bay (40\'lik) icinde 20\'lik var' : 'tek bay (20\'lik) icinde 40\'lik var';
+}
+
 // Zoom toggle (sm/md/lg) — localStorage'da sakla
 function setStowZoom(level) {
     document.body.classList.remove('stow-zoom-sm', 'stow-zoom-md', 'stow-zoom-lg');
@@ -839,13 +864,16 @@ function renderBayList() {
         const oog = slots.filter(s => s.is_oog).length;
         const discharged = slots.filter(s => s.durum === 'discharged').length;
         const pct = dolu > 0 ? Math.round((discharged / dolu) * 100) : 0;
+        const stdBoy = bayBoyStd(parseInt(k));
+        const mixed = detectMixedBay(slots);
         const flags = [];
+        if (mixed) flags.push(`<span class="bl-flag dg" title="${mixed}">⚠ Mix 20/40</span>`);
         if (dg) flags.push(`<span class="bl-flag dg">⚠ DG ${dg}</span>`);
         if (reefer) flags.push(`<span class="bl-flag reefer">❄ ${reefer}</span>`);
         if (oog) flags.push(`<span class="bl-flag">◫ OOG ${oog}</span>`);
         return `
-            <div class="bay-list-card" onclick="openBayDetail('${k}')">
-                <div class="bl-bay-no">Bay ${k}</div>
+            <div class="bay-list-card" onclick="openBayDetail('${k}')" ${mixed ? 'style="border-color:#FCA5A5;"' : ''}>
+                <div class="bl-bay-no">Bay ${k} <span style="font-size:0.7rem; color:var(--slate); font-weight:400;">(${stdBoy}')</span></div>
                 <div class="bl-stats">
                     <span><span class="bl-stat-num">${dolu}</span> dolu</span>
                     <span><span class="bl-stat-num">${slots.length}</span> slot</span>
@@ -874,7 +902,7 @@ function openBayDetail(bay) {
 
 function renderBayDetailContent(bay) {
     const slots = _stowageData.bays[bay] || [];
-    document.getElementById('bdmTitle').textContent = `Bay ${bay} — Detay`;
+    // Title asagida mixed bay logic'inden sonra set ediliyor
 
     const dolu = slots.filter(s => s.konteyner_no).length;
     const dg = slots.filter(s => s.is_dg).length;
@@ -891,16 +919,31 @@ function renderBayDetailContent(bay) {
 
     // Tier'a gore grup
     const byTier = {};
-    let maxRow = 0;
+    const allRows = new Set();
     slots.forEach(s => {
         if (!byTier[s.tier]) byTier[s.tier] = {};
         byTier[s.tier][s.row] = s;
-        if (s.row > maxRow) maxRow = s.row;
+        allRows.add(s.row);
     });
     const tiers = Object.keys(byTier).map(Number).sort((a,b) => b - a);
+    const orderedRows = sortRowsIso([...allRows]);
+
+    // Mixed bay uyarisi (varsa basliga da ekle)
+    const mixed = detectMixedBay(slots);
+    const stdBoy = bayBoyStd(parseInt(bay));
+    if (mixed) {
+        document.getElementById('bdmTitle').innerHTML =
+            `Bay ${bay} (${stdBoy}') — Detay <span style="font-size:0.78rem; background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:4px; margin-left:0.5rem;">⚠ ${mixed}</span>`;
+    } else {
+        document.getElementById('bdmTitle').innerHTML = `Bay ${bay} (${stdBoy}') — Detay`;
+    }
 
     let html = '';
     let lastWasDeck = null;
+    // Row header (yön: iskele <- 0 -> sancak)
+    html += '<div style="display:flex; justify-content:space-between; padding:4px 36px 8px; font-size:0.7rem; color:var(--slate); font-style:italic;">';
+    html += '<span>← İSKELE (Port)</span><span>0</span><span>SANCAK (Stbd) →</span></div>';
+
     tiers.forEach(tier => {
         const isDeck = tier >= 60;
         if (lastWasDeck === true && !isDeck) html += '<div class="bdm-deck-line">~ deck cizgisi ~</div>';
@@ -908,7 +951,7 @@ function renderBayDetailContent(bay) {
         html += '<div class="bdm-tier-row">';
         html += `<div class="bdm-tier-label">${String(tier).padStart(2,'0')}</div>`;
         html += '<div class="bdm-cells">';
-        for (let r = 0; r <= maxRow; r++) {
+        for (const r of orderedRows) {
             const s = byTier[tier][r];
             if (s) {
                 let cls = 'empty';
@@ -1022,17 +1065,25 @@ function renderStowage(data) {
     let html = '';
     bayKeys.forEach(bay => {
         const slots = data.bays[bay];
-        // Tier bazli grupla
+        // Tier bazli grupla — ayni tier+row coklu slot olabilir mi? Olmamali, son yazan kalir
         const byTier = {};
-        let maxRow = 0;
+        const allRows = new Set();
         slots.forEach(s => {
             if (!byTier[s.tier]) byTier[s.tier] = {};
             byTier[s.tier][s.row] = s;
-            if (s.row > maxRow) maxRow = s.row;
+            allRows.add(s.row);
         });
         const tiers = Object.keys(byTier).map(Number).sort((a,b) => b - a);  // ust uste, deck ustu yukarida
+        const orderedRows = sortRowsIso([...allRows]);  // ISO 9711-1 sirasi
 
-        let bayHtml = `<div class="stow-bay-card"><div class="stow-bay-title">Bay ${bay}</div>`;
+        const bayNum = parseInt(bay);
+        const stdBoy = bayBoyStd(bayNum);
+        const mixedWarning = detectMixedBay(slots);
+        const titleHtml = mixedWarning
+            ? `Bay ${bay} <span style="font-size:0.65rem; background:#FEE2E2; color:#991B1B; padding:1px 4px; border-radius:3px;">⚠ ${stdBoy}'</span>`
+            : `Bay ${bay} <span style="font-size:0.62rem; color:var(--slate); font-weight:400;">(${stdBoy}')</span>`;
+
+        let bayHtml = `<div class="stow-bay-card" ${mixedWarning ? 'style="border-color:#FCA5A5;" title="UYARI: '+mixedWarning+'"' : ''}><div class="stow-bay-title">${titleHtml}</div>`;
 
         let lastTierWasDeckUstu = null;
         tiers.forEach(tier => {
@@ -1046,8 +1097,8 @@ function renderStowage(data) {
             bayHtml += '<div class="stow-tier-row">';
             bayHtml += `<div class="stow-tier-label">${String(tier).padStart(2,'0')}</div>`;
             bayHtml += '<div class="stow-cells">';
-            // Row'lari 0..maxRow boyunca dolaş; her hücre dolu mu
-            for (let r = 0; r <= maxRow; r++) {
+            // ISO 9711-1: iskele tekleri (yuksek->dusuk) -> 00 -> sancak ciftleri (dusuk->yuksek)
+            for (const r of orderedRows) {
                 const s = byTier[tier][r];
                 if (s) {
                     let cls = 'stow-cell-empty';
