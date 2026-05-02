@@ -853,6 +853,116 @@ function sortRowsIso(rows) {
 // Bay tipi: cift=40' standart, tek=20' standart
 function bayBoyStd(bay) { return (bay % 2 === 0) ? 40 : 20; }
 
+// Tek bay'in icerigini render et (tiers + rows ISO siralamasi)
+function renderBayInner(bay, slots, sharedTiers, hideTierLabel) {
+    const byTier = {};
+    const allRows = new Set();
+    slots.forEach(s => {
+        if (!byTier[s.tier]) byTier[s.tier] = {};
+        byTier[s.tier][s.row] = s;
+        allRows.add(s.row);
+    });
+    const tiers = sharedTiers || Object.keys(byTier).map(Number).sort((a,b) => b - a);
+    const orderedRows = sortRowsIso([...allRows]);
+
+    let html = '';
+    let lastWasDeck = null;
+    tiers.forEach(tier => {
+        const isDeck = tier >= 60;
+        if (lastWasDeck === true && !isDeck) html += '<div style="border-top:2px dashed #0F172A; margin:3px 0; padding-top:2px;"></div>';
+        lastWasDeck = isDeck;
+        html += '<div class="stow-tier-row">';
+        if (!hideTierLabel) html += `<div class="stow-tier-label">${String(tier).padStart(2,'0')}</div>`;
+        html += '<div class="stow-cells">';
+        for (const r of orderedRows) {
+            const s = byTier[tier] && byTier[tier][r];
+            if (s) {
+                let cls = 'stow-cell-empty';
+                if (s.durum === 'discharged') cls = 'stow-cell-discharged';
+                else if (s.durum === 'loaded' || s.durum === 'onboard_outbound') cls = 'stow-cell-loaded';
+                else if (s.yon === 'discharge' && s.konteyner_no) cls = 'stow-cell-discharge';
+                else if (s.yon === 'load') cls = 'stow-cell-load';
+                else if (s.yon === 'restow') cls = 'stow-cell-restow';
+                else if (s.yon === 'transit' || (s.konteyner_no && !s.yon)) cls = 'stow-cell-transit';
+
+                const flags = [];
+                if (s.is_dg) flags.push('dg');
+                if (s.is_reefer) flags.push('reefer');
+
+                const knLast = s.konteyner_no ? s.konteyner_no.slice(-7) : '';
+                const ton = s.weight_kg ? Math.round(s.weight_kg/1000) + 't' : '';
+                const boy = s.boy_ft ? s.boy_ft + "'" : '';
+                const line2 = `${boy} ${ton}`.trim();
+                const pod = s.pod ? s.pod.slice(0, 3).toUpperCase() : '';
+                const flagIcons = (s.is_dg ? '⚠' : '') + (s.is_reefer ? '❄' : '') + (s.is_oog ? '◫' : '');
+
+                const cellContent = s.konteyner_no
+                    ? `<div class="stow-cell-content">
+                          <div class="sc-line1">${escapeHtml(knLast)}</div>
+                          <div class="sc-line2">${escapeHtml(line2)}</div>
+                          <div class="sc-line3">${escapeHtml(pod)}</div>
+                       </div>${flagIcons ? `<span class="sc-flag-corner">${flagIcons}</span>` : ''}`
+                    : '';
+
+                const title = `${s.slot_kodu} · ${s.konteyner_no || 'BOS'} · ${s.iso_tip || ''} · POL=${s.pol || '-'} POD=${s.pod || '-'} ${s.weight_kg ? '· '+s.weight_kg.toFixed(0)+' kg' : ''}${s.is_dg ? ' · DG' : ''}${s.is_reefer ? ' · Reefer' : ''}`;
+                const draggable = window._dragEnabled && s.konteyner_no ? ' draggable="true"' : '';
+                const dropTarget = window._dragEnabled ? ` ondragover="dragOver(event)" ondrop="dropOn(event,${s.id})" ondragleave="dragLeave(event)" ondragend="dragEnd(event)"` : '';
+                const dragStart = window._dragEnabled && s.konteyner_no ? ` ondragstart="dragStart(event,${s.id})"` : '';
+                html += `<div class="stow-cell ${cls} ${flags.join(' ')}" data-slot-id="${s.id}" data-pod="${escapeHtml((s.pod || '').toUpperCase())}" title="${escapeHtml(title)}" onclick="openSlot(${s.id})"${draggable}${dragStart}${dropTarget}>${cellContent}</div>`;
+            } else {
+                html += '<div class="stow-cell stow-cell-empty"></div>';
+            }
+        }
+        html += '</div></div>';
+    });
+    return html;
+}
+
+// =============== BAY CLUSTERING (ISO 9711) ===============
+// Cift bay (002, 004, 006...) fiziksel olarak (n-1) + (n+1) tek bay alanini
+// kapsar. Render'da bunlari ayni karta birlestirip "001/002/003" formatinda
+// gostermek standart denizci pratikleri.
+function clusterBays(bayKeysAsc) {
+    // bayKeysAsc: ['001','002','003','005',...] sirali ascending
+    const bayset = new Set(bayKeysAsc);
+    const used = new Set();
+    const clusters = [];
+    bayKeysAsc.forEach(bay => {
+        if (used.has(bay)) return;
+        const n = parseInt(bay);
+        if (n % 2 === 0) {
+            // cift bay — sol ve sag komsuyu kontrol et
+            const left = String(n - 1).padStart(3, '0');
+            const right = String(n + 1).padStart(3, '0');
+            const cluster = {
+                bays: [],         // sirali: [left, center, right]
+                center: bay,
+                title: bay,       // gosterimde "001/002/003" gibi
+            };
+            if (bayset.has(left)) { cluster.bays.push(left); used.add(left); }
+            cluster.bays.push(bay);
+            used.add(bay);
+            if (bayset.has(right)) { cluster.bays.push(right); used.add(right); }
+            cluster.title = cluster.bays.join('/');
+            clusters.push(cluster);
+        } else {
+            // tek bay — komsu cift bay var mi?
+            const even_left = String(n - 1).padStart(3, '0');
+            const even_right = String(n + 1).padStart(3, '0');
+            // cift bay henuz islenmediyse, oradan baslayacak — sus, gec
+            if (bayset.has(even_left) || bayset.has(even_right)) return;
+            // hicbir komsu cift bay yok — tek basina render
+            clusters.push({
+                bays: [bay],
+                center: null,
+                title: bay,
+            });
+            used.add(bay);
+        }
+    });
+    return clusters;
+}
+
 // Mixed-bay tespit: ayni bay'de hem 20' hem 40'/45' var (BAPLIE veri kontrolu)
 function detectMixedBay(slots) {
     const has20 = slots.some(s => s.konteyner_no && s.boy_ft === 20);
@@ -1126,92 +1236,47 @@ function renderStowage(data) {
     document.getElementById('sReefer').textContent = data.summary.reefer;
     document.getElementById('sOog').textContent = data.summary.oog;
 
-    // Bay'lari sirala (numerik)
+    // Bay'lari sirala (numerik) + cluster'la (cift+tek birlesimi ISO 9711)
     const bayKeys = Object.keys(data.bays).sort((a,b) => parseInt(a) - parseInt(b));
+    const clusters = clusterBays(bayKeys);
 
-    // Her bay icin tier'lara gore grid
     let html = '';
-    bayKeys.forEach(bay => {
-        const slots = data.bays[bay];
-        // Tier bazli grupla — ayni tier+row coklu slot olabilir mi? Olmamali, son yazan kalir
-        const byTier = {};
-        const allRows = new Set();
-        slots.forEach(s => {
-            if (!byTier[s.tier]) byTier[s.tier] = {};
-            byTier[s.tier][s.row] = s;
-            allRows.add(s.row);
+    clusters.forEach(cluster => {
+        // Cluster icindeki tum tier'lari topla (uniform tier ekseni)
+        const allTiers = new Set();
+        cluster.bays.forEach(bay => {
+            (data.bays[bay] || []).forEach(s => allTiers.add(s.tier));
         });
-        const tiers = Object.keys(byTier).map(Number).sort((a,b) => b - a);  // ust uste, deck ustu yukarida
-        const orderedRows = sortRowsIso([...allRows]);  // ISO 9711-1 sirasi
+        const tiers = [...allTiers].sort((a,b) => b - a);
 
-        const bayNum = parseInt(bay);
-        const stdBoy = bayBoyStd(bayNum);
-        const mixedWarning = detectMixedBay(slots);
-        const titleHtml = mixedWarning
-            ? `Bay ${bay} <span style="font-size:0.65rem; background:#FEE2E2; color:#991B1B; padding:1px 4px; border-radius:3px;">⚠ ${stdBoy}'</span>`
-            : `Bay ${bay} <span style="font-size:0.62rem; color:var(--slate); font-weight:400;">(${stdBoy}')</span>`;
+        // Mixed bay uyarisi
+        const mixedBays = cluster.bays.filter(b => detectMixedBay(data.bays[b] || []));
+        const stdInfo = cluster.bays.map(b => `${b}=${bayBoyStd(parseInt(b))}'`).join(' ');
+        const titleHtml = mixedBays.length
+            ? `${cluster.title} <span style="font-size:0.62rem; background:#FEE2E2; color:#991B1B; padding:1px 4px; border-radius:3px;" title="Mixed: ${mixedBays.join(',')}">⚠</span>`
+            : cluster.title;
 
-        let bayHtml = `<div class="stow-bay-card" ${mixedWarning ? 'style="border-color:#FCA5A5;" title="UYARI: '+mixedWarning+'"' : ''}><div class="stow-bay-title">${titleHtml}</div>`;
+        let bayHtml = `<div class="stow-bay-card" title="${escapeHtml(stdInfo)}"><div class="stow-bay-title">${titleHtml}</div>`;
 
-        let lastTierWasDeckUstu = null;
-        tiers.forEach(tier => {
-            const isDeckUstu = tier >= 60;
-            // Deck ayrim cizgisi (deck ustu/alti gecisinde)
-            if (lastTierWasDeckUstu === true && !isDeckUstu) {
-                bayHtml += '<div class="stow-deck-line"></div>';
-            }
-            lastTierWasDeckUstu = isDeckUstu;
-
-            bayHtml += '<div class="stow-tier-row">';
-            bayHtml += `<div class="stow-tier-label">${String(tier).padStart(2,'0')}</div>`;
-            bayHtml += '<div class="stow-cells">';
-            // ISO 9711-1: iskele tekleri (yuksek->dusuk) -> 00 -> sancak ciftleri (dusuk->yuksek)
-            for (const r of orderedRows) {
-                const s = byTier[tier][r];
-                if (s) {
-                    let cls = 'stow-cell-empty';
-                    if (s.durum === 'discharged') cls = 'stow-cell-discharged';
-                    else if (s.durum === 'loaded' || s.durum === 'onboard_outbound') cls = 'stow-cell-loaded';
-                    else if (s.yon === 'discharge' && s.konteyner_no) cls = 'stow-cell-discharge';
-                    else if (s.yon === 'load') cls = 'stow-cell-load';
-                    else if (s.yon === 'restow') cls = 'stow-cell-restow';
-                    else if (s.yon === 'transit' || (s.konteyner_no && !s.yon)) cls = 'stow-cell-transit';
-
-                    const flags = [];
-                    if (s.is_dg) flags.push('dg');
-                    if (s.is_reefer) flags.push('reefer');
-
-                    // Hucre icerigi: 3 satir
-                    // 1) Konteyner no son 4-7 hane (zoom'a gore CSS gosterir)
-                    const knLast = s.konteyner_no ? s.konteyner_no.slice(-7) : '';
-                    // 2) Tip + tonaj kisaltilmis
-                    const ton = s.weight_kg ? Math.round(s.weight_kg/1000) + 't' : '';
-                    const boy = s.boy_ft ? s.boy_ft + "'" : '';
-                    const line2 = `${boy} ${ton}`.trim();
-                    // 3) POD + bayrak ikonlari
-                    const pod = s.pod ? s.pod.slice(0, 3).toUpperCase() : '';
-                    const flagIcons = (s.is_dg ? '⚠' : '') + (s.is_reefer ? '❄' : '') + (s.is_oog ? '◫' : '');
-
-                    const cellContent = s.konteyner_no
-                        ? `<div class="stow-cell-content">
-                              <div class="sc-line1">${escapeHtml(knLast)}</div>
-                              <div class="sc-line2">${escapeHtml(line2)}</div>
-                              <div class="sc-line3">${escapeHtml(pod)}</div>
-                           </div>${flagIcons ? `<span class="sc-flag-corner">${flagIcons}</span>` : ''}`
-                        : '';
-
-                    const title = `${s.slot_kodu} · ${s.konteyner_no || 'BOS'} · ${s.iso_tip || ''} · POL=${s.pol || '-'} POD=${s.pod || '-'} ${s.weight_kg ? '· '+s.weight_kg.toFixed(0)+' kg' : ''}${s.is_dg ? ' · DG' : ''}${s.is_reefer ? ' · Reefer' : ''}`;
-                    // Drag attribute sadece outbound + dolu hucrelerde
-                    const draggable = window._dragEnabled && s.konteyner_no ? ' draggable="true"' : '';
-                    const dropTarget = window._dragEnabled ? ` ondragover="dragOver(event)" ondrop="dropOn(event,${s.id})" ondragleave="dragLeave(event)" ondragend="dragEnd(event)"` : '';
-                    const dragStart = window._dragEnabled && s.konteyner_no ? ` ondragstart="dragStart(event,${s.id})"` : '';
-                    bayHtml += `<div class="stow-cell ${cls} ${flags.join(' ')}" data-slot-id="${s.id}" data-pod="${escapeHtml((s.pod || '').toUpperCase())}" title="${escapeHtml(title)}" onclick="openSlot(${s.id})"${draggable}${dragStart}${dropTarget}>${cellContent}</div>`;
-                } else {
-                    bayHtml += '<div class="stow-cell stow-cell-empty"></div>';
-                }
-            }
-            bayHtml += '</div></div>';
-        });
+        // Cluster icinde her bay icin ayri mini grid
+        if (cluster.bays.length === 1) {
+            // Tek bay (no clustering)
+            const bay = cluster.bays[0];
+            bayHtml += renderBayInner(bay, data.bays[bay] || [], tiers);
+        } else {
+            // Coklu bay (001/002/003) — yatayda ardisik
+            bayHtml += '<div style="display:flex; gap:0; align-items:flex-start;">';
+            cluster.bays.forEach((bay, idx) => {
+                if (idx > 0) bayHtml += '<div style="width:2px; background:#CBD5E1; align-self:stretch;"></div>';
+                bayHtml += `<div style="flex:1; min-width:0;">
+                    <div style="text-align:center; font-size:0.6rem; color:var(--slate); font-family:monospace; padding-bottom:3px; border-bottom:1px dashed #E2E8F0; margin-bottom:3px;">
+                        ${bay} <span style="opacity:0.6;">(${bayBoyStd(parseInt(bay))}')</span>
+                    </div>
+                    ${renderBayInner(bay, data.bays[bay] || [], tiers, /*hideTierLabel=*/idx > 0)}
+                </div>`;
+            });
+            bayHtml += '</div>';
+        }
 
         bayHtml += '</div>';
         html += bayHtml;
