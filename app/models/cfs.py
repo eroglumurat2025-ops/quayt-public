@@ -76,6 +76,12 @@ class CfsRequest(Base):
     olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     onaylayan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
+    # Faz 15a — Saha puantorune atama (vardiya amiri tarafindan)
+    atanan_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False
     )

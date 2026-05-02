@@ -98,6 +98,7 @@ from app.routes import tahakkuk
 from app.routes import acente_billing
 from app.routes import efatura
 from app.routes import online_payment
+from app.routes import el_terminali
 from app.routes import operational_reports
 from app.routes import tariff
 from app.routes import customers
@@ -430,6 +431,7 @@ app.include_router(tahakkuk.router)
 app.include_router(acente_billing.router)
 app.include_router(efatura.router)
 app.include_router(online_payment.router)
+app.include_router(el_terminali.router)
 app.include_router(operational_reports.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)

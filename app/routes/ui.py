@@ -186,24 +186,30 @@ def guvenlik_page(request: Request):
     )
 
 
-@router.get("/saha", response_class=HTMLResponse)
-def saha_page(request: Request):
-    """Saha ekibi mobil sayfasi — atanan is emirleri, basla/duraklat/bitir."""
+@router.get("/el-terminali", response_class=HTMLResponse)
+def el_terminali_page(request: Request):
+    """Birlestirilmis puantor el terminali (Faz 15a).
+
+    Login olan kullanicinin puantor_tipi'ne gore:
+      - 'gemi'      -> rihtim WO listesi
+      - 'saha'      -> CFS listesi
+      - 'her_ikisi' -> sekmeli (Gemi / Saha)
+    """
     return templates.TemplateResponse(
-        request=request, name="saha.html", context={},
+        request=request, name="el_terminali.html", context={},
     )
+
+
+@router.get("/saha", response_class=HTMLResponse)
+def saha_redirect(request: Request):
+    """Faz 15a — eski /saha URL'i /el-terminali'ye yonlendirir."""
+    return RedirectResponse(url="/el-terminali", status_code=301)
 
 
 @router.get("/puantor-saha", response_class=HTMLResponse)
-def puantor_saha_page(request: Request):
-    """Puantor el terminali — CFS taleplerini sahada gerceklestirir.
-
-    Mobil-first sayfa, basit/buyuk butonlar. Aktif CFS taleplerini
-    karistabilir, secip basla/tally ekle/bitir akisini calistirir.
-    """
-    return templates.TemplateResponse(
-        request=request, name="puantor_saha.html", context={},
-    )
+def puantor_saha_redirect(request: Request):
+    """Faz 15a — eski /puantor-saha URL'i /el-terminali'ye yonlendirir."""
+    return RedirectResponse(url="/el-terminali", status_code=301)
 
 
 @router.get("/work-orders", response_class=HTMLResponse)

@@ -96,6 +96,7 @@ def _cfs_resp(r: CfsRequest) -> dict:
         "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
         "aciklama": r.aciklama,
         "olusturan_kullanici": r.olusturan_kullanici,
+        "atanan_user_id": r.atanan_user_id,  # Faz 15a
     }
 
 
@@ -134,6 +135,52 @@ def cfs_approve(
         mesaj=f"CFS {r.talep_no} onaylandi",
         entity_tipi="cfs_request", entity_id=r.id,
         kullanici=current_user.kullanici_adi, seviye="success",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+# Faz 15a — CFS saha puantorune ata
+class CfsAssignPayload(BaseModel):
+    atanan_user_id: Optional[int] = None  # None -> atamayi kaldir
+
+
+@cfs_router.post("/requests/{req_id}/assign")
+def cfs_assign(
+    req_id: int,
+    payload: CfsAssignPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """CFS'i saha puantorune ata (vardiya amiri).
+
+    atanan_user_id None gonderilirse atamayi kaldir.
+    """
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "CFS bulunamadi")
+    if r.durum in ("tamamlandi", "iptal"):
+        raise HTTPException(400, f"{r.durum} durumdaki CFS'e atama yapilamaz")
+
+    if payload.atanan_user_id:
+        u = db.query(User).filter(User.id == payload.atanan_user_id).first()
+        if not u:
+            raise HTTPException(404, "Kullanici bulunamadi")
+        # Sadece saha veya her_ikisi puantor tipi atanabilir
+        if u.puantor_tipi not in ("saha", "her_ikisi"):
+            raise HTTPException(
+                400,
+                "Sadece saha puantörü veya 'her_ikisi' tipindeki kullanici atanabilir",
+            )
+
+    r.atanan_user_id = payload.atanan_user_id
+    record_event(
+        db, tip="cfs.assigned",
+        mesaj=(
+            f"CFS {r.talep_no} -> kullanici #{payload.atanan_user_id or '—'}"
+        ),
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
     )
     db.commit(); db.refresh(r)
     return _cfs_resp(r)

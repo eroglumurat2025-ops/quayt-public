@@ -43,6 +43,7 @@ class UserListItem(BaseModel):
     customer_unvan: Optional[str] = None
     aktif: bool
     menu_yetkileri: Optional[List[str]] = None
+    puantor_tipi: Optional[str] = None  # Faz 15a
     son_giris: Optional[str] = None
     created_at: str
 
@@ -59,6 +60,7 @@ class UserCreate(BaseModel):
     rol: str = Field(..., pattern="^(admin|operator|muhasebe|veznedar|musteri|ust_yonetici)$")
     customer_id: Optional[int] = None
     menu_yetkileri: Optional[List[str]] = None
+    puantor_tipi: Optional[str] = Field(None, pattern="^(gemi|saha|her_ikisi)$")
     aktif: bool = True
 
 
@@ -70,6 +72,7 @@ class UserUpdate(BaseModel):
     rol: Optional[str] = Field(None, pattern="^(admin|operator|muhasebe|veznedar|musteri|ust_yonetici)$")
     customer_id: Optional[int] = None
     menu_yetkileri: Optional[List[str]] = None
+    puantor_tipi: Optional[str] = None  # "gemi" | "saha" | "her_ikisi" | "" (clear)
     aktif: Optional[bool] = None
 
 
@@ -99,6 +102,7 @@ def _to_list_item(u: User, db: Session) -> dict:
         "customer_unvan": cust_unvan,
         "aktif": u.aktif,
         "menu_yetkileri": u.menu_yetkileri,
+        "puantor_tipi": u.puantor_tipi,
         "son_giris": u.son_giris.isoformat() if u.son_giris else None,
         "created_at": u.created_at.isoformat(),
     }
@@ -153,6 +157,7 @@ def create_user(
         rol=payload.rol,
         customer_id=payload.customer_id,
         menu_yetkileri=payload.menu_yetkileri,
+        puantor_tipi=payload.puantor_tipi,  # Faz 15a
         aktif=payload.aktif,
     )
     db.add(user)
@@ -229,6 +234,12 @@ def update_user(
         user.rol = payload.rol
     if payload.menu_yetkileri is not None:
         user.menu_yetkileri = payload.menu_yetkileri
+    if payload.puantor_tipi is not None:
+        # "" -> None (clear); "gemi"/"saha"/"her_ikisi" set
+        if payload.puantor_tipi in ("", None):
+            user.puantor_tipi = None
+        elif payload.puantor_tipi in ("gemi", "saha", "her_ikisi"):
+            user.puantor_tipi = payload.puantor_tipi
     if payload.aktif is not None:
         user.aktif = payload.aktif
         # Pasiflesirilen kullanicinin token'i geçersizleşir

@@ -64,6 +64,14 @@ class User(Base):
     # Backend route guard `require_menu()` da bu listeyi okur.
     menu_yetkileri = Column(JSON, nullable=True, default=None)
 
+    # ============ Faz 15a — Puantor Tipi ============
+    # Saha personelinin uzmanlik alani — el terminalinde hangi isler gozukur?
+    #   'gemi'      : Rihtim WO'lari (yukleme, tahliye, shifting, lashing, pilot, tug, bunker)
+    #   'saha'      : CFS hizmetleri (ic dolum, ic bosaltma, stuffing, stripping)
+    #   'her_ikisi' : Her ikisi (sekmeli el terminali)
+    #   None        : Puantor degil (vardiya amiri, operatör, admin vs.)
+    puantor_tipi = Column(String(20), nullable=True, index=True)
+
     # ============ 2FA (TOTP) — Faz 9a ============
     # Base32 string, pyotp generated. Ham olarak saklanir, sadece kullanicinin
     # otp app'i ile dogrulamaya gerek yoktur (hash etmiyoruz cunku TOTP zaten

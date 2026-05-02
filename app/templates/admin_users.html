@@ -188,6 +188,20 @@
             </div>
         </div>
 
+        <!-- Faz 15a — Puantor tipi -->
+        <div class="form-row" style="grid-template-columns:1fr;">
+            <div class="form-group">
+                <label>📲 Puantör Tipi (El Terminali için)</label>
+                <select id="f_puantor_tipi">
+                    <option value="">— Puantör değil —</option>
+                    <option value="gemi">🚢 Gemi puantörü (rıhtım iş emirleri)</option>
+                    <option value="saha">📦 Saha puantörü (CFS hizmetleri)</option>
+                    <option value="her_ikisi">🔀 Her ikisi (sekmeli el terminali)</option>
+                </select>
+                <small style="color:var(--slate);">Saha personeli mobile <code>/el-terminali</code>'de bu tipe göre işlerini görür. Vardiya amiri/operatör için boş bırakın.</small>
+            </div>
+        </div>
+
         <div id="acenteInfoBox" style="display:none; background:#FEF3C7; color:#92400E; padding:0.65rem 0.85rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.85rem;">
             ℹ <strong>"Acente" diye ayrı bir rol yoktur.</strong> Acente kullanıcı = Rol "Müşteri" + bağlı olduğu Customer'ın <strong>tip="acente"</strong> olması.
             Müşteri kaydını <a href="/customers" target="_blank" style="color:#92400E; text-decoration:underline; font-weight:600;">/customers</a> üzerinden tipi "🏢 Acente" olarak güncelleyin.
@@ -488,6 +502,7 @@ function openCreateModal() {
     document.getElementById("f_parola").value = "";
     document.getElementById("f_rol").value = "operator";
     document.getElementById("f_customer_id").value = "";
+    document.getElementById("f_puantor_tipi").value = "";
     document.getElementById("f_aktif").checked = true;
     document.getElementById("modalError").textContent = "";
     buildPermsGrid([]);
@@ -508,6 +523,7 @@ function openEditModal(id) {
     document.getElementById("f_parola").value = "";
     document.getElementById("f_rol").value = u.rol;
     document.getElementById("f_customer_id").value = u.customer_id || "";
+    document.getElementById("f_puantor_tipi").value = u.puantor_tipi || "";
     document.getElementById("f_aktif").checked = u.aktif;
     document.getElementById("modalError").textContent = "";
     buildPermsGrid(u.menu_yetkileri || []);
@@ -550,6 +566,7 @@ async function saveUser() {
         customer_id: cid ? parseInt(cid) : (editingUserId ? 0 : null),  // 0 = clear in PATCH
         menu_yetkileri: getSelectedPerms(),
         aktif: document.getElementById("f_aktif").checked,
+        puantor_tipi: document.getElementById("f_puantor_tipi").value || null,
     };
 
     try {

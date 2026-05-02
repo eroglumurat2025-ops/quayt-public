@@ -53,20 +53,64 @@
 <script>
 function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
 function showAlert(m,t){const a=document.getElementById('alertBox');a.textContent=m;a.className='alert show '+t;if(t==='success')setTimeout(()=>a.classList.remove('show'),3500);}
+
+// Faz 15a — Saha puantörlerini cache'le
+let _sahaPuantorleri = [];
+async function loadSahaPuantorleri(){
+    try {
+        const r = await fetch('/api/admin/users');
+        if (!r.ok) return;
+        const all = await r.json();
+        _sahaPuantorleri = all.filter(u => u.puantor_tipi === 'saha' || u.puantor_tipi === 'her_ikisi');
+    } catch {}
+}
+
 async function loadList(){
     const list=await(await fetch('/api/cfs/requests?limit=100')).json();
     if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">CFS talebi yok.</div>';return;}
-    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Talep No</th><th>Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right">Ağırlık</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>';
+    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Talep No</th><th>Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right">Ağırlık</th><th>Durum</th><th>Atanan Puantör</th><th>Tarih</th><th></th></tr></thead><tbody>';
     list.forEach(r=>{
         const tt=new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
         let actions='';
         if(r.durum==='acik') actions=`<button class="btn btn-sm" onclick="approve(${r.id})" style="background:#10B981;color:white;">Onayla</button>`;
         else if(r.durum==='onaylandi') actions=`<button class="btn btn-sm" onclick="start(${r.id})">Başlat</button>`;
         else if(r.durum==='operasyonda') actions=`<button class="btn btn-sm" onclick="complete(${r.id})" style="background:#10B981;color:white;">Tamamla</button>`;
-        html+=`<tr><td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td><td><span class="tip-${r.tip}">${r.tip}</span></td><td style="font-family:monospace;">${escapeHtml(r.konteyner_no||'-')}</td><td>${escapeHtml(r.acente||'-')}</td><td class="text-right">${r.toplam_agirlik_kg?r.toplam_agirlik_kg.toLocaleString('tr-TR')+' kg':'-'}</td><td>${r.durum}</td><td class="text-muted">${tt}</td><td>${actions}</td></tr>`;
+
+        // Faz 15a — Atanan puantor bilgisi + atama linki (sadece operasyonda olmayan)
+        let atananHtml = '<span class="text-muted">—</span>';
+        if (r.atanan_user_id) {
+            const u = _sahaPuantorleri.find(x => x.id === r.atanan_user_id);
+            atananHtml = `<span style="color:#0E7490; font-weight:600;">${u ? escapeHtml(u.kullanici_adi) : '#'+r.atanan_user_id}</span>`;
+        }
+        if (['acik','onaylandi','operasyonda'].includes(r.durum)) {
+            atananHtml += ` <a href="#" onclick="openAssign(${r.id});return false;" style="font-size:0.75rem;">[değiştir]</a>`;
+        }
+
+        html+=`<tr><td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td><td><span class="tip-${r.tip}">${r.tip}</span></td><td style="font-family:monospace;">${escapeHtml(r.konteyner_no||'-')}</td><td>${escapeHtml(r.acente||'-')}</td><td class="text-right">${r.toplam_agirlik_kg?r.toplam_agirlik_kg.toLocaleString('tr-TR')+' kg':'-'}</td><td>${r.durum}</td><td>${atananHtml}</td><td class="text-muted">${tt}</td><td>${actions}</td></tr>`;
     });
     html+='</tbody></table>';
     document.getElementById('listBody').innerHTML=html;
+}
+
+// Faz 15a — Saha puantorune atama
+function openAssign(cfsId){
+    if (!_sahaPuantorleri.length){
+        alert('Hiç saha puantörü yok. Admin\'den /admin/users\'da kullanıcılara "Saha puantörü" tipi atayın.');
+        return;
+    }
+    const opts = _sahaPuantorleri.map(u => `${u.id}: ${u.kullanici_adi} (${u.ad_soyad||u.puantor_tipi})`).join('\n');
+    const sel = prompt(`Hangi saha puantörüne atayalım?\n\nKullanıcı ID girin (boş = atamayı kaldır):\n\n${opts}`);
+    if (sel === null) return;
+    const userId = parseInt(sel) || null;
+    fetch(`/api/cfs/requests/${cfsId}/assign`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({atanan_user_id: userId}),
+    }).then(r => r.json().then(d => {
+        if (!r.ok) { showAlert('Hata: ' + (d.detail || r.status), 'error'); return; }
+        showAlert('Atama güncellendi', 'success');
+        loadList();
+    }));
 }
 function openNew(){document.getElementById('cfsModal').style.display='flex';['fKont','fAcente','fAgirlik','fPaket','fYuk'].forEach(i=>document.getElementById(i).value='');}
 function closeModal(){document.getElementById('cfsModal').style.display='none';}
@@ -88,6 +132,6 @@ async function submitNew(){
 async function approve(id){if(!confirm('Onayla?'))return;const r=await fetch(`/api/cfs/requests/${id}/approve`,{method:'POST'});if(r.ok){showAlert('Onaylandı','success');loadList();}}
 async function start(id){const r=await fetch(`/api/cfs/requests/${id}/start`,{method:'POST'});if(r.ok){showAlert('Başlatıldı','success');loadList();}}
 async function complete(id){if(!confirm('Tamamla?'))return;const r=await fetch(`/api/cfs/requests/${id}/complete`,{method:'POST'});if(r.ok){showAlert('Tamamlandı','success');loadList();}}
-loadList();
+(async () => { await loadSahaPuantorleri(); loadList(); })();
 </script>
 {% endblock %}

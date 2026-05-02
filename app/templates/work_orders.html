@@ -367,8 +367,12 @@ async function openAssign(id) {
         _customers.map(c => `<option value="${c.id}" ${c.id===w.tedarikci_id?'selected':''}>${escapeHtml(c.unvan)}</option>`).join('');
     document.getElementById('aEkipman').innerHTML = '<option value="">—</option>' +
         _equipments.map(e => `<option value="${e.id}" ${e.id===w.equipment_id?'selected':''}>${escapeHtml(e.kod)} ${escapeHtml(e.ad||'')}</option>`).join('');
-    document.getElementById('aUser').innerHTML = '<option value="">—</option>' +
-        _users.map(u => `<option value="${u.id}" ${u.id===w.atanan_user_id?'selected':''}>${escapeHtml(u.kullanici_adi)} - ${escapeHtml(u.ad_soyad||'')}</option>`).join('');
+    // Faz 15a — Sadece gemi puantörü (veya her_ikisi) görünür
+    const gemiPuantorleri = _users.filter(u =>
+        u.puantor_tipi === 'gemi' || u.puantor_tipi === 'her_ikisi'
+    );
+    document.getElementById('aUser').innerHTML = '<option value="">— Puantör seç —</option>' +
+        gemiPuantorleri.map(u => `<option value="${u.id}" ${u.id===w.atanan_user_id?'selected':''}>${escapeHtml(u.kullanici_adi)} - ${escapeHtml(u.ad_soyad||'')} ${u.puantor_tipi === 'her_ikisi' ? '🔀' : '🚢'}</option>`).join('');
 
     document.getElementById('aSure').value = w.tahmini_sure_dk || '';
     if (w.planlanan_basla) {
