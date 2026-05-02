@@ -85,7 +85,7 @@ def generate_tahakkuk_pdf(calc, items: list, customer=None, vessel=None) -> byte
     musteri_vergi = (customer.vergi_no if customer else None) or "—"
     musteri_adres = (customer.adres if customer else None) or "—"
 
-    gemi_adi = calc.gemi_adi or (vessel.ad if vessel else "—")
+    gemi_adi = calc.gemi_adi or (vessel.name if vessel else "—")
 
     bilgi = [
         ["Musteri", musteri_unvan, "Vergi No", musteri_vergi],

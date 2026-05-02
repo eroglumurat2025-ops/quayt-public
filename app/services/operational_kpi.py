@@ -233,7 +233,7 @@ def compute_call_kpi(db: Session, call_id: int) -> dict:
         "vessel_call_id": call_id,
         "vessel": {
             "id": vessel.id if vessel else None,
-            "ad": vessel.ad if vessel else None,
+            "ad": vessel.name if vessel else None,
             "imo": vessel.imo if vessel else None,
         } if vessel else None,
         "sefer_no": call.sefer_no,

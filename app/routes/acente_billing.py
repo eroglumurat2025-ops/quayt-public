@@ -204,7 +204,7 @@ def acente_toplu_fatura(
     fatura_no = f"FTR-{yil}-{next_n:04d}"
 
     vessel = db.query(Vessel).filter(Vessel.id == call.vessel_id).first()
-    gemi_adi = vessel.ad if vessel else None
+    gemi_adi = vessel.name if vessel else None
 
     # Calculation'in birinden header bilgisi al (hepsi ayni acente)
     main_calc = calcs[0]

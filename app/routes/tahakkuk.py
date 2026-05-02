@@ -272,7 +272,7 @@ def create_tahakkuk(
 
     # Vessel snapshot
     vessel = call.vessel  # SQLAlchemy relationship
-    gemi_adi = vessel.ad if vessel else None
+    gemi_adi = vessel.name if vessel else None
     sefer_no = call.sefer_no
 
     calc = Calculation(

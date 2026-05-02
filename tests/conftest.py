@@ -67,6 +67,20 @@ def setup_database():
         payment, invoice, yard, gate, berth, equipment, event_log,
         arrival_request, cfs, liquid, service_request, page_visit, tenant,
         email_log,
+        # Faz 1+ — sefer
+        vessel_call,
+        # Faz 2 — stowage / BAPLIE
+        stowage,
+        # Faz 6f — yardimci hizmetler
+        vessel_service,
+        # Faz 9 — kantar
+        weighing,
+        # Faz 10 — saha is emri
+        work_order,
+        # Container interchange
+        container_interchange,
+        # Anchor zone
+        anchor_zone,
     )
     Base.metadata.create_all(bind=test_engine)
 
@@ -331,25 +345,29 @@ def auth_client(client, make_user):
 
 @pytest.fixture
 def make_vessel_call(db):
-    """VesselCall factory."""
+    """VesselCall factory — her cagri farkli IMO ile."""
     from app.models import VesselCall, Vessel
+    import random
 
     def _make(
         vessel_ad: str = "M/V TEST",
-        sefer_no: str = "TEST-001",
+        sefer_no: str = None,
         durum: str = "alongside",
         tenant_id: int = 1,
+        imo: int = None,
         **extra,
     ):
-        # Vessel
+        # Vessel — her seferinde rastgele IMO ile (unique constraint)
         v = Vessel(
             tenant_id=tenant_id,
-            ad=vessel_ad,
-            tip="container",
-            imo=1234567,
+            name=vessel_ad,  # Vessel modelinde 'name', 'ad' degil
+            imo=imo or random.randint(1000000, 9999999),
         )
         db.add(v)
         db.flush()
+
+        if not sefer_no:
+            sefer_no = f"TEST-{random.randint(1000, 9999)}"
 
         call = VesselCall(
             tenant_id=tenant_id,
