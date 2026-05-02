@@ -57,6 +57,7 @@
     <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
     <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
     <button class="vc-tab" data-pane="services">🛠 Hizmetler <span id="svcCount"></span></button>
+    <button class="vc-tab" data-pane="tahakkuk">💰 Tahakkuk <span id="tahkCount"></span></button>
     <button class="vc-tab" data-pane="nor-sof">NOR / SOF</button>
     <button class="vc-tab" data-pane="actions">Aksiyonlar</button>
 </div>
@@ -861,6 +862,155 @@
                 <button class="btn btn-primary" onclick="saveService()" id="svcSaveBtn" style="flex:1;">Kaydet</button>
                 <button class="btn btn-secondary" onclick="closeServiceModal()">Iptal</button>
                 <button class="btn btn-secondary" onclick="deleteService()" id="svcDeleteBtn" style="display:none; background:#DC2626; color:white; border-color:#DC2626;">Sil</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="pane-tahakkuk" class="vc-tab-pane">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.7rem; gap:0.5rem; flex-wrap:wrap;">
+        <h3 style="margin:0;">💰 Tahakkuk (Operasyon Raporundan)</h3>
+        <div style="display:flex; gap:0.4rem;">
+            <button class="btn btn-secondary btn-sm" onclick="loadTahkOnerisi()">🔄 Oneriyi Yenile</button>
+            <button class="btn btn-primary btn-sm" onclick="openNewTahkModal()">+ Yeni Tahakkuk</button>
+        </div>
+    </div>
+
+    <!-- Mevcut tahakkuklar (Calculation listesi) -->
+    <div class="card" style="margin-bottom:1rem;">
+        <div class="card-header">
+            <h4 style="margin:0;">📋 Olusturulmus Tahakkuklar</h4>
+        </div>
+        <div class="card-body" style="padding:0;">
+            <div id="tahkList" style="padding:1rem;">—</div>
+        </div>
+    </div>
+
+    <!-- Otomatik oneri preview -->
+    <div class="card">
+        <div class="card-header">
+            <h4 style="margin:0;">🤖 Otomatik Oneri (manuel duzeltilebilir)</h4>
+        </div>
+        <div class="card-body">
+            <div id="tahkOzet" style="padding:0.6rem; background:#F0F9FF; border-radius:6px; margin-bottom:0.7rem;">—</div>
+            <div id="tahkUyarilar"></div>
+            <div style="overflow-x:auto;">
+                <table class="table table-sm" id="tahkPreviewTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Hizmet</th>
+                            <th>Kapsam</th>
+                            <th>Miktar</th>
+                            <th>Birim Fiyat (USD)</th>
+                            <th>Tutar (USD)</th>
+                            <th>Kaynak</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tahkPreviewBody">
+                        <tr><td colspan="8" class="text-muted text-center">Operasyon verisi yok — once stowage/move girilmeli.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yeni Tahakkuk Modal -->
+    <div id="newTahkModal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3 style="margin:0;">Yeni Tahakkuk Olustur</h3>
+                <button class="modal-close" onclick="closeNewTahkModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Musteri</label>
+                    <select id="tahkCustomer" class="form-select">
+                        <option value="">— Secilmedi (gemi/acente sonra) —</option>
+                    </select>
+                </div>
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label class="form-label">KDV %</label>
+                        <input id="tahkKdv" class="form-input" type="number" step="0.1" value="20">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">USD/TL kuru</label>
+                        <input id="tahkKurUsdTl" class="form-input" type="number" step="0.01" value="38.5">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">EUR/USD kuru</label>
+                        <input id="tahkKurEurUsd" class="form-input" type="number" step="0.01" value="1.08">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Aciklama</label>
+                    <textarea id="tahkAciklama" class="form-input" rows="2"></textarea>
+                </div>
+                <div style="padding:0.6rem; background:#FEF3C7; border-radius:6px; font-size:0.85rem; color:#92400E;">
+                    ⚠ Onerilen tum kalemler eklenecek. Sonradan kalemleri tekil olarak duzenleyebilirsin (manuel ekle/kaldir).
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeNewTahkModal()">Iptal</button>
+                <button class="btn btn-primary" onclick="createTahakkuk()">Olustur</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manuel Kalem Ekle Modal -->
+    <div id="manuelItemModal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width:520px;">
+            <div class="modal-header">
+                <h3 style="margin:0;">Manuel Kalem Ekle</h3>
+                <button class="modal-close" onclick="closeManuelItemModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="manItemCalcId">
+                <div class="form-group">
+                    <label class="form-label">Hizmet adi *</label>
+                    <input id="manItemAd" class="form-input" placeholder="Ornek: Vinc bekleme — 2 saat" required>
+                </div>
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label class="form-label">Miktar *</label>
+                        <input id="manItemMiktar" class="form-input" type="number" step="0.01" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Birim</label>
+                        <input id="manItemBirim" class="form-input" value="adet">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Birim Fiyat (USD) *</label>
+                        <input id="manItemBf" class="form-input" type="number" step="0.01" value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Aciklama</label>
+                    <textarea id="manItemAciklama" class="form-input" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeManuelItemModal()">Iptal</button>
+                <button class="btn btn-primary" onclick="saveManuelItem()">Ekle</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tahakkuk Detay Modal (item edit/sil) -->
+    <div id="tahkDetayModal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width:920px;">
+            <div class="modal-header">
+                <h3 style="margin:0;" id="tahkDetayTitle">Tahakkuk</h3>
+                <button class="modal-close" onclick="closeTahkDetayModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="tahkDetayBody">—</div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeTahkDetayModal()">Kapat</button>
+                <button class="btn btn-secondary" onclick="refreshTahkFromOps()" id="tahkRefreshBtn">🔄 Operasyondan Guncelle</button>
+                <button class="btn btn-primary" onclick="openManuelItemModal()" id="tahkManuelBtn">+ Manuel Kalem</button>
+                <button class="btn btn-success" onclick="finalizeTahk()" id="tahkFinalizeBtn">Kesinlestir</button>
             </div>
         </div>
     </div>
@@ -3425,6 +3575,328 @@ async function addEvent() {
     showAlert('Olay eklendi', 'success');
     loadCall();
 }
+
+// =============== Tahakkuk (Faz 7) ===============
+let _tahkOnerisi = null;
+let _tahkActiveCalcId = null;
+
+function fmtUsd(v) { return (v == null ? '0.00' : Number(v).toFixed(2)); }
+
+async function loadTahkOnerisi() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/tahakkuk-onerisi`);
+        if (!r.ok) throw new Error('Oneri alinamadi');
+        _tahkOnerisi = await r.json();
+        renderTahkOzet();
+        renderTahkPreview();
+    } catch (e) {
+        document.getElementById('tahkOzet').textContent = 'Hata: ' + e.message;
+    }
+}
+
+async function loadTahkList() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/tahakkuklar`);
+        if (!r.ok) throw new Error();
+        const arr = await r.json();
+        document.getElementById('tahkCount').textContent = arr.length ? `(${arr.length})` : '';
+        renderTahkList(arr);
+    } catch {
+        document.getElementById('tahkList').textContent = 'Yuklenemedi';
+    }
+}
+
+function renderTahkList(arr) {
+    const el = document.getElementById('tahkList');
+    if (!arr || !arr.length) {
+        el.innerHTML = '<span class="text-muted">Henuz tahakkuk olusturulmamis.</span>';
+        return;
+    }
+    const dRum = (d) => ({taslak:'🟡 Taslak', kesinlesmis:'🟢 Kesin', tahsil:'💰 Tahsil', iptal:'⚫ Iptal'}[d] || d);
+    const rows = arr.map(t => `
+        <tr>
+            <td><a href="#" onclick="openTahkDetay(${t.id});return false;"><b>${escapeHtml(t.ref_no)}</b></a></td>
+            <td>${escapeHtml(t.customer_unvan || '—')}</td>
+            <td>${dRum(t.durum)}</td>
+            <td class="text-right">${t.kalem_sayisi}</td>
+            <td class="text-right">$${fmtUsd(t.toplam_usd)}</td>
+            <td class="text-right">$${fmtUsd(t.genel_toplam_usd)}</td>
+            <td>${fmtDt(t.created_at)}</td>
+            <td>
+                <a class="btn btn-secondary btn-xs" href="/calculations/${t.id}" target="_blank">Detay</a>
+            </td>
+        </tr>
+    `).join('');
+    el.innerHTML = `<table class="table table-sm" style="margin:0;">
+        <thead><tr><th>Ref</th><th>Musteri</th><th>Durum</th><th class="text-right">Kalem</th><th class="text-right">Ara Toplam</th><th class="text-right">Genel</th><th>Tarih</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function renderTahkOzet() {
+    if (!_tahkOnerisi) return;
+    const o = _tahkOnerisi.ozet || {};
+    document.getElementById('tahkOzet').innerHTML = `
+        <b>${o.toplam_move || 0}</b> hareket · <b>${o.toplam_service || 0}</b> hizmet ·
+        <b>${o.kalem_sayisi || 0}</b> tahakkuk kalemi · Tahmini toplam:
+        <b style="color:#0E7490;">$${fmtUsd(o.toplam_usd_tahmini)}</b>
+    `;
+    const uyEl = document.getElementById('tahkUyarilar');
+    const uy = _tahkOnerisi.uyarilar || [];
+    if (uy.length) {
+        uyEl.innerHTML = `<div style="padding:0.5rem; background:#FEF3C7; border-radius:6px; margin-bottom:0.7rem; font-size:0.85rem;">
+            ⚠ ${uy.length} uyari:<br>${uy.map(escapeHtml).join('<br>')}
+        </div>`;
+    } else {
+        uyEl.innerHTML = '';
+    }
+}
+
+function renderTahkPreview() {
+    const tbody = document.getElementById('tahkPreviewBody');
+    const k = (_tahkOnerisi && _tahkOnerisi.kalemler) || [];
+    if (!k.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-muted text-center">Operasyon verisi yok — once stowage/move/hizmet girilmeli.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = k.map((it, i) => {
+        const kaynak = it.kaynak_tip === 'move'
+            ? `<span class="badge" style="background:#DBEAFE;color:#1E40AF;">📦 move</span>`
+            : it.kaynak_tip === 'service'
+            ? `<span class="badge" style="background:#FCE7F3;color:#9D174D;">🛠 service</span>`
+            : `<span class="badge" style="background:#E5E7EB;">manuel</span>`;
+        return `<tr>
+            <td>${i+1}</td>
+            <td><b>${escapeHtml(it.hizmet_adi)}</b><br><small class="text-muted">${escapeHtml(it.hizmet_kodu)}</small></td>
+            <td><small>${escapeHtml(it.kapsam_aciklamasi || '—')}</small></td>
+            <td class="text-right">${it.miktar} ${escapeHtml(it.miktar_birim || '')}</td>
+            <td class="text-right">$${fmtUsd(it.birim_fiyat)}</td>
+            <td class="text-right"><b>$${fmtUsd(it.tutar_usd)}</b></td>
+            <td><small>${kaynak} <span class="text-muted">${escapeHtml(it.fiyat_kaynagi || '')}</span></small></td>
+            <td></td>
+        </tr>`;
+    }).join('');
+}
+
+async function openNewTahkModal() {
+    if (!_tahkOnerisi) await loadTahkOnerisi();
+    if (!_tahkOnerisi || !(_tahkOnerisi.kalemler || []).length) {
+        showAlert('Onerilen kalem yok — once operasyon raporu girilmeli', 'error');
+        return;
+    }
+    // Musteri listesi yukle
+    try {
+        const r = await fetch('/api/customers?limit=500');
+        if (r.ok) {
+            const cs = await r.json();
+            const sel = document.getElementById('tahkCustomer');
+            sel.innerHTML = '<option value="">— Secilmedi —</option>' +
+                cs.map(c => `<option value="${c.id}">${escapeHtml(c.unvan)}</option>`).join('');
+            // Acente onceden seciliyse default
+            if (CURRENT_CALL && CURRENT_CALL.agent_id) sel.value = CURRENT_CALL.agent_id;
+        }
+    } catch {}
+    document.getElementById('newTahkModal').style.display = 'flex';
+}
+function closeNewTahkModal() {
+    document.getElementById('newTahkModal').style.display = 'none';
+}
+
+async function createTahakkuk() {
+    if (!_tahkOnerisi) return;
+    const body = {
+        customer_id: parseInt(document.getElementById('tahkCustomer').value || '0') || null,
+        aciklama: document.getElementById('tahkAciklama').value.trim() || null,
+        kdv_pct: parseFloat(document.getElementById('tahkKdv').value || '0'),
+        kur_usd_tl: parseFloat(document.getElementById('tahkKurUsdTl').value || '38.5'),
+        kur_eur_usd: parseFloat(document.getElementById('tahkKurEurUsd').value || '1.08'),
+        kalemler: _tahkOnerisi.kalemler.map(k => ({
+            kategori: k.kategori,
+            hizmet_kodu: k.hizmet_kodu,
+            hizmet_adi: k.hizmet_adi,
+            kont_tip: k.kont_tip,
+            kont_sinif: k.kont_sinif,
+            durum: k.durum,
+            rejim: k.rejim,
+            miktar: k.miktar,
+            miktar_birim: k.miktar_birim,
+            birim_fiyat: k.birim_fiyat,
+            tutar_usd: k.tutar_usd,
+            kapsam_tipi: k.kapsam_tipi,
+            kapsam_aciklamasi: k.kapsam_aciklamasi,
+            kaynak_tip: k.kaynak_tip,
+            kaynak_id: k.kaynak_id,
+            ek_bilgi: k.ek_bilgi,
+        })),
+    };
+    const r = await fetch(`/api/vessel-calls/${callId}/tahakkuk`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const calc = await r.json();
+    showAlert(`Tahakkuk olusturuldu: ${calc.ref_no}`, 'success');
+    closeNewTahkModal();
+    loadTahkList();
+    openTahkDetay(calc.id);
+}
+
+async function openTahkDetay(calcId) {
+    _tahkActiveCalcId = calcId;
+    try {
+        const r = await fetch(`/api/calculations/${calcId}`);
+        if (!r.ok) throw new Error('Yuklenemedi');
+        const calc = await r.json();
+        document.getElementById('tahkDetayTitle').textContent = `Tahakkuk ${calc.ref_no} — ${calc.gemi_adi || ''}`;
+        document.getElementById('tahkFinalizeBtn').style.display = (calc.durum === 'taslak') ? 'inline-block' : 'none';
+        document.getElementById('tahkManuelBtn').style.display = (calc.durum === 'taslak') ? 'inline-block' : 'none';
+        document.getElementById('tahkRefreshBtn').style.display = (calc.durum === 'taslak') ? 'inline-block' : 'none';
+        renderTahkDetay(calc);
+        document.getElementById('tahkDetayModal').style.display = 'flex';
+    } catch (e) {
+        showAlert('Detay yuklenemedi: ' + e.message, 'error');
+    }
+}
+function closeTahkDetayModal() {
+    document.getElementById('tahkDetayModal').style.display = 'none';
+    _tahkActiveCalcId = null;
+}
+
+function renderTahkDetay(calc) {
+    const items = calc.items || [];
+    const rows = items.map((it, i) => {
+        const kaynak = it.kaynak_tip === 'move'
+            ? `<span class="badge" style="background:#DBEAFE;color:#1E40AF;">📦 move</span>`
+            : it.kaynak_tip === 'service'
+            ? `<span class="badge" style="background:#FCE7F3;color:#9D174D;">🛠 service</span>`
+            : `<span class="badge" style="background:#E5E7EB;">manuel</span>`;
+        const silBtn = (calc.durum === 'taslak')
+            ? `<button class="btn btn-xs" style="background:#DC2626;color:white;" onclick="deleteTahkItem(${it.id})">Sil</button>`
+            : '';
+        return `<tr>
+            <td>${i+1}</td>
+            <td><b>${escapeHtml(it.hizmet_adi)}</b><br><small class="text-muted">${escapeHtml(it.hizmet_kodu)}</small></td>
+            <td><small>${escapeHtml(it.kapsam_aciklamasi || '—')}</small></td>
+            <td class="text-right">${it.miktar} ${escapeHtml(it.miktar_birim || '')}</td>
+            <td class="text-right">$${fmtUsd(it.birim_fiyat)}</td>
+            <td class="text-right"><b>$${fmtUsd(it.tutar_usd)}</b></td>
+            <td>${kaynak}</td>
+            <td>${silBtn}</td>
+        </tr>`;
+    }).join('');
+    document.getElementById('tahkDetayBody').innerHTML = `
+        <div style="display:flex; gap:1rem; margin-bottom:0.7rem; flex-wrap:wrap;">
+            <div><b>Musteri:</b> ${escapeHtml(calc.customer_unvan || '—')}</div>
+            <div><b>Durum:</b> ${escapeHtml(calc.durum)}</div>
+            <div><b>Ara toplam:</b> $${fmtUsd(calc.toplam_usd)}</div>
+            <div><b>KDV:</b> $${fmtUsd(calc.kdv_usd)} (${calc.kdv_pct}%)</div>
+            <div><b>Genel toplam:</b> <span style="color:#0E7490;font-weight:bold;">$${fmtUsd(calc.genel_toplam_usd)}</span> / TRY ${fmtUsd(calc.genel_toplam_tl)}</div>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="table table-sm">
+                <thead><tr><th>#</th><th>Hizmet</th><th>Kapsam</th><th class="text-right">Mkt</th><th class="text-right">B.Fiyat</th><th class="text-right">Tutar</th><th>Kaynak</th><th></th></tr></thead>
+                <tbody>${rows || '<tr><td colspan="8" class="text-muted text-center">Kalem yok</td></tr>'}</tbody>
+            </table>
+        </div>
+    `;
+}
+
+async function deleteTahkItem(itemId) {
+    if (!confirm('Kalem silinsin mi?')) return;
+    const r = await fetch(`/api/calculations/${_tahkActiveCalcId}/items/${itemId}`, {method: 'DELETE'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Silinemedi: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Silindi', 'success');
+    openTahkDetay(_tahkActiveCalcId);
+    loadTahkList();
+}
+
+function openManuelItemModal() {
+    if (!_tahkActiveCalcId) return;
+    document.getElementById('manItemCalcId').value = _tahkActiveCalcId;
+    document.getElementById('manItemAd').value = '';
+    document.getElementById('manItemMiktar').value = '1';
+    document.getElementById('manItemBirim').value = 'adet';
+    document.getElementById('manItemBf').value = '0';
+    document.getElementById('manItemAciklama').value = '';
+    document.getElementById('manuelItemModal').style.display = 'flex';
+}
+function closeManuelItemModal() {
+    document.getElementById('manuelItemModal').style.display = 'none';
+}
+
+async function saveManuelItem() {
+    const calcId = parseInt(document.getElementById('manItemCalcId').value);
+    const ad = document.getElementById('manItemAd').value.trim();
+    if (!ad) { showAlert('Hizmet adi gerekli', 'error'); return; }
+    const body = {
+        hizmet_adi: ad,
+        miktar: parseFloat(document.getElementById('manItemMiktar').value || '1'),
+        miktar_birim: document.getElementById('manItemBirim').value || 'adet',
+        birim_fiyat: parseFloat(document.getElementById('manItemBf').value || '0'),
+        aciklama: document.getElementById('manItemAciklama').value.trim() || null,
+    };
+    const r = await fetch(`/api/calculations/${calcId}/items/manuel`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Kalem eklendi', 'success');
+    closeManuelItemModal();
+    openTahkDetay(calcId);
+    loadTahkList();
+}
+
+async function refreshTahkFromOps() {
+    if (!_tahkActiveCalcId) return;
+    if (!confirm('Operasyon raporundaki yeni kayitlar tahakkuga eklensin mi? (mevcut kalemler korunur)')) return;
+    const r = await fetch(`/api/calculations/${_tahkActiveCalcId}/refresh-from-operations`, {method: 'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const res = await r.json();
+    showAlert(`${res.eklendi} kalem eklendi. Toplam: $${fmtUsd(res.yeni_toplam_usd)}`, 'success');
+    openTahkDetay(_tahkActiveCalcId);
+    loadTahkList();
+}
+
+async function finalizeTahk() {
+    if (!_tahkActiveCalcId) return;
+    if (!confirm('Tahakkuk kesinlestirilsin mi? Sonra degistirilemez.')) return;
+    const r = await fetch(`/api/calculations/${_tahkActiveCalcId}/finalize`, {method: 'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Tahakkuk kesinlestirildi', 'success');
+    openTahkDetay(_tahkActiveCalcId);
+    loadTahkList();
+}
+
+// Tahakkuk tab'i acildiginda lazy load
+document.querySelector('.vc-tab[data-pane="tahakkuk"]')?.addEventListener('click', () => {
+    loadTahkList();
+    if (!window._tahkOnerisiLoaded) {
+        window._tahkOnerisiLoaded = true;
+        loadTahkOnerisi();
+    }
+});
 
 loadCall();
 </script>
