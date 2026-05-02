@@ -173,8 +173,41 @@ def cfs_complete(
         entity_tipi="cfs_request", entity_id=r.id,
         kullanici=current_user.kullanici_adi, seviye="success",
     )
+
+    # Faz 12a — Otomatik Calculation olustur
+    auto_calc = None
+    try:
+        from app.services.cfs_calculation import auto_create_calc_for_cfs
+        auto_calc = auto_create_calc_for_cfs(db, r)
+        if auto_calc:
+            record_event(
+                db, tip="calculation.auto_from_cfs",
+                mesaj=(
+                    f"CFS {r.talep_no} -> Tahakkuk {auto_calc.ref_no} "
+                    f"({auto_calc.durum}, {auto_calc.genel_toplam_usd:.2f} USD)"
+                ),
+                entity_tipi="calculation", entity_id=auto_calc.id,
+                kullanici=current_user.kullanici_adi, seviye="info",
+            )
+    except Exception as e:
+        # Tahakkuk hatasi CFS tamamlamayi engellemesin — log at, devam et
+        record_event(
+            db, tip="calculation.auto_failed",
+            mesaj=f"CFS {r.talep_no} tahakkuk olusturulamadi: {e}",
+            entity_tipi="cfs_request", entity_id=r.id,
+            kullanici=current_user.kullanici_adi, seviye="warning",
+        )
+
     db.commit(); db.refresh(r)
-    return _cfs_resp(r)
+    resp = _cfs_resp(r)
+    if auto_calc:
+        resp["tahakkuk"] = {
+            "id": auto_calc.id,
+            "ref_no": auto_calc.ref_no,
+            "durum": auto_calc.durum,
+            "tutar_usd": auto_calc.genel_toplam_usd,
+        }
+    return resp
 
 
 # ============================================================
