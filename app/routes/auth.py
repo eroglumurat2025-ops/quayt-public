@@ -41,6 +41,9 @@ class LoginRequest(BaseModel):
     kullanici_adi: str = Field(..., min_length=1, max_length=50)
     parola: str = Field(..., min_length=1)
     beni_hatirla: bool = False
+    # Faz 9a — 2FA: kullanici 2FA kuruluysa 6 hane kod gerekli.
+    # Bos gonderilirse ve 2FA aktifse, response 'totp_required' tag'iyla doner.
+    totp_code: Optional[str] = Field(None, min_length=4, max_length=10)
 
 
 class UserInfo(BaseModel):
@@ -101,8 +104,59 @@ def login(
             detail="Hesap pasif durumda. Yoneticinizle iletisime gecin.",
         )
 
+    # ============ Faz 9c — Lockout kontrol ============
+    if user.locked_until and user.locked_until > now_utc():
+        kalan_dk = int((user.locked_until - now_utc()).total_seconds() / 60) + 1
+        raise HTTPException(
+            status_code=status.HTTP_423_LOCKED,
+            detail=f"Hesap kilitli. {kalan_dk} dakika sonra tekrar deneyin.",
+        )
+
     if not verify_password(data.parola, user.parola_hash):
+        # Failed attempt
+        user.failed_login_count = (user.failed_login_count or 0) + 1
+        user.last_failed_login_at = now_utc()
+        # 5 deneme uzeri -> 15 dakika kilitle
+        if user.failed_login_count >= 5:
+            from datetime import timedelta
+            user.locked_until = now_utc() + timedelta(minutes=15)
+        db.commit()
         raise generic_error
+
+    # ============ Faz 9a — 2FA kontrol ============
+    if user.totp_enabled:
+        if not data.totp_code:
+            # Frontend'e ozel sinyal: 2FA kodu lazim
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="totp_required",
+            )
+        from app.services.totp import verify_code as verify_totp
+        ok = verify_totp(
+            secret=user.totp_secret,
+            code=data.totp_code,
+            last_code=user.totp_last_code,
+            last_used_at=user.totp_last_used_at,
+        )
+        if not ok:
+            # 2FA hatasi da failed login sayilir
+            user.failed_login_count = (user.failed_login_count or 0) + 1
+            user.last_failed_login_at = now_utc()
+            if user.failed_login_count >= 5:
+                from datetime import timedelta
+                user.locked_until = now_utc() + timedelta(minutes=15)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="TOTP kodu hatali",
+            )
+        # 2FA OK — replay icin son kodu kaydet
+        user.totp_last_code = data.totp_code.strip()
+        user.totp_last_used_at = now_utc()
+
+    # Basarili — failed counter sifirla
+    user.failed_login_count = 0
+    user.locked_until = None
 
     # Başarılı giriş — token üret (token_version dahil)
     token = create_access_token(

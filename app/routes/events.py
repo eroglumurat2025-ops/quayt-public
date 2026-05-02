@@ -109,6 +109,88 @@ async def event_stream(
     )
 
 
+@router.get("/search")
+def search_events(
+    q: Optional[str] = None,
+    tip: Optional[str] = None,
+    seviye: Optional[str] = None,
+    kullanici: Optional[str] = None,
+    entity_tipi: Optional[str] = None,
+    entity_id: Optional[int] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    limit: int = 100,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Audit log full-text search (Faz 9d).
+
+    - q: mesaj icinde substring (case-insensitive)
+    - tip: 'yard.*' wildcard destekli
+    - date_from/to: ISO datetime
+    - entity_tipi + entity_id: belirli entity'nin tum auditi
+    """
+    from datetime import datetime as _dt
+
+    qb = db.query(EventLog)
+    if q:
+        qb = qb.filter(EventLog.mesaj.ilike(f"%{q}%"))
+    if tip:
+        if tip.endswith("*"):
+            qb = qb.filter(EventLog.tip.like(tip[:-1] + "%"))
+        else:
+            qb = qb.filter(EventLog.tip == tip)
+    if seviye:
+        qb = qb.filter(EventLog.seviye == seviye)
+    if kullanici:
+        qb = qb.filter(EventLog.kullanici.ilike(f"%{kullanici}%"))
+    if entity_tipi:
+        qb = qb.filter(EventLog.entity_tipi == entity_tipi)
+    if entity_id is not None:
+        qb = qb.filter(EventLog.entity_id == entity_id)
+    if date_from:
+        try:
+            qb = qb.filter(EventLog.zaman >= _dt.fromisoformat(date_from))
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            qb = qb.filter(EventLog.zaman <= _dt.fromisoformat(date_to))
+        except ValueError:
+            pass
+
+    # Toplam sayim (sayfalama icin)
+    from sqlalchemy import func as _f
+    total = qb.with_entities(_f.count(EventLog.id)).scalar() or 0
+
+    rows = (
+        qb.order_by(desc(EventLog.zaman))
+        .offset(offset)
+        .limit(min(limit, 500))
+        .all()
+    )
+    return {
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "items": [
+            {
+                "id": ev.id,
+                "tip": ev.tip,
+                "mesaj": ev.mesaj,
+                "entity_tipi": ev.entity_tipi,
+                "entity_id": ev.entity_id,
+                "detaylar": ev.detaylar or {},
+                "kullanici": ev.kullanici,
+                "seviye": ev.seviye,
+                "zaman": ev.zaman.isoformat(),
+            }
+            for ev in rows
+        ],
+    }
+
+
 @router.get("/stats")
 def event_stats(
     db: Session = Depends(get_db),

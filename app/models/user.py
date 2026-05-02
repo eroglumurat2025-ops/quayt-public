@@ -64,6 +64,22 @@ class User(Base):
     # Backend route guard `require_menu()` da bu listeyi okur.
     menu_yetkileri = Column(JSON, nullable=True, default=None)
 
+    # ============ 2FA (TOTP) — Faz 9a ============
+    # Base32 string, pyotp generated. Ham olarak saklanir, sadece kullanicinin
+    # otp app'i ile dogrulamaya gerek yoktur (hash etmiyoruz cunku TOTP zaten
+    # zaman + secret = 6 hane mantigiyla calisir).
+    totp_secret = Column(String(64), nullable=True)
+    totp_enabled = Column(Boolean, nullable=False, default=False)
+    # Replay prevention: ayni kod 30sn icinde tekrar kabul edilmesin
+    totp_last_code = Column(String(8), nullable=True)
+    totp_last_used_at = Column(DateTime, nullable=True)
+
+    # ============ Lockout — Faz 9c ============
+    failed_login_count = Column(Integer, nullable=False, default=0)
+    last_failed_login_at = Column(DateTime, nullable=True)
+    # Hesap kilitliyse dolu — bu zamana kadar login reddedilir
+    locked_until = Column(DateTime, nullable=True)
+
     # Timestamp
     created_at = Column(DateTime, nullable=False, default=now_utc)
     updated_at = Column(

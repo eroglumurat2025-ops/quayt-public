@@ -88,6 +88,7 @@ from app.routes import saas
 from app.routes import notifications as notif_routes
 from app.routes import bi as bi_routes
 from app.routes import auth as auth_routes
+from app.routes import auth_2fa
 from app.routes import admin_users
 from app.routes import public_track
 from app.routes import anchor_zones as anchor_zones_routes
@@ -344,6 +345,7 @@ app.mount(
 
 # API routes
 app.include_router(auth_routes.router)
+app.include_router(auth_2fa.router)
 app.include_router(vessels.router)
 app.include_router(vessel_calls.router)
 app.include_router(stowage_routes.router)

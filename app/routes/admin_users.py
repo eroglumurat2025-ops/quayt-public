@@ -273,3 +273,77 @@ def reset_password(
     user.token_version = (user.token_version or 1) + 1  # eski token'lar gecersiz
     db.commit()
     return {"detail": "Sifre sifirlandi", "user_id": user_id}
+
+
+# ============ Faz 9c — Lockout yonetim ============
+
+@router.post("/{user_id}/unlock", status_code=200)
+def unlock_account(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Kilitli hesabi ac (failed_login_count + locked_until sifirlar)."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(404, "Kullanici bulunamadi")
+    user.failed_login_count = 0
+    user.locked_until = None
+    db.commit()
+    return {
+        "detail": "Hesap kilidi acildi",
+        "user_id": user_id,
+        "kullanici_adi": user.kullanici_adi,
+    }
+
+
+@router.post("/{user_id}/disable-2fa", status_code=200)
+def admin_disable_2fa(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Admin: kullanicinin 2FA kurulumunu sifirla (cihaz kayboldu durumu)."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(404, "Kullanici bulunamadi")
+    user.totp_enabled = False
+    user.totp_secret = None
+    user.totp_last_code = None
+    user.totp_last_used_at = None
+    db.commit()
+    return {
+        "detail": "2FA admin tarafindan kapatildi",
+        "user_id": user_id,
+    }
+
+
+@router.get("/locked")
+def list_locked_users(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Kilitli + suphelı (3+ failed) kullanicilar."""
+    users = (
+        db.query(User)
+        .filter(
+            (User.locked_until.isnot(None)) | (User.failed_login_count >= 3)
+        )
+        .all()
+    )
+    return [
+        {
+            "id": u.id,
+            "kullanici_adi": u.kullanici_adi,
+            "ad_soyad": u.ad_soyad,
+            "failed_login_count": u.failed_login_count or 0,
+            "last_failed_login_at": (
+                u.last_failed_login_at.isoformat() if u.last_failed_login_at else None
+            ),
+            "locked_until": (
+                u.locked_until.isoformat() if u.locked_until else None
+            ),
+            "totp_enabled": bool(u.totp_enabled),
+        }
+        for u in users
+    ]
