@@ -42,6 +42,11 @@ services:
       # Bu degerler env_file'i override eder (acik veriler, hassas degil)
       DATABASE_URL: postgresql://${POSTGRES_USER:-quayt_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-quayt}
       ENVIRONMENT: production
+      # Saha foto upload — kalici volume'a yaz
+      UPLOAD_DIR: /var/lib/quayt/uploads
+    volumes:
+      # Saha hasar fotolari — container restart'ta kaybolmasin
+      - quayt_uploads:/var/lib/quayt/uploads
     expose:
       - "8000"
     # ÖNEMLİ: ports kaldırıldı, sadece expose var.
@@ -70,3 +75,5 @@ volumes:
     name: quayt_caddy_data
   caddy_config:
     name: quayt_caddy_config
+  quayt_uploads:
+    name: quayt_uploads

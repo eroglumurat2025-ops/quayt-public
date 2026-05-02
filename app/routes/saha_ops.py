@@ -483,6 +483,51 @@ ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 MAX_PHOTO_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
+@router.get("/foto/{path:path}")
+def get_foto(
+    path: str,
+    current_user: User = Depends(require_admin),
+):
+    """Saha foto serve — auth + path traversal koruma + tenant izolasyon.
+
+    Path format: tenant_X/YYYYMM/DD/filename.ext
+    Tenant kontrol: kullanicinin tenant_id'si yola yansir, baska tenant
+    fotosuna erisilemez.
+    """
+    from fastapi.responses import FileResponse
+
+    # Path traversal koruma
+    if ".." in path or path.startswith("/") or "\\" in path:
+        raise HTTPException(400, "Gecersiz path")
+
+    target = (UPLOAD_DIR / path).resolve()
+    upload_root = UPLOAD_DIR.resolve()
+    # Resolved path UPLOAD_DIR icinde mi?
+    try:
+        target.relative_to(upload_root)
+    except ValueError:
+        raise HTTPException(400, "Path UPLOAD_DIR disinda")
+
+    # Tenant izolasyonu — admin disi roller icin (admin tum tenant'lara bakabilir
+    # senaryosu disi tutuldu, simdilik herkes sadece kendi tenant'ina)
+    expected_prefix = f"tenant_{current_user.tenant_id}/"
+    if not path.startswith(expected_prefix):
+        raise HTTPException(403, "Bu foto baska bir tenant'a ait")
+
+    if not target.exists() or not target.is_file():
+        raise HTTPException(404, "Foto bulunamadi")
+
+    # Content-type guess by extension
+    ext = target.suffix.lower()
+    media_type = {
+        ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+        ".png": "image/png", ".webp": "image/webp",
+        ".heic": "image/heic", ".gif": "image/gif",
+    }.get(ext, "application/octet-stream")
+
+    return FileResponse(target, media_type=media_type)
+
+
 @router.post("/upload-foto")
 async def upload_foto(
     file: UploadFile = File(...),

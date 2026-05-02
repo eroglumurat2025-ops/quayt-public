@@ -176,8 +176,11 @@ body .main-container { margin-left: 0 !important; width: 100% !important; paddin
                 <button class="choice-btn hasar-var" data-hasar="1" onclick="selectHasar(true)">⚠ Hasar Var</button>
             </div>
             <div id="hasarDetay" style="display:none;">
-                <input id="fotoInput" type="file" accept="image/*" capture="environment" style="margin-top:0.5rem; color:#F1F5F9;">
+                <input id="fotoInput" type="file" accept="image/*" capture="environment" onchange="previewFoto(event)" style="margin-top:0.5rem; color:#F1F5F9;">
                 <small style="color:#94A3B8; display:block; margin-top:0.2rem;">Foto cek (kamera) veya gecsiz: Aciklama yaz</small>
+                <div id="fotoPreview" style="display:none; margin-top:0.6rem;">
+                    <img id="fotoPreviewImg" style="max-width:100%; max-height:160px; border-radius:8px; border:1px solid #475569;">
+                </div>
                 <textarea id="hasarText" class="input-saha" rows="3" style="margin-top:0.5rem; font-family:inherit;" placeholder="Hasar aciklamasi"></textarea>
             </div>
         </div>
@@ -331,6 +334,20 @@ function selectMuhur(value) {
         b.classList.toggle('selected', b.dataset.muhur === value);
     });
 }
+function previewFoto(e) {
+    const file = e.target.files?.[0];
+    if (!file) {
+        document.getElementById('fotoPreview').style.display = 'none';
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        document.getElementById('fotoPreviewImg').src = ev.target.result;
+        document.getElementById('fotoPreview').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+}
+
 function selectHasar(value) {
     SELECTED_HASAR = value;
     document.querySelectorAll('.choice-btn[data-hasar]').forEach(b => {
