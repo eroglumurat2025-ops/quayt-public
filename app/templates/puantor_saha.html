@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}Puantör El Terminali - Quayt{% endblock %}
+{% block content %}
+<style>
+.pt-list { display:grid; grid-template-columns:1fr; gap:0.7rem; max-width:720px; }
+.pt-card { background:white; border-radius:8px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,0.05); border-left:4px solid #6B7280; }
+.pt-card.acik { border-left-color:#9CA3AF; }
+.pt-card.onaylandi { border-left-color:#3B82F6; }
+.pt-card.operasyonda { border-left-color:#10B981; }
+.pt-card.tamamlandi { border-left-color:#8B5CF6; }
+.pt-no { font-family:monospace; font-size:0.85rem; color:#6B7280; }
+.pt-title { font-weight:600; font-size:1.05rem; margin:0.3rem 0; }
+.pt-meta { font-size:0.85rem; color:#374151; display:flex; gap:0.7rem; flex-wrap:wrap; margin-bottom:0.6rem; }
+.pt-meta .pt-key { color:#6B7280; }
+.pt-actions { display:flex; gap:0.5rem; flex-wrap:wrap; }
+.pt-actions button, .pt-actions a { flex:1; padding:0.6rem 0.8rem; min-width:90px; font-weight:600; text-align:center; }
+.tip-badge { display:inline-block; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.78rem; font-weight:600; text-transform:uppercase; }
+.tip-stuffing { background:#DBEAFE; color:#1E40AF; }
+.tip-stripping { background:#FCE7F3; color:#9D174D; }
+.tip-transit { background:#FEF3C7; color:#92400E; }
+.dur-badge { display:inline-block; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.78rem; font-weight:600; text-transform:uppercase; }
+.dur-acik { background:#F3F4F6; color:#374151; }
+.dur-onaylandi { background:#DBEAFE; color:#1E40AF; }
+.dur-operasyonda { background:#D1FAE5; color:#065F46; }
+.dur-tamamlandi { background:#EDE9FE; color:#5B21B6; }
+
+.tally-row { padding:0.4rem 0.5rem; border-bottom:1px solid #E5E7EB; font-size:0.82rem; }
+.tally-row:last-child { border-bottom:none; }
+.dur-saglam { color:#10B981; }
+.dur-hasarli { color:#EF4444; font-weight:600; }
+.dur-eksik, .dur-fazla { color:#D97706; font-weight:600; }
+
+@media (min-width:760px) { .pt-list { grid-template-columns:repeat(2, 1fr); } }
+</style>
+
+<div class="page-header">
+    <h2>📲 Puantör El Terminali</h2>
+    <p class="text-muted">Saha CFS gerçekleştirme — sayım, ağırlık, hasar kayıt</p>
+</div>
+
+<div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
+
+<div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap; align-items:center;">
+    <button class="btn btn-secondary btn-sm" onclick="setFilter('aktif')" id="filterAktif">Aktif (açık + onaylı + operasyonda)</button>
+    <button class="btn btn-secondary btn-sm" onclick="setFilter('benim')" id="filterBenim">Bende devam edenler</button>
+    <button class="btn btn-secondary btn-sm" onclick="setFilter('tamamlanan')" id="filterTamamlanan">Bugün tamamlanan</button>
+    <button class="btn btn-secondary btn-sm" onclick="loadList()" style="margin-left:auto;">🔄 Yenile</button>
+</div>
+
+<div id="cfsList" class="pt-list">
+    <div class="text-muted">Yükleniyor...</div>
+</div>
+
+<!-- Detay / Tally Modal -->
+<div id="detayModal" class="modal" style="display:none;">
+    <div class="modal-content" style="max-width:540px;">
+        <div class="modal-header">
+            <h3 id="detayTitle" style="margin:0;">CFS</h3>
+            <button class="modal-close" onclick="closeDetay()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="cfsId">
+            <div id="detayInfo" style="margin-bottom:1rem;"></div>
+
+            <h4 style="margin:0.7rem 0 0.4rem; font-size:0.95rem;">Sayım / Tespit Ekle</h4>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Konteyner No</label>
+                    <input id="tKont" class="form-input" style="font-family:monospace; text-transform:uppercase;" placeholder="ABCU1234567">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sayım (adet)</label>
+                    <input id="tAdet" class="form-input" type="number">
+                </div>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Ağırlık (kg)</label>
+                    <input id="tKg" class="form-input" type="number" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Durum Tespiti</label>
+                    <select id="tDurum" class="form-select">
+                        <option value="">— Seç —</option>
+                        <option value="saglam">Sağlam</option>
+                        <option value="hasarli">Hasarlı</option>
+                        <option value="eksik">Eksik</option>
+                        <option value="fazla">Fazla</option>
+                        <option value="muhure_acik">Mühür Açık</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notlar / Hasar Açıklaması</label>
+                <textarea id="tNot" class="form-input" rows="2"></textarea>
+            </div>
+            <button class="btn btn-secondary" onclick="addTally()" style="width:100%;">+ Sayım Kaydet</button>
+
+            <h4 style="margin:1rem 0 0.4rem; font-size:0.95rem;">Bu Talebin Sayımları</h4>
+            <div id="tallyList" style="max-height:200px; overflow-y:auto; background:#FAFAFA; border-radius:4px;">
+                <div class="text-muted" style="padding:0.5rem;">—</div>
+            </div>
+        </div>
+        <div class="modal-footer" id="detayFooter">
+            <button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let _filter = 'aktif';
+let _list = [];
+let _currentCfsId = null;
+
+function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showAlert(msg, type='success') {
+    const el = document.getElementById('alertBox');
+    el.textContent = msg;
+    el.style.background = type === 'error' ? '#FEE2E2' : '#D1FAE5';
+    el.style.color = type === 'error' ? '#991B1B' : '#065F46';
+    el.style.display = 'block';
+    setTimeout(() => el.style.display='none', 3500);
+}
+function fmtDt(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+}
+
+function setFilter(f) {
+    _filter = f;
+    document.querySelectorAll('[id^=filter]').forEach(b => b.classList.remove('btn-primary'));
+    const fid = 'filter' + f.charAt(0).toUpperCase() + f.slice(1);
+    const btn = document.getElementById(fid);
+    if (btn) btn.classList.add('btn-primary');
+    loadList();
+}
+
+async function loadList() {
+    let url = '/api/cfs/requests?limit=200';
+    try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        _list = data;
+
+        // Filter local
+        if (_filter === 'aktif') {
+            _list = _list.filter(c => ['acik', 'onaylandi', 'operasyonda'].includes(c.durum));
+        } else if (_filter === 'benim') {
+            // Operasyonda olanlar (bu kullanici basladi varsayimi — backend filtre yok, hepsini gosterelim)
+            _list = _list.filter(c => c.durum === 'operasyonda');
+        } else if (_filter === 'tamamlanan') {
+            const tod = new Date(); tod.setHours(0,0,0,0);
+            _list = _list.filter(c => {
+                if (c.durum !== 'tamamlandi' || !c.tamamlanma_tarihi) return false;
+                return new Date(c.tamamlanma_tarihi) >= tod;
+            });
+        }
+        render();
+    } catch {
+        document.getElementById('cfsList').innerHTML = '<div class="text-muted">Yüklenemedi</div>';
+    }
+}
+
+function render() {
+    const el = document.getElementById('cfsList');
+    if (!_list.length) {
+        el.innerHTML = '<div class="text-muted" style="padding:2rem; text-align:center;">CFS talebi yok 🎉</div>';
+        return;
+    }
+    el.innerHTML = _list.map(c => `
+        <div class="pt-card ${c.durum}" onclick="openDetay(${c.id})" style="cursor:pointer;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="pt-no">${escapeHtml(c.talep_no)}</span>
+                <span class="dur-badge dur-${c.durum}">${c.durum}</span>
+            </div>
+            <div class="pt-title">
+                <span class="tip-badge tip-${c.tip}">${c.tip}</span>
+                ${c.konteyner_no ? `<span style="font-family:monospace; margin-left:0.4rem;">📦 ${escapeHtml(c.konteyner_no)}</span>` : ''}
+            </div>
+            <div class="pt-meta">
+                ${c.acente ? `<span><span class="pt-key">Acente:</span> ${escapeHtml(c.acente)}</span>` : ''}
+                ${c.paket_sayisi ? `<span><span class="pt-key">Paket:</span> ${c.paket_sayisi}</span>` : ''}
+                ${c.toplam_agirlik_kg ? `<span><span class="pt-key">Ağırlık:</span> ${c.toplam_agirlik_kg.toFixed(0)} kg</span>` : ''}
+                ${c.operasyon_tarihi ? `<span><span class="pt-key">🕐</span> ${fmtDt(c.operasyon_tarihi)}</span>` : ''}
+            </div>
+            ${c.yuk_aciklama ? `<div style="font-size:0.82rem; color:#6B7280; margin-bottom:0.5rem;">${escapeHtml((c.yuk_aciklama||'').slice(0, 100))}</div>` : ''}
+            <div class="pt-actions">${actionsFor(c)}</div>
+        </div>
+    `).join('');
+}
+
+function actionsFor(c) {
+    if (c.durum === 'acik') {
+        return `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();approveCfs(${c.id})">✓ Onayla</button>`;
+    }
+    if (c.durum === 'onaylandi') {
+        return `<button class="btn btn-success" onclick="event.stopPropagation();startCfs(${c.id})">▶ Başla</button>`;
+    }
+    if (c.durum === 'operasyonda') {
+        return `<button class="btn btn-secondary" onclick="event.stopPropagation();openDetay(${c.id})">+ Sayım</button>
+                <button class="btn btn-success" onclick="event.stopPropagation();completeCfs(${c.id})">✓ Bitir</button>`;
+    }
+    return `<span style="font-size:0.85rem; color:#6B7280;">${c.durum === 'tamamlandi' ? '✓ Tamamlandı' : '—'}</span>`;
+}
+
+async function approveCfs(id) {
+    const r = await fetch(`/api/cfs/requests/${id}/approve`, {method:'POST'});
+    if (!r.ok) { showAlert('Onaylanamadı: ' + r.status, 'error'); return; }
+    showAlert('CFS onaylandı', 'success');
+    loadList();
+}
+
+async function startCfs(id) {
+    const r = await fetch(`/api/cfs/requests/${id}/start`, {method:'POST'});
+    if (!r.ok) { showAlert('Başlatılamadı: ' + r.status, 'error'); return; }
+    showAlert('Operasyon başladı', 'success');
+    loadList();
+}
+
+async function completeCfs(id) {
+    if (!confirm('CFS tamamlansın mı?')) return;
+    const r = await fetch(`/api/cfs/requests/${id}/complete`, {method:'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Bitirilemedi: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('CFS tamamlandı', 'success');
+    closeDetay();
+    loadList();
+}
+
+async function openDetay(id) {
+    _currentCfsId = id;
+    document.getElementById('cfsId').value = id;
+    const c = _list.find(x => x.id === id) || await (await fetch(`/api/cfs/requests?limit=1`)).json();
+    if (!c.id) { showAlert('Detay bulunamadi', 'error'); return; }
+
+    document.getElementById('detayTitle').textContent = `${c.talep_no} — ${c.tip}`;
+    document.getElementById('detayInfo').innerHTML = `
+        <div class="form-grid-2" style="font-size:0.85rem;">
+            <div><b>Tip:</b> <span class="tip-badge tip-${c.tip}">${c.tip}</span></div>
+            <div><b>Durum:</b> <span class="dur-badge dur-${c.durum}">${c.durum}</span></div>
+            <div><b>Acente:</b> ${escapeHtml(c.acente || '—')}</div>
+            <div><b>Konteyner:</b> ${escapeHtml(c.konteyner_no || '—')}</div>
+            <div><b>Paket:</b> ${c.paket_sayisi || '—'}</div>
+            <div><b>Ağırlık:</b> ${c.toplam_agirlik_kg ? c.toplam_agirlik_kg.toFixed(0)+' kg' : '—'}</div>
+            <div><b>Operasyon:</b> ${fmtDt(c.operasyon_tarihi)}</div>
+            <div><b>Tamamlanma:</b> ${fmtDt(c.tamamlanma_tarihi)}</div>
+        </div>
+        ${c.yuk_aciklama ? `<div style="margin-top:0.5rem; padding:0.4rem; background:#F3F4F6; border-radius:4px; font-size:0.85rem;"><b>Yük:</b> ${escapeHtml(c.yuk_aciklama)}</div>` : ''}
+    `;
+
+    // Pre-fill konteyner no
+    if (c.konteyner_no) document.getElementById('tKont').value = c.konteyner_no;
+
+    // Footer aksiyon butonları
+    let footer = '<button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>';
+    if (c.durum === 'acik') footer += ` <button class="btn btn-primary" onclick="approveCfs(${c.id})">✓ Onayla</button>`;
+    if (c.durum === 'onaylandi') footer += ` <button class="btn btn-success" onclick="startCfs(${c.id})">▶ Başla</button>`;
+    if (c.durum === 'operasyonda') footer += ` <button class="btn btn-success" onclick="completeCfs(${c.id})">✓ Bitir</button>`;
+    document.getElementById('detayFooter').innerHTML = footer;
+
+    document.getElementById('detayModal').style.display = 'flex';
+    loadTallyForCfs(id);
+}
+
+function closeDetay() {
+    document.getElementById('detayModal').style.display = 'none';
+    _currentCfsId = null;
+    ['tKont', 'tAdet', 'tKg', 'tNot'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('tDurum').value = '';
+}
+
+async function loadTallyForCfs(cfsId) {
+    try {
+        // /api/tally? doesn't filter by cfs_request_id ne yazik ki, tum nokta=cfs alalim
+        const r = await fetch('/api/tally/?nokta=cfs&limit=50');
+        if (!r.ok) throw new Error();
+        const all = await r.json();
+        const mine = all.filter(t => t.cfs_request_id === cfsId);
+        const el = document.getElementById('tallyList');
+        if (!mine.length) {
+            el.innerHTML = '<div class="text-muted" style="padding:0.5rem;">Henüz sayım yok</div>';
+            return;
+        }
+        el.innerHTML = mine.map(t => `
+            <div class="tally-row">
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="font-family:monospace; font-size:0.78rem;">${escapeHtml(t.konteyner_no || '—')}</span>
+                    <span class="dur-${t.durum_tespit||''}">${escapeHtml(t.durum_tespit || '—')}</span>
+                </div>
+                <div style="font-size:0.78rem; color:#6B7280;">
+                    Adet: <b>${t.sayim_adet ?? '—'}</b> · Kg: <b>${t.sayim_agirlik_kg?.toFixed(0) ?? '—'}</b> ·
+                    ${escapeHtml(t.puantor || '')} · ${fmtDt(t.zaman)}
+                </div>
+                ${t.notlar ? `<div style="font-size:0.78rem; margin-top:0.2rem;">${escapeHtml(t.notlar)}</div>` : ''}
+            </div>
+        `).join('');
+    } catch {}
+}
+
+async function addTally() {
+    if (!_currentCfsId) return;
+    const body = {
+        nokta: 'cfs',
+        cfs_request_id: _currentCfsId,
+        konteyner_no: document.getElementById('tKont').value.trim().toUpperCase() || null,
+        sayim_adet: parseInt(document.getElementById('tAdet').value) || null,
+        sayim_agirlik_kg: parseFloat(document.getElementById('tKg').value) || null,
+        durum_tespit: document.getElementById('tDurum').value || null,
+        notlar: document.getElementById('tNot').value.trim() || null,
+    };
+    if (!body.sayim_adet && !body.sayim_agirlik_kg && !body.durum_tespit) {
+        showAlert('En az bir alan doldurun (sayım, ağırlık veya durum)', 'error');
+        return;
+    }
+    const r = await fetch('/api/tally/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Sayım kaydedilemedi: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Sayım kaydedildi', 'success');
+    document.getElementById('tAdet').value = '';
+    document.getElementById('tKg').value = '';
+    document.getElementById('tDurum').value = '';
+    document.getElementById('tNot').value = '';
+    loadTallyForCfs(_currentCfsId);
+}
+
+setFilter('aktif');
+</script>
+{% endblock %}

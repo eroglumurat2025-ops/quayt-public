@@ -673,10 +673,18 @@ def create_request(
         olusturan_kullanici=current_user.kullanici_adi,
     )
     db.add(sr)
+    db.flush()  # sr.id atansin
+
+    # Faz 11a — Stuffing/stripping kategorili talep odeme onayli ise otomatik CFS
+    cfs_no = None
+    if sr.odeme_durumu == "onaylandi":
+        from app.services.cfs_auto import auto_create_cfs_for_request
+        cfs = auto_create_cfs_for_request(db, sr, created_by_user=current_user)
+        if cfs:
+            cfs_no = cfs.talep_no
+
     db.commit()
     db.refresh(sr)
-    # Acente/3.sahis talepleri CFS/talep modulunden takip edilir.
-    # Rihtim operasyon is emri (WorkOrder) ayri bir surec — internal ekip manuel acar.
     return {
         "id": sr.id,
         "talep_no": sr.talep_no,
@@ -684,6 +692,7 @@ def create_request(
         "odeme_durumu": sr.odeme_durumu,
         "planlanan_tarih": sr.planlanan_tarih.isoformat() if sr.planlanan_tarih else None,
         "talep_tarihi": sr.talep_tarihi.isoformat(),
+        "cfs_no": cfs_no,
         "uyari": (
             "Talep alindi. Odeme onayi sonrasi programa alinacak. "
             "Bir gun oncesi 17:00'a kadar odeme yapilmayan talepler iptal edilir."

@@ -40,6 +40,12 @@ class CfsRequest(Base):
         String(20), default="acik", nullable=False, index=True
     )
 
+    # Acente/3.sahis musteri talebinden geldiyse SR linki (Faz 11a)
+    service_request_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("service_requests.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+
     # Konteyner referansi (stripping icin dolu konteyner, stuffing icin bos)
     container_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("containers.id"), nullable=True, index=True

@@ -608,6 +608,7 @@ def sr_odeme_onay(
     r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
     if not r:
         raise HTTPException(404, "Talep bulunamadi")
+    auto_cfs = None
     if data.durum == "onaylandi":
         r.odeme_durumu = "onaylandi"
         record_event(
@@ -616,6 +617,16 @@ def sr_odeme_onay(
             entity_tipi="service_request", entity_id=r.id,
             kullanici=current_user.kullanici_adi, seviye="success",
         )
+        # Faz 11a — Stuffing/stripping kategorili talep -> otomatik CFS
+        from app.services.cfs_auto import auto_create_cfs_for_request
+        auto_cfs = auto_create_cfs_for_request(db, r, created_by_user=current_user)
+        if auto_cfs:
+            record_event(
+                db, tip="cfs.auto_created",
+                mesaj=f"Talep {r.talep_no} -> CFS {auto_cfs.talep_no} otomatik olusturuldu",
+                entity_tipi="cfs_request", entity_id=auto_cfs.id,
+                kullanici=current_user.kullanici_adi, seviye="info",
+            )
     else:
         r.odeme_durumu = "iptal"
         r.durum = "iptal"
@@ -626,7 +637,12 @@ def sr_odeme_onay(
             kullanici=current_user.kullanici_adi, seviye="warning",
         )
     db.commit(); db.refresh(r)
-    return _sr_resp(r)
+    resp = _sr_resp(r)
+    if auto_cfs:
+        resp["cfs"] = {
+            "id": auto_cfs.id, "talep_no": auto_cfs.talep_no, "durum": auto_cfs.durum,
+        }
+    return resp
 
 
 @servreq_router.get("/program")

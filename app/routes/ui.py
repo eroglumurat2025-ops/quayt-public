@@ -194,6 +194,18 @@ def saha_page(request: Request):
     )
 
 
+@router.get("/puantor-saha", response_class=HTMLResponse)
+def puantor_saha_page(request: Request):
+    """Puantor el terminali — CFS taleplerini sahada gerceklestirir.
+
+    Mobil-first sayfa, basit/buyuk butonlar. Aktif CFS taleplerini
+    karistabilir, secip basla/tally ekle/bitir akisini calistirir.
+    """
+    return templates.TemplateResponse(
+        request=request, name="puantor_saha.html", context={},
+    )
+
+
 @router.get("/work-orders", response_class=HTMLResponse)
 def work_orders_page(request: Request):
     """Is emirleri merkezi listesi (vardiya amiri / operasyon)."""
