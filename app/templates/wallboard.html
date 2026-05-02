@@ -165,6 +165,17 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
         <div class="value" id="kTankPct">—</div>
         <div class="sub">Aktif tank: <span id="kTankCount">—</span></div>
     </div>
+    <div class="wb-kpi blue">
+        <div class="label">Açık İş Emri</div>
+        <div class="value" id="kAcikWo">—</div>
+        <div class="sub">Onay bekleyen: <span id="kOnayWo">—</span></div>
+    </div>
+</div>
+
+<!-- İş emri panel — Faz 10f -->
+<div class="wb-panel" style="margin-top:0.75rem;">
+    <div class="wb-panel-title">📋 Açık İş Emirleri <span style="margin-left:auto;color:rgba(255,255,255,0.4);" id="wbWoCount">—</span></div>
+    <div id="wbWoList" style="max-height:240px; overflow-y:auto;"><div style="padding:0.5rem; color:rgba(255,255,255,0.4);">Yükleniyor...</div></div>
 </div>
 
 <!-- Alt iki sutun: Aktif gemiler + Olaylar -->
@@ -227,6 +238,38 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
             $('kTankPct').textContent = (k.sivi.doluluk_pct||0) + '%';
             $('kTankCount').textContent = fmt(k.sivi.aktif_tank);
         } catch (e) { console.error(e); }
+    }
+
+    // Faz 10f — İş emri canli widget
+    async function loadWoWidget() {
+        try {
+            const dR = await fetch('/api/dashboard/me');
+            if (dR.ok) {
+                const d = await dR.json();
+                $('kAcikWo').textContent = fmt(d.acik_wo);
+                $('kOnayWo').textContent = fmt(d.onay_bekleyen_wo);
+            }
+            const r = await fetch('/api/work-orders?durum=acik&limit=10');
+            if (!r.ok) return;
+            const data = await r.json();
+            $('wbWoCount').textContent = data.total + ' açık';
+            const items = data.items || [];
+            if (!items.length) {
+                $('wbWoList').innerHTML = '<div style="padding:0.7rem; color:rgba(255,255,255,0.4);">Açık iş emri yok 🎉</div>';
+                return;
+            }
+            const dur = (d) => ({
+                acildi: '⏳', atandi: '📌', basladi: '▶', duraklatildi: '⏸', tamamlandi: '✓'
+            }[d] || d);
+            $('wbWoList').innerHTML = items.map(w => `
+                <div style="display:grid; grid-template-columns:auto 1fr auto auto; gap:0.5rem; padding:0.4rem 0.5rem; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.8rem;">
+                    <span style="font-family:monospace; color:#5EEAD4;">${escapeHtml(w.is_emri_no)}</span>
+                    <span style="color:white;">${escapeHtml(w.baslik)}</span>
+                    <span style="color:rgba(255,255,255,0.5); font-size:0.72rem;">${escapeHtml(w.tedarikci_unvan || '—')}</span>
+                    <span>${dur(w.durum)} ${escapeHtml(w.durum)}</span>
+                </div>
+            `).join('');
+        } catch (e) {}
     }
 
     async function loadVessels() {
@@ -296,7 +339,8 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
         }
     });
 
-    loadKpis(); loadVessels(); loadTimeline();
+    loadKpis(); loadVessels(); loadTimeline(); loadWoWidget();
+    setInterval(loadWoWidget, 20000);
     setInterval(loadKpis, 15000);  // 15sn KPI refresh
     setInterval(loadVessels, 30000);  // 30sn vessels
 })();

@@ -266,3 +266,100 @@ def incoming_vessels(db: Session = Depends(get_db), limit: int = 15):
     zone_priority = {"anchor": 0, "berthed": 1, "approaching": 2, "far": 3}
     out.sort(key=lambda x: (zone_priority.get(x["zone"], 9), x["distance_nm"] or 9999))
     return out[:limit]
+
+
+# ============ Faz 10e — Rol bazli dashboard ============
+
+@router.get("/me")
+def my_dashboard(db: Session = Depends(get_db)):
+    """Kullaniciya ozel dashboard — tum rollere uygun widget sayilari.
+
+    Client /api/auth/me'den kendi rolunu cekip hangi widget'leri gostereceğini
+    secer. Burada sadece sayilari donuyoruz (filtreleme client tarafi).
+    """
+    from app.models import User as UserM, WorkOrder, VesselCall
+
+    today = now_utc().date()
+    today_start = datetime.combine(today, datetime.min.time())
+    week_ago = today - timedelta(days=7)
+
+    # Acik is emirleri sayisi (durum != onaylandi/faturali/iptal)
+    acik_wo_durumlar = ("acildi", "atandi", "basladi", "duraklatildi", "tamamlandi")
+    acik_wo_count = (
+        db.query(func.count(WorkOrder.id))
+        .filter(WorkOrder.durum.in_(acik_wo_durumlar))
+        .scalar() or 0
+    )
+    onay_bekleyen_wo = (
+        db.query(func.count(WorkOrder.id))
+        .filter(WorkOrder.durum == "tamamlandi")
+        .scalar() or 0
+    )
+    bugun_tamamlanan_wo = (
+        db.query(func.count(WorkOrder.id))
+        .filter(WorkOrder.tamamlandi_at >= today_start)
+        .scalar() or 0
+    )
+
+    # Tahakkuk: taslakta bekleyen
+    bekleyen_tahakkuk = (
+        db.query(func.count(Calculation.id))
+        .filter(Calculation.durum == "taslak")
+        .scalar() or 0
+    )
+
+    # Bugünkü gemi (active vessel calls)
+    bugun_aktif_call = (
+        db.query(func.count(VesselCall.id))
+        .filter(VesselCall.durum.in_(("alongside", "working", "anchored")))
+        .scalar() or 0
+    )
+
+    # Locked / failed login uyarilari (admin icin)
+    locked_users = (
+        db.query(func.count(UserM.id))
+        .filter(UserM.locked_until.isnot(None))
+        .scalar() or 0
+    )
+
+    # Bugün tahsilat (veznedar/muhasebe icin)
+    bugun_tahsilat = db.query(
+        func.coalesce(func.sum(Payment.tutar_usd), 0)
+    ).filter(
+        Payment.durum == "tahsil_edildi",
+        Payment.tahsilat_tarihi >= today_start,
+    ).scalar() or 0
+
+    # Bekleyen fatura
+    bekleyen_fatura = (
+        db.query(func.count(Invoice.id))
+        .filter(Invoice.erp_durum == "beklemede")
+        .scalar() or 0
+    )
+
+    # Hafta sonu ozet
+    haftalik_revenue = db.query(
+        func.coalesce(func.sum(Calculation.genel_toplam_usd), 0)
+    ).filter(
+        Calculation.durum == "kesinlesmis",
+        Calculation.created_at >= week_ago,
+    ).scalar() or 0
+
+    return {
+        # Operator widgets
+        "acik_wo": int(acik_wo_count),
+        "onay_bekleyen_wo": int(onay_bekleyen_wo),
+        "bugun_tamamlanan_wo": int(bugun_tamamlanan_wo),
+        "bugun_aktif_call": int(bugun_aktif_call),
+        "bekleyen_tahakkuk": int(bekleyen_tahakkuk),
+
+        # Admin widgets
+        "kilitli_kullanici": int(locked_users),
+
+        # Muhasebe / veznedar
+        "bugun_tahsilat_usd": float(bugun_tahsilat),
+        "bekleyen_fatura": int(bekleyen_fatura),
+        "haftalik_gelir_usd": float(haftalik_revenue),
+
+        "guncellendi": now_utc().isoformat(),
+    }

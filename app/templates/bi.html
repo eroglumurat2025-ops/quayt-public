@@ -33,12 +33,13 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">📊 BI Dashboard</h1>
-        <p class="page-subtitle">İş zekası — zaman serileri, trendler, dağılımlar</p>
+        <h1 class="page-title">📊 BI — Yönetim Paneli</h1>
+        <p class="page-subtitle">Patron / yönetim için stratejik göstergeler — gelir, verim, müşteri dağılımı</p>
     </div>
     <div class="flex gap-1">
         <a href="/dashboard" class="btn btn-secondary">← Dashboard</a>
         <a href="/wallboard" class="btn btn-secondary">⛶ Wallboard</a>
+        <button class="btn btn-secondary" onclick="window.print()">🖨 Yazdır</button>
     </div>
 </div>
 
@@ -86,6 +87,41 @@
     <div class="bi-card">
         <h3>⏱ Saat Bazlı Aktivite</h3>
         <canvas id="chartHourly" height="160"></canvas>
+    </div>
+
+    <!-- Faz 10g — Patron Cards -->
+    <div class="bi-card">
+        <h3>⚡ Vinç Verim Trendi (GMpH)</h3>
+        <canvas id="chartProductivity" height="160"></canvas>
+        <div class="bi-meta">Sefer başına ortalama Gross Moves per Hour. Trend yüksekse vinç verim iyi.</div>
+    </div>
+    <div class="bi-card">
+        <h3>⏱ Port Stay Trendi</h3>
+        <canvas id="chartPortStay" height="160"></canvas>
+        <div class="bi-meta">Gemilerin limanda kalış süresi (saat). Düşük = hızlı operasyon.</div>
+    </div>
+    <div class="bi-card">
+        <h3>🛠 Hizmet Karışımı</h3>
+        <canvas id="chartServiceMix" height="160"></canvas>
+        <div class="bi-meta" id="metaServiceMix">Pilot/Tug/Bunker vb. hizmet kalemlerinin payı.</div>
+    </div>
+    <div class="bi-card">
+        <h3>📋 İş Emri Özeti</h3>
+        <div id="woSummary">—</div>
+        <canvas id="chartWoStatus" height="120"></canvas>
+    </div>
+    <div class="bi-card" style="grid-column: 1 / -1;">
+        <h3>🥇 Müşteri Gelir Payı (son 90 gün)</h3>
+        <table class="table table-sm" id="customerShareTable" style="margin:0;">
+            <thead><tr>
+                <th>#</th><th>Müşteri</th>
+                <th class="text-right">Hesap</th>
+                <th class="text-right">Toplam (USD)</th>
+                <th class="text-right">Pay (%)</th>
+                <th>Bar</th>
+            </tr></thead>
+            <tbody id="customerShareBody"><tr><td colspan="6" class="text-muted text-center">Yükleniyor...</td></tr></tbody>
+        </table>
     </div>
 </div>
 
@@ -216,11 +252,150 @@ async function loadHourly(days) {
     });
 }
 
+// === Faz 10g — Patron BI charts ===
+async function loadProductivityTrend(days) {
+    try {
+        const r = await fetch(`/api/bi/productivity-trend?days=${days}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        destroyChart('productivity');
+        const ctx = document.getElementById('chartProductivity');
+        if (!d.labels.length) {
+            ctx.parentElement.querySelector('canvas').style.display = 'none';
+            ctx.parentElement.insertAdjacentHTML('beforeend', '<div class="text-muted text-center" style="padding:1rem;">Henüz tamamlanan sefer yok</div>');
+            return;
+        }
+        charts.productivity = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: d.labels,
+                datasets: [
+                    {label: 'GMpH', data: d.datasets[0].data, borderColor: '#0E7490', backgroundColor: 'rgba(14,116,144,0.15)', tension: 0.25, fill: true, yAxisID: 'y'},
+                    {label: 'Move', data: d.datasets[1].data, borderColor: '#10B981', tension: 0.25, fill: false, yAxisID: 'y1'},
+                ],
+            },
+            options: {
+                responsive: true,
+                interaction: {mode: 'index', intersect: false},
+                scales: {
+                    y: {position: 'left', title: {display: true, text: 'GMpH'}},
+                    y1: {position: 'right', title: {display: true, text: 'Move'}, grid: {drawOnChartArea: false}},
+                },
+            },
+        });
+    } catch {}
+}
+
+async function loadPortStayTrend(days) {
+    try {
+        const r = await fetch(`/api/bi/port-stay-trend?days=${days}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        destroyChart('portStay');
+        const ctx = document.getElementById('chartPortStay');
+        if (!d.labels.length) return;
+        charts.portStay = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: d.labels,
+                datasets: [
+                    {label: 'Saat', data: d.datasets[0].data, borderColor: '#8B5CF6', backgroundColor: 'rgba(139,92,246,0.15)', tension: 0.25, fill: true, yAxisID: 'y'},
+                    {label: 'Sefer', data: d.datasets[1].data, borderColor: '#F59E0B', type: 'bar', yAxisID: 'y1'},
+                ],
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {position: 'left', title: {display: true, text: 'Saat'}},
+                    y1: {position: 'right', title: {display: true, text: 'Sefer'}, grid: {drawOnChartArea: false}},
+                },
+            },
+        });
+    } catch {}
+}
+
+async function loadServiceMix(days) {
+    try {
+        const r = await fetch(`/api/bi/service-mix?days=${days}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        destroyChart('serviceMix');
+        const ctx = document.getElementById('chartServiceMix');
+        if (!d.items.length) return;
+        const labels = d.items.map(x => x.hizmet_tipi);
+        const data = d.items.map(x => x.toplam);
+        const colors = ['#0E7490', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#EF4444', '#3B82F6', '#06B6D4', '#84CC16'];
+        charts.serviceMix = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels,
+                datasets: [{data, backgroundColor: colors.slice(0, labels.length)}],
+            },
+            options: {responsive: true, plugins: {legend: {position: 'right'}}},
+        });
+        document.getElementById('metaServiceMix').textContent =
+            `${d.items.reduce((a,x)=>a+x.adet, 0)} hizmet kaydı, toplam ${fmtUsd(d.items.reduce((a,x)=>a+x.toplam, 0))}`;
+    } catch {}
+}
+
+async function loadWoSummary(days) {
+    try {
+        const r = await fetch(`/api/bi/work-order-summary?days=${days}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        const dur = d.durum_dagilimi || {};
+        const total = Object.values(dur).reduce((a,b)=>a+b, 0);
+        document.getElementById('woSummary').innerHTML = `
+            <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+                <div><b>${total}</b> iş emri</div>
+                <div>Ort. tamamlanma: <b>${d.ortalama_tamamlanma_dk ? d.ortalama_tamamlanma_dk + ' dk' : '—'}</b></div>
+                <div>Tamamlanan: <b>${d.tamamlanan_sayisi}</b></div>
+            </div>`;
+        destroyChart('woStatus');
+        const ctx = document.getElementById('chartWoStatus');
+        const labels = Object.keys(dur);
+        const data = Object.values(dur);
+        if (!labels.length) return;
+        const colorMap = {acildi:'#9CA3AF', atandi:'#3B82F6', basladi:'#10B981', duraklatildi:'#F59E0B', tamamlandi:'#8B5CF6', onaylandi:'#0E7490', iptal:'#EF4444'};
+        charts.woStatus = new Chart(ctx, {
+            type: 'bar',
+            data: {labels, datasets: [{data, backgroundColor: labels.map(l => colorMap[l] || '#6B7280')}]},
+            options: {responsive: true, plugins: {legend: {display: false}}},
+        });
+    } catch {}
+}
+
+async function loadCustomerShare() {
+    try {
+        const r = await fetch('/api/bi/customer-revenue-share?days=90');
+        if (!r.ok) return;
+        const d = await r.json();
+        const tbody = document.getElementById('customerShareBody');
+        if (!d.items.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-muted text-center">Veri yok</td></tr>';
+            return;
+        }
+        tbody.innerHTML = d.items.map((c, i) => `<tr>
+            <td>${i+1}</td>
+            <td><b>${(c.unvan||'—').replace(/[<>&]/g, '')}</b></td>
+            <td class="text-right">${c.adet}</td>
+            <td class="text-right">${fmtUsd(c.toplam)}</td>
+            <td class="text-right"><b>${c.yuzde}%</b></td>
+            <td><div style="background:#E5E7EB; height:14px; border-radius:3px; overflow:hidden; min-width:120px;">
+                <div style="width:${c.yuzde}%; height:100%; background:linear-gradient(90deg, #0E7490, #06B6D4);"></div>
+            </div></td>
+        </tr>`).join('');
+    } catch {}
+}
+
 async function loadAll() {
     const days = parseInt(document.getElementById('biRange').value);
     await Promise.all([
         loadRevenue(days), loadHeatmap(days), loadYard(days),
         loadTopCustomers(), loadStatus(), loadHourly(Math.min(days, 30)),
+        loadProductivityTrend(days), loadPortStayTrend(Math.max(days, 60)),
+        loadServiceMix(days), loadWoSummary(days),
+        loadCustomerShare(),
     ]);
 }
 
