@@ -1,0 +1,76 @@
+# Quayt - Staging Docker Compose
+#
+# Production'in birebir kopyasi ama:
+#   - Ayri DB (quayt_staging)
+#   - Ayri uploads volume
+#   - Subdomain: staging.quayt.io
+#   - SENTRY_ENVIRONMENT=staging (production hatalari ile karismaz)
+#   - Demo seed data otomatik yuklenir
+#
+# Kullanim:
+#   docker compose -f docker-compose.staging.yml up -d
+#
+# Production'a gectikten sonra:
+#   docker compose -f docker-compose.staging.yml down -v  # data sil
+#   git pull && docker compose -f docker-compose.staging.yml up -d --build
+
+services:
+  postgres-staging:
+    image: postgres:18-alpine
+    container_name: quayt_postgres_staging
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${STAGING_POSTGRES_USER:-quayt_staging}
+      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:-staging_pwd}
+      POSTGRES_DB: ${STAGING_POSTGRES_DB:-quayt_staging}
+    volumes:
+      - postgres_staging_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${STAGING_POSTGRES_USER:-quayt_staging}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Staging icin port acalim — DB'ye dis arac (DBeaver vs.) ile baglanmak icin
+    ports:
+      - "5433:5432"
+
+  app-staging:
+    build: .
+    container_name: quayt_app_staging
+    restart: unless-stopped
+    depends_on:
+      postgres-staging:
+        condition: service_healthy
+    env_file:
+      - .env.staging
+    environment:
+      DATABASE_URL: postgresql://${STAGING_POSTGRES_USER:-quayt_staging}:${STAGING_POSTGRES_PASSWORD:-staging_pwd}@postgres-staging:5432/${STAGING_POSTGRES_DB:-quayt_staging}
+      ENVIRONMENT: staging
+      SENTRY_ENVIRONMENT: staging
+      UPLOAD_DIR: /var/lib/quayt/uploads
+      # Staging icin OpenAPI public erisim
+      OPENAPI_PUBLIC: "true"
+    volumes:
+      - quayt_staging_uploads:/var/lib/quayt/uploads
+    expose:
+      - "8000"
+
+  caddy-staging:
+    image: caddy:2-alpine
+    container_name: quayt_caddy_staging
+    restart: unless-stopped
+    ports:
+      - "8080:80"     # Staging http (production 80 ile catismaz)
+      - "8443:443"    # Staging https (production 443 ile catismaz)
+    volumes:
+      - ./Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - caddy_staging_data:/data
+      - caddy_staging_config:/config
+    depends_on:
+      - app-staging
+
+volumes:
+  postgres_staging_data:
+  quayt_staging_uploads:
+  caddy_staging_data:
+  caddy_staging_config:

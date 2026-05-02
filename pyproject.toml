@@ -58,3 +58,25 @@ filterwarnings = [
     "ignore::DeprecationWarning:passlib",
     "ignore::PendingDeprecationWarning",
 ]
+
+[tool.coverage.run]
+source = ["app"]
+omit = [
+    "app/cli.py",
+    "app/__main__.py",
+    "alembic/*",
+    "tests/*",
+    "*/migrations/*",
+]
+branch = true
+
+[tool.coverage.report]
+precision = 1
+show_missing = false
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]

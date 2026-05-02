@@ -125,6 +125,9 @@ PUBLIC_PREFIXES = (
     "/docs",        # Swagger UI (dev için)
     "/openapi",     # OpenAPI schema
     "/redoc",       # ReDoc
+    "/api/docs",    # Swagger UI — staging/OPENAPI_PUBLIC ile acilabilir
+    "/api/redoc",   # ReDoc — staging/OPENAPI_PUBLIC ile acilabilir
+    "/api/openapi", # OpenAPI JSON
 )
 
 
@@ -212,11 +215,25 @@ async def lifespan(app: FastAPI):
     await stop_listener()
 
 
+# OpenAPI dokumani — production'da kapali, staging'de acik
+# OPENAPI_PUBLIC env'i ile override edilebilir (acente IT entegrasyonu icin)
+OPENAPI_PUBLIC = os.getenv("OPENAPI_PUBLIC", "").strip().lower() in ("true", "1", "yes")
+ENV = os.getenv("ENVIRONMENT", "production").strip()
+_docs_enabled = OPENAPI_PUBLIC or ENV in ("staging", "development", "test")
+
 app = FastAPI(
     title="Quayt",
-    description="Intelligence that moves ports.",
-    version="0.4.0",
+    description=(
+        "Intelligence that moves ports. Modern Terminal Operating System.\n\n"
+        "**Production base URL:** `https://tos.quayt.io`\n"
+        "**Staging:** `https://staging.quayt.io`\n\n"
+        "Auth: JWT cookie (`quayt_token`) — login: `POST /api/auth/login`"
+    ),
+    version="0.5.0",
     lifespan=lifespan,
+    docs_url="/api/docs" if _docs_enabled else None,
+    redoc_url="/api/redoc" if _docs_enabled else None,
+    openapi_url="/api/openapi.json" if _docs_enabled else None,
 )
 
 # Rate limiter — global state (sadece RATE_LIMIT_ENABLED=true ise)
@@ -400,4 +417,54 @@ app.include_router(weighing_routes.router)
 
 @app.get("/health")
 def health_check():
+    """Liveness probe — uvicorn calisiyor mu?"""
     return {"status": "ok", "app": "Quayt"}
+
+
+@app.get("/health/ready")
+def health_ready():
+    """Readiness probe — DB baglantisi + temel servisler hazir mi?
+
+    Production'da Caddy/HAProxy bunu kullanir; failed donerse trafic kesilir.
+    """
+    from sqlalchemy import text
+    from app.database import SessionLocal
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        return {
+            "status": "ok",
+            "db": "ok",
+            "sentry": "configured" if SENTRY_DSN else "disabled",
+            "env": SENTRY_ENV,
+        }
+    except Exception as e:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "db": str(e)},
+        )
+    finally:
+        db.close()
+
+
+class QuaytSentryTestException(Exception):
+    """Sentry entegrasyon testi icin ozel exception (admin-only endpoint)."""
+    pass
+
+
+from fastapi import Depends as _Depends
+from app.auth import require_admin as _require_admin
+from app.models import User as _UserM
+
+
+@app.get("/admin/sentry-test")
+def sentry_test(current_user: _UserM = _Depends(_require_admin)):
+    """Admin: manuel test exception firlatip Sentry'ye gidiyor mu kontrol.
+
+    Kullanim: admin login + GET /admin/sentry-test ; Sentry dashboard'da
+    'QuaytSentryTestException' goruluyorsa entegrasyon calisiyor.
+    """
+    raise QuaytSentryTestException(
+        f"Sentry entegrasyon testi (kullanici: {current_user.kullanici_adi})"
+    )

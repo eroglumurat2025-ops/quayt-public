@@ -1,0 +1,32 @@
+# Quayt - Staging Caddy Configuration
+# Otomatik HTTPS (Let's Encrypt) — staging.quayt.io
+#
+# Bu config staging.quayt.io domain'i icin Let's Encrypt sertifikasi alir.
+# DNS kaydi: staging.quayt.io -> sunucu IP'si
+
+staging.quayt.io {
+    reverse_proxy app-staging:8000
+
+    # Staging — daha gevsek security header (debugging icin)
+    header {
+        # HSTS yok (staging'de production sertifika kalintisi olmasin)
+        X-Frame-Options "SAMEORIGIN"
+        X-Content-Type-Options "nosniff"
+        # Robotlara: indekleme!
+        X-Robots-Tag "noindex, nofollow"
+    }
+
+    encode gzip zstd
+
+    log {
+        output file /var/log/caddy/staging-access.log {
+            roll_size 10mb
+            roll_keep 5
+        }
+    }
+
+    # Staging banner — kullaniciya hatirlat
+    handle /banner {
+        respond "🟡 STAGING — bu canli sistem degil" 200
+    }
+}

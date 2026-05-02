@@ -221,3 +221,92 @@ ssh user@server "cd /opt/quayt && git pull && docker compose build app && docker
 
 `init_db()` lifespan startup'ta `Base.metadata.create_all()` çağırır;
 yeni tablolar otomatik oluşur. Bilinen sorun: 2 worker race condition (advisory lock TODO).
+
+---
+
+## Güncel Durum (Faz 7-13 sonrası, 2026-05)
+
+### Yeni modüller
+
+| Modül | Faz | Dosyalar |
+|-------|-----|----------|
+| **Vessel Call (sefer)** | 1 | `models/vessel_call.py`, `routes/vessel_calls.py` |
+| **Stowage / BAPLIE** | 2 | `models/stowage.py`, `routes/stowage.py`, `services/baplie_*.py` |
+| **NOR/SOF PDF** | 6g | `services/sof_nor_pdf.py`, `routes/sof_nor.py` |
+| **Vessel Services** (pilot/tug/bunker) | 6f | `models/vessel_service.py`, `routes/vessel_services.py` |
+| **Tahakkuk auto-suggestion** | 7 | `services/tahakkuk_suggestion.py`, `services/tahakkuk_pdf.py`, `routes/tahakkuk.py` |
+| **Operasyonel KPI** | 8 | `services/operational_kpi.py`, `routes/operational_reports.py` |
+| **2FA + Lockout** | 9 | `services/totp.py`, `routes/auth_2fa.py` |
+| **Work Order (rıhtım)** | 10 | `models/work_order.py`, `routes/work_orders.py` |
+| **CFS auto-bridge** | 11 | `services/cfs_auto.py` |
+| **CFS → Calculation auto** | 12 | `services/cfs_calculation.py` |
+| **Acente toplu fatura** | 12c | `routes/acente_billing.py` |
+
+### Müşteri tipi → akış matrisi
+
+| Müşteri tipi | Talep | Ödeme | CFS | Tahakkuk | Fatura |
+|--------------|-------|-------|-----|----------|--------|
+| **Acente** | Direkt onaylı | Sefer sonu | Otomatik açılır | Taslakta birikir | **Sefer kalkışında toplu** (12c) |
+| **3. şahıs** | `odeme_durumu=beklemede` | Vezne onayı (peşin) | Onay sonrası açılır | Kesinleşir | **Anlık makbuz** (13a) |
+| **1. şahıs** | Direkt onaylı | Peşin | Otomatik | Kesinleşir | Anlık |
+
+### Çift ödeme önleme (Faz 12b)
+`services/cfs_calculation.check_already_paid(konteyner_no, hizmet_kodu)` →
+acente toplu fatura kesilirken 3.şahıs tarafından zaten ödenmiş kalemler **filtrelenir**.
+
+### Faturalama state machine (güncel)
+```
+Calculation:
+  taslak ─→ kesinlesmis ─→ tahsil
+              │
+              └─→ iptal
+
+Invoice:
+  kesinlesmis (auto for 3.sahis cfs)
+  kesinlesmis (acente toplu — vessel_call.atd set sonrasi manuel tetik)
+
+WorkOrder (rihtim):
+  acildi ─→ atandi ─→ basladi <─→ duraklatildi ─→ tamamlandi ─→ onaylandi ─→ faturali
+                                                                  ↘ iptal
+  Approve sonrasi -> VesselService kaydi otomatik (ship side billing)
+
+CfsRequest:
+  acik ─→ onaylandi ─→ operasyonda ─→ tamamlandi
+  Tamamlandi -> Calculation otomatik (cfs_calculation.py)
+                3.sahis ise -> Invoice otomatik
+```
+
+### Yeni endpoint kategorileri (Faz 7+)
+- `/api/vessel-calls/{id}/tahakkuk-onerisi` — Faz 7
+- `/api/vessel-calls/{id}/kpi` — Faz 8
+- `/api/vessel-calls/{id}/work-orders` — Faz 10
+- `/api/vessel-calls/{id}/acente-tahakkuklar` + `/acente-toplu-fatura` — Faz 12
+- `/api/portal/talep-fiyat-tahmin` — Faz 13c
+- `/api/cashier/pending-3sahis` — Faz 13d
+- `/api/auth/2fa/{setup,qr,verify,disable,status}` — Faz 9
+- `/health/ready` — readiness probe
+
+### Yeni UI sayfalar
+- `/saha` — Saha ekibi mobil (rıhtım WO başla/duraklat/bitir)
+- `/puantor-saha` — Puantör el terminali (CFS gerçekleştirme + tally)
+- `/work-orders` — Vardiya amiri merkez
+- `/guvenlik` — 2FA setup
+- `/bi` — Patron BI dashboard (genişletildi)
+
+### Otomatik bağlantılar
+```
+ServiceRequest (talep) ─[Faz 11a]─→ CfsRequest
+                                       │
+                              [Faz 12a]│
+                                       ↓
+                                Calculation
+                                       │
+                            [Faz 13a, sadece 3.sahis]
+                                       ↓
+                                  Invoice (peşin makbuz)
+
+ServiceRequest ─[Faz 11a]─ X ─→ WorkOrder (kasıtlı bağlanmadı; rıhtım manuel)
+WorkOrder ─[Faz 10c]─→ VesselService (approve sonrası)
+VesselService + ContainerMove ─[Faz 7b]─→ Tahakkuk önerisi
+```
+
