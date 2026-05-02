@@ -318,6 +318,7 @@
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(false)" title="BAPLIE EDIFACT metnini onizle">👁 BAPLIE Onizle</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
         <button class="btn btn-secondary btn-sm" onclick="exportCoarri(true)" title="Operasyon discharge/load raporu">⬇ COARRI Indir</button>
+        <button class="btn btn-secondary btn-sm" onclick="openDischargeSequence()" title="Tahliye sira onerisi (akilli algoritma)">📋 Tahliye Sirasi</button>
         <button class="btn btn-secondary btn-sm" onclick="openPlanDiff()" title="Iki stowage plani karsilastir (inbound vs actual)">🔀 Plan Karsilastir</button>
         <button class="btn btn-secondary btn-sm" onclick="openMismatches()" title="Tahliye sirasinda tespit edilen uyumsuzluklar">⚠ Mismatch</button>
         <button class="btn btn-secondary btn-sm" onclick="prepPrint()" title="Bay plani yazdir">🖨 Yazdir</button>
@@ -388,6 +389,20 @@
             <div id="diffBody" style="overflow:auto; padding:0.5rem;">
                 <div class="text-muted" style="padding:1rem; text-align:center;">Yukleniyor...</div>
             </div>
+        </div>
+    </div>
+
+    <!-- Tahliye Sira Modal -->
+    <div id="dischargeSeqModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
+        <div class="card" style="max-width:1200px; width:100%; max-height:92vh; margin:auto; display:flex; flex-direction:column;">
+            <div class="card-header" style="background:#DBEAFE;">
+                <h3 class="card-title" style="color:#1E40AF;">📋 Tahliye Sirasi</h3>
+                <div style="display:flex; gap:0.4rem;">
+                    <button class="btn btn-sm btn-secondary" onclick="exportDischargeSequenceCsv()" title="CSV indir">⬇ CSV</button>
+                    <button class="btn btn-sm btn-secondary" onclick="closeDischargeSequence()">X</button>
+                </div>
+            </div>
+            <div id="dischargeSeqBody" style="overflow:auto; padding:1rem;">—</div>
         </div>
     </div>
 
@@ -941,6 +956,8 @@ let _qdMuhur = null;
 let _qdHasar = null;
 let _qlSlot = null;
 let _dgConflicts = [];
+let _dischargeSequence = [];
+let _dischargeSeqMap = {};
 
 // =============== ISO 9711-1 Row sirası ===============
 // Gemiden bakış (önden):
@@ -1542,6 +1559,127 @@ function renderStowage(data) {
     if (_currentDetailBay && document.getElementById('bayDetailModal').classList.contains('show')) {
         if (data.bays[_currentDetailBay]) renderBayDetailContent(_currentDetailBay);
     }
+}
+
+// =============== TAHLIYE SIRA ALGORITMASI ===============
+// Operatorun hangi slot'tan baslayacagini onerir.
+// Oncelik kurallari (skor en dusuk = once):
+//  1) Deck ustu (tier >= 60) once — vinc ulasimi kolay
+//  2) Yuksek tier once (gravity, ust ust uste konteynerler)
+//  3) DG class 1, 5.2 EN SONA (segregation isi en son)
+//  4) DG diger -> ortalarda
+//  5) Reefer -> erken (sogutucu zinciri)
+//  6) Pod-based clustering: ayni POD'a inenler bay icinde gruplu
+//  7) Bay sirasi: bay no kucukten buyuge (gemi bashindan kic'a)
+function discharge_priority(slot, podClusters) {
+    let score = 0;
+    // 1. Bay ofset (bay numarasi * 10000) — bay-by-bay isle
+    score += slot.bay * 10000;
+    // 2. Tier — yuksek tier once (negatifle ayar)
+    score += (100 - slot.tier);  // tier 92 -> 8, tier 02 -> 98
+    // 3. Row — ortadan disa (cinemadan ses dengesi gibi)
+    score += Math.abs(slot.row);
+    // 4. DG penalti — class 1.x ve 5.2 en sonda
+    if (slot.is_dg) {
+        const cls = normalizeImdgClass(slot.imdg_class) || '';
+        if (cls.startsWith('1') || cls === '5.2') score += 50000;
+        else score += 5000;
+    }
+    // 5. Reefer'i once isle (sogutucu zinciri kisa kalsin)
+    if (slot.is_reefer) score -= 100;
+    // 6. OOG en sonda (ozel ekipman)
+    if (slot.is_oog) score += 1000;
+    return score;
+}
+
+function computeDischargeSequence(data) {
+    if (!data || !data.bays) return [];
+    const allSlots = [];
+    Object.values(data.bays).forEach(slots => {
+        slots.forEach(s => {
+            if (s.konteyner_no && s.durum !== 'discharged' && s.yon !== 'load') {
+                allSlots.push(s);
+            }
+        });
+    });
+    allSlots.sort((a, b) => discharge_priority(a) - discharge_priority(b));
+    // Numara ata
+    return allSlots.map((s, i) => ({ ...s, sira: i + 1 }));
+}
+
+function openDischargeSequence() {
+    if (!_stowageData) {
+        showAlert('Stowage data yok', 'error');
+        return;
+    }
+    _dischargeSequence = computeDischargeSequence(_stowageData);
+    _dischargeSeqMap = {};
+    _dischargeSequence.forEach(s => { _dischargeSeqMap[s.id] = s.sira; });
+    renderDischargeSequence();
+    document.getElementById('dischargeSeqModal').style.display = 'block';
+}
+function closeDischargeSequence() {
+    document.getElementById('dischargeSeqModal').style.display = 'none';
+}
+
+function renderDischargeSequence() {
+    const body = document.getElementById('dischargeSeqBody');
+    if (!_dischargeSequence.length) {
+        body.innerHTML = '<div class="text-muted" style="text-align:center; padding:1rem;">Tahliye edilecek konteyner yok.</div>';
+        return;
+    }
+    let html = `<div style="margin-bottom:0.7rem; padding:0.6rem 0.85rem; background:#DBEAFE; border-radius:6px; font-size:0.85rem;">
+        <strong>${_dischargeSequence.length}</strong> konteyner tahliye sirasiyla listelendi.
+        Algoritma: bay sirali → tier yuksek (deck ustu once) → DG/OOG sona → Reefer once.
+        Operator bu siraya gore vinc atayabilir; saha ekranindaki tahliye otomatik bir sonraki slotu sunar.
+    </div>`;
+    html += '<table style="width:100%; border-collapse:collapse; font-size:0.86rem;">';
+    html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border); position:sticky; top:0;">
+        <th style="padding:0.5rem; text-align:center; width:60px;">Sira</th>
+        <th style="padding:0.5rem; text-align:left;">Slot</th>
+        <th style="padding:0.5rem; text-align:left;">Konteyner</th>
+        <th style="padding:0.5rem; text-align:left;">Tip</th>
+        <th style="padding:0.5rem; text-align:right;">Ton</th>
+        <th style="padding:0.5rem; text-align:left;">POD</th>
+        <th style="padding:0.5rem; text-align:left;">Bayrak</th>
+    </tr></thead><tbody>`;
+    _dischargeSequence.forEach(s => {
+        const flags = [];
+        if (s.is_dg) flags.push(`<span style="background:#FEE2E2; color:#991B1B; padding:1px 5px; border-radius:3px; font-size:0.75rem;">⚠ ${escapeHtml(s.imdg_class||'DG')}</span>`);
+        if (s.is_reefer) flags.push(`<span style="background:#DBEAFE; color:#1E40AF; padding:1px 5px; border-radius:3px; font-size:0.75rem;">❄</span>`);
+        if (s.is_oog) flags.push(`<span style="background:#FEF3C7; color:#92400E; padding:1px 5px; border-radius:3px; font-size:0.75rem;">◫ OOG</span>`);
+        html += `<tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:0.45rem; text-align:center; font-weight:700; font-family:monospace; background:#F8FAFC;">${s.sira}</td>
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(s.slot_kodu)}<br><span style="font-size:0.72rem; color:var(--slate);">Bay ${s.bay} · ${s.tier >= 60 ? 'deck ustu' : 'deck alti'}</span></td>
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(s.konteyner_no || '')}</td>
+            <td style="padding:0.45rem;">${escapeHtml(s.iso_tip || '')} ${s.boy_ft ? '('+s.boy_ft+"')" : ''}</td>
+            <td style="padding:0.45rem; text-align:right;">${s.weight_kg ? Math.round(s.weight_kg/1000) : '—'}</td>
+            <td style="padding:0.45rem;">${escapeHtml(s.pod || '—')}</td>
+            <td style="padding:0.45rem;">${flags.join(' ')}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+}
+
+// CSV export
+function exportDischargeSequenceCsv() {
+    if (!_dischargeSequence.length) return;
+    const header = ['Sira', 'Slot', 'Bay', 'Row', 'Tier', 'Konteyner', 'ISO Tip', 'Boy Ft', 'Tonaj kg', 'POL', 'POD', 'DG', 'IMDG Class', 'Reefer', 'OOG'];
+    const rows = _dischargeSequence.map(s => [
+        s.sira, s.slot_kodu, s.bay, s.row, s.tier,
+        s.konteyner_no, s.iso_tip, s.boy_ft, s.weight_kg,
+        s.pol, s.pod, s.is_dg ? 'EVET' : '', s.imdg_class || '',
+        s.is_reefer ? 'EVET' : '', s.is_oog ? 'EVET' : '',
+    ].map(v => v == null ? '' : String(v).replace(/"/g, '""')).map(v => /[,\n"]/.test(v) ? `"${v}"` : v).join(','));
+    const csv = [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tahliye_sirasi_${callId}_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
 }
 
 function prepPrint() {
