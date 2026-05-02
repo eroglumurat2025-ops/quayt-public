@@ -31,6 +31,7 @@ from app.models import (
     ContainerInterchange, User,
 )
 from app.utils.dt import now_utc
+from app.services.event_stream import event_manager
 
 
 router = APIRouter(prefix="/api/saha", tags=["saha-ops"])
@@ -177,7 +178,7 @@ def discharge_bay_detail(
 
 
 @router.post("/discharge/{call_id}/slot/{slot_id}")
-def discharge_confirm(
+async def discharge_confirm(
     call_id: int,
     slot_id: int,
     payload: DischargeConfirm,
@@ -267,6 +268,21 @@ def discharge_confirm(
 
     db.commit()
     db.refresh(move)
+
+    # SSE broadcast — ilgili sefer'in operasyon stream'ine push
+    try:
+        await event_manager.publish(call_id, {
+            "type": "move",
+            "hareket": "discharge",
+            "konteyner_no": konteyner_no,
+            "slot_kodu": slot.slot_kodu,
+            "stowage_slot_id": slot.id,
+            "move_id": move.id,
+            "mismatch_warning": mismatch_warning,
+            "timestamp": timestamp.isoformat(),
+        })
+    except Exception:
+        pass  # publish hatasi endpoint'i bozmasin
 
     return {
         "move_id": move.id,
@@ -378,7 +394,7 @@ def _slot_summary(s: StowageSlot) -> dict:
 
 
 @router.post("/load/{call_id}/slot/{slot_id}")
-def load_confirm(
+async def load_confirm(
     call_id: int,
     slot_id: int,
     payload: LoadConfirm,
@@ -425,6 +441,19 @@ def load_confirm(
 
     db.commit()
     db.refresh(move)
+
+    try:
+        await event_manager.publish(call_id, {
+            "type": "move",
+            "hareket": "load",
+            "konteyner_no": knu,
+            "slot_kodu": slot.slot_kodu,
+            "stowage_slot_id": slot.id,
+            "move_id": move.id,
+            "timestamp": timestamp.isoformat(),
+        })
+    except Exception:
+        pass
 
     return {
         "move_id": move.id,

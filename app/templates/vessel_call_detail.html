@@ -39,6 +39,7 @@
         <p class="page-subtitle" id="vcSubtitle">—</p>
     </div>
     <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <span id="sseStatus" title="Canli operasyon stream baglantisi" style="color:#94A3B8; font-size:1rem;">●</span>
         <span id="vcStatusBadge"></span>
         <a class="btn btn-sm" style="background:#DC2626; color:white;" href="/vessel-calls/{{ call_id }}/discharge" target="_blank" title="Saha operatoru tahliye ekrani (mobil)">📤 Tahliye</a>
         <a class="btn btn-sm" style="background:#10B981; color:white;" href="/vessel-calls/{{ call_id }}/load" target="_blank" title="Saha operatoru yukleme ekrani (mobil)">📥 Yukleme</a>
@@ -280,6 +281,7 @@
         box-shadow: 0 0 0 2px #DC2626, 0 0 8px rgba(220,38,38,0.5) !important;
         animation: dg-pulse 2s ease-in-out infinite;
     }
+    @keyframes slideInR { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
     @keyframes dg-pulse {
         0%, 100% { box-shadow: 0 0 0 2px #DC2626, 0 0 4px rgba(220,38,38,0.4) !important; }
         50% { box-shadow: 0 0 0 3px #DC2626, 0 0 12px rgba(220,38,38,0.8) !important; }
@@ -1572,6 +1574,77 @@ function renderStowage(data) {
         if (data.bays[_currentDetailBay]) renderBayDetailContent(_currentDetailBay);
     }
 }
+
+// =============== SSE — REAL-TIME OPERASYON STREAM ===============
+let _sse = null;
+let _sseRetryDelay = 1000;
+
+function startOpsStream() {
+    if (_sse) return;  // zaten bagli
+    try {
+        _sse = new EventSource(`/api/operations/${callId}/stream`);
+        _sse.onmessage = (e) => {
+            try {
+                const ev = JSON.parse(e.data);
+                handleStreamEvent(ev);
+            } catch (err) {
+                console.warn('SSE parse error:', err);
+            }
+        };
+        _sse.onerror = () => {
+            // Browser otomatik reconnect dener; biz sadece status guncelleyelim
+            const dot = document.getElementById('sseStatus');
+            if (dot) dot.style.color = '#F59E0B';
+        };
+        _sse.onopen = () => {
+            const dot = document.getElementById('sseStatus');
+            if (dot) dot.style.color = '#10B981';
+            _sseRetryDelay = 1000;
+        };
+    } catch (e) {
+        console.warn('SSE not supported:', e);
+    }
+}
+
+function handleStreamEvent(ev) {
+    if (ev.type === 'connected' || ev.type === 'keepalive') return;
+
+    if (ev.type === 'move') {
+        // Toast bildirim
+        const lbl = ev.hareket === 'discharge' ? '📤 Tahliye' :
+                   ev.hareket === 'load' ? '📥 Yukleme' : '🔁 ' + ev.hareket;
+        const txt = `${lbl}: ${ev.konteyner_no || '?'} → ${ev.slot_kodu || ''}`;
+        showSseToast(txt, ev.mismatch_warning ? 'warn' : 'success');
+        // Stowage panel acikse refresh
+        if (window._stowageLoaded) loadStowage();
+    }
+    else if (ev.type === 'crane') {
+        showSseToast(`🏗 Vinc atamasi: equipment ${ev.equipment_id}`, 'info');
+    }
+    else if (ev.type === 'mismatch') {
+        showSseToast(`⚠ Mismatch: ${ev.slot_kodu} expected ${ev.expected} got ${ev.actual}`, 'warn');
+    }
+}
+
+function showSseToast(text, type) {
+    let toast = document.getElementById('sseToastContainer');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'sseToastContainer';
+        toast.style.cssText = 'position:fixed; top:1rem; right:1rem; z-index:9999; display:flex; flex-direction:column; gap:0.4rem; max-width:320px;';
+        document.body.appendChild(toast);
+    }
+    const item = document.createElement('div');
+    const bg = type === 'warn' ? '#F59E0B' : type === 'info' ? '#3B82F6' : '#10B981';
+    item.style.cssText = `padding:0.6rem 0.85rem; border-radius:8px; background:${bg}; color:white; font-size:0.85rem; box-shadow:0 4px 12px rgba(0,0,0,0.2); animation: slideInR 0.2s;`;
+    item.textContent = text;
+    toast.appendChild(item);
+    setTimeout(() => item.remove(), 4500);
+}
+
+// SSE'yi sayfa acildiginda baslat
+window.addEventListener('load', () => setTimeout(startOpsStream, 500));
+window.addEventListener('beforeunload', () => { if (_sse) _sse.close(); });
 
 // =============== STABILITE / AGIRLIK DAGILIMI ===============
 // Tam stability hesabi vessel hidrostatik tablosu gerektirir (NaviStow, MACS3
