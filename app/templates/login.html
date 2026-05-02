@@ -148,6 +148,11 @@
             <input type="password" id="parola" class="form-control" autocomplete="current-password">
         </div>
 
+        <div class="form-group" id="totpGroup" style="display:none;">
+            <label for="totp_code">2FA Kodu (6 hane)</label>
+            <input type="text" id="totp_code" class="form-control" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+        </div>
+
         <div class="checkbox-group">
             <input type="checkbox" id="beni_hatirla">
             <label for="beni_hatirla" style="margin:0; font-weight:normal;">Beni hatırla (30 gün)</label>
@@ -163,6 +168,7 @@
             const kullanici_adi = document.getElementById('kullanici_adi').value.trim();
             const parola = document.getElementById('parola').value;
             const beni_hatirla = document.getElementById('beni_hatirla').checked;
+            const totp_code = document.getElementById('totp_code').value.trim();
             const errorBox = document.getElementById('errorBox');
             const btn = document.getElementById('loginBtn');
 
@@ -177,14 +183,26 @@
             btn.textContent = 'Giriş yapılıyor...';
 
             try {
+                const body = {kullanici_adi, parola, beni_hatirla};
+                if (totp_code) body.totp_code = totp_code;
+
                 const res = await fetch('/api/auth/login', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({kullanici_adi, parola, beni_hatirla}),
+                    body: JSON.stringify(body),
                 });
 
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
+                    // 2FA gerekiyorsa
+                    if (err.detail === 'totp_required') {
+                        document.getElementById('totpGroup').style.display = 'block';
+                        document.getElementById('totp_code').focus();
+                        showError('2FA kodu gerekli — auth uygulamasından 6 haneli kodu girin');
+                        btn.disabled = false;
+                        btn.textContent = 'Giriş Yap';
+                        return;
+                    }
                     showError(err.detail || 'Giriş başarısız');
                     btn.disabled = false;
                     btn.textContent = 'Giriş Yap';

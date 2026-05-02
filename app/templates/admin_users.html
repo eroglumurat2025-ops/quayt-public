@@ -389,6 +389,8 @@ function renderUsers() {
                 <div class="row-actions">
                     <button onclick="openEditModal(${u.id})" title="Duzenle">✎</button>
                     <button onclick="openPwdModal(${u.id})" title="Sifre sifirla">🔑</button>
+                    <button onclick="unlockUser(${u.id})" title="Hesabi kilidini ac">🔓</button>
+                    <button onclick="adminDisable2fa(${u.id})" title="2FA'i sifirla">📱</button>
                     <button class="danger" onclick="deleteUser(${u.id})" title="Sil (pasiflestir)">✕</button>
                 </div>
             </td>
@@ -651,6 +653,30 @@ function showSuccess(msg) {
     el.textContent = msg;
     el.classList.add("show");
     setTimeout(() => el.classList.remove("show"), 3500);
+}
+
+async function unlockUser(userId) {
+    if (!confirm('Kullanicinin hesabini kilidini ac (failed login + lock sifirlanir)?')) return;
+    const r = await fetch(`/api/admin/users/${userId}/unlock`, {method: 'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        alert('Hata: ' + (d.detail || r.status));
+        return;
+    }
+    showSuccess('Hesap kilidi acildi');
+    loadUsers();
+}
+
+async function adminDisable2fa(userId) {
+    if (!confirm('Bu kullanicinin 2FA kurulumunu sifirla? (cihaz kayboldu durumu)')) return;
+    const r = await fetch(`/api/admin/users/${userId}/disable-2fa`, {method: 'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        alert('Hata: ' + (d.detail || r.status));
+        return;
+    }
+    showSuccess('2FA kurulumu sifirlandi');
+    loadUsers();
 }
 
 // Init

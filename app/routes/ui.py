@@ -178,6 +178,14 @@ def wallboard(request: Request):
     )
 
 
+@router.get("/guvenlik", response_class=HTMLResponse)
+def guvenlik_page(request: Request):
+    """Kullanici guvenlik sayfasi — 2FA setup, parola degistir vs."""
+    return templates.TemplateResponse(
+        request=request, name="guvenlik.html", context={},
+    )
+
+
 @router.get("/ai", response_class=HTMLResponse)
 def ai_hub(request: Request):
     """AI hub — adapter durumu + AIS + Predictive + OCR test."""
