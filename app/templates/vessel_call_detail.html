@@ -867,7 +867,52 @@
 </div>
 
 <div id="pane-nor-sof" class="vc-tab-pane">
-    <div class="card"><div class="card-body" id="norSofBody">NOR / SOF yonetimi sonraki fazda — su an sadece event log uzerinden gorunur.</div></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.7rem; gap:0.5rem; flex-wrap:wrap;">
+        <h3 style="margin:0;">📜 NOR / SOF</h3>
+        <div style="display:flex; gap:0.4rem;">
+            <button class="btn btn-primary btn-sm" onclick="openNewNorModal()">+ NOR Tendered</button>
+            <button class="btn btn-primary btn-sm" onclick="createSof()">+ SOF Olustur</button>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0.7rem;">
+        <div class="card-header"><h4 style="margin:0; font-size:0.95rem;">📋 NOR (Notice of Readiness)</h4></div>
+        <div class="card-body" id="norList">—</div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h4 style="margin:0; font-size:0.95rem;">📊 SOF (Statement of Facts)</h4></div>
+        <div class="card-body" id="sofList">—</div>
+    </div>
+</div>
+
+<!-- Yeni NOR Modal -->
+<div id="newNorModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.55); z-index:300; padding:1rem;">
+    <div class="card" style="max-width:500px; width:100%; margin:auto;">
+        <div class="card-header">
+            <h3 class="card-title">+ NOR Tendered</h3>
+            <button class="btn btn-sm btn-secondary" onclick="closeNewNorModal()">X</button>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Tendered At</label>
+                <input id="norTendAt" type="datetime-local" class="form-input">
+                <small class="text-muted">Bos birakilirsa simdi (now) kullanilir.</small>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tendered By</label>
+                <input id="norTendBy" class="form-input" placeholder="Kaptanin adi veya acente kullanicisi">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Notlar</label>
+                <textarea id="norNotlar" class="form-input" rows="2"></textarea>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="saveNor()" style="flex:1;">Kaydet (NOR Tender)</button>
+                <button class="btn btn-secondary" onclick="closeNewNorModal()">Iptal</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div id="pane-actions" class="vc-tab-pane">
@@ -3128,6 +3173,194 @@ document.querySelector('.vc-tab[data-pane="services"]')?.addEventListener('click
     if (!window._svcLoaded) {
         window._svcLoaded = true;
         loadServices();
+    }
+});
+
+// =============== NOR / SOF ===============
+async function loadNorSof() {
+    try {
+        const [rN, rS] = await Promise.all([
+            fetch(`/api/vessel-calls/${callId}/nor`),
+            fetch(`/api/vessel-calls/${callId}/sof`),
+        ]);
+        const nors = rN.ok ? await rN.json() : [];
+        const sofs = rS.ok ? await rS.json() : [];
+        renderNorList(nors);
+        renderSofList(sofs);
+    } catch (e) {
+        document.getElementById('norList').innerHTML = `<div style="color:#DC2626;">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderNorList(nors) {
+    if (!nors.length) {
+        document.getElementById('norList').innerHTML = '<div class="text-muted">Henuz NOR yok. Acente NOR tender ettiginde ekleyin.</div>';
+        return;
+    }
+    let html = '<table style="width:100%; border-collapse:collapse; font-size:0.88rem;">';
+    html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
+        <th style="padding:0.5rem; text-align:left;">#</th>
+        <th style="padding:0.5rem; text-align:left;">Tendered</th>
+        <th style="padding:0.5rem; text-align:left;">By</th>
+        <th style="padding:0.5rem; text-align:left;">Status</th>
+        <th style="padding:0.5rem; text-align:left;">Notlar</th>
+        <th style="padding:0.5rem; text-align:right;">Aksiyon</th>
+    </tr></thead><tbody>`;
+    nors.forEach(n => {
+        let status = '<span style="background:#FEF3C7; color:#92400E; padding:2px 8px; border-radius:4px; font-size:0.78rem;">⏳ Pending</span>';
+        if (n.accepted_at) status = `<span style="background:#DCFCE7; color:#166534; padding:2px 8px; border-radius:4px; font-size:0.78rem;">✓ Accepted ${fmtDt(n.accepted_at)}</span>`;
+        else if (n.rejected_at) status = `<span style="background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:4px; font-size:0.78rem;">✗ Rejected</span>`;
+        html += `<tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:0.5rem;">${n.id}</td>
+            <td style="padding:0.5rem;">${fmtDt(n.tendered_at)}</td>
+            <td style="padding:0.5rem;">${escapeHtml(n.tendered_by || '—')}</td>
+            <td style="padding:0.5rem;">${status}</td>
+            <td style="padding:0.5rem; font-size:0.78rem; color:var(--slate);">${escapeHtml((n.notlar || '').slice(0, 60))}</td>
+            <td style="padding:0.5rem; text-align:right;">
+                ${!n.accepted_at && !n.rejected_at ? `
+                    <button class="btn btn-sm" style="background:#10B981; color:white;" onclick="acceptNor(${n.id})">✓ Kabul</button>
+                    <button class="btn btn-sm" style="background:#DC2626; color:white;" onclick="rejectNor(${n.id})">✗ Red</button>
+                ` : ''}
+                <a class="btn btn-sm btn-secondary" href="/api/nor/${n.id}/pdf" target="_blank">📄 PDF</a>
+            </td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('norList').innerHTML = html;
+}
+
+function renderSofList(sofs) {
+    if (!sofs.length) {
+        document.getElementById('sofList').innerHTML = '<div class="text-muted">Henuz SOF olusturulmamis. Operasyon ilerledikce <strong>+ SOF Olustur</strong> ile snapshot alin.</div>';
+        return;
+    }
+    let html = '<table style="width:100%; border-collapse:collapse; font-size:0.88rem;">';
+    html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
+        <th style="padding:0.5rem; text-align:left;">#</th>
+        <th style="padding:0.5rem; text-align:left;">Hazirlanan</th>
+        <th style="padding:0.5rem; text-align:right;">Olay</th>
+        <th style="padding:0.5rem; text-align:left;">Durum</th>
+        <th style="padding:0.5rem; text-align:right;">Aksiyon</th>
+    </tr></thead><tbody>`;
+    sofs.forEach(s => {
+        const muhur = s.muhurlu
+            ? `<span style="background:#0F172A; color:white; padding:2px 8px; border-radius:4px; font-size:0.78rem;">🔒 Muhurlu ${fmtDt(s.muhur_tarihi)}</span>`
+            : `<span style="background:#FEF3C7; color:#92400E; padding:2px 8px; border-radius:4px; font-size:0.78rem;">📝 Taslak</span>`;
+        html += `<tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:0.5rem;">${s.id}</td>
+            <td style="padding:0.5rem;">${fmtDt(s.hazirlanan_tarih)}</td>
+            <td style="padding:0.5rem; text-align:right;">${s.olay_sayisi}</td>
+            <td style="padding:0.5rem;">${muhur}</td>
+            <td style="padding:0.5rem; text-align:right;">
+                <a class="btn btn-sm btn-secondary" href="/api/sof/${s.id}/pdf" target="_blank">📄 PDF</a>
+                ${!s.muhurlu ? `<button class="btn btn-sm" style="background:#0F172A; color:white;" onclick="sealSof(${s.id})">🔒 Muhurle</button>` : ''}
+            </td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('sofList').innerHTML = html;
+}
+
+function openNewNorModal() {
+    document.getElementById('norTendAt').value = '';
+    document.getElementById('norTendBy').value = '';
+    document.getElementById('norNotlar').value = '';
+    document.getElementById('newNorModal').style.display = 'block';
+}
+function closeNewNorModal() { document.getElementById('newNorModal').style.display = 'none'; }
+
+async function saveNor() {
+    const payload = {
+        tendered_at: document.getElementById('norTendAt').value || null,
+        tendered_by: document.getElementById('norTendBy').value.trim() || null,
+        notlar: document.getElementById('norNotlar').value.trim() || null,
+    };
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/nor`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            throw new Error(d.detail || 'Hata');
+        }
+        showAlert('NOR tender kaydedildi', 'success');
+        closeNewNorModal();
+        loadNorSof();
+        loadCall();  // event log'u guncelle
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function acceptNor(id) {
+    if (!confirm('NOR\'u kabul etmek istediginize emin misiniz?')) return;
+    try {
+        const r = await fetch(`/api/nor/${id}`, {
+            method: 'PATCH', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({accepted_at: new Date().toISOString()}),
+        });
+        if (!r.ok) throw new Error('Hata');
+        showAlert('NOR kabul edildi', 'success');
+        loadNorSof();
+        loadCall();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function rejectNor(id) {
+    const reason = prompt('Red sebebi:');
+    if (!reason) return;
+    try {
+        const r = await fetch(`/api/nor/${id}`, {
+            method: 'PATCH', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({rejected_at: new Date().toISOString(), reject_reason: reason}),
+        });
+        if (!r.ok) throw new Error('Hata');
+        showAlert('NOR reddedildi', 'success');
+        loadNorSof();
+        loadCall();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function createSof() {
+    if (!confirm('Yeni SOF olusturulsun mu? (Tum mevcut event\'ler snapshot alinacak)')) return;
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/sof`, {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({}),
+        });
+        if (!r.ok) throw new Error('Hata');
+        showAlert('SOF olusturuldu', 'success');
+        loadNorSof();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function sealSof(id) {
+    if (!confirm('SOF muhurlenecek — muhurden sonra degisiklik yapilamaz. Devam edilsin mi?')) return;
+    try {
+        const r = await fetch(`/api/sof/${id}`, {
+            method: 'PATCH', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({muhurlu: true}),
+        });
+        if (!r.ok) throw new Error('Hata');
+        showAlert('SOF muhurlendi', 'success');
+        loadNorSof();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+// NOR/SOF tab'i acildiginda lazy load
+document.querySelector('.vc-tab[data-pane="nor-sof"]')?.addEventListener('click', () => {
+    if (!window._norSofLoaded) {
+        window._norSofLoaded = true;
+        loadNorSof();
     }
 });
 
