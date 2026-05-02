@@ -958,42 +958,109 @@ function sortRowsIso(rows) {
 // Bay tipi: cift=40' standart, tek=20' standart
 function bayBoyStd(bay) { return (bay % 2 === 0) ? 40 : 20; }
 
-// =============== IMDG SEGREGATION (basit v1) ===============
-// IMDG Code Vol I Ch 7.2 — class'lar arasi minimum mesafe matrisi.
-// Tam matris ~20 class * 20 class kompleks; ilk versiyonda basit "ayni
-// hucrede / komsu hucrede yasak" cifteler:
+// =============== IMDG SEGREGATION v2 (sub-division aware) ===============
+// IMDG Code Vol I Ch 7.2 — class'lar arasi segregation level:
 //   1=away from, 2=separated from, 3=separated by complete compartment,
 //   4=separated longitudinally
-// Burada 2+ -> 'incompatible neighbor' kabul edilir (yan yana olmamali).
-// Sayilar IMDG class'in ilk hanesi (ornegin '1.4' -> 1, '5.1' -> 5).
-const IMDG_MATRIX = {
-    // class A : { class B : segregation_level }
-    "1": { "1":3,"2":4,"3":4,"4":4,"5":4,"6":2,"7":2,"8":4,"9":1 },
-    "2": { "1":4,"2":1,"3":2,"4":1,"5":2,"6":1,"7":1,"8":2,"9":1 },
-    "3": { "1":4,"2":2,"3":1,"4":2,"5":2,"6":2,"7":2,"8":2,"9":1 },
-    "4": { "1":4,"2":1,"3":2,"4":1,"5":2,"6":1,"7":1,"8":2,"9":1 },
-    "5": { "1":4,"2":2,"3":2,"4":2,"5":2,"6":1,"7":1,"8":2,"9":1 },
-    "6": { "1":2,"2":1,"3":2,"4":1,"5":1,"6":1,"7":1,"8":1,"9":1 },
-    "7": { "1":2,"2":1,"3":2,"4":1,"5":1,"6":1,"7":1,"8":2,"9":1 },
-    "8": { "1":4,"2":2,"3":2,"4":2,"5":2,"6":1,"7":2,"8":1,"9":1 },
-    "9": { "1":1,"2":1,"3":1,"4":1,"5":1,"6":1,"7":1,"8":1,"9":1 },
+// 2+ = 'incompatible neighbor' kabul edilir (yan yana olmamali).
+//
+// v2 sub-division kapsamı:
+//   1.1, 1.2, 1.3, 1.4, 1.5, 1.6  (Explosives — 1.4S light, 1.1 max risk)
+//   2.1, 2.2, 2.3                   (Gases: flammable / non-flam / toxic)
+//   3                               (Flammable liquids)
+//   4.1, 4.2, 4.3                   (Solid flammable / spontaneous / water-react)
+//   5.1, 5.2                        (Oxidizer / Organic peroxide)
+//   6.1, 6.2                        (Toxic / Infectious)
+//   7, 8, 9
+//
+// Kritik kurallar (IMDG Code Ch 7.2.4'ten subset):
+//   1.1, 1.2, 1.5 — herseyden 'separated longitudinally' (level 4)
+//   1.4S — class 9 gibi davranır (level 1 cogu yerde)
+//   5.2 (organic peroxide) — coklu class ile separated by compartment (3)
+//   4.2 + 5.1 yan yana yasak (level 3)
+//   3 + 5.1 yasak (level 3)
+const IMDG_MATRIX_V2 = {
+    // sub-divisions (yuksek oncelik) + ana class fallback
+    "1.1": { "*":4 },                             // her seyle separated longitudinally
+    "1.2": { "*":4 },
+    "1.3": { "*":3 },
+    "1.4": {                                       // 1.4 sub-letter'a gore degisir
+        "1":3,"2":2,"3":2,"4":2,"5":2,"6":2,"7":1,"8":2,"9":1, "*":2,
+        "1.4":1,                                   // 1.4 + 1.4 OK
+    },
+    "1.4S": { "*":1 },                            // S = en az risk
+    "1.5": { "*":4 },
+    "1.6": { "*":3 },
+    "2.1": { "1":4,"2.1":1,"2.2":1,"2.3":1,"3":2,"4.1":2,"4.2":2,"4.3":2,"5.1":2,"5.2":2,"6.1":1,"6.2":1,"7":1,"8":2,"9":1 },
+    "2.2": { "1":2,"2.1":1,"2.2":1,"2.3":1,"3":1,"4.1":1,"4.2":1,"4.3":1,"5.1":1,"5.2":1,"6.1":1,"6.2":1,"7":1,"8":1,"9":1 },
+    "2.3": { "1":4,"2.1":1,"2.2":1,"2.3":1,"3":2,"4.1":2,"4.2":2,"4.3":2,"5.1":2,"5.2":2,"6.1":1,"6.2":1,"7":1,"8":2,"9":1 },
+    "3":   { "1":4,"2.1":2,"2.2":1,"2.3":2,"3":1,"4.1":2,"4.2":2,"4.3":2,"5.1":3,"5.2":3,"6.1":2,"6.2":2,"7":2,"8":2,"9":1 },
+    "4.1": { "1":4,"2.1":2,"2.2":1,"2.3":2,"3":2,"4.1":1,"4.2":2,"4.3":1,"5.1":2,"5.2":3,"6.1":1,"6.2":1,"7":1,"8":2,"9":1 },
+    "4.2": { "1":4,"2.1":2,"2.2":1,"2.3":2,"3":2,"4.1":2,"4.2":1,"4.3":2,"5.1":3,"5.2":3,"6.1":1,"6.2":1,"7":1,"8":2,"9":1 },
+    "4.3": { "1":4,"2.1":2,"2.2":1,"2.3":2,"3":2,"4.1":1,"4.2":2,"4.3":1,"5.1":2,"5.2":3,"6.1":1,"6.2":1,"7":1,"8":2,"9":1 },
+    "5.1": { "1":4,"2.1":2,"2.2":1,"2.3":2,"3":3,"4.1":2,"4.2":3,"4.3":2,"5.1":2,"5.2":3,"6.1":1,"6.2":1,"7":1,"8":2,"9":1 },
+    "5.2": { "1":4,"2.1":2,"2.2":1,"2.3":2,"3":3,"4.1":3,"4.2":3,"4.3":3,"5.1":3,"5.2":2,"6.1":1,"6.2":1,"7":2,"8":3,"9":1 },
+    "6.1": { "1":2,"2.1":1,"2.2":1,"2.3":1,"3":2,"4.1":1,"4.2":1,"4.3":1,"5.1":1,"5.2":1,"6.1":1,"6.2":1,"7":1,"8":1,"9":1 },
+    "6.2": { "1":2,"2.1":1,"2.2":1,"2.3":1,"3":2,"4.1":1,"4.2":1,"4.3":1,"5.1":1,"5.2":1,"6.1":1,"6.2":1,"7":2,"8":1,"9":1 },
+    "7":   { "1":2,"2.1":1,"2.2":1,"2.3":1,"3":2,"4.1":1,"4.2":1,"4.3":1,"5.1":1,"5.2":2,"6.1":1,"6.2":2,"7":1,"8":2,"9":1 },
+    "8":   { "1":4,"2.1":2,"2.2":1,"2.3":2,"3":2,"4.1":2,"4.2":2,"4.3":2,"5.1":2,"5.2":3,"6.1":1,"6.2":1,"7":2,"8":1,"9":1 },
+    "9":   { "*":1 },
 };
 
-function imdgClassDigit(cls) {
+// Class normalization — '1.4 S' / '1.4S' / '5.1' / '5' aynı şekilde
+function normalizeImdgClass(cls) {
     if (!cls) return null;
-    const m = String(cls).match(/^(\d)/);
-    return m ? m[1] : null;
+    let s = String(cls).trim().toUpperCase().replace(/\s+/g, '');
+    // 1.4S, 1.4B, 1.4C... -> 1.4S diğerleri 1.4
+    if (/^1\.4S$/.test(s)) return '1.4S';
+    if (/^1\.4[A-Z]$/.test(s)) return '1.4';
+    // 5.1, 5.2, 4.1, 4.2, 4.3, 6.1, 6.2, 2.1, 2.2, 2.3, 1.1-1.6
+    if (/^\d\.\d$/.test(s)) return s;
+    // 5 -> ana class
+    if (/^\d$/.test(s)) return s;
+    return s;
 }
 
 function getSegLevel(clsA, clsB) {
-    const a = imdgClassDigit(clsA), b = imdgClassDigit(clsB);
+    const a = normalizeImdgClass(clsA), b = normalizeImdgClass(clsB);
     if (!a || !b) return 0;
-    return (IMDG_MATRIX[a] && IMDG_MATRIX[a][b]) || 0;
+
+    // Tam match (sub-division + sub-division)
+    let row = IMDG_MATRIX_V2[a];
+    if (!row) {
+        // Class A bilinmiyor — ana digit'e dus
+        const aMain = a.charAt(0);
+        row = IMDG_MATRIX_V2[aMain];
+    }
+    if (!row) return 0;
+
+    // Once tam class B match
+    if (row[b] !== undefined) return row[b];
+    // Sonra ana digit fallback (5.1 -> 5)
+    const bMain = b.charAt(0);
+    if (row[bMain] !== undefined) return row[bMain];
+    // Wildcard
+    return row['*'] || 0;
 }
 
-// Slot listesinde komsu (yan + ust/alt) DG uyumsuzluklari bul.
-// Komsuluk: ayni bay icinde tier ±1 veya row ±1 (basit yaklasim — gercek
-// kontrol bay genisligi ve container boyu gerektirir).
+// Eski API uyumlu — basit digit lookup
+function imdgClassDigit(cls) {
+    const n = normalizeImdgClass(cls);
+    return n ? n.charAt(0) : null;
+}
+
+// Slot listesinde komsu DG uyumsuzluklari bul.
+// Komsuluk seviyeleri:
+//   level=2 ('separated from'): ayni dikey columnda olmamali (tier farki=0)
+//   level=3 ('separated by complete compartment'): ayni bay'de olmamali
+//   level=4 ('separated longitudinally'): ayri bay'de + en az 1 bay arada
+// Bu kontrol bay-icine sinirli — bay-arasi v3'te.
+const SEG_LEVEL_LBL = {
+    1: "Away from",
+    2: "Separated from",
+    3: "Separated by complete compartment",
+    4: "Separated longitudinally",
+};
 function findDgConflicts(slots) {
     const dgSlots = slots.filter(s => s.is_dg && s.imdg_class);
     if (dgSlots.length < 2) return [];
@@ -1002,21 +1069,30 @@ function findDgConflicts(slots) {
     for (let i = 0; i < dgSlots.length; i++) {
         for (let j = i + 1; j < dgSlots.length; j++) {
             const a = dgSlots[i], b = dgSlots[j];
-            // Komsuluk testi: ayni bay (zaten ayni cluster icinde geldigi icin)
-            // tier farki <= 1, row farki <= 1
-            if (Math.abs(a.tier - b.tier) > 2) continue;
-            if (Math.abs(a.row - b.row) > 2) continue;
             const level = getSegLevel(a.imdg_class, b.imdg_class);
-            if (level >= 2) {  // 2+ = ayri tutulmali
-                const key = [a.id, b.id].sort().join('-');
-                if (seen.has(key)) continue;
-                seen.add(key);
-                conflicts.push({
-                    slotA: a, slotB: b,
-                    classA: a.imdg_class, classB: b.imdg_class,
-                    level: level,
-                });
-            }
+            if (level < 2) continue;  // 'away from' yan yana OK
+
+            // Komsuluk: level'a gore farkli kontrol
+            // level 2: tier yakın (±2) ve row yakın (±2)
+            // level 3: ayni bay'de tum hucreler
+            // level 4: bay disinda izin (ayni bay'de hep yasak)
+            const tierDiff = Math.abs(a.tier - b.tier);
+            const rowDiff = Math.abs(a.row - b.row);
+            let viol = false;
+            if (level === 2 && tierDiff <= 2 && rowDiff <= 2) viol = true;
+            else if (level === 3) viol = true;  // ayni bay'de hep
+            else if (level === 4) viol = true;  // ayni bay'de kesin yasak
+
+            if (!viol) continue;
+            const key = [a.id, b.id].sort().join('-');
+            if (seen.has(key)) continue;
+            seen.add(key);
+            conflicts.push({
+                slotA: a, slotB: b,
+                classA: a.imdg_class, classB: b.imdg_class,
+                level: level,
+                levelLbl: SEG_LEVEL_LBL[level] || '',
+            });
         }
     }
     return conflicts;
@@ -2091,8 +2167,8 @@ function renderDgConflicts() {
     }
     let html = `<div style="margin-bottom:0.7rem; padding:0.6rem 0.85rem; background:#FEE2E2; border-radius:6px;">
         <strong>${_dgConflicts.length}</strong> potansiyel uyumsuz cift tespit edildi.
-        Komsuluk testi: ayni bay icinde tier ±2, row ±2. IMDG Code Vol I Ch 7.2'ye gore segregation level >= 2.
-        <br><small style="opacity:0.9;">Not: bu basit kontrol — gercek IMDG matrisinde class.subdivision (1.4, 5.1 vb) detaylari var. Operator manual dogrulama yapmali.</small>
+        IMDG Code Vol I Ch 7.2 sub-division aware kontrolu (1.4S, 5.1, 5.2, 4.2 farkliliklari dahil).
+        <br><small style="opacity:0.9;">Segregation seviyeleri: <strong>2</strong>=Separated from (yan yana yasak), <strong>3</strong>=Separated by complete compartment, <strong>4</strong>=Separated longitudinally. Operator manual dogrulama yapmali.</small>
     </div>`;
     html += '<table style="width:100%; border-collapse:collapse;">';
     html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
@@ -2110,7 +2186,10 @@ function renderDgConflicts() {
             <td style="padding:0.45rem; text-align:center;"><span style="background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:4px; font-weight:600;">${escapeHtml(c.classA)}</span></td>
             <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(c.slotB.slot_kodu)}<br><span style="font-size:0.78rem; color:var(--slate);">${escapeHtml(c.slotB.konteyner_no || '')}</span></td>
             <td style="padding:0.45rem; text-align:center;"><span style="background:#FEE2E2; color:#991B1B; padding:2px 8px; border-radius:4px; font-weight:600;">${escapeHtml(c.classB)}</span></td>
-            <td style="padding:0.45rem; text-align:center; font-weight:700; color:#DC2626;">${c.level}</td>
+            <td style="padding:0.45rem; text-align:center; font-weight:700; color:#DC2626;">
+                ${c.level}
+                <div style="font-size:0.7rem; color:var(--slate); font-weight:400;">${escapeHtml(c.levelLbl || '')}</div>
+            </td>
         </tr>`;
     });
     html += '</tbody></table>';
