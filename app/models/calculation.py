@@ -70,6 +70,12 @@ class Calculation(Base):
         ForeignKey("bls.id"), nullable=True, index=True
     )
 
+    # Vessel Call link (Faz 7 — Tahakkuk)
+    # Operasyon raporundan otomatik tahakkuk olusturuldugunda hangi sefere baglandi
+    vessel_call_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("vessel_calls.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
     # Ship info (mirrored from manifesto for quick access / quick calcs)
     gemi_adi: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     sefer_no: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
@@ -198,6 +204,14 @@ class CalculationItem(Base):
     # Extra fields (flexibility for future)
     ek_bilgi: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
+    # Faz 7 — Tahakkuk: kaynak izleme (otomatik onerilen kalemler)
+    # 'move'    -> ContainerMove'den turedi (kaynak_id = container_moves.id)
+    # 'service' -> VesselService'den turedi (kaynak_id = vessel_services.id)
+    # 'manuel'  -> kullanici elle ekledi
+    # null      -> Faz 7 oncesi eski kayitlar
+    kaynak_tip: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    kaynak_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False
     )
@@ -206,6 +220,7 @@ class CalculationItem(Base):
 
     __table_args__ = (
         Index("idx_item_calc_sira", "calculation_id", "sira"),
+        Index("ix_calc_items_kaynak", "calculation_id", "kaynak_tip", "kaynak_id"),
     )
 
     def __repr__(self):
