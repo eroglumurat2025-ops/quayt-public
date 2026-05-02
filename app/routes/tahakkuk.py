@@ -32,6 +32,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -39,7 +40,7 @@ from app.database import get_db
 from app.auth import require_admin
 from app.models import (
     VesselCall, Calculation, CalculationItem, User,
-    ContainerMove, VesselService, Container,
+    ContainerMove, VesselService, Container, Customer, Vessel,
 )
 from app.routes.calculations import generate_ref_no, _recalculate_totals
 from app.services.tahakkuk_suggestion import (
@@ -50,6 +51,7 @@ from app.services.tahakkuk_suggestion import (
     _find_service_rate,
     _find_service_by_prefix,
 )
+from app.services.tahakkuk_pdf import generate_tahakkuk_pdf
 
 
 router = APIRouter(tags=["tahakkuk"])
@@ -566,3 +568,32 @@ def refresh_from_operations(
         "uyarilar": onerisi.get("uyarilar", []),
         "yeni_toplam_usd": calc.genel_toplam_usd,
     }
+
+
+@router.get("/api/calculations/{calc_id}/pdf-tahakkuk")
+def download_tahakkuk_pdf(
+    calc_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Tahakkuk fisi PDF — taslak veya kesinlesmis hesaplar icin."""
+    calc = db.query(Calculation).filter(Calculation.id == calc_id).first()
+    if not calc:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+
+    customer = (
+        db.query(Customer).filter(Customer.id == calc.customer_id).first()
+        if calc.customer_id else None
+    )
+    vessel = None
+    if calc.vessel_call_id:
+        vc = db.query(VesselCall).filter(VesselCall.id == calc.vessel_call_id).first()
+        if vc:
+            vessel = db.query(Vessel).filter(Vessel.id == vc.vessel_id).first()
+
+    pdf = generate_tahakkuk_pdf(calc, list(calc.items), customer=customer, vessel=vessel)
+    filename = f"Tahakkuk_{calc.ref_no}.pdf"
+    return Response(
+        content=pdf, media_type="application/pdf",
+        headers={"Content-Disposition": f"inline; filename={filename}"},
+    )

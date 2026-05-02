@@ -1008,9 +1008,11 @@
             <div class="modal-body" id="tahkDetayBody">—</div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="closeTahkDetayModal()">Kapat</button>
+                <a class="btn btn-secondary" id="tahkPdfBtn" target="_blank" href="#">📄 PDF</a>
                 <button class="btn btn-secondary" onclick="refreshTahkFromOps()" id="tahkRefreshBtn">🔄 Operasyondan Guncelle</button>
                 <button class="btn btn-primary" onclick="openManuelItemModal()" id="tahkManuelBtn">+ Manuel Kalem</button>
                 <button class="btn btn-success" onclick="finalizeTahk()" id="tahkFinalizeBtn">Kesinlestir</button>
+                <button class="btn btn-warning" onclick="convertToInvoice()" id="tahkInvoiceBtn" style="display:none;">→ Faturaya Cevir</button>
             </div>
         </div>
     </div>
@@ -3756,6 +3758,8 @@ async function openTahkDetay(calcId) {
         document.getElementById('tahkFinalizeBtn').style.display = (calc.durum === 'taslak') ? 'inline-block' : 'none';
         document.getElementById('tahkManuelBtn').style.display = (calc.durum === 'taslak') ? 'inline-block' : 'none';
         document.getElementById('tahkRefreshBtn').style.display = (calc.durum === 'taslak') ? 'inline-block' : 'none';
+        document.getElementById('tahkInvoiceBtn').style.display = (calc.durum === 'kesinlesmis') ? 'inline-block' : 'none';
+        document.getElementById('tahkPdfBtn').href = `/api/calculations/${calcId}/pdf-tahakkuk`;
         renderTahkDetay(calc);
         document.getElementById('tahkDetayModal').style.display = 'flex';
     } catch (e) {
@@ -3887,6 +3891,26 @@ async function finalizeTahk() {
     showAlert('Tahakkuk kesinlestirildi', 'success');
     openTahkDetay(_tahkActiveCalcId);
     loadTahkList();
+}
+
+async function convertToInvoice() {
+    if (!_tahkActiveCalcId) return;
+    if (!confirm('Bu tahakkuktan fatura cikarilsin mi?')) return;
+    const r = await fetch(`/api/calculations/${_tahkActiveCalcId}/invoices`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({}),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Fatura olusturulamadi: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const inv = await r.json();
+    showAlert(`Fatura olusturuldu: ${inv.fatura_no}`, 'success');
+    if (confirm('Fatura PDF acilsin mi?')) {
+        window.open(`/api/invoices/${inv.id}/pdf`, '_blank');
+    }
 }
 
 // Tahakkuk tab'i acildiginda lazy load
