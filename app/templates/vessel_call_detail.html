@@ -82,15 +82,62 @@
 <!-- ============= STOWAGE TAB ============= -->
 <div id="pane-stowage" class="vc-tab-pane">
     <style>
+    @page { size: A3 landscape; margin: 1cm; }
     @media print {
+        body { background: white !important; color: black !important; }
         body * { visibility: hidden; }
         #pane-stowage, #pane-stowage * { visibility: visible; }
-        #pane-stowage { position: absolute; left: 0; top: 0; width: 100%; padding: 0.5rem; }
+        #pane-stowage { position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
         .stow-toolbar, .vc-tab-bar, .page-header > div:last-child, #alertBox,
-        #baplieUploadModal, #slotModal, .navbar, .footer, .sidebar { display: none !important; }
-        .stow-bay-card { page-break-inside: avoid; box-shadow: none; }
-        .stow-bays { overflow: visible !important; }
+        #baplieUploadModal, #slotModal, #qDischargeModal, #qLoadModal,
+        #planDiffModal, #mismatchModal, #dgConflictModal, #bayDetailModal,
+        .navbar, .footer, .sidebar, #baplieFilesList, .stow-zoom-buttons,
+        .stow-bay-list { display: none !important; }
+
+        /* Print header — gercek BAPLIE PDF stili */
+        .stow-print-header { display: block !important; visibility: visible; }
+        .stow-print-header * { visibility: visible; }
+
+        /* Bay grid — siyah beyaz, daha kucuk hucreler */
+        .stow-bay-card {
+            page-break-inside: avoid;
+            box-shadow: none;
+            border: 1px solid black !important;
+            margin: 2px;
+            padding: 4px 6px;
+            display: inline-block;
+            vertical-align: top;
+            background: white !important;
+        }
+        .stow-bay-title { color: black !important; font-size: 0.7rem !important; }
+        .stow-bays { overflow: visible !important; max-height: none !important; }
+        .stow-cell {
+            width: 14px !important;
+            height: 14px !important;
+            border: 0.5px solid #000 !important;
+            border-radius: 0 !important;
+        }
+        /* Print monokrom — durum/yon icin pattern (renk yerine) */
+        .stow-cell-empty { background: white !important; }
+        .stow-cell-discharge { background: #ddd !important; }
+        .stow-cell-load { background: #999 !important; color: white !important; }
+        .stow-cell-transit { background: #bbb !important; }
+        .stow-cell-discharged { background: #444 !important; color: white !important; }
+        .stow-cell-loaded { background: #000 !important; color: white !important; }
+        .stow-cell-restow { background: #777 !important; color: white !important; }
+        .stow-cell.dg { box-shadow: inset 0 0 0 1.5px #000 !important; }
+        .stow-cell.dg-conflict { animation: none !important; box-shadow: inset 0 0 0 2px #000, 0 0 0 1px #000 !important; }
+        .stow-cell-content { display: none !important; }
+        .stow-tier-label { color: black !important; font-size: 0.55rem !important; }
+        .stow-deck-line { border-top-color: black !important; }
+
+        /* Print legend */
+        .stow-print-legend { display: block !important; visibility: visible; }
+        .stow-print-legend * { visibility: visible; }
+        .stow-summary { display: none !important; }
     }
+    .stow-print-header { display: none; }
+    .stow-print-legend { display: none; }
     .stow-toolbar { display:flex; gap:0.7rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem; padding:0.75rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; }
     /* POD filter — eslesmemis slot'lari silik goster (gercek plan'in 'discharge port filtered' davranisi) */
     body.stow-pod-filtered .stow-cell.pod-mismatch,
@@ -243,6 +290,22 @@
     .stow-legend-box { width:14px; height:14px; border:1px solid #CBD5E1; border-radius:2px; }
     </style>
 
+    <!-- Print-only header (gercek BAPLIE PDF stili) -->
+    <div class="stow-print-header" style="border-bottom: 2px solid black; padding-bottom: 6px; margin-bottom: 8px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.78rem;">
+            <div>
+                <div><strong>Stowage Plan</strong> — <span id="phVesselName">—</span></div>
+                <div>Voyage: <span id="phVoyage">—</span> · Sefer No: <span id="phSeferNo">—</span></div>
+                <div>Plan: <span id="phPlanInfo">—</span></div>
+            </div>
+            <div style="text-align:right;">
+                <div>Print: <span id="phPrintDate">—</span></div>
+                <div>POD Filter: <span id="phPodFilter">Tumu</span></div>
+                <div>Quayt — <em>Intelligence that moves ports</em></div>
+            </div>
+        </div>
+    </div>
+
     <div class="stow-toolbar">
         <select id="stowYon" onchange="loadStowage()">
             <option value="inbound">📥 Inbound (gelis BAPLIE)</option>
@@ -257,7 +320,7 @@
         <button class="btn btn-secondary btn-sm" onclick="exportCoarri(true)" title="Operasyon discharge/load raporu">⬇ COARRI Indir</button>
         <button class="btn btn-secondary btn-sm" onclick="openPlanDiff()" title="Iki stowage plani karsilastir (inbound vs actual)">🔀 Plan Karsilastir</button>
         <button class="btn btn-secondary btn-sm" onclick="openMismatches()" title="Tahliye sirasinda tespit edilen uyumsuzluklar">⚠ Mismatch</button>
-        <button class="btn btn-secondary btn-sm" onclick="window.print()" title="Bay plani yazdir">🖨 Yazdir</button>
+        <button class="btn btn-secondary btn-sm" onclick="prepPrint()" title="Bay plani yazdir">🖨 Yazdir</button>
 
         <select id="podFilter" onchange="applyPodFilter()" title="Discharge port (POD) filtresi" style="margin-left:0.4rem; padding:0.3rem 0.55rem; border:1px solid var(--border); border-radius:6px; font-size:0.85rem;">
             <option value="">📍 POD: Tumu</option>
@@ -380,6 +443,18 @@
         <div class="stow-legend-item"><span class="stow-legend-box stow-cell-loaded"></span> Yuklendi</div>
         <div class="stow-legend-item">⚠ DG</div>
         <div class="stow-legend-item">❄ Reefer</div>
+    </div>
+
+    <!-- Print-only legend -->
+    <div class="stow-print-legend" style="margin-top: 10px; padding-top: 6px; border-top: 1px solid black; font-size: 0.7rem;">
+        <strong>Legend:</strong>
+        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:white; vertical-align:middle;"></span> Bos</span>
+        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#ddd; vertical-align:middle;"></span> Bosaltilacak</span>
+        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#999; vertical-align:middle;"></span> Yuklenecek</span>
+        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#bbb; vertical-align:middle;"></span> Transit</span>
+        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#444; vertical-align:middle;"></span> Bosaltildi</span>
+        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#000; vertical-align:middle;"></span> Yuklendi</span>
+        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:1.5px solid black; vertical-align:middle;"></span> DG (kalin border)</span>
     </div>
 
     <!-- Slot detay modal -->
@@ -735,6 +810,14 @@ function render(c) {
         `${TIP_LBL[c.tip] || c.tip} · ${c.vessel_imo ? 'IMO '+c.vessel_imo : ''} ${c.vessel_mmsi ? '· MMSI '+c.vessel_mmsi : ''}`;
     document.getElementById('vcStatusBadge').innerHTML =
         `<span class="vc-status-badge vc-status-${c.durum}">${DURUM_LBL[c.durum] || c.durum}</span>`;
+
+    // Print header bilgileri (gercek BAPLIE PDF stili icin)
+    const phVessel = document.getElementById('phVesselName');
+    if (phVessel) phVessel.textContent = (c.vessel_name || '') + (c.vessel_imo ? ' (IMO '+c.vessel_imo+')' : '');
+    const phVoy = document.getElementById('phVoyage');
+    if (phVoy) phVoy.textContent = c.voyage_no || '—';
+    const phSef = document.getElementById('phSeferNo');
+    if (phSef) phSef.textContent = c.sefer_no || '—';
 
     // Genel Bilgi
     const items = [
@@ -1383,6 +1466,21 @@ function renderStowage(data) {
     if (_currentDetailBay && document.getElementById('bayDetailModal').classList.contains('show')) {
         if (data.bays[_currentDetailBay]) renderBayDetailContent(_currentDetailBay);
     }
+}
+
+function prepPrint() {
+    // Print oncesi header dynamic alanlarini doldur
+    const phPlan = document.getElementById('phPlanInfo');
+    if (phPlan && _stowageData?.plan) {
+        const p = _stowageData.plan;
+        phPlan.textContent = `Plan #${p.id} v${p.surum} · ${p.yon} · olusturuldu ${fmtDt(p.created_at)}`;
+    }
+    const phDate = document.getElementById('phPrintDate');
+    if (phDate) phDate.textContent = new Date().toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+    const phPod = document.getElementById('phPodFilter');
+    const podVal = document.getElementById('podFilter')?.value;
+    if (phPod) phPod.textContent = podVal || 'Tumu';
+    setTimeout(() => window.print(), 50);
 }
 
 // =============== POD FILTRESI ===============
