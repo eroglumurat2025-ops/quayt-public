@@ -553,6 +553,33 @@ document.querySelectorAll('.portal-tab').forEach(b => {
 });
 
 // ============= YENI: Talepler =============
+// Faz 14b — Online sanal POS odeme baslat
+async function initiatePayment(serviceRequestId) {
+    if (!confirm('Online ödeme başlatılsın mı? Sanal POS sayfasına yönlendirileceksiniz.')) return;
+
+    try {
+        const r = await fetch('/api/payments/initiate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({service_request_id: serviceRequestId}),
+        });
+        if (!r.ok) {
+            const err = await r.json().catch(() => ({}));
+            alert('Hata: ' + (err.detail || err.error_message || r.status));
+            return;
+        }
+        const data = await r.json();
+        if (!data.success) {
+            alert('Sanal POS başlatılamadı: ' + (data.error_message || 'bilinmeyen hata'));
+            return;
+        }
+        // 3D Secure sayfasına yönlendir
+        window.location.href = data.redirect_url;
+    } catch (e) {
+        alert('Bağlantı hatası: ' + e.message);
+    }
+}
+
 async function loadRequests() {
     try {
         const list = await (await fetch('/api/portal/my-requests')).json();
@@ -571,7 +598,8 @@ async function loadRequests() {
                       : '#94A3B8';
             const onc = t.oncelik === 'acil' ? '#DC2626' : t.oncelik === 'yuksek' ? '#F59E0B' : '#64748B';
             const odeme = t.odeme_durumu === 'beklemede'
-                ? '<br><span style="color:#F59E0B; font-size:0.7rem;">⏳ Ödeme bekleniyor</span>'
+                ? `<br><span style="color:#F59E0B; font-size:0.7rem;">⏳ Ödeme bekleniyor</span>
+                   <br><button onclick="initiatePayment(${t.id})" style="margin-top:0.3rem; padding:0.25rem 0.6rem; background:#0E7490; color:white; border:none; border-radius:4px; font-size:0.75rem; cursor:pointer;">💳 Online Öde</button>`
                 : '';
 
             // Faz 13b: CFS + Fatura görünürlüğü

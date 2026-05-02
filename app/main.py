@@ -63,6 +63,7 @@ from app.routes import sof_nor
 from app.routes import tahakkuk
 from app.routes import acente_billing
 from app.routes import efatura
+from app.routes import online_payment
 from app.routes import operational_reports
 from app.routes import tariff
 from app.routes import customers
@@ -118,6 +119,8 @@ PUBLIC_PATHS = {
     "/api/public/track",          # public sorgu endpoint
     "/api/public/request",        # public talep girisi (3.sahis, login yok)
     "/api/efatura/webhook",       # provider callback (Faz 14a)
+    "/api/payments/callback",     # sanal POS callback (Faz 14b)
+    "/payment-3d-mock",           # mock 3D Secure sayfasi (dev/staging)
     "/talep",                     # public talep formu sayfasi
     "/health",
     "/health/ready",
@@ -379,6 +382,7 @@ app.include_router(sof_nor.router)
 app.include_router(tahakkuk.router)
 app.include_router(acente_billing.router)
 app.include_router(efatura.router)
+app.include_router(online_payment.router)
 app.include_router(operational_reports.router)
 app.include_router(tariff.router)
 app.include_router(customers.router)

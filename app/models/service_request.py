@@ -16,7 +16,7 @@ from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
-    Integer, String, DateTime, Text, ForeignKey, Float, Index,
+    Integer, String, DateTime, Text, ForeignKey, Float, Index, JSON,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -94,6 +94,25 @@ class ServiceRequest(Base):
 
     yanit: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     kapanma_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # ============ Faz 14b — Online sanal POS odeme ============
+    # 3.sahis musteri portal'dan "Online Ode" tikladiginda doldurulur
+    payment_provider: Mapped[Optional[str]] = mapped_column(
+        String(30), nullable=True,
+    )  # 'mock' / 'iyzico' / 'paytr'
+    payment_session_id: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True, index=True,
+    )
+    payment_transaction_id: Mapped[Optional[str]] = mapped_column(
+        String(100), nullable=True,
+    )
+    payment_status: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True,
+    )  # pending / success / failed / cancelled
+    payment_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    payment_paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    payment_card_masked: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    payment_raw_response: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     olusturan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     talep_tarihi: Mapped[datetime] = mapped_column(
