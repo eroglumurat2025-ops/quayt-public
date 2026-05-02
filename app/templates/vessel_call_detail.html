@@ -232,6 +232,7 @@
         <select id="stowYon" onchange="loadStowage()">
             <option value="inbound">📥 Inbound (gelis BAPLIE)</option>
             <option value="outbound">📤 Outbound (cikis BAPLIE)</option>
+            <option value="actual">🔍 Actual (gemiden alinan revize)</option>
         </select>
         <button class="btn btn-primary btn-sm" onclick="openBaplieUpload()">+ BAPLIE Yukle</button>
         <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound()" title="Aktif inbound plan'i outbound olarak kopyala (drag-drop icin baslangic)">📋 Inbound'dan Outbound Klonla</button>
@@ -239,6 +240,8 @@
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(false)" title="BAPLIE EDIFACT metnini onizle">👁 BAPLIE Onizle</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
         <button class="btn btn-secondary btn-sm" onclick="exportCoarri(true)" title="Operasyon discharge/load raporu">⬇ COARRI Indir</button>
+        <button class="btn btn-secondary btn-sm" onclick="openPlanDiff()" title="Iki stowage plani karsilastir (inbound vs actual)">🔀 Plan Karsilastir</button>
+        <button class="btn btn-secondary btn-sm" onclick="openMismatches()" title="Tahliye sirasinda tespit edilen uyumsuzluklar">⚠ Mismatch</button>
         <button class="btn btn-secondary btn-sm" onclick="window.print()" title="Bay plani yazdir">🖨 Yazdir</button>
 
         <span class="stow-zoom-buttons" style="display:inline-flex; gap:2px; margin-left:0.4rem; border:1px solid var(--border); border-radius:6px; overflow:hidden;">
@@ -276,6 +279,45 @@
 
     <!-- Bay Listesi (List view) -->
     <div class="stow-bay-list" id="stowBayList"></div>
+
+    <!-- Plan Diff Modal -->
+    <div id="planDiffModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
+        <div class="card" style="max-width:1100px; width:100%; max-height:92vh; margin:auto; display:flex; flex-direction:column;">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 class="card-title">🔀 Plan Karsilastir</h3>
+                <button class="btn btn-sm btn-secondary" onclick="closePlanDiff()">X</button>
+            </div>
+            <div style="padding:0.85rem; border-bottom:1px solid var(--border); display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                <span>Plan A:</span>
+                <select id="diffPlanA" onchange="runPlanDiff()">
+                    <option value="inbound">📥 Inbound</option>
+                    <option value="outbound">📤 Outbound</option>
+                    <option value="actual">🔍 Actual</option>
+                </select>
+                <span>vs Plan B:</span>
+                <select id="diffPlanB" onchange="runPlanDiff()">
+                    <option value="actual">🔍 Actual</option>
+                    <option value="inbound">📥 Inbound</option>
+                    <option value="outbound">📤 Outbound</option>
+                </select>
+                <span id="diffOzet" style="margin-left:auto; font-size:0.88rem; color:var(--slate);">—</span>
+            </div>
+            <div id="diffBody" style="overflow:auto; padding:0.5rem;">
+                <div class="text-muted" style="padding:1rem; text-align:center;">Yukleniyor...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mismatches Modal -->
+    <div id="mismatchModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
+        <div class="card" style="max-width:900px; width:100%; max-height:88vh; margin:auto; display:flex; flex-direction:column;">
+            <div class="card-header" style="background:#FEF3C7;">
+                <h3 class="card-title" style="color:#92400E;">⚠ BAPLIE Uyumsuzluk Listesi</h3>
+                <button class="btn btn-sm btn-secondary" onclick="closeMismatches()">X</button>
+            </div>
+            <div id="mismatchBody" style="overflow:auto; padding:1rem;">—</div>
+        </div>
+    </div>
 
     <!-- Bay Detay Modal — tam ekran popup -->
     <div class="bay-detail-modal" id="bayDetailModal" onclick="if(event.target===this) closeBayDetail()">
@@ -1592,6 +1634,135 @@ async function qlSave() {
 document.getElementById('qlCnInput')?.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); qlSave(); }
 });
+
+// =============== PLAN DIFF MODAL ===============
+function openPlanDiff() {
+    document.getElementById('planDiffModal').style.display = 'block';
+    runPlanDiff();
+}
+function closePlanDiff() { document.getElementById('planDiffModal').style.display = 'none'; }
+
+async function runPlanDiff() {
+    const a = document.getElementById('diffPlanA').value;
+    const b = document.getElementById('diffPlanB').value;
+    if (a === b) {
+        document.getElementById('diffBody').innerHTML = '<div class="text-muted" style="padding:1rem; text-align:center; color:#DC2626;">Plan A ve Plan B ayni olamaz.</div>';
+        return;
+    }
+    document.getElementById('diffBody').innerHTML = '<div class="text-muted" style="padding:1rem; text-align:center;">Yukleniyor...</div>';
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/plan-diff?plan_a=${a}&plan_b=${b}`);
+        if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            throw new Error(d.detail || 'Hata');
+        }
+        const d = await r.json();
+        renderPlanDiff(d);
+    } catch (e) {
+        document.getElementById('diffBody').innerHTML = `<div style="padding:1rem; color:#DC2626;">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function renderPlanDiff(data) {
+    const o = data.ozet;
+    document.getElementById('diffOzet').innerHTML = `
+        <span style="color:#10B981;">✓ ${o.eslesti} eslesti</span> ·
+        <span style="color:#F59E0B;">⚠ ${o.farkli_kn} farkli</span> ·
+        <span style="color:#3B82F6;">A'da ${o.sadece_a}</span> ·
+        <span style="color:#8B5CF6;">B'de ${o.sadece_b}</span> ·
+        <span style="color:var(--slate);">${o.toplam_slot} slot</span>
+    `;
+    if (data.uyari) {
+        document.getElementById('diffBody').innerHTML = `<div class="text-muted" style="padding:1.5rem; text-align:center;">${escapeHtml(data.uyari)}</div>`;
+        return;
+    }
+    if (!data.kayitlar.length) {
+        document.getElementById('diffBody').innerHTML = '<div style="padding:1.5rem; text-align:center; color:#10B981;">✓ Iki plan birebir uyumlu.</div>';
+        return;
+    }
+    // Sadece eslesti DEGIL olanlari ust sirada goster
+    const sorted = data.kayitlar.slice().sort((x, y) => {
+        const order = {sadece_a: 0, sadece_b: 1, farkli_kn: 2, eslesti: 3};
+        return (order[x.durum] ?? 9) - (order[y.durum] ?? 9);
+    });
+    const durumLbl = {
+        eslesti: '<span style="color:#10B981;">✓ Eslesti</span>',
+        farkli_kn: '<span style="color:#F59E0B;">⚠ Farkli</span>',
+        sadece_a: `<span style="color:#3B82F6;">A'da</span>`,
+        sadece_b: `<span style="color:#8B5CF6;">B'de</span>`,
+    };
+    let html = '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">';
+    html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
+        <th style="padding:0.5rem; text-align:left;">Slot</th>
+        <th style="padding:0.5rem; text-align:left;">Durum</th>
+        <th style="padding:0.5rem; text-align:left;">Plan A (${data.plan_a})</th>
+        <th style="padding:0.5rem; text-align:left;">Plan B (${data.plan_b})</th>
+        <th style="padding:0.5rem; text-align:right;">Tonaj</th>
+        <th style="padding:0.5rem; text-align:left;">POD</th>
+    </tr></thead><tbody>`;
+    sorted.forEach(r => {
+        const bg = r.durum === 'farkli_kn' ? '#FEF3C7' :
+                   r.durum === 'sadece_a' ? '#DBEAFE' :
+                   r.durum === 'sadece_b' ? '#EDE9FE' : 'transparent';
+        html += `<tr style="background:${bg}; border-bottom:1px solid var(--border);">
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(r.slot_kodu)}</td>
+            <td style="padding:0.45rem;">${durumLbl[r.durum] || r.durum}</td>
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(r.kn_a || '—')}</td>
+            <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(r.kn_b || '—')}</td>
+            <td style="padding:0.45rem; text-align:right; font-size:0.78rem; color:var(--slate);">${r.weight_a ? Math.round(r.weight_a/1000)+'t' : '—'} / ${r.weight_b ? Math.round(r.weight_b/1000)+'t' : '—'}</td>
+            <td style="padding:0.45rem; font-size:0.78rem;">${escapeHtml(r.pod_a || '—')} / ${escapeHtml(r.pod_b || '—')}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('diffBody').innerHTML = html;
+}
+
+// =============== MISMATCH MODAL ===============
+function openMismatches() {
+    document.getElementById('mismatchModal').style.display = 'block';
+    loadMismatches();
+}
+function closeMismatches() { document.getElementById('mismatchModal').style.display = 'none'; }
+
+async function loadMismatches() {
+    document.getElementById('mismatchBody').innerHTML = '<div class="text-muted" style="text-align:center; padding:1rem;">Yukleniyor...</div>';
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/mismatches`);
+        if (!r.ok) throw new Error('Yetki yok');
+        const d = await r.json();
+        if (!d.mismatch_sayisi) {
+            document.getElementById('mismatchBody').innerHTML = '<div style="text-align:center; padding:1.5rem; color:#10B981;">✓ Tahliye sirasinda BAPLIE uyumsuzlugu tespit edilmedi.</div>';
+            return;
+        }
+        let html = `<div style="margin-bottom:0.7rem; padding:0.6rem 0.85rem; background:#FEF3C7; border-radius:6px; font-size:0.88rem;">
+            <strong>${d.mismatch_sayisi}</strong> uyumsuzluk kaydi var. Operator BAPLIE'deki konteynerden farkli bir konteyner girdi.
+            Acente raporunda bu liste paylasilabilir.
+        </div>`;
+        html += '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">';
+        html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
+            <th style="padding:0.5rem; text-align:left;">Slot</th>
+            <th style="padding:0.5rem; text-align:left;">BAPLIE'deki</th>
+            <th style="padding:0.5rem; text-align:left;">Operator Girdi</th>
+            <th style="padding:0.5rem; text-align:left;">Hareket</th>
+            <th style="padding:0.5rem; text-align:left;">Zaman</th>
+            <th style="padding:0.5rem; text-align:left;">Not</th>
+        </tr></thead><tbody>`;
+        d.kayitlar.forEach(m => {
+            html += `<tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:0.45rem; font-family:monospace;">${escapeHtml(m.slot_kodu || '—')}</td>
+                <td style="padding:0.45rem; font-family:monospace; color:#3B82F6;">${escapeHtml(m.expected_konteyner_no || '—')}</td>
+                <td style="padding:0.45rem; font-family:monospace; color:#DC2626;">${escapeHtml(m.actual_konteyner_no || '—')}</td>
+                <td style="padding:0.45rem;">${m.hareket}</td>
+                <td style="padding:0.45rem; font-size:0.78rem; color:var(--slate);">${fmtDt(m.timestamp)}</td>
+                <td style="padding:0.45rem; font-size:0.78rem;">${escapeHtml(m.notlar || '—')}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('mismatchBody').innerHTML = html;
+    } catch (e) {
+        document.getElementById('mismatchBody').innerHTML = `<div style="color:#DC2626; padding:1rem;">Hata: ${escapeHtml(e.message)}</div>`;
+    }
+}
 
 function openBaplieUpload() {
     document.getElementById('bpText').value = '';

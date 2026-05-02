@@ -201,14 +201,18 @@ def discharge_confirm(
         raise HTTPException(400, "Konteyner no gerekli")
 
     mismatch_warning = None
+    is_mismatch = False
+    expected_kn = None
     if slot.konteyner_no and konteyner_no != slot.konteyner_no.upper():
+        is_mismatch = True
+        expected_kn = slot.konteyner_no
         mismatch_warning = (
             f"BAPLIE'de '{slot.konteyner_no}' yazıyordu, operator '{konteyner_no}' girdi"
         )
 
     timestamp = now_utc()
 
-    # 1) ContainerMove
+    # 1) ContainerMove (mismatch'i kalici sakla — sefer raporunda kullanilir)
     move = ContainerMove(
         tenant_id=current_user.tenant_id,
         vessel_call_id=call_id,
@@ -219,10 +223,9 @@ def discharge_confirm(
         stowage_slot_id=slot.id,
         crane_assignment_id=payload.crane_assignment_id,
         operator_user_id=current_user.id,
-        notlar=(
-            (payload.notlar or "")
-            + (f" · UYARI: {mismatch_warning}" if mismatch_warning else "")
-        ).strip() or None,
+        notlar=payload.notlar,
+        mismatch_baplie=is_mismatch,
+        expected_konteyner_no=expected_kn,
     )
     db.add(move)
 

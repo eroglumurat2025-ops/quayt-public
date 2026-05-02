@@ -141,7 +141,7 @@ def _serialize_slot(s: StowageSlot) -> dict:
 async def upload_baplie(
     request: Request,
     vessel_call_id: int = Query(...),
-    yon: str = Query("inbound", pattern="^(inbound|outbound|coarri|movins)$"),
+    yon: str = Query("inbound", pattern="^(inbound|outbound|actual|coarri|movins)$"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
@@ -314,6 +314,150 @@ async def upload_baplie(
     )
 
 
+@router.get("/vessel-calls/{call_id}/plan-diff")
+def plan_diff(
+    call_id: int,
+    plan_a: str = Query("inbound", pattern="^(inbound|outbound|actual)$"),
+    plan_b: str = Query("actual", pattern="^(inbound|outbound|actual)$"),
+    db: Session = Depends(get_db),
+):
+    """Iki stowage plan'i slot_kodu bazinda karsilastirir.
+
+    Tipik kullanim: plan_a=inbound (acente), plan_b=actual (gemiden alinan
+    revize) — discharge oncesi aralarinda fark olan slot'lari gosterir.
+
+    Sonuc her slot icin durum:
+      eslesti       — iki planda da ayni konteyner
+      farkli_kn     — slot ayni, konteyner_no farkli
+      sadece_a      — sadece plan_a'da var (plan_b'de o slot bos veya yok)
+      sadece_b      — sadece plan_b'de var
+    """
+    if plan_a == plan_b:
+        raise HTTPException(400, "plan_a ve plan_b ayni olamaz")
+
+    def _slot_map(yon: str) -> dict:
+        plan = (
+            db.query(StowagePlan)
+            .filter(
+                StowagePlan.vessel_call_id == call_id,
+                StowagePlan.yon == yon,
+                StowagePlan.aktif.is_(True),
+            )
+            .order_by(StowagePlan.surum.desc())
+            .first()
+        )
+        if not plan:
+            return {}
+        slots = (
+            db.query(StowageSlot)
+            .filter(StowageSlot.stowage_plan_id == plan.id)
+            .all()
+        )
+        return {s.slot_kodu: s for s in slots if s.konteyner_no}
+
+    map_a = _slot_map(plan_a)
+    map_b = _slot_map(plan_b)
+
+    if not map_a and not map_b:
+        return {
+            "plan_a": plan_a, "plan_b": plan_b,
+            "uyari": "Iki plan da bos veya yok",
+            "ozet": {"eslesti": 0, "farkli_kn": 0, "sadece_a": 0, "sadece_b": 0},
+            "kayitlar": [],
+        }
+
+    all_slots = set(map_a.keys()) | set(map_b.keys())
+    eslesti = farkli = only_a = only_b = 0
+    kayitlar = []
+    for sk in sorted(all_slots):
+        sa = map_a.get(sk)
+        sb = map_b.get(sk)
+        if sa and sb:
+            cn_a = (sa.konteyner_no or "").upper()
+            cn_b = (sb.konteyner_no or "").upper()
+            if cn_a == cn_b:
+                eslesti += 1
+                durum = "eslesti"
+            else:
+                farkli += 1
+                durum = "farkli_kn"
+            kayitlar.append({
+                "slot_kodu": sk, "durum": durum,
+                "kn_a": sa.konteyner_no, "kn_b": sb.konteyner_no,
+                "iso_a": sa.iso_tip, "iso_b": sb.iso_tip,
+                "weight_a": sa.weight_kg, "weight_b": sb.weight_kg,
+                "pod_a": sa.pod, "pod_b": sb.pod,
+            })
+        elif sa:
+            only_a += 1
+            kayitlar.append({
+                "slot_kodu": sk, "durum": "sadece_a",
+                "kn_a": sa.konteyner_no, "kn_b": None,
+                "iso_a": sa.iso_tip, "iso_b": None,
+                "weight_a": sa.weight_kg, "weight_b": None,
+                "pod_a": sa.pod, "pod_b": None,
+            })
+        else:
+            only_b += 1
+            kayitlar.append({
+                "slot_kodu": sk, "durum": "sadece_b",
+                "kn_a": None, "kn_b": sb.konteyner_no,
+                "iso_a": None, "iso_b": sb.iso_tip,
+                "weight_a": None, "weight_b": sb.weight_kg,
+                "pod_a": None, "pod_b": sb.pod,
+            })
+
+    return {
+        "plan_a": plan_a, "plan_b": plan_b,
+        "ozet": {
+            "eslesti": eslesti,
+            "farkli_kn": farkli,
+            "sadece_a": only_a,
+            "sadece_b": only_b,
+            "toplam_slot": len(all_slots),
+        },
+        "kayitlar": kayitlar,
+    }
+
+
+@router.get("/vessel-calls/{call_id}/mismatches")
+def list_mismatches(call_id: int, db: Session = Depends(get_db)):
+    """Sefer boyunca tahliyede tespit edilen BAPLIE-gerceklik uyumsuzluklari.
+
+    Operasyon sonrasi acente raporunda kullanilir — hangi konteyner BAPLIE'de
+    farkli yaziyordu, hangi slot'a basildi, ne zaman tespit edildi.
+    """
+    rows = (
+        db.query(ContainerMove)
+        .filter(
+            ContainerMove.vessel_call_id == call_id,
+            ContainerMove.mismatch_baplie.is_(True),
+        )
+        .order_by(ContainerMove.timestamp.desc())
+        .all()
+    )
+
+    # Slot detayi join (operator BAPLIE'deki slot'u biliyor olmali)
+    return {
+        "vessel_call_id": call_id,
+        "mismatch_sayisi": len(rows),
+        "kayitlar": [
+            {
+                "move_id": m.id,
+                "slot_kodu": m.slot_kodu,
+                "stowage_slot_id": m.stowage_slot_id,
+                "expected_konteyner_no": m.expected_konteyner_no,
+                "actual_konteyner_no": m.konteyner_no,
+                "hareket": m.hareket,
+                "timestamp": m.timestamp.isoformat() if m.timestamp else None,
+                "operator_user_id": m.operator_user_id,
+                "notlar": m.notlar,
+            }
+            for m in rows
+        ],
+    }
+
+
 @router.get("/vessel-calls/{call_id}/baplie-files")
 def list_baplie_files(call_id: int, db: Session = Depends(get_db)):
     """Bir sefer icin yuklenmis tum BAPLIE/COARRI/MOVINS dosyalari."""
@@ -373,7 +517,7 @@ def get_baplie_raw(file_id: int, db: Session = Depends(get_db)):
 @router.get("/vessel-calls/{call_id}/stowage")
 def get_vessel_call_stowage(
     call_id: int,
-    yon: str = Query("inbound", pattern="^(inbound|outbound|current)$"),
+    yon: str = Query("inbound", pattern="^(inbound|outbound|actual|current)$"),
     db: Session = Depends(get_db),
 ):
     """Bir sefer icin aktif stowage plan + slot ozet (bay-row-tier).

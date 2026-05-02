@@ -37,7 +37,8 @@ from app.utils.dt import now_utc
 
 # Sabitler
 BAPLIE_FORMATLARI = ("BAPLIE_2_0", "BAPLIE_2_2", "BAPLIE_3_0", "COARRI", "MOVINS")
-BAPLIE_YONLERI = ("inbound", "outbound", "coarri", "movins")
+BAPLIE_YONLERI = ("inbound", "outbound", "actual", "coarri", "movins")
+# 'actual' = gemiden alinan revize plan (BAPLIE'den farkli olabilir, comparison icin)
 PARSE_STATUSLARI = ("pending", "success", "partial", "failed")
 
 STOWAGE_PLAN_YONLERI = ("inbound", "outbound", "current")
@@ -275,6 +276,16 @@ class ContainerMove(Base):
     # KPI alanlari
     sure_saniye: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # ============ BAPLIE Mismatch Tracking ============
+    # Saha tahliyesinde operatorun girdigi konteyner BAPLIE'deki ile farkli mi?
+    # True ise expected_konteyner_no BAPLIE'deki orijinal degeri tutar.
+    mismatch_baplie: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, index=True,
+    )
+    expected_konteyner_no: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True,
+    )
 
 
 class CraneAssignment(Base):
