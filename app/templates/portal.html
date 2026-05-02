@@ -553,7 +553,7 @@ async function loadRequests() {
         }
         let html = '<table style="width:100%;"><thead><tr>'
             + '<th>Talep No</th><th>Kategori</th><th>Başlık</th>'
-            + '<th>Öncelik</th><th>Durum</th><th>İş Emri</th><th>Tarih</th></tr></thead><tbody>';
+            + '<th>Öncelik</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
         list.forEach(t => {
             const dur = t.durum === 'yeni' ? '#0EA5E9'
                       : t.durum === 'atandi' ? '#7C3AED'
@@ -561,32 +561,15 @@ async function loadRequests() {
                       : t.durum === 'tamamlandi' ? '#10B981'
                       : '#94A3B8';
             const onc = t.oncelik === 'acil' ? '#DC2626' : t.oncelik === 'yuksek' ? '#F59E0B' : '#64748B';
-
-            // İş emri durumu (Faz 10h)
-            let woHtml = '<span class="text-muted" style="font-size:0.78rem;">—</span>';
-            if (t.is_emri) {
-                const wd = t.is_emri.durum;
-                const wcolor = wd === 'acildi' ? '#9CA3AF'
-                            : wd === 'atandi' ? '#3B82F6'
-                            : wd === 'basladi' ? '#10B981'
-                            : wd === 'duraklatildi' ? '#F59E0B'
-                            : wd === 'tamamlandi' ? '#8B5CF6'
-                            : wd === 'onaylandi' ? '#0E7490'
-                            : '#94A3B8';
-                const wIcon = wd === 'basladi' ? '▶' : wd === 'duraklatildi' ? '⏸' : wd === 'tamamlandi' ? '✓' : wd === 'onaylandi' ? '📜' : '📋';
-                woHtml = `<div style="font-family:monospace; font-size:0.78rem;">${escapeHtml(t.is_emri.is_emri_no)}</div>
-                          <span style="background:${wcolor}22; color:${wcolor}; padding:0.1rem 0.4rem; border-radius:3px; font-size:0.7rem; font-weight:600;">${wIcon} ${escapeHtml(wd)}</span>`;
-            } else if (t.odeme_durumu === 'beklemede') {
-                woHtml = '<span style="color:#F59E0B; font-size:0.78rem;">⏳ Ödeme bekleniyor</span>';
-            }
-
+            const odeme = t.odeme_durumu === 'beklemede'
+                ? '<br><span style="color:#F59E0B; font-size:0.7rem;">⏳ Ödeme bekleniyor</span>'
+                : '';
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(t.talep_no)}</td>
                 <td>${escapeHtml(t.kategori)}</td>
                 <td>${escapeHtml(t.baslik)}${t.aciklama ? '<br><span style="font-size:0.78rem; color:var(--slate);">'+escapeHtml(t.aciklama.slice(0,80))+(t.aciklama.length>80?'…':'')+'</span>' : ''}</td>
                 <td><span style="background:${onc}22; color:${onc}; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600;">${escapeHtml(t.oncelik)}</span></td>
-                <td><span style="background:${dur}22; color:${dur}; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600;">${escapeHtml(t.durum)}</span></td>
-                <td>${woHtml}</td>
+                <td><span style="background:${dur}22; color:${dur}; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600;">${escapeHtml(t.durum)}</span>${odeme}</td>
                 <td class="text-muted">${new Date(t.talep_tarihi).toLocaleDateString('tr-TR')}</td>
             </tr>`;
         });

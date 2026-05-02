@@ -529,9 +529,12 @@ def my_requests(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_musteri),
 ):
-    """Musterinin gonderdigi talepler — durum + bagli is emri takibi."""
-    from app.models import WorkOrder
+    """Musterinin gonderdigi talepler — durum takibi.
 
+    Acente/3.sahis taleplerinin yasam dongusu: talep -> islemde -> tamamlandi.
+    Saha tarafinda puantor el terminalinden gerceklesmesi yapilir; CFS modulunden
+    takip edilir. Rihtim operasyon is emri (WorkOrder) ayri bir surec.
+    """
     cid = _resolve_customer_id(current_user, db)
     rows = (
         db.query(ServiceRequest)
@@ -540,20 +543,8 @@ def my_requests(
         .limit(limit)
         .all()
     )
-    sr_ids = [r.id for r in rows]
-    wo_map: dict[int, WorkOrder] = {}
-    if sr_ids:
-        for w in (
-            db.query(WorkOrder)
-            .filter(WorkOrder.service_request_id.in_(sr_ids))
-            .all()
-        ):
-            wo_map[w.service_request_id] = w
-
-    out = []
-    for r in rows:
-        wo = wo_map.get(r.id)
-        out.append({
+    return [
+        {
             "id": r.id,
             "talep_no": r.talep_no,
             "kategori": r.kategori,
@@ -567,20 +558,9 @@ def my_requests(
             "talep_tarihi": r.talep_tarihi.isoformat(),
             "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
             "atanan_kullanici": r.atanan_kullanici,
-            "is_emri": (
-                {
-                    "id": wo.id,
-                    "is_emri_no": wo.is_emri_no,
-                    "durum": wo.durum,
-                    "basladi_at": wo.basladi_at.isoformat() if wo.basladi_at else None,
-                    "tamamlandi_at": wo.tamamlandi_at.isoformat() if wo.tamamlandi_at else None,
-                    "tutar": wo.tutar,
-                    "para_birimi": wo.para_birimi,
-                }
-                if wo else None
-            ),
-        })
-    return out
+        }
+        for r in rows
+    ]
 
 
 @router.post("/request", status_code=201)
@@ -693,18 +673,10 @@ def create_request(
         olusturan_kullanici=current_user.kullanici_adi,
     )
     db.add(sr)
-    db.flush()  # sr.id atansin
-
-    # Faz 10h — Otomatik is emri olusumu (acente/3sahis odeme onayli ise)
-    work_order = None
-    if sr.odeme_durumu == "onaylandi":
-        from app.services.work_order_auto import auto_create_work_order_for_request
-        work_order = auto_create_work_order_for_request(
-            db, sr, created_by_user=current_user,
-        )
-
     db.commit()
     db.refresh(sr)
+    # Acente/3.sahis talepleri CFS/talep modulunden takip edilir.
+    # Rihtim operasyon is emri (WorkOrder) ayri bir surec — internal ekip manuel acar.
     return {
         "id": sr.id,
         "talep_no": sr.talep_no,
@@ -712,10 +684,6 @@ def create_request(
         "odeme_durumu": sr.odeme_durumu,
         "planlanan_tarih": sr.planlanan_tarih.isoformat() if sr.planlanan_tarih else None,
         "talep_tarihi": sr.talep_tarihi.isoformat(),
-        "is_emri": (
-            {"id": work_order.id, "is_emri_no": work_order.is_emri_no, "durum": work_order.durum}
-            if work_order else None
-        ),
         "uyari": (
             "Talep alindi. Odeme onayi sonrasi programa alinacak. "
             "Bir gun oncesi 17:00'a kadar odeme yapilmayan talepler iptal edilir."
