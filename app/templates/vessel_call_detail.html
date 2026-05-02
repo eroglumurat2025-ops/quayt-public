@@ -92,6 +92,12 @@
         .stow-bays { overflow: visible !important; }
     }
     .stow-toolbar { display:flex; gap:0.7rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem; padding:0.75rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; }
+    /* POD filter — eslesmemis slot'lari silik goster (gercek plan'in 'discharge port filtered' davranisi) */
+    body.stow-pod-filtered .stow-cell.pod-mismatch,
+    body.stow-pod-filtered .bdm-cell.pod-mismatch { opacity:0.18; filter:grayscale(1); }
+    body.stow-pod-filtered .stow-cell.pod-mismatch:hover,
+    body.stow-pod-filtered .bdm-cell.pod-mismatch:hover { opacity:0.55; }
+    .pod-filter-pill { padding:0.18rem 0.55rem; border-radius:12px; background:#0F766E; color:white; font-size:0.78rem; font-weight:600; }
     .stow-summary { display:flex; gap:1rem; flex-wrap:wrap; padding:0.6rem 1rem; background:#F8FAFC; border:1px solid var(--border); border-radius:8px; margin-bottom:0.85rem; font-size:0.85rem; }
     .stow-summary span { color:var(--slate); }
     .stow-summary strong { color:var(--ocean); margin-left:0.2rem; }
@@ -243,6 +249,10 @@
         <button class="btn btn-secondary btn-sm" onclick="openPlanDiff()" title="Iki stowage plani karsilastir (inbound vs actual)">🔀 Plan Karsilastir</button>
         <button class="btn btn-secondary btn-sm" onclick="openMismatches()" title="Tahliye sirasinda tespit edilen uyumsuzluklar">⚠ Mismatch</button>
         <button class="btn btn-secondary btn-sm" onclick="window.print()" title="Bay plani yazdir">🖨 Yazdir</button>
+
+        <select id="podFilter" onchange="applyPodFilter()" title="Discharge port (POD) filtresi" style="margin-left:0.4rem; padding:0.3rem 0.55rem; border:1px solid var(--border); border-radius:6px; font-size:0.85rem;">
+            <option value="">📍 POD: Tumu</option>
+        </select>
 
         <span class="stow-zoom-buttons" style="display:inline-flex; gap:2px; margin-left:0.4rem; border:1px solid var(--border); border-radius:6px; overflow:hidden;">
             <button class="btn btn-sm btn-secondary" onclick="setStowView('grid')" data-view="grid" title="Tum bay'ler tek ekranda (compact)">⊞ Grid</button>
@@ -898,8 +908,12 @@ function renderBayList() {
         return;
     }
 
+    const podFilter = (document.getElementById('podFilter')?.value || '').toUpperCase();
     document.getElementById('stowBayList').innerHTML = keys.map(k => {
         const slots = bays[k];
+        const filteredDolu = podFilter
+            ? slots.filter(s => s.konteyner_no && (s.pod || '').toUpperCase() === podFilter).length
+            : slots.filter(s => s.konteyner_no).length;
         const dolu = slots.filter(s => s.konteyner_no).length;
         const dg = slots.filter(s => s.is_dg).length;
         const reefer = slots.filter(s => s.is_reefer).length;
@@ -908,11 +922,21 @@ function renderBayList() {
         const pct = dolu > 0 ? Math.round((discharged / dolu) * 100) : 0;
         const stdBoy = bayBoyStd(parseInt(k));
         const mixed = detectMixedBay(slots);
+
+        // POD ozeti — bu bay'deki en yaygin POD'lar (kart altinda ufak)
+        const podCounts = {};
+        slots.forEach(s => { if (s.pod) podCounts[s.pod.toUpperCase()] = (podCounts[s.pod.toUpperCase()] || 0) + 1; });
+        const topPods = Object.entries(podCounts).sort((a,b) => b[1]-a[1]).slice(0, 3);
+
         const flags = [];
         if (mixed) flags.push(`<span class="bl-flag dg" title="${mixed}">⚠ Mix 20/40</span>`);
         if (dg) flags.push(`<span class="bl-flag dg">⚠ DG ${dg}</span>`);
         if (reefer) flags.push(`<span class="bl-flag reefer">❄ ${reefer}</span>`);
         if (oog) flags.push(`<span class="bl-flag">◫ OOG ${oog}</span>`);
+        if (podFilter) flags.push(`<span class="bl-flag" style="background:#0F766E; color:white;">📍 ${escapeHtml(podFilter)}: ${filteredDolu}</span>`);
+        const podLine = topPods.length
+            ? `<div style="font-size:0.7rem; color:var(--slate); margin-top:0.3rem;">📍 ${topPods.map(([p,n]) => `${escapeHtml(p)}:${n}`).join(' · ')}</div>`
+            : '';
         return `
             <div class="bay-list-card" onclick="openBayDetail('${k}')" ${mixed ? 'style="border-color:#FCA5A5;"' : ''}>
                 <div class="bl-bay-no">Bay ${k} <span style="font-size:0.7rem; color:var(--slate); font-weight:400;">(${stdBoy}')</span></div>
@@ -920,6 +944,7 @@ function renderBayList() {
                     <span><span class="bl-stat-num">${dolu}</span> dolu</span>
                     <span><span class="bl-stat-num">${slots.length}</span> slot</span>
                 </div>
+                ${podLine}
                 ${discharged > 0 ? `<div class="bl-progress"><div style="width:${pct}%;"></div></div><div style="font-size:0.72rem; color:var(--slate); margin-top:0.2rem;">${discharged}/${dolu} bosaltildi (${pct}%)</div>` : ''}
                 ${flags.length ? `<div class="bl-flags">${flags.join('')}</div>` : ''}
             </div>
@@ -1010,7 +1035,7 @@ function renderBayDetailContent(bay) {
                 const pod = s.pod ? s.pod.slice(0, 5).toUpperCase() : '';
 
                 if (s.konteyner_no) {
-                    html += `<div class="bdm-cell ${cls}" onclick="openSlot(${s.id})" title="${escapeHtml(s.slot_kodu+' · '+s.konteyner_no+' · POL='+(s.pol||'-')+' POD='+(s.pod||'-'))}">
+                    html += `<div class="bdm-cell ${cls}" data-slot-id="${s.id}" data-pod="${escapeHtml((s.pod || '').toUpperCase())}" onclick="openSlot(${s.id})" title="${escapeHtml(s.slot_kodu+' · '+s.konteyner_no+' · POL='+(s.pol||'-')+' POD='+(s.pod||'-'))}">
                         <div class="bdm-cell-cn">${escapeHtml(s.konteyner_no.slice(-9))}</div>
                         <div>
                             <div class="bdm-cell-meta"><span>${tip}</span><span>${ton}</span></div>
@@ -1029,6 +1054,7 @@ function renderBayDetailContent(bay) {
     });
 
     document.getElementById('bdmGrid').innerHTML = html;
+    applyPodFilter();  // popup'ta da POD filtresini uygula
 }
 
 function closeBayDetail() {
@@ -1179,7 +1205,7 @@ function renderStowage(data) {
                     const draggable = window._dragEnabled && s.konteyner_no ? ' draggable="true"' : '';
                     const dropTarget = window._dragEnabled ? ` ondragover="dragOver(event)" ondrop="dropOn(event,${s.id})" ondragleave="dragLeave(event)" ondragend="dragEnd(event)"` : '';
                     const dragStart = window._dragEnabled && s.konteyner_no ? ` ondragstart="dragStart(event,${s.id})"` : '';
-                    bayHtml += `<div class="stow-cell ${cls} ${flags.join(' ')}" data-slot-id="${s.id}" title="${escapeHtml(title)}" onclick="openSlot(${s.id})"${draggable}${dragStart}${dropTarget}>${cellContent}</div>`;
+                    bayHtml += `<div class="stow-cell ${cls} ${flags.join(' ')}" data-slot-id="${s.id}" data-pod="${escapeHtml((s.pod || '').toUpperCase())}" title="${escapeHtml(title)}" onclick="openSlot(${s.id})"${draggable}${dragStart}${dropTarget}>${cellContent}</div>`;
                 } else {
                     bayHtml += '<div class="stow-cell stow-cell-empty"></div>';
                 }
@@ -1194,11 +1220,66 @@ function renderStowage(data) {
     document.getElementById('stowBays').innerHTML = html;
     // Bay listesi de varsa onu da render et
     _stowageData = data;
+    populatePodFilter(data);
+    applyPodFilter();
     if (document.body.classList.contains('stow-view-list')) renderBayList();
     // Eger detay modal aciksa, ayni bay'i tekrar render et (refresh sonrasi)
     if (_currentDetailBay && document.getElementById('bayDetailModal').classList.contains('show')) {
         if (data.bays[_currentDetailBay]) renderBayDetailContent(_currentDetailBay);
     }
+}
+
+// =============== POD FILTRESI ===============
+function populatePodFilter(data) {
+    if (!data || !data.bays) return;
+    const pods = new Set();
+    Object.values(data.bays).forEach(slots => {
+        slots.forEach(s => { if (s.pod) pods.add(s.pod.toUpperCase()); });
+    });
+    const sel = document.getElementById('podFilter');
+    if (!sel) return;
+    let saved = '';
+    try { saved = localStorage.getItem('quayt_pod_filter') || ''; } catch (e) {}
+    const current = sel.value || saved;
+    const sortedPods = [...pods].sort();
+    sel.innerHTML = '<option value="">📍 POD: Tumu</option>' +
+        sortedPods.map(p => {
+            const count = countSlotsForPod(data, p);
+            return `<option value="${p}">${escapeHtml(p)} (${count})</option>`;
+        }).join('');
+    if (sortedPods.includes(current)) sel.value = current;
+}
+
+function countSlotsForPod(data, pod) {
+    let n = 0;
+    Object.values(data.bays).forEach(slots => {
+        slots.forEach(s => { if (s.pod && s.pod.toUpperCase() === pod) n++; });
+    });
+    return n;
+}
+
+function applyPodFilter() {
+    const pod = (document.getElementById('podFilter')?.value || '').toUpperCase();
+    try { localStorage.setItem('quayt_pod_filter', pod); } catch (e) {}
+    if (pod) {
+        document.body.classList.add('stow-pod-filtered');
+    } else {
+        document.body.classList.remove('stow-pod-filtered');
+    }
+    // Bay listesi de POD filtreli kalsin
+    if (document.body.classList.contains('stow-view-list')) renderBayList();
+    // Tum hucrelerde pod-mismatch class'ini guncelle
+    document.querySelectorAll('.stow-cell[data-slot-id], .bdm-cell[data-slot-id]').forEach(el => {
+        const slotId = parseInt(el.dataset.slotId);
+        const slotPod = (el.dataset.pod || '').toUpperCase();
+        if (!pod) {
+            el.classList.remove('pod-mismatch');
+        } else if (slotPod !== pod) {
+            el.classList.add('pod-mismatch');
+        } else {
+            el.classList.remove('pod-mismatch');
+        }
+    });
 }
 
 async function openSlot(slotId) {
