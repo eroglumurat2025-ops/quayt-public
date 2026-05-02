@@ -50,18 +50,12 @@ def upgrade():
             op.add_column("service_requests", col)
 
     existing_idx = {ix["name"] for ix in insp.get_indexes("service_requests")}
-    if "ix_sr_payment_session_id" not in existing_idx and "payment_session_id" not in cols:
-        # Yeni eklediysek index olustur
-        op.create_index(
-            "ix_sr_payment_session_id",
-            "service_requests",
-            ["payment_session_id"],
-        )
-    elif "ix_sr_payment_session_id" not in existing_idx:
-        # Mevcut tabloda index yoksa ekleme dene
+    # SQLAlchemy convention: ix_<table>_<column>
+    target_idx = "ix_service_requests_payment_session_id"
+    if target_idx not in existing_idx:
         try:
             op.create_index(
-                "ix_sr_payment_session_id",
+                target_idx,
                 "service_requests",
                 ["payment_session_id"],
             )
@@ -76,6 +70,8 @@ def downgrade():
         return
 
     existing_idx = {ix["name"] for ix in insp.get_indexes("service_requests")}
+    if "ix_service_requests_payment_session_id" in existing_idx:
+        op.drop_index("ix_service_requests_payment_session_id", table_name="service_requests")
     if "ix_sr_payment_session_id" in existing_idx:
         op.drop_index("ix_sr_payment_session_id", table_name="service_requests")
 
