@@ -57,6 +57,7 @@
     <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
     <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
     <button class="vc-tab" data-pane="services">🛠 Hizmetler <span id="svcCount"></span></button>
+    <button class="vc-tab" data-pane="work-orders">📋 İş Emirleri <span id="woCount"></span></button>
     <button class="vc-tab" data-pane="kpi">📊 KPI</button>
     <button class="vc-tab" data-pane="tahakkuk">💰 Tahakkuk <span id="tahkCount"></span></button>
     <button class="vc-tab" data-pane="nor-sof">NOR / SOF</button>
@@ -864,6 +865,18 @@
                 <button class="btn btn-secondary" onclick="closeServiceModal()">Iptal</button>
                 <button class="btn btn-secondary" onclick="deleteService()" id="svcDeleteBtn" style="display:none; background:#DC2626; color:white; border-color:#DC2626;">Sil</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<div id="pane-work-orders" class="vc-tab-pane">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.7rem; gap:0.5rem; flex-wrap:wrap;">
+        <h3 style="margin:0;">📋 İş Emirleri</h3>
+        <a class="btn btn-secondary btn-sm" href="/work-orders" target="_blank">Tümünü Yönet →</a>
+    </div>
+    <div class="card">
+        <div class="card-body" style="padding:0;">
+            <div id="vcWoList" style="overflow-x:auto;">—</div>
         </div>
     </div>
 </div>
@@ -4186,6 +4199,41 @@ function renderKpi() {
 document.querySelector('.vc-tab[data-pane="kpi"]')?.addEventListener('click', () => {
     if (!_kpiData) loadKpi();
 });
+
+// =============== Work Orders (Faz 10d) ===============
+async function loadVcWoList() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/work-orders`);
+        if (!r.ok) throw new Error();
+        const arr = await r.json();
+        document.getElementById('woCount').textContent = arr.length ? `(${arr.length})` : '';
+        const dur = (d) => ({
+            acildi:'⏳ Yeni', atandi:'📌 Atandı', basladi:'▶ Devam',
+            duraklatildi:'⏸ Durakladı', tamamlandi:'✓ Onay Bekliyor',
+            onaylandi:'📜 Onaylı', faturali:'💰 Faturalı', iptal:'⊘ İptal'
+        }[d] || d);
+        if (!arr.length) {
+            document.getElementById('vcWoList').innerHTML = '<div class="text-muted text-center" style="padding:1.5rem;">Bu sefere bağlı iş emri yok.</div>';
+            return;
+        }
+        document.getElementById('vcWoList').innerHTML = `<table class="table table-sm" style="margin:0;">
+            <thead><tr><th>No</th><th>Başlık</th><th>Tip</th><th>Durum</th><th>Tedarikçi</th><th class="text-right">Tutar</th><th></th></tr></thead>
+            <tbody>${arr.map(w => `<tr>
+                <td><b>${escapeHtml(w.is_emri_no)}</b></td>
+                <td>${escapeHtml(w.baslik)}</td>
+                <td>${escapeHtml(w.hizmet_tipi)}</td>
+                <td>${dur(w.durum)}</td>
+                <td>${escapeHtml(w.tedarikci_unvan || '—')}</td>
+                <td class="text-right">${w.tutar ? w.tutar.toFixed(2) + ' ' + w.para_birimi : '—'}</td>
+                <td><a class="btn btn-secondary btn-xs" href="/work-orders#${w.id}">Detay</a></td>
+            </tr>`).join('')}</tbody></table>`;
+    } catch {
+        document.getElementById('vcWoList').innerHTML = '<div class="text-muted">Yüklenemedi</div>';
+    }
+}
+document.querySelector('.vc-tab[data-pane="work-orders"]')?.addEventListener('click', loadVcWoList);
+// Counter icin acilista bir kere getirelim (lazy)
+loadVcWoList();
 
 loadCall();
 </script>

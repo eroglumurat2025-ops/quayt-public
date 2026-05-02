@@ -186,6 +186,22 @@ def guvenlik_page(request: Request):
     )
 
 
+@router.get("/saha", response_class=HTMLResponse)
+def saha_page(request: Request):
+    """Saha ekibi mobil sayfasi — atanan is emirleri, basla/duraklat/bitir."""
+    return templates.TemplateResponse(
+        request=request, name="saha.html", context={},
+    )
+
+
+@router.get("/work-orders", response_class=HTMLResponse)
+def work_orders_page(request: Request):
+    """Is emirleri merkezi listesi (vardiya amiri / operasyon)."""
+    return templates.TemplateResponse(
+        request=request, name="work_orders.html", context={},
+    )
+
+
 @router.get("/ai", response_class=HTMLResponse)
 def ai_hub(request: Request):
     """AI hub — adapter durumu + AIS + Predictive + OCR test."""

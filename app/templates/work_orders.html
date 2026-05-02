@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+{% block title %}İş Emirleri — Quayt{% endblock %}
+{% block content %}
+<style>
+.wo-tab-bar { display:flex; gap:0.4rem; margin-bottom:1rem; flex-wrap:wrap; border-bottom:2px solid var(--border); padding-bottom:0.4rem; }
+.wo-tab { padding:0.5rem 1rem; background:transparent; border:1px solid transparent; cursor:pointer; border-radius:6px 6px 0 0; }
+.wo-tab.active { background:white; border:1px solid var(--border); border-bottom:2px solid white; margin-bottom:-2px; font-weight:600; color:var(--ocean); }
+.dur-badge { display:inline-block; padding:0.15rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+.dur-acildi { background:#F3F4F6; color:#374151; }
+.dur-atandi { background:#DBEAFE; color:#1E40AF; }
+.dur-basladi { background:#D1FAE5; color:#065F46; }
+.dur-duraklatildi { background:#FEF3C7; color:#92400E; }
+.dur-tamamlandi { background:#EDE9FE; color:#5B21B6; }
+.dur-onaylandi { background:#CFFAFE; color:#155E75; }
+.dur-iptal { background:#FEE2E2; color:#991B1B; }
+.oncelik-acil { color:#DC2626; font-weight:bold; }
+</style>
+
+<div class="page-header">
+    <h2>📋 İş Emirleri</h2>
+    <p class="text-muted">Saha iş emirleri — atama, takip, onay</p>
+</div>
+
+<div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
+
+<div class="wo-tab-bar">
+    <button class="wo-tab active" data-durum="acik">🟢 Açık</button>
+    <button class="wo-tab" data-durum="acildi">⏳ Yeni</button>
+    <button class="wo-tab" data-durum="atandi">📌 Atanan</button>
+    <button class="wo-tab" data-durum="basladi">▶ Devam</button>
+    <button class="wo-tab" data-durum="duraklatildi">⏸ Duraklayan</button>
+    <button class="wo-tab" data-durum="tamamlandi">✓ Onay Bekleyen</button>
+    <button class="wo-tab" data-durum="onaylandi">📜 Onaylı</button>
+    <button class="wo-tab" data-durum="iptal">⊘ İptal</button>
+    <button class="btn btn-primary btn-sm" onclick="openCreateModal()" style="margin-left:auto;">+ Yeni İş Emri</button>
+</div>
+
+<div class="card">
+    <div class="card-body" style="padding:0;">
+        <div style="overflow-x:auto;">
+            <table class="table table-sm" id="woTable" style="margin:0;">
+                <thead><tr>
+                    <th>No</th>
+                    <th>Başlık</th>
+                    <th>Tip</th>
+                    <th>Sefer</th>
+                    <th>Tedarikçi</th>
+                    <th>Atanan</th>
+                    <th>Durum</th>
+                    <th>Süre</th>
+                    <th>Tutar</th>
+                    <th></th>
+                </tr></thead>
+                <tbody id="woTbody"><tr><td colspan="10" class="text-muted text-center">Yükleniyor...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Detay Modal -->
+<div id="detayModal" class="modal" style="display:none;">
+    <div class="modal-content" style="max-width:760px;">
+        <div class="modal-header">
+            <h3 id="detayTitle">İş Emri</h3>
+            <button class="modal-close" onclick="closeDetay()">&times;</button>
+        </div>
+        <div class="modal-body" id="detayBody">—</div>
+        <div class="modal-footer" id="detayFooter">
+            <button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<!-- Yeni iş emri modal -->
+<div id="createModal" class="modal" style="display:none;">
+    <div class="modal-content" style="max-width:560px;">
+        <div class="modal-header"><h3>Yeni İş Emri</h3>
+            <button class="modal-close" onclick="closeCreate()">&times;</button></div>
+        <div class="modal-body">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Hizmet Tipi *</label>
+                    <select id="cHizmet" class="form-select">
+                        <option value="pilot">Pilot</option>
+                        <option value="tug">Tug / Romorkör</option>
+                        <option value="bunker">Bunker / Yakıt</option>
+                        <option value="provision">Provizyon</option>
+                        <option value="water">Tatlı Su</option>
+                        <option value="waste_marpol">MARPOL Atık</option>
+                        <option value="lashing">Lashing</option>
+                        <option value="pilotage_tax">Kılavuzluk Vergi</option>
+                        <option value="other">Diğer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Öncelik</label>
+                    <select id="cOncelik" class="form-select">
+                        <option value="dusuk">Düşük</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="yuksek">Yüksek</option>
+                        <option value="acil">Acil</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Başlık *</label>
+                <input id="cBaslik" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Açıklama</label>
+                <textarea id="cAciklama" class="form-input" rows="2"></textarea>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Sefer</label>
+                    <select id="cVesselCall" class="form-select">
+                        <option value="">— Yok —</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Planlanan başlangıç</label>
+                    <input id="cPlanlanan" type="datetime-local" class="form-input">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeCreate()">İptal</button>
+            <button class="btn btn-primary" onclick="createWo()">Oluştur</button>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Modal -->
+<div id="assignModal" class="modal" style="display:none;">
+    <div class="modal-content" style="max-width:520px;">
+        <div class="modal-header"><h3>Atama</h3>
+            <button class="modal-close" onclick="closeAssign()">&times;</button></div>
+        <div class="modal-body">
+            <input type="hidden" id="aWoId">
+            <div class="form-group">
+                <label class="form-label">Tedarikçi (firma)</label>
+                <select id="aTedarikci" class="form-select"><option value="">—</option></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Ekipman</label>
+                <select id="aEkipman" class="form-select"><option value="">—</option></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Atanan saha sorumlusu</label>
+                <select id="aUser" class="form-select"><option value="">—</option></select>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label class="form-label">Tahmini süre (dk)</label>
+                    <input id="aSure" type="number" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Planlanan başlangıç</label>
+                    <input id="aPlanlanan" type="datetime-local" class="form-input">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeAssign()">İptal</button>
+            <button class="btn btn-primary" onclick="saveAssign()">Ata</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let _curDurum = 'acik';
+let _wos = [];
+let _customers = [];
+let _equipments = [];
+let _users = [];
+let _calls = [];
+
+function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showAlert(msg, type='success') {
+    const el = document.getElementById('alertBox');
+    el.textContent = msg;
+    el.style.background = type === 'error' ? '#FEE2E2' : '#D1FAE5';
+    el.style.color = type === 'error' ? '#991B1B' : '#065F46';
+    el.style.display = 'block';
+    setTimeout(() => el.style.display='none', 3500);
+}
+function fmtDt(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+}
+function fmtSec(s) {
+    if (!s) return '—';
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return h ? `${h}sa ${m}dk` : `${m}dk`;
+}
+
+document.querySelectorAll('.wo-tab').forEach(b => {
+    b.addEventListener('click', () => {
+        document.querySelectorAll('.wo-tab').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        _curDurum = b.dataset.durum;
+        loadList();
+    });
+});
+
+async function loadList() {
+    const r = await fetch(`/api/work-orders?limit=200&durum=${_curDurum}`);
+    if (!r.ok) {
+        document.getElementById('woTbody').innerHTML = '<tr><td colspan="10" class="text-muted text-center">Yüklenemedi</td></tr>';
+        return;
+    }
+    const data = await r.json();
+    _wos = data.items || [];
+    render();
+}
+
+function render() {
+    const tbody = document.getElementById('woTbody');
+    if (!_wos.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="text-muted text-center">Kayıt yok</td></tr>';
+        return;
+    }
+    tbody.innerHTML = _wos.map(w => {
+        const oncelik = w.oncelik === 'acil' ? '<span class="oncelik-acil">⚠</span> ' :
+                       w.oncelik === 'yuksek' ? '🔴 ' : '';
+        const tutar = w.tutar ? `${w.tutar.toFixed(2)} ${w.para_birimi}` : '—';
+        const sefer = w.vessel_call_id ? `<a href="/vessel-call/${w.vessel_call_id}">#${w.vessel_call_id}</a>` : '—';
+        return `<tr style="cursor:pointer;" onclick="openDetay(${w.id})">
+            <td><b>${escapeHtml(w.is_emri_no)}</b></td>
+            <td>${oncelik}${escapeHtml(w.baslik)}</td>
+            <td>${escapeHtml(w.hizmet_tipi)}</td>
+            <td>${sefer}</td>
+            <td>${escapeHtml(w.tedarikci_unvan || '—')}</td>
+            <td>${w.atanan_user_id || '—'}</td>
+            <td><span class="dur-badge dur-${w.durum}">${w.durum}</span></td>
+            <td>${fmtSec(w.aktif_sure_saniye)}</td>
+            <td class="text-right">${tutar}</td>
+            <td>${actionsFor(w)}</td>
+        </tr>`;
+    }).join('');
+}
+
+function actionsFor(w) {
+    if (w.durum === 'acildi') {
+        return `<button class="btn btn-primary btn-xs" onclick="event.stopPropagation();openAssign(${w.id})">Ata</button>`;
+    }
+    if (w.durum === 'tamamlandi') {
+        return `<button class="btn btn-success btn-xs" onclick="event.stopPropagation();approveWo(${w.id})">✓ Onayla</button>
+                <button class="btn btn-warning btn-xs" onclick="event.stopPropagation();rejectWo(${w.id})">Red</button>`;
+    }
+    return '';
+}
+
+async function openDetay(id) {
+    const r = await fetch(`/api/work-orders/${id}`);
+    if (!r.ok) { showAlert('Yüklenemedi', 'error'); return; }
+    const w = await r.json();
+    document.getElementById('detayTitle').textContent = `${w.is_emri_no} — ${w.baslik}`;
+
+    const dur = w.duraklamalar || [];
+    const durHtml = dur.length ? `<h5>Duraklamalar</h5><ul style="font-size:0.85rem;">
+        ${dur.map(d => `<li>${escapeHtml(d.basla)} → ${escapeHtml(d.bitis||'devam ediyor')} — ${escapeHtml(d.sebep||'')}</li>`).join('')}
+    </ul>` : '';
+
+    document.getElementById('detayBody').innerHTML = `
+        <div class="form-grid-2" style="font-size:0.9rem;">
+            <div><b>Tip:</b> ${escapeHtml(w.hizmet_tipi)}</div>
+            <div><b>Öncelik:</b> ${escapeHtml(w.oncelik)}</div>
+            <div><b>Sefer:</b> ${w.vessel_call_id || '—'}</div>
+            <div><b>Konteyner:</b> ${w.container_id || '—'}</div>
+            <div><b>Tedarikçi:</b> ${escapeHtml(w.tedarikci_unvan || '—')}</div>
+            <div><b>Ekipman:</b> ${w.equipment_id || '—'}</div>
+            <div><b>Atanan:</b> ${w.atanan_user_id || '—'}</div>
+            <div><b>Durum:</b> <span class="dur-badge dur-${w.durum}">${w.durum}</span></div>
+            <div><b>Atandı:</b> ${fmtDt(w.atandi_at)}</div>
+            <div><b>Başladı:</b> ${fmtDt(w.basladi_at)}</div>
+            <div><b>Tamamlandı:</b> ${fmtDt(w.tamamlandi_at)}</div>
+            <div><b>Onaylandı:</b> ${fmtDt(w.onaylandi_at)}</div>
+            <div><b>Aktif süre:</b> ${fmtSec(w.aktif_sure_saniye)}</div>
+            <div><b>Miktar:</b> ${w.miktar ? w.miktar + ' ' + (w.birim||'') : '—'}</div>
+            <div><b>Birim fiyat:</b> ${w.birim_fiyat || '—'}</div>
+            <div><b>Tutar:</b> ${w.tutar ? w.tutar.toFixed(2) + ' ' + w.para_birimi : '—'}</div>
+        </div>
+        ${w.aciklama ? `<div style="margin-top:0.7rem;"><b>Açıklama:</b> ${escapeHtml(w.aciklama)}</div>` : ''}
+        ${w.saha_notlari ? `<div style="margin-top:0.7rem; padding:0.5rem; background:#F3F4F6; border-radius:4px;"><b>Saha notları:</b><br>${escapeHtml(w.saha_notlari)}</div>` : ''}
+        ${w.notlar ? `<div style="margin-top:0.5rem; font-size:0.85rem; color:#6B7280;"><b>Not:</b> ${escapeHtml(w.notlar)}</div>` : ''}
+        ${durHtml}
+        ${w.vessel_service_id ? `<div style="margin-top:0.7rem; color:#155E75;">→ VesselService #${w.vessel_service_id} oluşturuldu</div>` : ''}
+    `;
+
+    // Footer aksiyon butonları
+    let footer = '<button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>';
+    if (w.durum === 'acildi' || w.durum === 'atandi') {
+        footer += ` <button class="btn btn-primary" onclick="openAssign(${w.id})">${w.durum === 'acildi' ? 'Ata' : 'Atamayı Düzenle'}</button>`;
+    }
+    if (w.durum === 'tamamlandi') {
+        footer += ` <button class="btn btn-success" onclick="approveWo(${w.id})">✓ Onayla</button>`;
+        footer += ` <button class="btn btn-warning" onclick="rejectWo(${w.id})">Red</button>`;
+    }
+    if (!['faturali', 'iptal', 'onaylandi'].includes(w.durum)) {
+        footer += ` <button class="btn btn-danger" onclick="cancelWo(${w.id})">İptal</button>`;
+    }
+    document.getElementById('detayFooter').innerHTML = footer;
+    document.getElementById('detayModal').style.display = 'flex';
+}
+function closeDetay() { document.getElementById('detayModal').style.display = 'none'; }
+
+async function approveWo(id) {
+    if (!confirm('Onayla? VesselService kaydı otomatik oluşturulacak.')) return;
+    const r = await fetch(`/api/work-orders/${id}/approve`, {method: 'POST'});
+    if (!r.ok) { showAlert('Hata: ' + r.status, 'error'); return; }
+    showAlert('Onaylandı, VesselService oluşturuldu', 'success');
+    closeDetay();
+    loadList();
+}
+
+async function rejectWo(id) {
+    const sebep = prompt('Red sebebi:');
+    if (!sebep) return;
+    const r = await fetch(`/api/work-orders/${id}/reject`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({sebep}),
+    });
+    if (!r.ok) { showAlert('Hata: ' + r.status, 'error'); return; }
+    showAlert('Reddedildi', 'success');
+    closeDetay();
+    loadList();
+}
+
+async function cancelWo(id) {
+    const sebep = prompt('İptal sebebi:');
+    if (!sebep) return;
+    const r = await fetch(`/api/work-orders/${id}?sebep=${encodeURIComponent(sebep)}`, {method: 'DELETE'});
+    if (!r.ok) { showAlert('Hata: ' + r.status, 'error'); return; }
+    showAlert('İptal edildi', 'success');
+    closeDetay();
+    loadList();
+}
+
+// === Atama ===
+async function openAssign(id) {
+    closeDetay();
+    document.getElementById('aWoId').value = id;
+    const w = _wos.find(x => x.id === id) || await (await fetch(`/api/work-orders/${id}`)).json();
+
+    // Dropdown'lari doldur
+    if (!_customers.length) {
+        const r = await fetch('/api/customers?limit=500');
+        if (r.ok) _customers = await r.json();
+    }
+    if (!_equipments.length) {
+        try {
+            const r = await fetch('/api/equipment?limit=500');
+            if (r.ok) _equipments = await r.json();
+        } catch {}
+    }
+    if (!_users.length) {
+        try {
+            const r = await fetch('/api/admin/users');
+            if (r.ok) _users = await r.json();
+        } catch {}
+    }
+
+    document.getElementById('aTedarikci').innerHTML = '<option value="">—</option>' +
+        _customers.map(c => `<option value="${c.id}" ${c.id===w.tedarikci_id?'selected':''}>${escapeHtml(c.unvan)}</option>`).join('');
+    document.getElementById('aEkipman').innerHTML = '<option value="">—</option>' +
+        _equipments.map(e => `<option value="${e.id}" ${e.id===w.equipment_id?'selected':''}>${escapeHtml(e.kod)} ${escapeHtml(e.ad||'')}</option>`).join('');
+    document.getElementById('aUser').innerHTML = '<option value="">—</option>' +
+        _users.map(u => `<option value="${u.id}" ${u.id===w.atanan_user_id?'selected':''}>${escapeHtml(u.kullanici_adi)} - ${escapeHtml(u.ad_soyad||'')}</option>`).join('');
+
+    document.getElementById('aSure').value = w.tahmini_sure_dk || '';
+    if (w.planlanan_basla) {
+        document.getElementById('aPlanlanan').value = w.planlanan_basla.slice(0, 16);
+    }
+
+    document.getElementById('assignModal').style.display = 'flex';
+}
+function closeAssign() { document.getElementById('assignModal').style.display = 'none'; }
+
+async function saveAssign() {
+    const id = parseInt(document.getElementById('aWoId').value);
+    const body = {
+        tedarikci_id: parseInt(document.getElementById('aTedarikci').value || '0') || null,
+        equipment_id: parseInt(document.getElementById('aEkipman').value || '0') || null,
+        atanan_user_id: parseInt(document.getElementById('aUser').value || '0') || null,
+        tahmini_sure_dk: parseInt(document.getElementById('aSure').value || '0') || null,
+        planlanan_basla: document.getElementById('aPlanlanan').value || null,
+    };
+    const r = await fetch(`/api/work-orders/${id}/assign`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('Atama kaydedildi', 'success');
+    closeAssign();
+    loadList();
+}
+
+// === Yeni iş emri ===
+async function openCreateModal() {
+    if (!_calls.length) {
+        try {
+            const r = await fetch('/api/vessel-calls?durum=alongside&limit=50');
+            if (r.ok) _calls = await r.json();
+        } catch {}
+    }
+    document.getElementById('cVesselCall').innerHTML = '<option value="">— Yok —</option>' +
+        _calls.map(c => `<option value="${c.id}">#${c.id} ${escapeHtml(c.vessel_ad||'')} ${escapeHtml(c.sefer_no||'')}</option>`).join('');
+    document.getElementById('cBaslik').value = '';
+    document.getElementById('cAciklama').value = '';
+    document.getElementById('cPlanlanan').value = '';
+    document.getElementById('createModal').style.display = 'flex';
+}
+function closeCreate() { document.getElementById('createModal').style.display = 'none'; }
+
+async function createWo() {
+    const baslik = document.getElementById('cBaslik').value.trim();
+    if (!baslik) { showAlert('Başlık gerekli', 'error'); return; }
+    const body = {
+        hizmet_tipi: document.getElementById('cHizmet').value,
+        baslik,
+        aciklama: document.getElementById('cAciklama').value || null,
+        oncelik: document.getElementById('cOncelik').value,
+        vessel_call_id: parseInt(document.getElementById('cVesselCall').value || '0') || null,
+        planlanan_basla: document.getElementById('cPlanlanan').value || null,
+    };
+    const r = await fetch('/api/work-orders', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('İş emri oluşturuldu', 'success');
+    closeCreate();
+    loadList();
+}
+
+loadList();
+</script>
+{% endblock %}
