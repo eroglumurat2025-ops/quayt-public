@@ -96,12 +96,18 @@ class ServiceRequest(Base):
     kapanma_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # ============ Sprint 16 — Yuk + paketleme + secili konteyner ============
-    # Acente talep zorunlu: yuk_cinsi, paketleme_tipi, kap_adet, tonaj_kg, bl_no
+    # Acente talep zorunlu:
+    #   bl_no, yuk_cinsi, paketleme_tipi, kap_adet, tonaj_kg,
+    #   konteyner_adet, konteyner_tipi (ISO kod opsiyonel)
     # 3.sahis: secili_konteynerler veya bl_no zorunlu
     yuk_cinsi: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     paketleme_tipi: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     kap_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     tonaj_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # Acente konteyner detayi
+    konteyner_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    konteyner_tipi: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # '20' / '40' / '45'
+    iso_kod: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)  # 22G1, 42G1, 45R1
     # 3.sahis konteyner secimi — JSON list[int] (Container.id'ler)
     secili_konteynerler: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     # Talep aninda hesaplanmis hizmetler (snapshot — onaya kadar kalir)

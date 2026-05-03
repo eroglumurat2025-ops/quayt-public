@@ -555,6 +555,10 @@ class TalepCreate(BaseModel):
     paketleme_tipi: Optional[str] = Field(None, max_length=150)
     kap_adet: Optional[int] = Field(None, ge=0)
     tonaj_kg: Optional[float] = Field(None, ge=0)
+    # Acente konteyner detayi (Sprint 16 ek)
+    konteyner_adet: Optional[int] = Field(None, ge=0)
+    konteyner_tipi: Optional[str] = Field(None, pattern="^(20|40|45)$")
+    iso_kod: Optional[str] = Field(None, max_length=10)
 
     # Sprint 16 — 3.sahis konteyner secimi (Container.id listesi)
     secili_konteynerler: Optional[list[int]] = None
@@ -872,7 +876,7 @@ def create_request(
 
     # ============ Sprint 16 — Musteri tipine gore zorunlu alanlar ============
 
-    # ACENTE: BL no + yuk cinsi + paketleme tipi + kap adet + tonaj zorunlu
+    # ACENTE: BL no + yuk + paketleme + kap + tonaj + konteyner adet/tipi zorunlu
     if cust_tip == "acente" and payload.kategori in OPERASYON_KATEGORILERI:
         eksik = []
         if not payload.bl_no:
@@ -885,6 +889,12 @@ def create_request(
             eksik.append("kap adet")
         if not payload.tonaj_kg or payload.tonaj_kg <= 0:
             eksik.append("tonaj (kg)")
+        # Sprint 16 ek: konteyner detayi
+        if not payload.konteyner_adet or payload.konteyner_adet <= 0:
+            eksik.append("konteyner adedi")
+        if not payload.konteyner_tipi:
+            eksik.append("konteyner tipi (20/40/45)")
+        # ISO kod opsiyonel — onerilir ama zorunlu degil
         if eksik:
             raise HTTPException(
                 400,
@@ -1010,6 +1020,9 @@ def create_request(
         paketleme_tipi=paketleme_tipi_str,
         kap_adet=payload.kap_adet,
         tonaj_kg=payload.tonaj_kg,
+        konteyner_adet=payload.konteyner_adet,
+        konteyner_tipi=payload.konteyner_tipi,
+        iso_kod=payload.iso_kod.upper().strip() if payload.iso_kod else None,
         secili_konteynerler=payload.secili_konteynerler,
         hizmet_hesabi_snapshot=hizmet_snapshot,
     )

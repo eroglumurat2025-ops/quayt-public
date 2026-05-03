@@ -82,7 +82,7 @@ def auto_create_cfs_for_request(
         if c:
             acente_unvan = c.unvan
 
-    # Sprint 16 — yuk detaylari talepten CFS'e akar
+    # Sprint 16 — yuk + konteyner detaylari talepten CFS'e akar
     yuk_aciklama_parts = []
     if sr.yuk_cinsi:
         yuk_aciklama_parts.append(f"Yuk: {sr.yuk_cinsi}")
@@ -90,6 +90,16 @@ def auto_create_cfs_for_request(
         yuk_aciklama_parts.append(f"Paket: {sr.paketleme_tipi}")
     if sr.kap_adet:
         yuk_aciklama_parts.append(f"{sr.kap_adet} kap")
+    # Konteyner detayi
+    konteyner_info = []
+    if sr.konteyner_adet:
+        konteyner_info.append(f"{sr.konteyner_adet}x")
+    if sr.konteyner_tipi:
+        konteyner_info.append(f"{sr.konteyner_tipi}'")
+    if sr.iso_kod:
+        konteyner_info.append(f"({sr.iso_kod})")
+    if konteyner_info:
+        yuk_aciklama_parts.append("Konteyner: " + " ".join(konteyner_info))
     if sr.aciklama:
         yuk_aciklama_parts.append(sr.aciklama)
     yuk_aciklama_full = " | ".join(yuk_aciklama_parts) if yuk_aciklama_parts else sr.aciklama

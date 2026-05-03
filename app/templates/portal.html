@@ -241,10 +241,53 @@
                     <div>
                         <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Kap Adedi *</label>
                         <input id="t_kap_adet" type="number" min="1" step="1" placeholder="örn: 50" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <small style="color:var(--slate); font-size:0.72rem;">Yük tarafı (paket/kap sayısı)</small>
                     </div>
                     <div>
                         <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Tonaj (kg) *</label>
                         <input id="t_tonaj_kg" type="number" min="0" step="0.01" placeholder="örn: 1500" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                    </div>
+                </div>
+
+                <!-- Sprint 16 ek: konteyner detayi -->
+                <div style="margin-top:0.7rem; padding-top:0.6rem; border-top:1px dashed #BAE6FD;">
+                    <div style="font-weight:600; color:#0E7490; margin-bottom:0.4rem; font-size:0.85rem;">📦 Konteyner Detayı</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:0.7rem;">
+                        <div>
+                            <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Adet *</label>
+                            <input id="t_konteyner_adet" type="number" min="1" step="1" placeholder="2" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Tipi *</label>
+                            <select id="t_konteyner_tipi" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                                <option value="">— seç —</option>
+                                <option value="20">20'</option>
+                                <option value="40">40'</option>
+                                <option value="45">45'</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">ISO Kod</label>
+                            <input id="t_iso_kod" type="text" list="isoKodList" autocomplete="off" maxlength="10"
+                                   placeholder="22G1" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:monospace; text-transform:uppercase;">
+                            <datalist id="isoKodList">
+                                <option value="22G1">22G1 — 20' standart kuru</option>
+                                <option value="22G0">22G0 — 20' standart açık üst</option>
+                                <option value="22R1">22R1 — 20' reefer</option>
+                                <option value="22T0">22T0 — 20' tank</option>
+                                <option value="22U1">22U1 — 20' open top</option>
+                                <option value="22P1">22P1 — 20' platform/flat</option>
+                                <option value="42G1">42G1 — 40' standart kuru</option>
+                                <option value="42R1">42R1 — 40' reefer</option>
+                                <option value="42T0">42T0 — 40' tank</option>
+                                <option value="42U1">42U1 — 40' open top</option>
+                                <option value="42P1">42P1 — 40' platform/flat</option>
+                                <option value="45G1">45G1 — 40' yüksek küp (HC)</option>
+                                <option value="45R1">45R1 — 40' yüksek küp reefer</option>
+                                <option value="L5G1">L5G1 — 45' yüksek küp</option>
+                            </datalist>
+                            <small style="color:var(--slate); font-size:0.72rem;">Opsiyonel — bilinmiyorsa boş bırak.</small>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -846,9 +889,11 @@ function openTalepModal() {
     document.getElementById('t_telefon').value = '';
     document.getElementById('t_bl_no').value = '';
     // Sprint 16 alanlari
-    ['t_yuk_cinsi','t_paketleme_tipi','t_kap_adet','t_tonaj_kg'].forEach(id => {
+    ['t_yuk_cinsi','t_paketleme_tipi','t_kap_adet','t_tonaj_kg','t_konteyner_adet','t_iso_kod'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
     });
+    const ktSel = document.getElementById('t_konteyner_tipi');
+    if (ktSel) ktSel.value = '';
     document.getElementById('sahisContainerList').innerHTML = '<em style="color:var(--slate); font-size:0.85rem;">BL no girince konteynerler listelenir.</em>';
     _sahisContainers = [];
     document.getElementById('talepFiyatBox').style.display = 'none';
@@ -939,11 +984,14 @@ async function submitTalep() {
     const OPS = ['stuffing','stripping','ic_bosaltma','ic_dolum','dolu_cikis','muayene','tam_tespit','aktarma_kapali_depo','ilaclama','yikama','tamir','numune_alma'];
     const isOps = OPS.includes(kategori);
 
-    // Sprint 16 — ACENTE: BL + yuk + paketleme + kap + tonaj zorunlu
+    // Sprint 16 — ACENTE: BL + yuk + paketleme + kap + tonaj + konteyner zorunlu
     const yukCinsi = document.getElementById('t_yuk_cinsi').value.trim();
     const paketlemeTipi = document.getElementById('t_paketleme_tipi').value.trim();
     const kapAdet = parseInt(document.getElementById('t_kap_adet').value) || null;
     const tonajKg = parseFloat(document.getElementById('t_tonaj_kg').value) || null;
+    const konteynerAdet = parseInt(document.getElementById('t_konteyner_adet').value) || null;
+    const konteynerTipi = document.getElementById('t_konteyner_tipi').value || null;
+    const isoKod = (document.getElementById('t_iso_kod').value || '').trim().toUpperCase() || null;
 
     if (CUSTOMER_TIP === 'acente' && isOps) {
         const eksik = [];
@@ -952,6 +1000,8 @@ async function submitTalep() {
         if (!paketlemeTipi) eksik.push('paketleme tipi');
         if (!kapAdet || kapAdet <= 0) eksik.push('kap adedi');
         if (!tonajKg || tonajKg <= 0) eksik.push('tonaj');
+        if (!konteynerAdet || konteynerAdet <= 0) eksik.push('konteyner adedi');
+        if (!konteynerTipi) eksik.push("konteyner tipi (20/40/45)");
         if (eksik.length) {
             errEl.textContent = 'Acente için zorunlu alanlar: ' + eksik.join(', ');
             return;
@@ -980,6 +1030,9 @@ async function submitTalep() {
         paketleme_tipi: paketlemeTipi || null,
         kap_adet: kapAdet,
         tonaj_kg: tonajKg,
+        konteyner_adet: konteynerAdet,
+        konteyner_tipi: konteynerTipi,
+        iso_kod: isoKod,
         secili_konteynerler: seciliCont.length ? seciliCont : null,
     };
     const btn = document.getElementById('talepSaveBtn');
