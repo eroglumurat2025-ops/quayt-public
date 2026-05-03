@@ -95,6 +95,18 @@ class ServiceRequest(Base):
     yanit: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     kapanma_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
+    # ============ Sprint 16 — Yuk + paketleme + secili konteyner ============
+    # Acente talep zorunlu: yuk_cinsi, paketleme_tipi, kap_adet, tonaj_kg, bl_no
+    # 3.sahis: secili_konteynerler veya bl_no zorunlu
+    yuk_cinsi: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    paketleme_tipi: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    kap_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    tonaj_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # 3.sahis konteyner secimi — JSON list[int] (Container.id'ler)
+    secili_konteynerler: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    # Talep aninda hesaplanmis hizmetler (snapshot — onaya kadar kalir)
+    hizmet_hesabi_snapshot: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+
     # ============ Faz 14b — Online sanal POS odeme ============
     # 3.sahis musteri portal'dan "Online Ode" tikladiginda doldurulur
     payment_provider: Mapped[Optional[str]] = mapped_column(

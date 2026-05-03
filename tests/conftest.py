@@ -81,6 +81,8 @@ def setup_database():
         container_interchange,
         # Anchor zone
         anchor_zone,
+        # Sprint 16 — Master data
+        master_data,
     )
     Base.metadata.create_all(bind=test_engine)
 

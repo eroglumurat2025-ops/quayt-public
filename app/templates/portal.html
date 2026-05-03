@@ -217,6 +217,52 @@
                 <small id="blNoHint" style="color:var(--slate); font-size:0.78rem;">Acente için BL numarası zorunludur.</small>
             </div>
 
+            <!-- Sprint 16 — ACENTE: Yuk cinsi + paketleme tipi + kap adet + tonaj -->
+            <div id="acenteFields" style="display:none; padding:0.8rem; background:#F0F9FF; border-radius:6px; border:1px solid #BAE6FD;">
+                <div style="font-weight:600; color:#0E7490; margin-bottom:0.5rem; font-size:0.9rem;">📦 Yük Bilgileri (Acente Zorunlu)</div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem;">
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Yük Cinsi *</label>
+                        <input id="t_yuk_cinsi" type="text" list="yukCinsiList" autocomplete="off"
+                               placeholder="örn: Demir çubuk" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <datalist id="yukCinsiList"></datalist>
+                        <small style="color:var(--slate); font-size:0.72rem;">Önceki kayıtlardan seç veya yeni gir.</small>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Paketleme Tipi *</label>
+                        <input id="t_paketleme_tipi" type="text" list="paketlemeList" autocomplete="off"
+                               placeholder="örn: Palet, Çuval" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <datalist id="paketlemeList"></datalist>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-top:0.6rem;">
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Kap Adedi *</label>
+                        <input id="t_kap_adet" type="number" min="1" step="1" placeholder="örn: 50" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Tonaj (kg) *</label>
+                        <input id="t_tonaj_kg" type="number" min="0" step="0.01" placeholder="örn: 1500" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sprint 16 — 3.SAHIS: Konteyner secimi (BL kapsami varsa hepsi, yoksa secim) -->
+            <div id="sahisFields" style="display:none; padding:0.8rem; background:#FEF3C7; border-radius:6px; border:1px solid #FDE68A;">
+                <div style="font-weight:600; color:#92400E; margin-bottom:0.5rem; font-size:0.9rem;">📦 Konteyner Seçimi (3. Şahıs)</div>
+                <small style="color:#92400E; font-size:0.78rem; display:block; margin-bottom:0.5rem;">
+                    BL no girince bütün konteynerler dahil olur. Sadece bazı konteynerler için hizmet istiyorsanız aşağıdan seçin.
+                </small>
+                <div id="sahisContainerList" style="max-height:180px; overflow-y:auto; background:white; border-radius:4px; padding:0.4rem;">
+                    <em style="color:var(--slate); font-size:0.85rem;">BL no girince konteynerler listelenir.</em>
+                </div>
+                <div style="margin-top:0.5rem;">
+                    <button onclick="hesaplaHizmet()" type="button" style="padding:0.4rem 0.8rem; background:#92400E; color:white; border:none; border-radius:4px; cursor:pointer; font-size:0.85rem;">💰 Hizmet Hesabı Al</button>
+                </div>
+            </div>
+
             <!-- Planlanan tarih — 3.sahis icin auto-populated -->
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Planlanan Operasyon Tarihi</label>
@@ -668,13 +714,128 @@ function onKategoriChange() {
     const kat = document.getElementById('t_kategori').value;
     const blField = document.getElementById('blNoField');
     const blZorunlu = document.getElementById('blNoZorunlu');
-    const isStuffStrip = kat === 'stuffing' || kat === 'stripping';
-    blField.style.display = isStuffStrip ? '' : 'none';
-    if (CUSTOMER_TIP === 'acente' && isStuffStrip) {
-        blZorunlu.style.display = '';
-    } else {
-        blZorunlu.style.display = 'none';
+    const acenteFields = document.getElementById('acenteFields');
+    const sahisFields = document.getElementById('sahisFields');
+
+    const OPERASYON_KATEGORILERI = ['stuffing','stripping','ic_bosaltma','ic_dolum','dolu_cikis','muayene','tam_tespit','aktarma_kapali_depo','ilaclama','yikama','tamir','numune_alma'];
+    const isOps = OPERASYON_KATEGORILERI.includes(kat);
+
+    blField.style.display = isOps ? '' : 'none';
+    blZorunlu.style.display = (CUSTOMER_TIP === 'acente' && isOps) ? '' : 'none';
+
+    // Sprint 16 — Acente: yuk + paketleme + kap + tonaj
+    acenteFields.style.display = (CUSTOMER_TIP === 'acente' && isOps) ? '' : 'none';
+
+    // Sprint 16 — 3.sahis: konteyner secimi
+    sahisFields.style.display = (CUSTOMER_TIP === '3_sahis' && isOps) ? '' : 'none';
+}
+
+// Sprint 16 — Master autocomplete
+async function loadMasterData() {
+    try {
+        const [yc, pt] = await Promise.all([
+            fetch('/api/master/yuk-cinsleri').then(r => r.ok ? r.json() : []),
+            fetch('/api/master/paketleme-tipleri').then(r => r.ok ? r.json() : []),
+        ]);
+        document.getElementById('yukCinsiList').innerHTML =
+            (yc || []).map(x => `<option value="${escapeHtml(x.ad)}">`).join('');
+        document.getElementById('paketlemeList').innerHTML =
+            (pt || []).map(x => `<option value="${escapeHtml(x.ad)}">`).join('');
+    } catch {}
+}
+
+// Sprint 16 — 3.sahis BL girince konteynerleri listele
+let _sahisContainers = [];
+async function loadBlContainers() {
+    const blNo = document.getElementById('t_bl_no').value.trim();
+    const containerListEl = document.getElementById('sahisContainerList');
+    if (!blNo) {
+        containerListEl.innerHTML = '<em style="color:var(--slate); font-size:0.85rem;">BL no girince konteynerler listelenir.</em>';
+        _sahisContainers = [];
+        return;
     }
+    try {
+        const r = await fetch(`/api/portal/my-containers?bl_no=${encodeURIComponent(blNo)}`);
+        if (!r.ok) throw new Error();
+        const conts = await r.json();
+        _sahisContainers = conts || [];
+        if (!_sahisContainers.length) {
+            containerListEl.innerHTML = '<em style="color:#DC2626; font-size:0.85rem;">Bu BL\'ye bağlı konteyner bulunamadı.</em>';
+            return;
+        }
+        containerListEl.innerHTML = _sahisContainers.map(c => `
+            <label style="display:flex; gap:0.5rem; align-items:center; padding:0.3rem; cursor:pointer; border-bottom:1px solid #FDE68A;">
+                <input type="checkbox" class="sahisContChk" value="${c.id}" data-no="${escapeHtml(c.konteyner_no)}">
+                <span style="font-family:monospace; font-size:0.85rem;">${escapeHtml(c.konteyner_no)}</span>
+                <span style="color:var(--slate); font-size:0.78rem;">${escapeHtml(c.tip||'')} ${escapeHtml(c.sinif||'')}</span>
+                ${c.durum ? `<span style="background:#E5E7EB; padding:0.1rem 0.4rem; border-radius:3px; font-size:0.7rem;">${escapeHtml(c.durum)}</span>` : ''}
+            </label>
+        `).join('');
+    } catch {
+        containerListEl.innerHTML = '<em style="color:#DC2626; font-size:0.85rem;">Yüklenemedi.</em>';
+    }
+}
+
+function getSeciliSahisContIds() {
+    return Array.from(document.querySelectorAll('.sahisContChk:checked')).map(c => parseInt(c.value));
+}
+
+async function hesaplaHizmet() {
+    const kat = document.getElementById('t_kategori').value;
+    const blNo = document.getElementById('t_bl_no').value.trim();
+    const secili = getSeciliSahisContIds();
+
+    if (!blNo && !secili.length) {
+        alert('BL no girin veya konteyner seçin');
+        return;
+    }
+    const tarih = document.getElementById('t_planlanan_tarih').value;
+    const body = {
+        kategori: kat,
+        bl_no: blNo || null,
+        secili_konteynerler: secili.length ? secili : null,
+        talep_tarihi: tarih || null,
+    };
+    const r = await fetch('/api/portal/talep-hizmet-hesabi', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        alert('Hesaplama hatası: ' + (d.detail || r.status));
+        return;
+    }
+    const d = await r.json();
+    renderHesap(d);
+}
+
+function renderHesap(d) {
+    const fbox = document.getElementById('talepFiyatBox');
+    const fdetay = document.getElementById('talepFiyatDetay');
+    fbox.style.display = 'block';
+
+    let html = `<b style="color:#0E7490;">${d.container_sayisi} konteyner</b><br>`;
+    if (d.kalemler && d.kalemler.length) {
+        html += '<table style="width:100%; font-size:0.78rem; margin-top:0.5rem;">';
+        html += '<thead><tr><th>Konteyner</th><th>Hizmet</th><th class="text-right">Tutar</th></tr></thead><tbody>';
+        d.kalemler.forEach(k => {
+            html += `<tr><td>${escapeHtml(k.konteyner_no||'-')}</td><td>${escapeHtml(k.hizmet_adi)}</td><td class="text-right">$${k.tutar_usd.toFixed(2)}</td></tr>`;
+        });
+        html += '</tbody></table>';
+    }
+    if (d.odenmis_kalemler && d.odenmis_kalemler.length) {
+        html += '<div style="margin-top:0.5rem; padding:0.4rem; background:#FEE2E2; color:#991B1B; border-radius:4px; font-size:0.78rem;">';
+        html += `⚠ ${d.odenmis_kalemler.length} kalem önceden ödendiği için hesaba katılmadı:<br>`;
+        d.odenmis_kalemler.forEach(k => {
+            html += `<small>• ${escapeHtml(k.konteyner_no||'-')} ${escapeHtml(k.hizmet_adi)} (${k.uyari||''})</small><br>`;
+        });
+        html += '</div>';
+    }
+    html += `<div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid #BAE6FD;">`;
+    html += `<b>Ara Toplam: $${d.ara_toplam_usd.toFixed(2)}</b> · KDV %${d.kdv_pct}: $${d.kdv_usd.toFixed(2)}<br>`;
+    html += `<b style="color:#0E7490; font-size:1rem;">Genel Toplam: $${d.genel_toplam_usd.toFixed(2)}</b>`;
+    html += '</div>';
+    fdetay.innerHTML = html;
 }
 
 function openTalepModal() {
@@ -684,6 +845,13 @@ function openTalepModal() {
     document.getElementById('t_aciklama').value = '';
     document.getElementById('t_telefon').value = '';
     document.getElementById('t_bl_no').value = '';
+    // Sprint 16 alanlari
+    ['t_yuk_cinsi','t_paketleme_tipi','t_kap_adet','t_tonaj_kg'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+    });
+    document.getElementById('sahisContainerList').innerHTML = '<em style="color:var(--slate); font-size:0.85rem;">BL no girince konteynerler listelenir.</em>';
+    _sahisContainers = [];
+    document.getElementById('talepFiyatBox').style.display = 'none';
     document.getElementById('talepError').textContent = '';
 
     // Tarih min ve default
@@ -697,6 +865,11 @@ function openTalepModal() {
         (CUSTOMER_TIP === '3_sahis') ? '' : 'none';
 
     onKategoriChange();
+    loadMasterData();  // datalist doldur
+
+    // BL no degistiginde konteyner listesi
+    document.getElementById('t_bl_no').onblur = loadBlContainers;
+
     document.getElementById('talepModal').style.display = 'flex';
 }
 function closeTalepModal() {
@@ -763,10 +936,35 @@ async function submitTalep() {
     const kategori = document.getElementById('t_kategori').value;
     const blNo = document.getElementById('t_bl_no').value.trim();
 
-    // Acente stuffing/stripping icin BL zorunlu (client-side)
-    if (CUSTOMER_TIP === 'acente' && (kategori === 'stuffing' || kategori === 'stripping') && !blNo) {
-        errEl.textContent = 'Acente stuffing/stripping için BL numarası zorunlu';
-        return;
+    const OPS = ['stuffing','stripping','ic_bosaltma','ic_dolum','dolu_cikis','muayene','tam_tespit','aktarma_kapali_depo','ilaclama','yikama','tamir','numune_alma'];
+    const isOps = OPS.includes(kategori);
+
+    // Sprint 16 — ACENTE: BL + yuk + paketleme + kap + tonaj zorunlu
+    const yukCinsi = document.getElementById('t_yuk_cinsi').value.trim();
+    const paketlemeTipi = document.getElementById('t_paketleme_tipi').value.trim();
+    const kapAdet = parseInt(document.getElementById('t_kap_adet').value) || null;
+    const tonajKg = parseFloat(document.getElementById('t_tonaj_kg').value) || null;
+
+    if (CUSTOMER_TIP === 'acente' && isOps) {
+        const eksik = [];
+        if (!blNo) eksik.push('BL no');
+        if (!yukCinsi) eksik.push('yük cinsi');
+        if (!paketlemeTipi) eksik.push('paketleme tipi');
+        if (!kapAdet || kapAdet <= 0) eksik.push('kap adedi');
+        if (!tonajKg || tonajKg <= 0) eksik.push('tonaj');
+        if (eksik.length) {
+            errEl.textContent = 'Acente için zorunlu alanlar: ' + eksik.join(', ');
+            return;
+        }
+    }
+
+    // Sprint 16 — 3.SAHIS: BL veya secili konteyner zorunlu
+    const seciliCont = (CUSTOMER_TIP === '3_sahis') ? getSeciliSahisContIds() : [];
+    if (CUSTOMER_TIP === '3_sahis' && isOps) {
+        if (!blNo && !seciliCont.length) {
+            errEl.textContent = '3.şahıs için BL numarası VEYA konteyner seçimi zorunlu';
+            return;
+        }
     }
 
     const payload = {
@@ -777,6 +975,12 @@ async function submitTalep() {
         bl_no: blNo || null,
         planlanan_tarih: document.getElementById('t_planlanan_tarih').value || null,
         iletisim_telefon: document.getElementById('t_telefon').value.trim() || null,
+        // Sprint 16
+        yuk_cinsi: yukCinsi || null,
+        paketleme_tipi: paketlemeTipi || null,
+        kap_adet: kapAdet,
+        tonaj_kg: tonajKg,
+        secili_konteynerler: seciliCont.length ? seciliCont : null,
     };
     const btn = document.getElementById('talepSaveBtn');
     btn.disabled = true; btn.textContent = 'Gönderiliyor...';

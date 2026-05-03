@@ -82,6 +82,18 @@ def auto_create_cfs_for_request(
         if c:
             acente_unvan = c.unvan
 
+    # Sprint 16 — yuk detaylari talepten CFS'e akar
+    yuk_aciklama_parts = []
+    if sr.yuk_cinsi:
+        yuk_aciklama_parts.append(f"Yuk: {sr.yuk_cinsi}")
+    if sr.paketleme_tipi:
+        yuk_aciklama_parts.append(f"Paket: {sr.paketleme_tipi}")
+    if sr.kap_adet:
+        yuk_aciklama_parts.append(f"{sr.kap_adet} kap")
+    if sr.aciklama:
+        yuk_aciklama_parts.append(sr.aciklama)
+    yuk_aciklama_full = " | ".join(yuk_aciklama_parts) if yuk_aciklama_parts else sr.aciklama
+
     cfs = CfsRequest(
         tenant_id=sr.tenant_id or 1,
         talep_no=_next_cfs_no(db),
@@ -92,7 +104,10 @@ def auto_create_cfs_for_request(
         konteyner_no=None,  # talep formundan konteyner_no gelmiyorsa, sonradan girilir
         customer_id=sr.customer_id,
         acente=acente_unvan,
-        yuk_aciklama=sr.aciklama,
+        yuk_aciklama=yuk_aciklama_full,
+        # Sprint 16 — Acente talep alanlarindan akit
+        paket_sayisi=sr.kap_adet,
+        toplam_agirlik_kg=sr.tonaj_kg,
         rejim=None,
         operasyon_tarihi=sr.planlanan_tarih,
         aciklama=(

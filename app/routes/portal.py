@@ -550,6 +550,15 @@ class TalepCreate(BaseModel):
     planlanan_tarih: Optional[str] = None  # ISO format YYYY-MM-DD veya tam datetime
     iletisim_telefon: Optional[str] = Field(None, max_length=50)
 
+    # Sprint 16 — Acente zorunlu alanlari
+    yuk_cinsi: Optional[str] = Field(None, max_length=150)
+    paketleme_tipi: Optional[str] = Field(None, max_length=150)
+    kap_adet: Optional[int] = Field(None, ge=0)
+    tonaj_kg: Optional[float] = Field(None, ge=0)
+
+    # Sprint 16 — 3.sahis konteyner secimi (Container.id listesi)
+    secili_konteynerler: Optional[list[int]] = None
+
 
 @router.get("/my-requests")
 def my_requests(
@@ -653,6 +662,81 @@ def my_requests(
             } if inv else None,
         })
     return out
+
+
+@router.post("/talep-hizmet-hesabi")
+def talep_hizmet_hesabi(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Sprint 16 — 3.sahis musteri talep formu hizmet hesaplama.
+
+    Body:
+      {
+        "kategori": "ic_bosaltma" | "stripping" | ...,
+        "secili_konteynerler": [container_id, ...]  veya
+        "bl_no": "BL-123",
+        "talep_tarihi": "2026-05-04"  (opsiyonel, default bugun)
+      }
+
+    Returns:
+      {
+        "kalemler": [...],          # hesaba katilan
+        "odenmis_kalemler": [...],  # gosterim — hesaba katilmaz
+        "ara_toplam_usd": ...,
+        "genel_toplam_usd": ...,
+        "container_sayisi": ...,
+      }
+    """
+    from app.services.hizmet_hesabi import hesapla_3sahis_hizmetler
+    from datetime import datetime as _dt
+
+    cid = _resolve_customer_id(current_user, db)
+
+    kategori = payload.get("kategori", "")
+    secili = payload.get("secili_konteynerler") or []
+    bl_no = payload.get("bl_no")
+    bl_id = payload.get("bl_id")
+    talep_tarihi_str = payload.get("talep_tarihi")
+    talep_tarihi = None
+    if talep_tarihi_str:
+        try:
+            if "T" in talep_tarihi_str:
+                talep_tarihi = _dt.fromisoformat(talep_tarihi_str)
+            else:
+                talep_tarihi = _dt.fromisoformat(talep_tarihi_str + "T00:00:00")
+        except ValueError:
+            pass
+
+    if not kategori:
+        raise HTTPException(400, "kategori gerekli")
+    if not secili and not bl_no and not bl_id:
+        raise HTTPException(400, "secili_konteynerler veya bl_no gerekli")
+
+    # Sadece kendi konteynerlerini secebilir (musteri rolu icin)
+    if secili and current_user.rol == "musteri":
+        from app.models import Container
+        my_conts = (
+            db.query(Container.id)
+            .filter(Container.customer_id == cid)
+            .filter(Container.id.in_(secili))
+            .all()
+        )
+        my_ids = {row[0] for row in my_conts}
+        invalid = set(secili) - my_ids
+        if invalid:
+            raise HTTPException(403, f"Bu konteynerler size ait degil: {sorted(invalid)}")
+
+    return hesapla_3sahis_hizmetler(
+        db,
+        customer_id=cid,
+        kategori=kategori,
+        secili_container_ids=secili if secili else None,
+        bl_id=bl_id,
+        bl_no=bl_no,
+        talep_tarihi=talep_tarihi,
+    )
 
 
 @router.post("/talep-fiyat-tahmin")
@@ -786,11 +870,41 @@ def create_request(
         "stuffing", "stripping",
     }
 
-    # Acente kurali: konteyner zorunlu DEGIL (BL ile gelebilir, sonradan
-    # konteynerleri secebilir). Stuffing/stripping icin BL hala onerilir.
-    # 1. ve 3. sahis kurali: konteyner_no veya bl_no'dan en az biri zorunlu
+    # ============ Sprint 16 — Musteri tipine gore zorunlu alanlar ============
+
+    # ACENTE: BL no + yuk cinsi + paketleme tipi + kap adet + tonaj zorunlu
+    if cust_tip == "acente" and payload.kategori in OPERASYON_KATEGORILERI:
+        eksik = []
+        if not payload.bl_no:
+            eksik.append("BL numarasi")
+        if not payload.yuk_cinsi:
+            eksik.append("yuk cinsi")
+        if not payload.paketleme_tipi:
+            eksik.append("paketleme tipi")
+        if not payload.kap_adet or payload.kap_adet <= 0:
+            eksik.append("kap adet")
+        if not payload.tonaj_kg or payload.tonaj_kg <= 0:
+            eksik.append("tonaj (kg)")
+        if eksik:
+            raise HTTPException(
+                400,
+                f"Acente talebi icin zorunlu alanlar: {', '.join(eksik)}",
+            )
+
+    # 3. SAHIS: BL no VEYA secili konteyner ZORUNLU (en az biri)
+    if cust_tip == "3_sahis" and payload.kategori in OPERASYON_KATEGORILERI:
+        has_secili = bool(payload.secili_konteynerler)
+        has_bl = bool(payload.bl_no)
+        has_konteyner = bool(payload.konteyner_no or payload.container_id)
+        if not (has_secili or has_bl or has_konteyner):
+            raise HTTPException(
+                400,
+                "3.sahis talebi icin BL numarasi VEYA secili konteyner(ler) zorunlu",
+            )
+
+    # 1. SAHIS: konteyner_no veya bl_no'dan en az biri (eski kural)
     if (
-        cust_tip != "acente"
+        cust_tip == "1_sahis"
         and payload.kategori in OPERASYON_KATEGORILERI
         and not payload.konteyner_no
         and not payload.bl_no
@@ -798,7 +912,7 @@ def create_request(
     ):
         raise HTTPException(
             400,
-            "Bu talep tipi icin konteyner numarasi VEYA BL numarasi zorunlu",
+            "Konteyner numarasi VEYA BL numarasi zorunlu",
         )
 
     # 3. sahis tarih kurali
@@ -840,6 +954,41 @@ def create_request(
     ) + 1
     talep_no = f"TLP-{today.strftime('%Y%m%d')}-{sayac:03d}"
 
+    # Sprint 16 — Master kayitlara yuk cinsi + paketleme tipi ekle (idempotent)
+    yuk_cinsi_str = payload.yuk_cinsi.strip() if payload.yuk_cinsi else None
+    paketleme_tipi_str = payload.paketleme_tipi.strip() if payload.paketleme_tipi else None
+
+    if yuk_cinsi_str:
+        try:
+            from app.services.master_helpers import upsert_yuk_cinsi
+            upsert_yuk_cinsi(db, yuk_cinsi_str, current_user)
+        except Exception:
+            pass  # Master tablosuna yazimi talep akisini engellemesin
+
+    if paketleme_tipi_str:
+        try:
+            from app.services.master_helpers import upsert_paketleme_tipi
+            upsert_paketleme_tipi(db, paketleme_tipi_str, current_user)
+        except Exception:
+            pass
+
+    # 3.sahis icin hizmet hesabi snapshot
+    hizmet_snapshot = None
+    if cust_tip == "3_sahis" and payload.kategori in OPERASYON_KATEGORILERI:
+        try:
+            from app.services.hizmet_hesabi import hesapla_3sahis_hizmetler
+            hizmet_snapshot = hesapla_3sahis_hizmetler(
+                db,
+                customer_id=cid,
+                kategori=payload.kategori,
+                secili_container_ids=payload.secili_konteynerler,
+                bl_no=payload.bl_no,
+                talep_tarihi=planlanan or now,
+            )
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).warning(f"Hizmet hesabi: {e}")
+
     sr = ServiceRequest(
         talep_no=talep_no,
         kategori=payload.kategori,
@@ -856,9 +1005,22 @@ def create_request(
         iletisim_eposta=current_user.eposta,
         container_id=payload.container_id,
         olusturan_kullanici=current_user.kullanici_adi,
+        # Sprint 16 yeni alanlar
+        yuk_cinsi=yuk_cinsi_str,
+        paketleme_tipi=paketleme_tipi_str,
+        kap_adet=payload.kap_adet,
+        tonaj_kg=payload.tonaj_kg,
+        secili_konteynerler=payload.secili_konteynerler,
+        hizmet_hesabi_snapshot=hizmet_snapshot,
     )
     db.add(sr)
     db.flush()  # sr.id atansin
+
+    # 3.sahis icin payment_amount = hizmet hesabindan
+    if hizmet_snapshot and hizmet_snapshot.get("genel_toplam_usd"):
+        # USD -> TL (38.5 default kur)
+        usd = hizmet_snapshot["genel_toplam_usd"]
+        sr.payment_amount = round(usd * 38.5, 2)
 
     # Faz 11a — Stuffing/stripping kategorili talep odeme onayli ise otomatik CFS
     cfs_no = None
