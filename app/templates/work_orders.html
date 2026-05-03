@@ -24,16 +24,14 @@
 <div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
 
 <div class="wo-tab-bar">
-    <button class="wo-tab active" data-durum="acik">🟢 Açık</button>
-    <button class="wo-tab" data-durum="acildi">⏳ Yeni</button>
-    <button class="wo-tab" data-durum="atandi">📌 Atanan</button>
-    <button class="wo-tab" data-durum="basladi">▶ Devam</button>
-    <button class="wo-tab" data-durum="duraklatildi">⏸ Duraklayan</button>
-    <button class="wo-tab" data-durum="tamamlandi">✓ Onay Bekleyen</button>
-    <button class="wo-tab" data-durum="onaylandi">📜 Onaylı</button>
-    <button class="wo-tab" data-durum="iptal">⊘ İptal</button>
+    <button class="wo-tab active" data-durum="acik">🟢 Açık <span id="cntAcik"></span></button>
+    <button class="wo-tab" data-durum="onay_bekleyen">✓ Onay Bekleyen <span id="cntOnay"></span></button>
+    <button class="wo-tab" data-durum="kapanmis">📜 Kapanmış <span id="cntKapanmis"></span></button>
     <button class="btn btn-primary btn-sm" onclick="openCreateModal()" style="margin-left:auto;">+ Yeni İş Emri</button>
 </div>
+<small class="text-muted" style="display:block; margin-bottom:0.5rem;">
+  Açık: Yeni / Atanan / Devam / Duraklayan · Kapanmış: Onaylı / Faturalı / İptal
+</small>
 
 <div class="card">
     <div class="card-body" style="padding:0;">

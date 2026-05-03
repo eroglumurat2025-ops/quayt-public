@@ -189,11 +189,20 @@ def list_work_orders(
 ):
     q = db.query(WorkOrder).filter(WorkOrder.tenant_id == current_user.tenant_id)
     if durum:
-        # 'acik' sanal filtre — taslak/atandi/basladi/duraklatildi
+        # Sanal filtreler:
+        #   'acik'     -> aktif is emirleri (acildi/atandi/basladi/duraklatildi/tamamlandi)
+        #   'kapanmis' -> kapali (onaylandi/faturali/iptal)
+        #   'onay_bekleyen' -> sadece tamamlandi
         if durum == "acik":
             q = q.filter(WorkOrder.durum.in_(
                 ("acildi", "atandi", "basladi", "duraklatildi", "tamamlandi")
             ))
+        elif durum == "kapanmis":
+            q = q.filter(WorkOrder.durum.in_(
+                ("onaylandi", "faturali", "iptal")
+            ))
+        elif durum == "onay_bekleyen":
+            q = q.filter(WorkOrder.durum == "tamamlandi")
         else:
             q = q.filter(WorkOrder.durum == durum)
     if vessel_call_id:

@@ -125,14 +125,23 @@ def _hub_stats(db: Session) -> dict:
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
-    """Ana sayfa.
-    - Login yapilmamis ziyaretci -> landing.html (public)
-    - Login yapilmis kullanici  -> hub.html (modul menu)
+    """Ana sayfa — yetki bazli landing redirect.
 
-    Auth middleware '/' yolunu PUBLIC_PATHS'a koydugu icin login
-    kontrolu burada manuel yapiyoruz (cookie -> decode_token).
+    Login yapilmamis ziyaretci -> landing.html (public)
+    Login yapilmis kullanici  -> rolu/yetkisi/puantor_tipi'ne gore yonlendirilir:
+      - musteri          -> /portal
+      - puantor (gemi/saha/her_ikisi) -> /el-terminali
+      - menu_yetkileri liste -> listenin ilk sayfasi
+      - admin/operator/muhasebe -> /dashboard
+      - veznedar -> /vezne
+      - default fallback -> /dashboard
+
+    Hub (modul listesi) gorulmek istenirse: /hub
     """
     from app.auth import decode_token, COOKIE_NAME
+    from app.models import User as UserModel
+    from app.database import SessionLocal
+
     token = request.cookies.get(COOKIE_NAME)
     payload = decode_token(token) if token else None
 
@@ -142,15 +151,58 @@ def home(request: Request, db: Session = Depends(get_db)):
             request=request, name="landing.html", context={},
         )
 
-    # Musteri rolu hub'daki admin/operator modullerini gormesin —
-    # dogrudan portal sayfasina yonlendir. Acente/musteri kendi alaninda
-    # baslar; "Ana Menu" linkine basinca yine portal'a doner.
+    rol = payload.get("rol")
+
+    # 1. Musteri direkt portal'a
+    if rol == "musteri":
+        return RedirectResponse(url="/portal", status_code=302)
+
+    # 2. Puantor (puantor_tipi set) -> el terminali
+    # 3. Menu yetkileri varsa -> ilk yetkili sayfa
+    # User'i DB'den cek (puantor_tipi + menu_yetkileri icin)
+    from app.tenant_context import current_tenant_id
+    tok = current_tenant_id.set(payload["tenant_id"])
+    try:
+        with SessionLocal() as _db:
+            user = _db.query(UserModel).filter(UserModel.id == payload["user_id"]).first()
+
+        if user:
+            # Puantor varsa el terminaline
+            if user.puantor_tipi in ("gemi", "saha", "her_ikisi"):
+                return RedirectResponse(url="/el-terminali", status_code=302)
+
+            # Menu yetkileri varsa ilk yetkili sayfaya
+            if user.menu_yetkileri and isinstance(user.menu_yetkileri, list) and user.menu_yetkileri:
+                first = user.menu_yetkileri[0]
+                if isinstance(first, str) and first.startswith("/"):
+                    return RedirectResponse(url=first, status_code=302)
+
+        # 4. Rol bazli default
+        if rol == "veznedar":
+            return RedirectResponse(url="/vezne", status_code=302)
+        # admin/operator/muhasebe ve diger her sey -> dashboard
+        return RedirectResponse(url="/dashboard", status_code=302)
+    finally:
+        current_tenant_id.reset(tok)
+
+
+@router.get("/hub", response_class=HTMLResponse)
+def hub_page(request: Request, db: Session = Depends(get_db)):
+    """Modul menusu (eski / davranisi).
+
+    Kullanici tum modulleri gormek isterse /hub ile erisir. Default landing
+    artik rolune ozel sayfaya yonlendiriliyor (Sprint 16 — yetki bazli).
+    """
+    from app.auth import decode_token, COOKIE_NAME
+    from app.tenant_context import current_tenant_id
+
+    token = request.cookies.get(COOKIE_NAME)
+    payload = decode_token(token) if token else None
+    if not payload:
+        return RedirectResponse(url="/login", status_code=302)
     if payload.get("rol") == "musteri":
         return RedirectResponse(url="/portal", status_code=302)
 
-    # Login yapilmis (admin/operator/muhasebe/veznedar) -> hub
-    # Tenant context'i set et ki hub_stats DB sorgusu RLS engeline takilmasin
-    from app.tenant_context import current_tenant_id
     tok = current_tenant_id.set(payload["tenant_id"])
     try:
         return templates.TemplateResponse(

@@ -28,18 +28,46 @@ from app.utils.dt import now_utc
 router = APIRouter(prefix="/api/portal", tags=["portal"])
 
 
-def _resolve_customer_id(user: User, db: Session) -> int:
-    """Musteri rolu icin user.customer_id zorunlu. Admin test icin
-    query parametre kullanabilir ama default user.customer_id."""
+def _resolve_customer_id(user: User, db: Session, request=None) -> int:
+    """Musteri rolu icin user.customer_id zorunlu.
+
+    Admin (Sprint 16): tum musteri portallarina erisim:
+      1. Query string ?customer_id=X -> belirtilen musteri
+      2. user.customer_id varsa -> onu kullan (admin'e atanmis demo musteri)
+      3. Default -> ilk acente customer (sistemde aktif)
+      4. Hicbiri yoksa -> hata
+    """
     if user.rol == "admin":
-        # Admin demo amacli — test ederken query string'den alabiliriz,
-        # simdilik user.customer_id varsa onu kullan, yoksa hata.
+        # 1. Query param oncelik
+        if request is not None:
+            cid_qp = request.query_params.get("customer_id")
+            if cid_qp:
+                try:
+                    return int(cid_qp)
+                except (ValueError, TypeError):
+                    pass
+
+        # 2. user.customer_id (admin'e atanmis musteri varsa)
         if user.customer_id:
             return user.customer_id
+
+        # 3. Default: ilk acente
+        first = (
+            db.query(Customer)
+            .filter(Customer.aktif == True)  # noqa: E712
+            .order_by(Customer.id)
+            .first()
+        )
+        if first:
+            return first.id
+
+        # 4. Sistemde hic musteri yok
         raise HTTPException(
             400,
-            "Admin testi icin user'a customer_id atanmali",
+            "Sistemde musteri kaydi yok. Once /customers'tan ekleyin.",
         )
+
+    # Normal musteri rolu
     if not user.customer_id:
         raise HTTPException(
             400,
