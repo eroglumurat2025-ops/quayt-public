@@ -260,6 +260,234 @@ def test_cfs_list_filter_atanan_user(client, login, db):
 
 
 # ============================================================
+# Sprint 16 Faz II — Multi-konteyner CFS yapisi
+# ============================================================
+
+
+def test_cfs_full_endpoint(client, login):
+    """Full detay endpoint: cfs + containers + tally + ozet."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+
+    r = client.get(f"/api/cfs/requests/{cid}/full")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert "cfs" in body
+    assert "containers" in body
+    assert "tally_records" in body
+    assert "ozet" in body
+    assert body["cfs"]["id"] == cid
+    assert body["ozet"]["toplam_konteyner"] == 0
+
+
+def test_cfs_container_add_then_list(client, login):
+    """Manuel konteyner ekleme + sira_no atama."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+
+    # Manuel ekle (sira_no atanmali)
+    r = client.post(f"/api/cfs/requests/{cid}/containers", json={
+        "konteyner_no": "ABCU1234567",
+        "konteyner_tipi": "20",
+        "iso_kod": "22G1",
+    })
+    assert r.status_code == 201, r.text
+    cc1 = r.json()
+    assert cc1["sira_no"] == 1
+    assert cc1["durum"] == "bekliyor"
+    assert cc1["konteyner_no"] == "ABCU1234567"
+
+    # 2.
+    r = client.post(f"/api/cfs/requests/{cid}/containers", json={"konteyner_no": "DEFU0000002"})
+    assert r.json()["sira_no"] == 2
+
+    # full'da gorunur mu
+    r = client.get(f"/api/cfs/requests/{cid}/full")
+    body = r.json()
+    assert body["ozet"]["toplam_konteyner"] == 2
+    assert body["ozet"]["bekleyen"] == 2
+
+
+def test_cfs_container_patch_durum_geçisleri(client, login):
+    """bekliyor -> dolduruluyor (baslangic_at) -> tamam (bitis_at + muhur)."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+    cc = client.post(f"/api/cfs/requests/{cid}/containers", json={"konteyner_no": "TESU1111111"}).json()
+    cc_id = cc["id"]
+
+    # bekliyor -> dolduruluyor
+    r = client.patch(f"/api/cfs/containers/{cc_id}", json={"durum": "dolduruluyor"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["durum"] == "dolduruluyor"
+    assert body["baslangic_at"] is not None
+
+    # dolduruluyor -> tamam (muhur olmadan -> 400)
+    r = client.patch(f"/api/cfs/containers/{cc_id}", json={"durum": "tamam"})
+    assert r.status_code == 400
+    assert "muhur" in r.json()["detail"].lower()
+
+    # muhurle birlikte tamamla
+    r = client.patch(f"/api/cfs/containers/{cc_id}", json={
+        "durum": "tamam",
+        "muhur_no_acente": "ACT-001",
+        "brut_kg": 18500,
+        "paket_sayisi": 200,
+    })
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["durum"] == "tamam"
+    assert body["bitis_at"] is not None
+    assert body["muhur_no_acente"] == "ACT-001"
+
+
+def test_cfs_complete_validation_blocks_when_pending(client, login):
+    """Tum konteynerler 'tamam' olmadan complete -> 400 (force ile gecer)."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+    client.post(f"/api/cfs/requests/{cid}/approve")
+    client.post(f"/api/cfs/requests/{cid}/start")
+    # 2 konteyner ekle, ikisi de bekliyor
+    client.post(f"/api/cfs/requests/{cid}/containers", json={"konteyner_no": "AAAU1111111"})
+    client.post(f"/api/cfs/requests/{cid}/containers", json={"konteyner_no": "BBBU2222222"})
+
+    # complete -> 400 (2/2 bekliyor)
+    r = client.post(f"/api/cfs/requests/{cid}/complete")
+    assert r.status_code == 400
+    assert "konteyner" in r.json()["detail"].lower()
+
+    # force=true ile gecer
+    r = client.post(f"/api/cfs/requests/{cid}/complete?force=true")
+    assert r.status_code == 200
+    assert r.json()["durum"] == "tamamlandi"
+
+
+def test_cfs_container_delete_only_bekliyor(client, login):
+    """Sadece bekliyor durumdaki konteyner silinebilir."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+    cc = client.post(f"/api/cfs/requests/{cid}/containers", json={"konteyner_no": "TEST1111111"}).json()
+
+    # bekliyor durumda silebilir
+    r = client.delete(f"/api/cfs/containers/{cc['id']}")
+    assert r.status_code == 204
+
+    # dolduruluyor durumda silinemez
+    cc2 = client.post(f"/api/cfs/requests/{cid}/containers", json={"konteyner_no": "TEST2222222"}).json()
+    client.patch(f"/api/cfs/containers/{cc2['id']}", json={"durum": "dolduruluyor"})
+    r = client.delete(f"/api/cfs/containers/{cc2['id']}")
+    assert r.status_code == 400
+
+
+def test_cfs_container_sira_no_unique(client, login):
+    """Ayni CFS icinde sira_no benzersiz."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+    client.post(f"/api/cfs/requests/{cid}/containers", json={"sira_no": 5, "konteyner_no": "AAA1111111"})
+    r = client.post(f"/api/cfs/requests/{cid}/containers", json={"sira_no": 5, "konteyner_no": "BBB2222222"})
+    assert r.status_code == 400
+    assert "sira_no" in r.json()["detail"].lower()
+
+
+def test_cfs_container_auto_expand_from_acente_sr(client, login, db):
+    """Acente ServiceRequest -> auto CFS -> N CfsContainer expand (konteyner_adet)."""
+    login()
+    from app.models import ServiceRequest
+    from app.services.cfs_auto import auto_create_cfs_for_request
+
+    sr = ServiceRequest(
+        tenant_id=1,
+        talep_no="TEST-EXPAND-001",
+        kategori="ic_dolum",
+        baslik="Test ic dolum",
+        konteyner_adet=5,
+        konteyner_tipi="40",
+        iso_kod="42G1",
+        kap_adet=1000,
+        tonaj_kg=20000,
+    )
+    db.add(sr); db.flush()
+
+    cfs = auto_create_cfs_for_request(db, sr)
+    db.commit()
+    assert cfs is not None
+
+    r = client.get(f"/api/cfs/requests/{cfs.id}/full")
+    body = r.json()
+    assert body["ozet"]["toplam_konteyner"] == 5
+    # Hepsi bekliyor + tipi 40 + iso 42G1 ile gelmeli
+    for cc in body["containers"]:
+        assert cc["durum"] == "bekliyor"
+        assert cc["konteyner_tipi"] == "40"
+        assert cc["iso_kod"] == "42G1"
+    siralar = sorted([cc["sira_no"] for cc in body["containers"]])
+    assert siralar == [1, 2, 3, 4, 5]
+
+
+def test_cfs_container_auto_expand_from_secili_konteynerler(client, login, db):
+    """3.sahis SR -> secili_konteynerler -> her id icin CfsContainer (yard'dan prefill)."""
+    login()
+    from app.models import ServiceRequest, Container, BL, Manifesto
+
+    # Once manifesto + BL + 2 container olustur
+    m = Manifesto(tenant_id=1, manifesto_no="MAN-T-1", gemi_adi="TEST", sefer_no="V1", tarih=datetime(2026,5,4))
+    db.add(m); db.flush()
+    bl = BL(tenant_id=1, bl_no="BL-T-1", manifesto_id=m.id)
+    db.add(bl); db.flush()
+    c1 = Container(tenant_id=1, manifesto_id=m.id, bl_id=bl.id,
+                   konteyner_no="ZIMU0000001", iso_kod="22G1", tip="20", durum="dolu")
+    c2 = Container(tenant_id=1, manifesto_id=m.id, bl_id=bl.id,
+                   konteyner_no="ZIMU0000002", iso_kod="42G1", tip="40", durum="dolu")
+    db.add_all([c1, c2]); db.flush()
+
+    sr = ServiceRequest(
+        tenant_id=1,
+        talep_no="TEST-EXPAND-002",
+        kategori="ic_bosaltma",
+        baslik="3.sahis ic bosaltma",
+        secili_konteynerler=[c1.id, c2.id],
+    )
+    db.add(sr); db.flush()
+
+    from app.services.cfs_auto import auto_create_cfs_for_request
+    cfs = auto_create_cfs_for_request(db, sr)
+    db.commit()
+
+    r = client.get(f"/api/cfs/requests/{cfs.id}/full")
+    body = r.json()
+    assert body["ozet"]["toplam_konteyner"] == 2
+    nos = sorted([cc["konteyner_no"] for cc in body["containers"]])
+    assert nos == ["ZIMU0000001", "ZIMU0000002"]
+    # ISO kod prefill
+    isos = sorted([cc["iso_kod"] for cc in body["containers"]])
+    assert isos == ["22G1", "42G1"]
+
+
+def test_tally_with_cfs_container_id(client, login):
+    """Tally kayit cfs_container_id ile baglanir."""
+    login()
+    cfs = _create_cfs(client)
+    cc = client.post(f"/api/cfs/requests/{cfs['id']}/containers", json={"konteyner_no": "TEST3333333"}).json()
+
+    r = client.post("/api/tally/", json={
+        "nokta": "cfs",
+        "konteyner_no": "TEST3333333",
+        "sayim_adet": 100,
+        "cfs_request_id": cfs["id"],
+        "cfs_container_id": cc["id"],
+    })
+    assert r.status_code == 201
+    assert r.json()["cfs_container_id"] == cc["id"]
+    assert r.json()["cfs_request_id"] == cfs["id"]
+
+
+# ============================================================
 # 2C.3 Liquid
 # ============================================================
 

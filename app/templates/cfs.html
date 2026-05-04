@@ -21,6 +21,18 @@
 .btn-mini-warn{background:#F59E0B;color:white;}
 .btn-mini-danger{background:#EF4444;color:white;}
 .btn-mini-sec{background:#E5E7EB;color:#374151;}
+.kont-tbl{width:100%;font-size:0.82rem;border-collapse:collapse;}
+.kont-tbl th,.kont-tbl td{padding:0.35rem 0.4rem;border-bottom:1px solid var(--border);text-align:left;}
+.kont-tbl th{background:#F9FAFB;font-weight:600;font-size:0.75rem;text-transform:uppercase;color:var(--slate);}
+.kont-bekliyor{background:#F3F4F6;color:#374151;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.7rem;font-weight:600;}
+.kont-dolduruluyor{background:#FEF3C7;color:#92400E;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.7rem;font-weight:600;}
+.kont-tamam{background:#D1FAE5;color:#065F46;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.7rem;font-weight:600;}
+.kont-hata{background:#FEE2E2;color:#991B1B;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.7rem;font-weight:600;}
+.detay-section{border-top:1px solid var(--border);padding-top:0.75rem;margin-top:0.75rem;}
+.detay-section h4{margin:0 0 0.5rem;font-size:0.95rem;color:var(--ocean);}
+.kont-edit-input{width:100%;padding:0.18rem 0.3rem;border:1px solid var(--border);border-radius:3px;font-size:0.8rem;font-family:inherit;}
+.kont-edit-input:focus{outline:1px solid var(--ocean);}
+.ozet-pill{display:inline-block;background:#F0F9FF;color:#0369A1;padding:0.18rem 0.5rem;border-radius:4px;font-size:0.78rem;margin-right:0.4rem;}
 </style>
 <div class="page-header">
     <div><h1 class="page-title">CFS — Container Freight Station</h1>
@@ -77,6 +89,17 @@
             <div class="form-group"><label class="form-label">Yük Açıklaması</label><textarea class="form-input" id="fYuk" rows="2"></textarea></div>
             <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Oluştur</button><button class="btn btn-secondary" onclick="closeModal()">İptal</button></div>
         </div>
+    </div>
+</div>
+
+<!-- Sprint 16 Faz II — CFS detay modal (multi-konteyner) -->
+<div id="detayModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.6);z-index:202;align-items:flex-start;justify-content:center;overflow-y:auto;">
+    <div class="card" style="max-width:1100px;width:96%;margin:2rem 0;">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="card-title" id="detayTitle">CFS Detayı</h2>
+            <button class="btn btn-sm btn-secondary" onclick="closeDetay()">X</button>
+        </div>
+        <div style="padding:1rem;" id="detayBody"><em>Yükleniyor...</em></div>
     </div>
 </div>
 
@@ -158,17 +181,17 @@ async function loadList(){
             ? `<span title="${escapeHtml(r.son_durum_sebebi)}" style="font-size:0.75rem;color:var(--slate);">${escapeHtml(r.son_durum_sebebi.slice(0,30))}${r.son_durum_sebebi.length>30?'…':''}</span>`
             : '<span class="text-muted">—</span>';
 
-        html+=`<tr>
+        html+=`<tr style="cursor:pointer;" onclick="openDetay(${r.id})">
             <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
             <td><span class="tip-${r.tip}">${r.tip}</span></td>
             <td style="font-family:monospace;">${escapeHtml(r.konteyner_no||'-')}</td>
             <td>${escapeHtml(r.acente||'-')}</td>
             <td class="text-right">${r.toplam_agirlik_kg?r.toplam_agirlik_kg.toLocaleString('tr-TR')+' kg':'-'}</td>
             <td><span class="dur-${r.durum}">${escapeHtml(r.durum)}</span></td>
-            <td>${atananHtml}</td>
+            <td onclick="event.stopPropagation();">${atananHtml}</td>
             <td>${sebepHtml}</td>
             <td class="text-muted">${tt}</td>
-            <td style="white-space:nowrap;">${actions}</td>
+            <td onclick="event.stopPropagation();" style="white-space:nowrap;">${actions}</td>
         </tr>`;
     });
     html+='</tbody></table>';
@@ -313,14 +336,12 @@ async function _doSebepPost(url, okMsg, sebepLabel){
 }
 
 async function approve(id){
-    if(!confirm('Onayla?')) return;
     await _doSimplePost(`/api/cfs/requests/${id}/approve`, 'Onaylandı');
 }
 async function start(id){
     await _doSimplePost(`/api/cfs/requests/${id}/start`, 'Başlatıldı');
 }
 async function complete(id){
-    if(!confirm('Tamamla? Otomatik tahakkuk oluşacak.')) return;
     await _doSimplePost(`/api/cfs/requests/${id}/complete`, 'Tamamlandı');
 }
 
@@ -337,6 +358,300 @@ async function cancelCfs(id){
 }
 async function rejectCfs(id){
     await _doSebepPost(`/api/cfs/requests/${id}/reject`, 'Reddedildi', 'Red sebebi:');
+}
+
+// ============================================================
+// Sprint 16 Faz II — CFS Detay (multi-konteyner)
+// ============================================================
+let _detayId = null;
+let _detayData = null;
+
+async function openDetay(id){
+    _detayId = id;
+    document.getElementById('detayBody').innerHTML = '<em>Yükleniyor...</em>';
+    document.getElementById('detayTitle').textContent = 'CFS Detayı';
+    document.getElementById('detayModal').style.display = 'flex';
+    try {
+        const r = await fetch(`/api/cfs/requests/${id}/full`);
+        if (!r.ok) {
+            document.getElementById('detayBody').innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>';
+            return;
+        }
+        _detayData = await r.json();
+        renderDetay();
+    } catch (e) {
+        document.getElementById('detayBody').innerHTML = '<div style="color:#DC2626;">Hata: ' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+function closeDetay(){
+    document.getElementById('detayModal').style.display = 'none';
+    _detayId = null;
+    _detayData = null;
+}
+
+function renderDetay(){
+    const d = _detayData;
+    if (!d) return;
+    const c = d.cfs;
+    document.getElementById('detayTitle').innerHTML =
+        `${escapeHtml(c.talep_no)} <span class="tip-${c.tip}">${escapeHtml(c.tip)}</span> <span class="dur-${c.durum}">${escapeHtml(c.durum)}</span>`;
+
+    const sr = d.service_request;
+    const oz = d.ozet;
+    const isClosed = ['tamamlandi','iptal','reddedildi'].includes(c.durum);
+
+    let html = '';
+
+    // ===== Üst: Talep özet =====
+    html += `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.5rem 1.5rem;font-size:0.88rem;">`;
+    if (sr) {
+        html += `<div><b>Servis Talebi:</b> ${escapeHtml(sr.talep_no)} (${escapeHtml(sr.kategori)})</div>`;
+        if (sr.bl_no) html += `<div><b>BL No:</b> ${escapeHtml(sr.bl_no)}</div>`;
+        if (sr.iletisim_adi) html += `<div><b>İletişim:</b> ${escapeHtml(sr.iletisim_adi)}</div>`;
+        if (sr.yuk_cinsi) html += `<div><b>Yük:</b> ${escapeHtml(sr.yuk_cinsi)}</div>`;
+        if (sr.paketleme_tipi) html += `<div><b>Paketleme:</b> ${escapeHtml(sr.paketleme_tipi)}</div>`;
+        if (sr.tonaj_kg) html += `<div><b>Tonaj:</b> ${Number(sr.tonaj_kg).toLocaleString('tr-TR')} kg</div>`;
+        if (sr.kap_adet) html += `<div><b>Kap:</b> ${sr.kap_adet}</div>`;
+    }
+    if (c.acente) html += `<div><b>Acente:</b> ${escapeHtml(c.acente)}</div>`;
+    if (c.operasyon_tarihi) html += `<div><b>Operasyon:</b> ${new Date(c.operasyon_tarihi).toLocaleDateString('tr-TR')}</div>`;
+    if (c.son_durum_sebebi) html += `<div style="grid-column:1/-1;"><b>Son durum sebebi:</b> ${escapeHtml(c.son_durum_sebebi)}</div>`;
+    html += `</div>`;
+
+    // ===== Özet pillleri =====
+    html += `<div style="margin-top:0.75rem;">
+        <span class="ozet-pill"><b>${oz.toplam_konteyner}</b> konteyner</span>
+        <span class="ozet-pill" style="background:#D1FAE5;color:#065F46;">✓ ${oz.tamamlanan} tamam</span>
+        <span class="ozet-pill" style="background:#FEF3C7;color:#92400E;">⏳ ${oz.dolduruluyor} dolduruluyor</span>
+        <span class="ozet-pill">⏸ ${oz.bekleyen} bekliyor</span>
+        ${oz.hatali ? `<span class="ozet-pill" style="background:#FEE2E2;color:#991B1B;">⚠ ${oz.hatali} hata</span>` : ''}
+        ${oz.toplam_brut_kg ? `<span class="ozet-pill">Toplam Brüt: ${Number(oz.toplam_brut_kg).toLocaleString('tr-TR')} kg</span>` : ''}
+        ${oz.toplam_paket ? `<span class="ozet-pill">Toplam Paket: ${oz.toplam_paket}</span>` : ''}
+    </div>`;
+
+    // ===== Tahakkuk + Fatura =====
+    if (d.tahakkuk || d.fatura) {
+        html += `<div class="detay-section"><h4>💰 Tahakkuk & Fatura</h4>`;
+        if (d.tahakkuk) {
+            html += `<div style="font-size:0.88rem;">Tahakkuk: <b>${escapeHtml(d.tahakkuk.ref_no)}</b> · Durum: ${escapeHtml(d.tahakkuk.durum)} · Tutar: ${d.tahakkuk.tutar_usd ? Number(d.tahakkuk.tutar_usd).toFixed(2) : '0.00'} USD</div>`;
+        }
+        if (d.fatura) {
+            html += `<div style="font-size:0.88rem;margin-top:0.25rem;">Fatura: <b>${escapeHtml(d.fatura.fatura_no)}</b> · TL: ${Number(d.fatura.tutar_tl).toFixed(2)} · USD: ${Number(d.fatura.tutar_usd).toFixed(2)} · <a href="${escapeHtml(d.fatura.pdf_url)}" target="_blank">PDF</a></div>`;
+        }
+        html += `</div>`;
+    }
+
+    // ===== Konteyner tablosu (multi) =====
+    html += `<div class="detay-section"><h4>📦 Konteynerler (${d.containers.length})`;
+    if (!isClosed) {
+        html += ` <button class="btn btn-sm btn-primary" onclick="addContainerRow()" style="margin-left:0.5rem;background:#0EA5E9;">+ Konteyner Ekle</button>`;
+    }
+    html += `</h4>`;
+
+    if (!d.containers.length) {
+        html += `<div style="padding:1rem;text-align:center;color:var(--slate);">Henüz konteyner satırı yok.</div>`;
+    } else {
+        html += `<div style="overflow-x:auto;"><table class="kont-tbl">
+            <thead><tr>
+                <th>#</th><th>Konteyner</th><th>Tip/ISO</th><th>Durum</th>
+                <th>Mühür (Acente / Liman / Gümrük)</th>
+                <th class="text-right">Brüt</th><th class="text-right">Net</th><th class="text-right">Paket</th>
+                <th>Başla / Bitir</th><th>İşlemler</th>
+            </tr></thead><tbody>`;
+        d.containers.forEach(cc => {
+            html += renderContainerRow(cc, isClosed);
+        });
+        html += `</tbody></table></div>`;
+    }
+    html += `</div>`;
+
+    // ===== Tally kayıtları =====
+    if (d.tally_records && d.tally_records.length) {
+        html += `<div class="detay-section"><h4>🔍 Puantör Tespitleri (${d.tally_records.length})</h4>`;
+        html += `<table class="kont-tbl"><thead><tr><th>Zaman</th><th>Nokta</th><th>Puantör</th><th>Konteyner</th><th>Sayım</th><th>Hasar</th><th>Mühür</th><th>Foto</th></tr></thead><tbody>`;
+        d.tally_records.forEach(t => {
+            const z = new Date(t.zaman).toLocaleString('tr-TR', {dateStyle:'short',timeStyle:'short'});
+            const fotoCnt = (t.foto_urls || []).length;
+            const hasar = t.hasar_var === true ? '<span style="color:#DC2626;font-weight:600;">VAR</span>' : (t.hasar_var === false ? 'Yok' : '—');
+            html += `<tr>
+                <td style="font-size:0.75rem;color:var(--slate);">${z}</td>
+                <td>${escapeHtml(t.nokta)}</td>
+                <td>${escapeHtml(t.puantor)}</td>
+                <td style="font-family:monospace;">${escapeHtml(t.konteyner_no||'-')}</td>
+                <td>${t.sayim_adet ?? '-'} / ${t.brut_kg ? Number(t.brut_kg).toLocaleString('tr-TR')+' kg' : '-'}</td>
+                <td>${hasar}</td>
+                <td>${escapeHtml(t.muhur_durumu||'-')}</td>
+                <td class="text-right">${fotoCnt || '-'}</td>
+            </tr>`;
+        });
+        html += `</tbody></table></div>`;
+    }
+
+    document.getElementById('detayBody').innerHTML = html;
+}
+
+function renderContainerRow(cc, isClosed){
+    const id = cc.id;
+    const ed = !isClosed && cc.durum !== 'tamam';  // editable
+    const inp = (val, field, type='text') => ed
+        ? `<input class="kont-edit-input" type="${type}" value="${val == null ? '' : escapeHtml(String(val))}" data-cc="${id}" data-field="${field}">`
+        : `<span>${val == null ? '—' : escapeHtml(String(val))}</span>`;
+    const baslangicStr = cc.baslangic_at ? new Date(cc.baslangic_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}) : '—';
+    const bitisStr = cc.bitis_at ? new Date(cc.bitis_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}) : '—';
+
+    let aksiyon = '';
+    if (!isClosed) {
+        if (cc.durum === 'bekliyor') {
+            aksiyon += `<button class="btn-mini btn-mini-pri" onclick="setContainerDurum(${id},'dolduruluyor')">▶ Başlat</button> `;
+            aksiyon += `<button class="btn-mini btn-mini-danger" onclick="deleteContainer(${id})">×</button>`;
+        } else if (cc.durum === 'dolduruluyor') {
+            aksiyon += `<button class="btn-mini btn-mini-ok" onclick="setContainerDurum(${id},'tamam')">✓ Tamamla</button> `;
+            aksiyon += `<button class="btn-mini btn-mini-warn" onclick="setContainerDurum(${id},'hata')">⚠ Hata</button> `;
+            aksiyon += `<button class="btn-mini btn-mini-sec" onclick="saveContainerEdits(${id})">💾 Kaydet</button>`;
+        } else if (cc.durum === 'hata') {
+            aksiyon += `<button class="btn-mini btn-mini-pri" onclick="setContainerDurum(${id},'dolduruluyor')">↻ Tekrar</button>`;
+        }
+        // tamam durumda aksiyon yok (read-only)
+    }
+
+    return `<tr>
+        <td><b>${cc.sira_no}</b></td>
+        <td style="font-family:monospace;font-size:0.82rem;">${inp(cc.konteyner_no, 'konteyner_no')}</td>
+        <td>${escapeHtml(cc.konteyner_tipi||'')} ${cc.iso_kod ? '<small style="color:var(--slate);">'+escapeHtml(cc.iso_kod)+'</small>' : ''}</td>
+        <td><span class="kont-${cc.durum}">${escapeHtml(cc.durum)}</span></td>
+        <td style="font-size:0.78rem;">
+            <div>A: ${inp(cc.muhur_no_acente, 'muhur_no_acente')}</div>
+            <div>L: ${inp(cc.muhur_no_liman, 'muhur_no_liman')}</div>
+            <div>G: ${inp(cc.muhur_no_gumruk, 'muhur_no_gumruk')}</div>
+        </td>
+        <td class="text-right">${inp(cc.brut_kg, 'brut_kg', 'number')}</td>
+        <td class="text-right">${inp(cc.net_kg, 'net_kg', 'number')}</td>
+        <td class="text-right">${inp(cc.paket_sayisi, 'paket_sayisi', 'number')}</td>
+        <td style="font-size:0.75rem;color:var(--slate);">▶ ${baslangicStr}<br>✓ ${bitisStr}</td>
+        <td style="white-space:nowrap;">${aksiyon}</td>
+    </tr>`;
+}
+
+function _collectEdits(ccId){
+    const inputs = document.querySelectorAll(`input.kont-edit-input[data-cc="${ccId}"]`);
+    const payload = {};
+    inputs.forEach(i => {
+        const v = i.value.trim();
+        if (v === '') {
+            payload[i.dataset.field] = null;
+        } else if (i.type === 'number') {
+            const n = parseFloat(v);
+            payload[i.dataset.field] = isNaN(n) ? null : n;
+        } else {
+            payload[i.dataset.field] = i.dataset.field === 'konteyner_no' ? v.toUpperCase() : v;
+        }
+    });
+    return payload;
+}
+
+async function _patchContainer(ccId, body){
+    const r = await fetch(`/api/cfs/containers/${ccId}`, {
+        method:'PATCH',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = (typeof d.detail === 'string' ? d.detail : JSON.stringify(d.detail)); } catch {}
+        showAlert(msg, 'error');
+        return false;
+    }
+    return true;
+}
+
+async function setContainerDurum(ccId, yeniDurum){
+    const edits = _collectEdits(ccId);
+    edits.durum = yeniDurum;
+    if (yeniDurum === 'tamam') {
+        if (!edits.muhur_no_acente && !edits.muhur_no_liman) {
+            // edits boşsa mevcut muhur değeri olabilir, backend kontrol edecek
+        }
+    }
+    const ok = await _patchContainer(ccId, edits);
+    if (ok) {
+        showAlert(`Konteyner durumu: ${yeniDurum}`, 'success');
+        await openDetay(_detayId);  // refresh
+    }
+}
+
+async function saveContainerEdits(ccId){
+    const edits = _collectEdits(ccId);
+    if (Object.keys(edits).length === 0) {
+        showAlert('Değişiklik yok', 'error');
+        return;
+    }
+    const ok = await _patchContainer(ccId, edits);
+    if (ok) {
+        showAlert('Kaydedildi', 'success');
+        await openDetay(_detayId);
+    }
+}
+
+async function deleteContainer(ccId){
+    const r = await fetch(`/api/cfs/containers/${ccId}`, {method:'DELETE'});
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = d.detail; } catch {}
+        showAlert(msg, 'error');
+        return;
+    }
+    showAlert('Silindi', 'success');
+    await openDetay(_detayId);
+}
+
+// Inline form: yeni konteyner satırı eklerken küçük popover açar
+async function addContainerRow(){
+    // Inline form modal'i aç
+    const wrap = document.createElement('div');
+    wrap.id = '_addContWrap';
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;display:flex;align-items:center;justify-content:center;';
+    wrap.innerHTML = `<div class="card" style="max-width:420px;width:95%;">
+        <div class="card-header"><h3 style="margin:0;font-size:1rem;">Konteyner Ekle</h3>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('_addContWrap').remove()">X</button></div>
+        <div style="padding:1rem;">
+            <div class="form-group"><label class="form-label">Konteyner No (opsiyonel)</label>
+                <input id="_acKnt" class="form-input" style="text-transform:uppercase;font-family:monospace;"></div>
+            <div class="form-grid-2">
+                <div class="form-group"><label class="form-label">Tip</label>
+                    <select id="_acTip" class="form-select">
+                        <option value="">—</option><option>20</option><option>40</option><option>45</option>
+                    </select></div>
+                <div class="form-group"><label class="form-label">ISO Kod</label>
+                    <input id="_acIso" class="form-input" placeholder="22G1 / 42G1 / 45R1"></div>
+            </div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="_submitAddCont()" style="flex:1;background:#0EA5E9;">Ekle</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('_addContWrap').remove()">İptal</button>
+            </div>
+        </div></div>`;
+    document.body.appendChild(wrap);
+}
+
+async function _submitAddCont(){
+    const r = await fetch(`/api/cfs/requests/${_detayId}/containers`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+            konteyner_no: document.getElementById('_acKnt').value.trim().toUpperCase() || null,
+            konteyner_tipi: document.getElementById('_acTip').value || null,
+            iso_kod: document.getElementById('_acIso').value.trim() || null,
+        }),
+    });
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = d.detail; } catch {}
+        showAlert(msg, 'error');
+        return;
+    }
+    document.getElementById('_addContWrap').remove();
+    showAlert('Konteyner eklendi', 'success');
+    await openDetay(_detayId);
 }
 
 (async () => { await loadSahaPuantorleri(); loadList(); })();

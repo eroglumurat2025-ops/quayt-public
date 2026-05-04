@@ -184,7 +184,15 @@
                             <option value="muhure_acik">Mühür Açık</option>
                         </select>
                     </div>
-                    <div class="form-group"><label class="form-label">İlgili CFS Talep No</label><input type="number" class="form-input" id="fCfsId" placeholder="opsiyonel"></div>
+                    <div class="form-group"><label class="form-label">İlgili CFS Talep ID</label>
+                        <input type="number" class="form-input" id="fCfsId" placeholder="opsiyonel" onblur="loadCfsContainerOptions()">
+                    </div>
+                </div>
+                <div class="form-group"><label class="form-label">CFS Altındaki Konteyner (varsa)</label>
+                    <select class="form-select" id="fCfsContainerId">
+                        <option value="">— Önce CFS ID gir —</option>
+                    </select>
+                    <small style="color:var(--slate);font-size:0.75rem;">CFS multi-konteynerse hangi konteynerin tespiti olduğunu seç.</small>
                 </div>
                 <div class="section-title">Operasyonel Flag'ler</div>
                 <div style="font-size:0.85rem;display:flex;flex-wrap:wrap;gap:1rem;">
@@ -484,6 +492,11 @@ function submitNew(){
         const kg=parseFloat(document.getElementById('fNKg').value); if(!isNaN(kg)) payload.sayim_agirlik_kg=kg;
         const dt=document.getElementById('fNDurum').value; if(dt) payload.durum_tespit=dt;
         const cfsId=parseInt(document.getElementById('fCfsId').value); if(!isNaN(cfsId)) payload.cfs_request_id=cfsId;
+        const ccId=parseInt(document.getElementById('fCfsContainerId').value); if(!isNaN(ccId)) payload.cfs_container_id=ccId;
+        // Eğer cfs_container_id verildi ama cfs_request_id yoksa, container'dan bul
+        if (payload.cfs_container_id && !payload.cfs_request_id && _cfsContCache[payload.cfs_container_id]) {
+            payload.cfs_request_id = _cfsContCache[payload.cfs_container_id];
+        }
         ['Ilaclama','Yikama','Tamir','Numune'].forEach(k=>{
             const chk=document.getElementById('fFlag'+k);
             if(chk && chk.checked){
@@ -525,6 +538,36 @@ function submitNew(){
             showAlert('Kaydedildi','success');closeModal();loadList();
         })
         .catch(e=>showAlert('Hata: '+e.message,'error'));
+}
+
+// ============ CFS konteyner secici (Sprint 16 Faz II) ============
+let _cfsContCache = {};  // cc_id -> cfs_request_id
+
+async function loadCfsContainerOptions(){
+    const cfsId = parseInt(document.getElementById('fCfsId').value);
+    const sel = document.getElementById('fCfsContainerId');
+    if (!cfsId || isNaN(cfsId)) {
+        sel.innerHTML = '<option value="">— Önce CFS ID gir —</option>';
+        return;
+    }
+    try {
+        const r = await fetch(`/api/cfs/requests/${cfsId}/full`);
+        if (!r.ok) {
+            sel.innerHTML = `<option value="">CFS bulunamadi</option>`;
+            return;
+        }
+        const d = await r.json();
+        const list = d.containers || [];
+        if (!list.length) {
+            sel.innerHTML = '<option value="">— Bu CFS\'de konteyner satırı yok —</option>';
+            return;
+        }
+        list.forEach(c => { _cfsContCache[c.id] = c.cfs_request_id; });
+        sel.innerHTML = '<option value="">— Konteyner yok / genel —</option>' +
+            list.map(c => `<option value="${c.id}">#${c.sira_no} ${escapeHtml(c.konteyner_no || 'TBD')} (${escapeHtml(c.durum)})</option>`).join('');
+    } catch (e) {
+        sel.innerHTML = '<option value="">Hata</option>';
+    }
 }
 
 // ============ Tab toggle ============

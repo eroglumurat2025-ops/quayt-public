@@ -12,7 +12,8 @@ from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
-    Integer, String, Float, DateTime, Text, ForeignKey, Index,
+    Integer, String, Float, DateTime, Text, ForeignKey, Index, JSON,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -100,6 +101,12 @@ class CfsRequest(Base):
 
     container = relationship("Container")
     customer = relationship("Customer")
+    containers = relationship(
+        "CfsContainer",
+        back_populates="cfs_request",
+        cascade="all, delete-orphan",
+        order_by="CfsContainer.sira_no",
+    )
 
     __table_args__ = (
         Index("ix_cfs_durum_tarih", "durum", "talep_tarihi"),
@@ -107,3 +114,82 @@ class CfsRequest(Base):
 
     def __repr__(self):
         return f"<CFS {self.talep_no} {self.tip} {self.durum}>"
+
+
+# ============================================================
+# Sprint 16 Faz II — Multi-konteyner CFS yapisi
+# ============================================================
+
+
+class CfsContainer(Base):
+    """CFS talebi altindaki konteyner satiri.
+
+    1 CfsRequest = 1..N CfsContainer (BL'de 10 konteyner ic dolum gibi).
+    Her konteyner kendi durumu, muhuru, agirligi, fotosu, tally kayitlari
+    ile takip edilir.
+
+    Durum: bekliyor | dolduruluyor | tamam | hata
+    """
+    __tablename__ = "cfs_containers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("tenants.id", ondelete="RESTRICT"),
+        nullable=False, default=1, index=True,
+    )
+    cfs_request_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("cfs_requests.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    # Yard'da var olan konteynere link (3.sahis secili konteynerleri)
+    container_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("containers.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    sira_no: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    konteyner_no: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, index=True)
+    konteyner_tipi: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    iso_kod: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+
+    # Durum: bekliyor | dolduruluyor | tamam | hata
+    durum: Mapped[str] = mapped_column(
+        String(20), default="bekliyor", nullable=False, index=True
+    )
+
+    # Muhur numaralari
+    muhur_no_acente: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    muhur_no_liman: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    muhur_no_gumruk: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
+    # Tartim ve sayim
+    brut_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    net_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    paket_sayisi: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+
+    # Operasyon zamanlari
+    baslangic_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    bitis_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    # Multi-upload + esnek detay
+    foto_urls: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    belge_urls: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    detay: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=now_utc, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=now_utc, onupdate=now_utc
+    )
+
+    cfs_request = relationship("CfsRequest", back_populates="containers")
+    container = relationship("Container")
+
+    __table_args__ = (
+        UniqueConstraint("cfs_request_id", "sira_no", name="ux_cfsc_cfs_sira"),
+    )
+
+    def __repr__(self):
+        return f"<CfsContainer #{self.id} sira={self.sira_no} {self.konteyner_no} {self.durum}>"

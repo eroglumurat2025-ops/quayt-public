@@ -20,7 +20,7 @@ from app.models.anchor_zone import AnchorZone
 from app.models.container_interchange import ContainerInterchange
 from app.models.event_log import EventLog
 from app.models.arrival_request import ArrivalRequest
-from app.models.cfs import CfsRequest
+from app.models.cfs import CfsRequest, CfsContainer
 from app.models.liquid import LiquidTank, LiquidOperation
 from app.models.service_request import ServiceRequest, TallyRecord
 from app.models.page_visit import PageVisit
@@ -79,7 +79,7 @@ __all__ = [
     # Event Log (Faz 2B.6)
     "EventLog",
     # Faz 2C.1-5
-    "ArrivalRequest", "CfsRequest",
+    "ArrivalRequest", "CfsRequest", "CfsContainer",
     "LiquidTank", "LiquidOperation",
     "ServiceRequest", "TallyRecord",
     # Faz 2D

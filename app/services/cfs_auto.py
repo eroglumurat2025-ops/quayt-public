@@ -14,7 +14,9 @@ from typing import Optional
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
-from app.models import ServiceRequest, CfsRequest, Customer, User
+from app.models import (
+    ServiceRequest, CfsRequest, CfsContainer, Customer, User, Container,
+)
 
 
 # ServiceRequest.kategori -> CfsRequest.tip mapping
@@ -130,4 +132,74 @@ def auto_create_cfs_for_request(
     )
     db.add(cfs)
     db.flush()
+
+    # Sprint 16 Faz II — Multi-konteyner expand
+    expand_cfs_containers(db, sr, cfs)
     return cfs
+
+
+def expand_cfs_containers(
+    db: Session,
+    sr: ServiceRequest,
+    cfs: CfsRequest,
+) -> int:
+    """ServiceRequest -> CfsContainer satirlarini olustur.
+
+    Iki kaynaktan biri:
+      1) sr.secili_konteynerler (3.sahis): Container.id list -> her id icin satir
+         Mevcut konteynerden konteyner_no/iso_kod/tipi prefill
+      2) sr.konteyner_adet (Acente): N adet bos satir (sira_no 1..N)
+         konteyner_tipi/iso_kod talep alanlarindan ortak doldurulur
+
+    Idempotent: cfs zaten container'a sahipse atla.
+    Returns: olusturulan satir sayisi.
+    """
+    # Idempotency: zaten varsa atla
+    existing = (
+        db.query(CfsContainer)
+        .filter(CfsContainer.cfs_request_id == cfs.id)
+        .count()
+    )
+    if existing > 0:
+        return 0
+
+    created = 0
+
+    # 1) 3.sahis: secili_konteynerler list (Container.id'ler)
+    secili = sr.secili_konteynerler if isinstance(sr.secili_konteynerler, list) else None
+    if secili:
+        for sira, container_id in enumerate(secili, start=1):
+            cont = db.query(Container).filter(Container.id == container_id).first()
+            cc = CfsContainer(
+                tenant_id=cfs.tenant_id or 1,
+                cfs_request_id=cfs.id,
+                container_id=container_id if cont else None,
+                sira_no=sira,
+                konteyner_no=cont.konteyner_no if cont else None,
+                iso_kod=cont.iso_kod if cont else None,
+                konteyner_tipi=cont.tip if cont else None,
+                durum="bekliyor",
+            )
+            db.add(cc)
+            created += 1
+        db.flush()
+        return created
+
+    # 2) Acente: konteyner_adet -> N adet bos satir
+    adet = sr.konteyner_adet or 0
+    if adet > 0:
+        for sira in range(1, adet + 1):
+            cc = CfsContainer(
+                tenant_id=cfs.tenant_id or 1,
+                cfs_request_id=cfs.id,
+                sira_no=sira,
+                konteyner_tipi=sr.konteyner_tipi,
+                iso_kod=sr.iso_kod,
+                durum="bekliyor",
+            )
+            db.add(cc)
+            created += 1
+        db.flush()
+        return created
+
+    return 0

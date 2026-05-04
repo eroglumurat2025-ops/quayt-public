@@ -16,7 +16,7 @@ from app.database import get_db
 from app.auth import get_current_user, require_admin, require_operator
 from app.events import record_event
 from app.models import (
-    CfsRequest, LiquidTank, LiquidOperation,
+    CfsRequest, CfsContainer, LiquidTank, LiquidOperation,
     ServiceRequest, TallyRecord, Container, User,
 )
 
@@ -234,6 +234,7 @@ def cfs_start(
 @cfs_router.post("/requests/{req_id}/complete")
 def cfs_complete(
     req_id: int,
+    force: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_operator),
 ):
@@ -241,6 +242,26 @@ def cfs_complete(
     if not r: raise HTTPException(404, "CFS bulunamadi")
     if r.durum not in ("operasyonda", "onaylandi"):
         raise HTTPException(400, f"Tamamlamak icin operasyonda/onaylandi olmali")
+
+    # Sprint 16 Faz II — multi-konteyner: hepsi 'tamam' mi?
+    if not force:
+        bekleyen = (
+            db.query(CfsContainer)
+            .filter(CfsContainer.cfs_request_id == req_id)
+            .filter(CfsContainer.durum != "tamam")
+            .count()
+        )
+        if bekleyen > 0:
+            toplam = (
+                db.query(CfsContainer)
+                .filter(CfsContainer.cfs_request_id == req_id)
+                .count()
+            )
+            raise HTTPException(
+                400,
+                f"{bekleyen}/{toplam} konteyner henuz 'tamam' degil. "
+                f"Zorla tamamlamak icin ?force=true",
+            )
     r.durum = "tamamlandi"
     r.tamamlanma_tarihi = now_utc()
     record_event(
@@ -476,6 +497,376 @@ def cfs_reject(
     )
     db.commit(); db.refresh(r)
     return _cfs_resp(r)
+
+
+# ============================================================
+# Sprint 16 Faz II — Multi-konteyner CFS (CfsContainer)
+# ============================================================
+
+
+def _cc_resp(cc: CfsContainer) -> dict:
+    """CfsContainer JSON serializer."""
+    return {
+        "id": cc.id,
+        "cfs_request_id": cc.cfs_request_id,
+        "container_id": cc.container_id,
+        "sira_no": cc.sira_no,
+        "konteyner_no": cc.konteyner_no,
+        "konteyner_tipi": cc.konteyner_tipi,
+        "iso_kod": cc.iso_kod,
+        "durum": cc.durum,
+        "muhur_no_acente": cc.muhur_no_acente,
+        "muhur_no_liman": cc.muhur_no_liman,
+        "muhur_no_gumruk": cc.muhur_no_gumruk,
+        "brut_kg": cc.brut_kg,
+        "net_kg": cc.net_kg,
+        "paket_sayisi": cc.paket_sayisi,
+        "baslangic_at": cc.baslangic_at.isoformat() if cc.baslangic_at else None,
+        "bitis_at": cc.bitis_at.isoformat() if cc.bitis_at else None,
+        "foto_urls": cc.foto_urls or [],
+        "belge_urls": cc.belge_urls or [],
+        "detay": cc.detay or {},
+        "notlar": cc.notlar,
+    }
+
+
+@cfs_router.get("/requests/{req_id}/full")
+def cfs_full(
+    req_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """CFS detayi: talep + konteynerler + tally + service_request +
+    tahakkuk + fatura. Tek istekte tum operasyon detayi.
+
+    Tamamlanmis/iptal CFS'lerde de calisir (read-only kullanim).
+    """
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "CFS bulunamadi")
+
+    # Konteyner satirlari
+    containers = (
+        db.query(CfsContainer)
+        .filter(CfsContainer.cfs_request_id == req_id)
+        .order_by(CfsContainer.sira_no)
+        .all()
+    )
+
+    # Tally kayitlari (cfs_request_id'a bagli)
+    tallies = (
+        db.query(TallyRecord)
+        .filter(TallyRecord.cfs_request_id == req_id)
+        .order_by(desc(TallyRecord.zaman))
+        .all()
+    )
+
+    # Service request
+    sr = None
+    if r.service_request_id:
+        sr_row = db.query(ServiceRequest).filter(
+            ServiceRequest.id == r.service_request_id
+        ).first()
+        if sr_row:
+            sr = {
+                "id": sr_row.id,
+                "talep_no": sr_row.talep_no,
+                "kategori": sr_row.kategori,
+                "baslik": sr_row.baslik,
+                "bl_no": sr_row.bl_no,
+                "yuk_cinsi": sr_row.yuk_cinsi,
+                "paketleme_tipi": sr_row.paketleme_tipi,
+                "tonaj_kg": sr_row.tonaj_kg,
+                "kap_adet": sr_row.kap_adet,
+                "konteyner_adet": sr_row.konteyner_adet,
+                "iletisim_adi": sr_row.iletisim_adi,
+            }
+
+    # Tahakkuk + fatura: CalculationItem.kaynak_tip='cfs' + kaynak_id=cfs.id
+    tahakkuk = None
+    fatura = None
+    try:
+        from app.models import Calculation, CalculationItem, Invoice
+        ci = (
+            db.query(CalculationItem)
+            .filter(CalculationItem.kaynak_tip == "cfs")
+            .filter(CalculationItem.kaynak_id == req_id)
+            .order_by(desc(CalculationItem.id))
+            .first()
+        )
+        if ci:
+            calc = db.query(Calculation).filter(
+                Calculation.id == ci.calculation_id
+            ).first()
+            if calc:
+                tahakkuk = {
+                    "id": calc.id,
+                    "ref_no": calc.ref_no,
+                    "durum": calc.durum,
+                    "tutar_usd": calc.genel_toplam_usd,
+                }
+                inv = (
+                    db.query(Invoice)
+                    .filter(Invoice.calculation_id == calc.id)
+                    .first()
+                )
+                if inv:
+                    fatura = {
+                        "id": inv.id,
+                        "fatura_no": inv.fatura_no,
+                        "tutar_tl": inv.genel_toplam_tl,
+                        "tutar_usd": inv.genel_toplam_usd,
+                        "pdf_url": f"/api/invoices/{inv.id}/pdf",
+                    }
+    except Exception:
+        pass
+
+    # Tally serializer (sadeleştirilmiş)
+    def _t(t):
+        return {
+            "id": t.id, "nokta": t.nokta,
+            "konteyner_no": t.konteyner_no,
+            "cfs_container_id": t.cfs_container_id,
+            "sayim_adet": t.sayim_adet,
+            "sayim_agirlik_kg": t.sayim_agirlik_kg,
+            "brut_kg": t.brut_kg,
+            "durum_tespit": t.durum_tespit,
+            "hasar_var": t.hasar_var,
+            "muhur_durumu": t.muhur_durumu,
+            "puantor": t.puantor,
+            "zaman": t.zaman.isoformat(),
+            "foto_urls": t.foto_urls or [],
+            "notlar": t.notlar,
+        }
+
+    return {
+        "cfs": _cfs_resp(r),
+        "containers": [_cc_resp(c) for c in containers],
+        "tally_records": [_t(t) for t in tallies],
+        "service_request": sr,
+        "tahakkuk": tahakkuk,
+        "fatura": fatura,
+        "ozet": {
+            "toplam_konteyner": len(containers),
+            "tamamlanan": sum(1 for c in containers if c.durum == "tamam"),
+            "dolduruluyor": sum(1 for c in containers if c.durum == "dolduruluyor"),
+            "bekleyen": sum(1 for c in containers if c.durum == "bekliyor"),
+            "hatali": sum(1 for c in containers if c.durum == "hata"),
+            "toplam_brut_kg": sum((c.brut_kg or 0) for c in containers),
+            "toplam_paket": sum((c.paket_sayisi or 0) for c in containers),
+        },
+    }
+
+
+class CfsContainerCreate(BaseModel):
+    konteyner_no: Optional[str] = Field(default=None, max_length=20)
+    konteyner_tipi: Optional[str] = Field(default=None, max_length=10)
+    iso_kod: Optional[str] = Field(default=None, max_length=10)
+    container_id: Optional[int] = None  # yard'da var olan
+    sira_no: Optional[int] = Field(default=None, ge=1)
+
+
+@cfs_router.post("/requests/{req_id}/containers", status_code=201)
+def cfs_container_add(
+    req_id: int,
+    data: CfsContainerCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """CFS'e manuel olarak konteyner satiri ekle.
+
+    CFS tamamlandi/iptal/reddedildi durumda olamaz.
+    sira_no verilmezse mevcut max + 1 atanir.
+    """
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "CFS bulunamadi")
+    if r.durum in ("tamamlandi", "iptal", "reddedildi"):
+        raise HTTPException(
+            400, f"{r.durum} durumdaki CFS'e konteyner eklenemez"
+        )
+
+    # sira_no
+    if data.sira_no:
+        sira = data.sira_no
+        # cakisma kontrolu
+        clash = (
+            db.query(CfsContainer)
+            .filter(CfsContainer.cfs_request_id == req_id)
+            .filter(CfsContainer.sira_no == sira)
+            .first()
+        )
+        if clash:
+            raise HTTPException(400, f"sira_no {sira} zaten mevcut")
+    else:
+        from sqlalchemy import func as sa_func
+        max_sira = (
+            db.query(sa_func.coalesce(sa_func.max(CfsContainer.sira_no), 0))
+            .filter(CfsContainer.cfs_request_id == req_id)
+            .scalar()
+        )
+        sira = (max_sira or 0) + 1
+
+    # container_id verildiyse yard'dan prefill
+    konteyner_no = data.konteyner_no
+    iso_kod = data.iso_kod
+    konteyner_tipi = data.konteyner_tipi
+    if data.container_id:
+        cont = db.query(Container).filter(Container.id == data.container_id).first()
+        if cont:
+            konteyner_no = konteyner_no or cont.konteyner_no
+            iso_kod = iso_kod or cont.iso_kod
+            konteyner_tipi = konteyner_tipi or cont.tip
+
+    cc = CfsContainer(
+        tenant_id=r.tenant_id or 1,
+        cfs_request_id=req_id,
+        container_id=data.container_id,
+        sira_no=sira,
+        konteyner_no=(konteyner_no or "").upper() or None,
+        konteyner_tipi=konteyner_tipi,
+        iso_kod=iso_kod,
+        durum="bekliyor",
+    )
+    db.add(cc)
+    db.commit()
+    db.refresh(cc)
+
+    record_event(
+        db, tip="cfs.container_added",
+        mesaj=f"CFS {r.talep_no} -> kont #{sira} ({konteyner_no or 'TBD'})",
+        entity_tipi="cfs_container", entity_id=cc.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit()
+    return _cc_resp(cc)
+
+
+class CfsContainerPatch(BaseModel):
+    konteyner_no: Optional[str] = Field(default=None, max_length=20)
+    konteyner_tipi: Optional[str] = Field(default=None, max_length=10)
+    iso_kod: Optional[str] = Field(default=None, max_length=10)
+    durum: Optional[str] = Field(
+        default=None,
+        pattern="^(bekliyor|dolduruluyor|tamam|hata)$",
+    )
+    muhur_no_acente: Optional[str] = Field(default=None, max_length=50)
+    muhur_no_liman: Optional[str] = Field(default=None, max_length=50)
+    muhur_no_gumruk: Optional[str] = Field(default=None, max_length=50)
+    brut_kg: Optional[float] = Field(default=None, ge=0)
+    net_kg: Optional[float] = Field(default=None, ge=0)
+    paket_sayisi: Optional[int] = Field(default=None, ge=0)
+    foto_urls: Optional[list] = None
+    belge_urls: Optional[list] = None
+    detay: Optional[dict] = None
+    notlar: Optional[str] = None
+
+
+@cfs_router.patch("/containers/{cc_id}")
+def cfs_container_patch(
+    cc_id: int,
+    data: CfsContainerPatch,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """CFS konteyner satirini guncelle.
+
+    Durum gecisleri:
+      bekliyor    -> dolduruluyor: baslangic_at otomatik set
+      dolduruluyor -> tamam:        bitis_at otomatik set
+                                    + muhur (acente VEYA liman) zorunlu
+      * -> hata: serbest
+    """
+    cc = db.query(CfsContainer).filter(CfsContainer.id == cc_id).first()
+    if not cc:
+        raise HTTPException(404, "CFS konteyneri bulunamadi")
+
+    # CFS durum kontrolu
+    cfs = db.query(CfsRequest).filter(CfsRequest.id == cc.cfs_request_id).first()
+    if cfs and cfs.durum in ("tamamlandi", "iptal", "reddedildi"):
+        raise HTTPException(
+            400, f"CFS {cfs.durum} durumda — konteyner guncellenemez"
+        )
+
+    payload = data.model_dump(exclude_unset=True)
+    eski_durum = cc.durum
+
+    # Durum gecisi yan etkileri
+    if "durum" in payload:
+        yeni_durum = payload["durum"]
+        if eski_durum == "bekliyor" and yeni_durum == "dolduruluyor":
+            cc.baslangic_at = now_utc()
+        elif yeni_durum == "tamam":
+            # En az bir muhur verilmis olmali (mevcut + payload kombine)
+            muhur_acente = payload.get("muhur_no_acente", cc.muhur_no_acente)
+            muhur_liman = payload.get("muhur_no_liman", cc.muhur_no_liman)
+            if not (muhur_acente or muhur_liman):
+                raise HTTPException(
+                    400, "Tamam icin en az bir muhur (acente veya liman) gerekli"
+                )
+            cc.bitis_at = now_utc()
+        cc.durum = yeni_durum
+        del payload["durum"]
+
+    # Geri kalan alanlar
+    for k, v in payload.items():
+        if k == "konteyner_no" and v:
+            v = v.upper()
+        setattr(cc, k, v)
+
+    db.commit()
+    db.refresh(cc)
+
+    if eski_durum != cc.durum:
+        record_event(
+            db, tip="cfs.container_durum",
+            mesaj=(
+                f"CFS kont #{cc.sira_no} ({cc.konteyner_no or 'TBD'}): "
+                f"{eski_durum} -> {cc.durum}"
+            ),
+            entity_tipi="cfs_container", entity_id=cc.id,
+            kullanici=current_user.kullanici_adi,
+            seviye="success" if cc.durum == "tamam" else "info",
+        )
+        db.commit()
+
+    return _cc_resp(cc)
+
+
+@cfs_router.delete("/containers/{cc_id}", status_code=204)
+def cfs_container_delete(
+    cc_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """CFS konteyner satirini sil.
+
+    Sadece bekliyor durumda olan konteynerler silinebilir.
+    CFS operasyonda/duraklatildi degilse silmek tehlikeli olabilir,
+    yine de bekliyor durumdaysa izin veriyoruz.
+    """
+    cc = db.query(CfsContainer).filter(CfsContainer.id == cc_id).first()
+    if not cc:
+        raise HTTPException(404, "CFS konteyneri bulunamadi")
+    if cc.durum != "bekliyor":
+        raise HTTPException(
+            400, f"Sadece 'bekliyor' durumdaki konteyner silinebilir, "
+                 f"mevcut: {cc.durum}"
+        )
+    cfs_id = cc.cfs_request_id
+    sira = cc.sira_no
+    konteyner_no = cc.konteyner_no
+    db.delete(cc)
+    db.commit()
+
+    record_event(
+        db, tip="cfs.container_removed",
+        mesaj=f"CFS kont #{sira} ({konteyner_no or 'TBD'}) silindi",
+        entity_tipi="cfs_request", entity_id=cfs_id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit()
+    return None
 
 
 # ============================================================
@@ -1048,6 +1439,7 @@ class TallyCreate(BaseModel):
     konteyner_no: Optional[str] = Field(default=None, max_length=20)
     arrival_request_id: Optional[int] = None
     cfs_request_id: Optional[int] = None
+    cfs_container_id: Optional[int] = None  # Sprint 16 Faz II — multi-konteyner
     sayim_adet: Optional[int] = Field(default=None, ge=0)
     sayim_agirlik_kg: Optional[float] = Field(default=None, ge=0)
     durum_tespit: Optional[str] = Field(default=None, max_length=50)
@@ -1113,6 +1505,7 @@ def _tally_resp(t: TallyRecord) -> dict:
         "id": t.id, "nokta": t.nokta,
         "container_id": t.container_id, "konteyner_no": t.konteyner_no,
         "arrival_request_id": t.arrival_request_id, "cfs_request_id": t.cfs_request_id,
+        "cfs_container_id": t.cfs_container_id,
         "sayim_adet": t.sayim_adet, "sayim_agirlik_kg": t.sayim_agirlik_kg,
         "durum_tespit": t.durum_tespit, "notlar": t.notlar,
         "fotograf_url": t.fotograf_url,

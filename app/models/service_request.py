@@ -185,6 +185,11 @@ class TallyRecord(Base):
     cfs_request_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("cfs_requests.id"), nullable=True, index=True
     )
+    # Sprint 16 Faz II — multi-konteyner CFS: hangi konteyner satirina bagli
+    cfs_container_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("cfs_containers.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
 
     # Sayim: paket adet, agirlik, durum, vs
     sayim_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
