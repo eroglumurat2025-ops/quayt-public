@@ -61,6 +61,7 @@
     <button class="portal-tab" data-pane="approvals">✅ Onay Bekleyen <span id="approvalsBadge" style="display:none; background:#DC2626; color:white; padding:0.1rem 0.45rem; border-radius:10px; font-size:0.7rem; margin-left:0.25rem;">0</span></button>
     <button class="portal-tab" data-pane="requests">📩 Taleplerim</button>
     <button class="portal-tab" data-pane="containers">📦 Konteynerler</button>
+    <button class="portal-tab" data-pane="kontSorgu">🔍 Konteyner Sorgu</button>
     <button class="portal-tab" data-pane="calcs">📋 Hesaplar</button>
     <button class="portal-tab" data-pane="invoices">🧾 Tahakkuklar</button>
     <button class="portal-tab" data-pane="payments">💳 Tahsilatlar</button>
@@ -387,6 +388,22 @@
     <div id="paymentsBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
 
+<!-- Sprint 16 Faz IV — Konteyner Sorgu (acente/3.sahis kendi konteynerleri) -->
+<div id="pane-kontSorgu" class="portal-pane">
+    <div style="background:white;border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:1rem;">
+        <p style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--slate);">
+            Konteynerinizin kapı, gemi, yard, CFS, puantör tüm hareketlerini satır satır görün.
+            <b>Tahakkuk/fatura bilgisi yer almaz</b> — sadece operasyonel hareketler.
+        </p>
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <input id="ks_input" placeholder="Konteyner No (örn TCLU1234567)" autocomplete="off"
+                   style="flex:1;min-width:200px;padding:0.55rem;border:1px solid var(--border);border-radius:6px;font-family:monospace;text-transform:uppercase;font-size:0.95rem;">
+            <button class="btn btn-primary" onclick="kontSorgula()" style="background:#0EA5E9;">Sorgula</button>
+        </div>
+    </div>
+    <div id="ks_result"></div>
+</div>
+
 <script>
 function escapeHtml(s) {
     return (s || '').toString()
@@ -520,6 +537,55 @@ async function loadContainers() {
         document.getElementById('containersBody').innerHTML = '<div class="empty-state">Hata</div>';
     }
 }
+
+// Sprint 16 Faz IV — Konteyner sorgu
+async function kontSorgula(){
+    const knt = document.getElementById('ks_input').value.trim().toUpperCase();
+    if (!knt) return;
+    const out = document.getElementById('ks_result');
+    out.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    const r = await fetch(`/api/konteyner-sorgu/${encodeURIComponent(knt)}`);
+    if (r.status === 404) {
+        out.innerHTML = '<div class="empty-state" style="color:#92400E;background:#FEF3C7;border-radius:6px;padding:1rem;">Bu konteyner kayıtlarınızda bulunamadı.</div>';
+        return;
+    }
+    if (!r.ok) {
+        out.innerHTML = `<div class="empty-state" style="color:#DC2626;">Hata: ${r.status}</div>`;
+        return;
+    }
+    const d = await r.json();
+    let html = '';
+    if (d.container) {
+        const c = d.container;
+        html += `<div style="background:#F0F9FF;padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.9rem;">
+            <b>${escapeHtml(c.konteyner_no)}</b>${c.iso_kod?' · '+escapeHtml(c.iso_kod):''}${c.tip?' · '+escapeHtml(c.tip):''} · Durum: <b>${escapeHtml(c.durum||'?')}</b>
+        </div>`;
+    }
+    const oz = d.ozet || {};
+    html += `<div style="margin-bottom:0.5rem;font-size:0.85rem;color:var(--slate);">Toplam <b>${oz.toplam}</b> olay</div>`;
+
+    if (!d.events.length) {
+        html += '<div class="empty-state">Olay yok.</div>';
+    } else {
+        html += '<table style="width:100%;font-size:0.85rem;background:white;border:1px solid var(--border);border-radius:6px;overflow:hidden;"><thead><tr style="background:#F9FAFB;"><th style="padding:0.5rem;">Zaman</th><th>Kategori</th><th>Olay</th><th>Lokasyon</th><th>Kullanıcı</th></tr></thead><tbody>';
+        d.events.forEach(e => {
+            const z = e.zaman ? new Date(e.zaman).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}) : '—';
+            html += `<tr style="border-top:1px solid var(--border);">
+                <td style="padding:0.4rem;font-size:0.78rem;color:var(--slate);">${z}</td>
+                <td><span style="display:inline-block;padding:0.1rem 0.4rem;border-radius:3px;background:#E0E7FF;color:#3730A3;font-size:0.72rem;font-weight:600;">${e.icon} ${escapeHtml(e.kategori)}</span></td>
+                <td>${escapeHtml(e.aciklama)}</td>
+                <td style="font-size:0.78rem;color:var(--slate);">${escapeHtml(e.lokasyon || '—')}</td>
+                <td style="font-size:0.78rem;color:var(--slate);">${escapeHtml(e.kullanici || '—')}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+    }
+    out.innerHTML = html;
+}
+
+document.addEventListener('keypress', e => {
+    if (e.target && e.target.id === 'ks_input' && e.key === 'Enter') kontSorgula();
+});
 
 async function loadPayments() {
     try {

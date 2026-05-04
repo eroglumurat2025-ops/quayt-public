@@ -938,6 +938,17 @@ def puantor_page(request: Request):
     return templates.TemplateResponse(request=request, name="puantor.html", context={})
 
 
+# Sprint 16 Faz IV — Konteyner sorgu + raporlar
+@router.get("/konteyner-sorgu", response_class=HTMLResponse)
+def konteyner_sorgu_page(request: Request):
+    return templates.TemplateResponse(request=request, name="konteyner_sorgu.html", context={})
+
+
+@router.get("/raporlar", response_class=HTMLResponse)
+def raporlar_page(request: Request):
+    return templates.TemplateResponse(request=request, name="raporlar.html", context={})
+
+
 @router.get("/portal", response_class=HTMLResponse)
 def portal_page(request: Request, db: Session = Depends(get_db)):
     from app.auth import get_current_user_optional

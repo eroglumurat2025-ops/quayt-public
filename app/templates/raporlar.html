@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Raporlar — Quayt{% endblock %}
+{% block content %}
+<style>
+.filt{background:white;border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:1rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;}
+.filt label{font-size:0.85rem;color:var(--slate);}
+.filt input{padding:0.4rem;border:1px solid var(--border);border-radius:4px;}
+.r-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
+.r-card{background:white;border:1px solid var(--border);border-radius:8px;padding:1rem;}
+.r-card h3{margin:0 0 0.5rem;font-size:0.95rem;color:var(--ocean);}
+.r-line{display:flex;justify-content:space-between;padding:0.3rem 0;border-bottom:1px dashed var(--border);font-size:0.88rem;}
+.r-line:last-child{border-bottom:none;}
+.r-line b{color:var(--ocean);}
+.big-num{font-size:2rem;font-weight:700;color:var(--ocean);}
+</style>
+
+<div class="page-header">
+    <div><h1 class="page-title">📊 Raporlar — Toplam Özet</h1>
+    <p class="page-subtitle">Operasyonel sayılar (tahakkuk dahil değil — sadece hareket)</p></div>
+</div>
+
+<div class="filt">
+    <label>Başlangıç:</label>
+    <input id="fBas" type="date">
+    <label>Bitiş:</label>
+    <input id="fBit" type="date">
+    <button class="btn btn-primary" onclick="yukle()">Filtrele</button>
+    <button class="btn btn-secondary" onclick="bugun()">Bugün</button>
+    <button class="btn btn-secondary" onclick="buAy()">Bu ay</button>
+    <button class="btn btn-secondary" onclick="buYil()">Bu yıl</button>
+    <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.25rem;">
+        Tarih boş bırakılırsa tüm dönem. Acente/3.şahıs kullanıcılar sadece kendi kayıtlarını görür.
+    </small>
+</div>
+
+<div id="result"><div style="padding:2rem;text-align:center;color:var(--slate);">Yükleniyor...</div></div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtDate(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${dd}`;}
+
+function bugun(){const t=new Date();document.getElementById('fBas').value=fmtDate(t);document.getElementById('fBit').value=fmtDate(t);yukle();}
+function buAy(){const t=new Date();const ilk=new Date(t.getFullYear(),t.getMonth(),1);document.getElementById('fBas').value=fmtDate(ilk);document.getElementById('fBit').value=fmtDate(t);yukle();}
+function buYil(){const t=new Date();const ilk=new Date(t.getFullYear(),0,1);document.getElementById('fBas').value=fmtDate(ilk);document.getElementById('fBit').value=fmtDate(t);yukle();}
+
+async function yukle(){
+    const params = new URLSearchParams();
+    const bas = document.getElementById('fBas').value;
+    const bit = document.getElementById('fBit').value;
+    if (bas) params.set('baslangic', bas);
+    if (bit) params.set('bitis', bit);
+    const r = await fetch('/api/raporlar/ozet?' + params.toString());
+    if (!r.ok) {
+        document.getElementById('result').innerHTML = '<div style="padding:2rem;text-align:center;color:#DC2626;">Yüklenemedi</div>';
+        return;
+    }
+    const d = await r.json();
+    render(d);
+}
+
+function render(d){
+    const km = d.is_musteri ? '<small style="color:#0EA5E9;"> (Sadece kendi kayıtlarınız)</small>' : '';
+    let html = `<div class="r-grid">`;
+
+    // Konteyner
+    html += `<div class="r-card">
+        <h3>📦 Konteyner Stok</h3>
+        <div class="big-num">${d.konteyner.toplam}</div>
+        <div class="r-line"><span>Dolu</span><b>${d.konteyner.dolu}</b></div>
+        <div class="r-line"><span>Boş</span><b>${d.konteyner.bos}</b></div>
+    </div>`;
+
+    // Kapı event
+    html += `<div class="r-card">
+        <h3>🚪 Kapı Hareket</h3>
+        <div class="big-num">${d.kapi_event.toplam}</div>
+        <div class="r-line"><span>Giriş (gate-in)</span><b>${d.kapi_event.gate_in}</b></div>
+        <div class="r-line"><span>Çıkış (gate-out)</span><b>${d.kapi_event.gate_out}</b></div>
+    </div>`;
+
+    // CFS
+    html += `<div class="r-card">
+        <h3>📥 CFS Talepler</h3>
+        <div class="big-num">${d.cfs.toplam}</div>
+        <div class="r-line"><span>Aktif</span><b>${d.cfs.aktif}</b></div>
+        <div class="r-line"><span>Kapalı</span><b>${d.cfs.kapali}</b></div>`;
+    Object.entries(d.cfs.tip_bazli).forEach(([k, v]) => {
+        if (v > 0) html += `<div class="r-line"><span>${escapeHtml(k)}</span><b>${v}</b></div>`;
+    });
+    html += `</div>`;
+
+    // Service Request
+    html += `<div class="r-card">
+        <h3>📋 Talepler (kategori bazlı)</h3>
+        <div class="big-num">${d.service_request.toplam}</div>`;
+    const sr_kats = d.service_request.kategori_bazli || {};
+    Object.entries(sr_kats).forEach(([k, v]) => {
+        html += `<div class="r-line"><span>${escapeHtml(k)}</span><b>${v}</b></div>`;
+    });
+    html += `</div>`;
+
+    // Work Order
+    if (!d.is_musteri) {
+        html += `<div class="r-card">
+            <h3>🛠 İş Emirleri</h3>
+            <div class="big-num">${d.work_order.toplam}</div>
+        </div>`;
+    }
+
+    html += `</div>`;
+    html += `<div style="margin-top:1rem;font-size:0.82rem;color:var(--slate);">
+        Dönem: ${d.donem.baslangic || 'başlangıç yok'} — ${d.donem.bitis || 'bitiş yok'}${km}
+    </div>`;
+    html += `<div style="margin-top:1rem;">
+        <a href="/konteyner-sorgu" class="btn btn-primary" style="text-decoration:none;background:#0EA5E9;">🔍 Konteyner Sorgu</a>
+    </div>`;
+    document.getElementById('result').innerHTML = html;
+}
+
+yukle();
+</script>
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Konteyner Sorgu — Quayt{% endblock %}
+{% block content %}
+<style>
+.search-box{background:white;border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:1rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;}
+.search-box input{padding:0.6rem;font-family:monospace;font-size:1rem;text-transform:uppercase;flex:1;min-width:200px;border:1px solid var(--border);border-radius:6px;}
+.cont-info{background:#F0F9FF;border-left:4px solid #0EA5E9;padding:0.75rem 1rem;margin-bottom:1rem;border-radius:4px;font-size:0.9rem;}
+.cont-info b{color:#075985;}
+.kategori-filter{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1rem;}
+.kfb{padding:0.3rem 0.8rem;border:1px solid var(--border);background:white;border-radius:20px;cursor:pointer;font-size:0.82rem;}
+.kfb.active{background:var(--ocean);color:white;border-color:var(--ocean);}
+.event-row{display:flex;gap:0.75rem;padding:0.6rem;border-bottom:1px solid var(--border);align-items:flex-start;}
+.event-row:hover{background:#F9FAFB;}
+.event-icon{font-size:1.4rem;flex-shrink:0;width:36px;text-align:center;}
+.event-time{font-size:0.78rem;color:var(--slate);min-width:130px;flex-shrink:0;}
+.event-body{flex:1;}
+.event-title{font-weight:600;font-size:0.92rem;}
+.event-meta{font-size:0.78rem;color:var(--slate);margin-top:0.15rem;}
+.kat-badge{display:inline-block;padding:0.1rem 0.45rem;border-radius:3px;font-size:0.7rem;font-weight:600;margin-right:0.4rem;}
+.kat-kapi{background:#FEF3C7;color:#92400E;}
+.kat-gemi{background:#DBEAFE;color:#1E40AF;}
+.kat-yard{background:#D1FAE5;color:#065F46;}
+.kat-cfs{background:#E0E7FF;color:#3730A3;}
+.kat-tartim{background:#F3E8FF;color:#6B21A8;}
+.kat-tally{background:#CFFAFE;color:#155E75;}
+.kat-talep{background:#FED7AA;color:#9A3412;}
+.kat-bekleme{background:#FEE2E2;color:#991B1B;}
+.kat-muhur_kontrol{background:#E0F2FE;color:#075985;}
+.kat-diger{background:#F3F4F6;color:#374151;}
+.empty{padding:3rem 1rem;text-align:center;color:var(--slate);}
+.ozet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.5rem;margin-bottom:1rem;}
+.ozet-card{background:white;border:1px solid var(--border);border-radius:6px;padding:0.6rem;text-align:center;}
+.ozet-card .num{font-size:1.4rem;font-weight:700;color:var(--ocean);}
+.ozet-card .lbl{font-size:0.75rem;color:var(--slate);text-transform:uppercase;}
+</style>
+
+<div class="page-header">
+    <div><h1 class="page-title">🔍 Konteyner Sorgu</h1>
+    <p class="page-subtitle">Konteynerin tüm yaşam döngüsü olayları (kapı, gemi, yard, CFS, tally, vb.) — kronolojik sırada</p></div>
+</div>
+
+<div class="search-box">
+    <input id="kontInput" placeholder="Konteyner numarası — örn TCLU1234567" autocomplete="off">
+    <button class="btn btn-primary" onclick="ara()">Sorgula</button>
+    <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.4rem;">
+        Tahakkuk/fatura bilgisi yer almaz — sadece operasyonel hareketler.
+    </small>
+</div>
+
+<div id="result"></div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+let _events = [];
+let _aktifKategori = null;
+
+async function ara(){
+    const knt = document.getElementById('kontInput').value.trim().toUpperCase();
+    if (!knt) return;
+    document.getElementById('result').innerHTML = '<div class="empty">Yükleniyor...</div>';
+    const r = await fetch(`/api/konteyner-sorgu/${encodeURIComponent(knt)}`);
+    if (r.status === 404) {
+        document.getElementById('result').innerHTML = '<div class="empty">Bu konteynerle ilgili kayıt bulunamadı.</div>';
+        return;
+    }
+    if (!r.ok) {
+        document.getElementById('result').innerHTML = `<div class="empty" style="color:#DC2626;">Hata: ${r.status}</div>`;
+        return;
+    }
+    const d = await r.json();
+    _events = d.events || [];
+    _aktifKategori = null;
+    render(d);
+}
+
+function render(d){
+    let html = '';
+
+    // Container kartı
+    if (d.container) {
+        const c = d.container;
+        html += `<div class="cont-info">
+            <b>${escapeHtml(c.konteyner_no)}</b>
+            ${c.iso_kod ? ' · ' + escapeHtml(c.iso_kod) : ''}
+            ${c.tip ? ' · ' + escapeHtml(c.tip) : ''}
+            ${c.sinif ? ' · ' + escapeHtml(c.sinif) : ''}
+            · Durum: <b>${escapeHtml(c.durum || '?')}</b>
+            ${c.muhur_no ? ' · Mühür: ' + escapeHtml(c.muhur_no) : ''}
+            ${c.cargo_description ? '<br><small>Yük: ' + escapeHtml(c.cargo_description) + '</small>' : ''}
+        </div>`;
+    } else {
+        html += `<div class="cont-info" style="background:#FEF3C7;border-color:#F59E0B;">
+            <b>${escapeHtml(d.konteyner_no)}</b> — Konteyner ana kaydı yok, sadece olaylar gösteriliyor.
+        </div>`;
+    }
+
+    // Özet
+    const oz = d.ozet || {};
+    html += `<div class="ozet-grid">
+        <div class="ozet-card"><div class="num">${oz.toplam || 0}</div><div class="lbl">Toplam olay</div></div>`;
+    Object.entries(oz.kategoriler || {}).forEach(([k, v]) => {
+        html += `<div class="ozet-card"><div class="num">${v}</div><div class="lbl">${escapeHtml(k)}</div></div>`;
+    });
+    html += `</div>`;
+
+    // Kategori filtreleri
+    const kats = Object.keys(oz.kategoriler || {});
+    if (kats.length) {
+        html += `<div class="kategori-filter">
+            <button class="kfb active" onclick="filtreKategori(null)">Tümü (${oz.toplam})</button>`;
+        kats.forEach(k => {
+            html += `<button class="kfb" onclick="filtreKategori('${escapeHtml(k)}')">${escapeHtml(k)} (${oz.kategoriler[k]})</button>`;
+        });
+        html += `</div>`;
+    }
+
+    // Event listesi
+    html += `<div id="eventList" style="background:white;border:1px solid var(--border);border-radius:8px;"></div>`;
+
+    document.getElementById('result').innerHTML = html;
+    renderEvents();
+}
+
+function filtreKategori(k){
+    _aktifKategori = k;
+    document.querySelectorAll('.kfb').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    renderEvents();
+}
+
+function renderEvents(){
+    const list = document.getElementById('eventList');
+    if (!list) return;
+    let evs = _events;
+    if (_aktifKategori) evs = evs.filter(e => e.kategori === _aktifKategori);
+    if (!evs.length) {
+        list.innerHTML = '<div class="empty">Olay yok.</div>';
+        return;
+    }
+    let html = '';
+    evs.forEach(e => {
+        const z = e.zaman ? new Date(e.zaman) : null;
+        const zStr = z ? z.toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '—';
+        let metaParts = [];
+        if (e.lokasyon) metaParts.push(`📍 ${escapeHtml(e.lokasyon)}`);
+        if (e.kullanici) metaParts.push(`👤 ${escapeHtml(e.kullanici)}`);
+        if (e.vessel) metaParts.push(`🚢 ${escapeHtml(e.vessel)}`);
+        const ek = e.ek || {};
+        Object.entries(ek).forEach(([k, v]) => {
+            if (v != null && v !== '' && v !== false) {
+                metaParts.push(`${escapeHtml(k)}: ${escapeHtml(String(v).slice(0, 40))}`);
+            }
+        });
+        html += `<div class="event-row">
+            <div class="event-icon">${e.icon || '·'}</div>
+            <div class="event-time">${zStr}</div>
+            <div class="event-body">
+                <span class="kat-badge kat-${escapeHtml(e.kategori)}">${escapeHtml(e.kategori)}</span>
+                <span class="event-title">${escapeHtml(e.aciklama)}</span>
+                ${metaParts.length ? '<div class="event-meta">' + metaParts.join(' · ') + '</div>' : ''}
+            </div>
+        </div>`;
+    });
+    list.innerHTML = html;
+}
+
+document.getElementById('kontInput').addEventListener('keypress', e => {
+    if (e.key === 'Enter') ara();
+});
+
+// URL'de ?konteyner_no=X varsa otomatik sorgula
+const params = new URLSearchParams(window.location.search);
+const auto = params.get('konteyner_no') || params.get('q');
+if (auto) {
+    document.getElementById('kontInput').value = auto;
+    ara();
+}
+</script>
+{% endblock %}

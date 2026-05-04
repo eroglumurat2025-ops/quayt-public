@@ -701,6 +701,157 @@ def test_service_request_vardiya_field(client, login, db):
 
 
 # ============================================================
+# Sprint 16 Faz IV — Konteyner Sorgu + Raporlar
+# ============================================================
+
+
+def test_konteyner_sorgu_basic(client, login, db):
+    """Container kaydı yoksa events bos doner ama 200."""
+    login()
+    r = client.get("/api/konteyner-sorgu/NOEXIST123")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["konteyner_no"] == "NOEXIST123"
+    assert body["events"] == []
+
+
+def test_konteyner_sorgu_with_cfs_events(client, login, db):
+    """Konteynerle ilgili CFS olaylari timeline'da yer alir."""
+    login()
+    # CFS olustur
+    r = client.post("/api/cfs/requests", json={
+        "tip": "stuffing", "konteyner_no": "TIMU0001234",
+    })
+    cfs = r.json()
+    cid = cfs["id"]
+    client.post(f"/api/cfs/requests/{cid}/approve")
+    client.post(f"/api/cfs/requests/{cid}/start")
+
+    r = client.get("/api/konteyner-sorgu/TIMU0001234")
+    assert r.status_code == 200
+    body = r.json()
+    # En azindan cfs talep + cfs basla event'leri olmali
+    cfs_events = [e for e in body["events"] if e["kategori"] == "cfs"]
+    assert len(cfs_events) >= 2
+    # Aciklama icinde 'stuffing' veya talep_no
+    assert any("stuffing" in e["aciklama"].lower() or cfs["talep_no"] in e["aciklama"]
+               for e in cfs_events)
+
+
+def test_konteyner_sorgu_event_kategori_filter(client, login, db):
+    """Tum event'ler ortak format'ta + kategoriler dogru."""
+    login()
+    client.post("/api/cfs/requests", json={
+        "tip": "stripping", "konteyner_no": "MTGU0009999",
+    })
+    r = client.get("/api/konteyner-sorgu/MTGU0009999")
+    body = r.json()
+    for e in body["events"]:
+        assert "zaman" in e
+        assert "kategori" in e
+        assert "tip" in e
+        assert "aciklama" in e
+        assert e["kategori"] in (
+            "kapi","gemi","yard","cfs","tartim","tally",
+            "talep","bekleme","muhur_kontrol","diger"
+        )
+
+
+def test_konteyner_sorgu_musteri_ownership_404(client, db):
+    """Musteri kullanici baska musterinin konteynerini sorgularsa 404."""
+    from app.models import User, Customer
+    # Customer A
+    cA = Customer(tenant_id=1, unvan="Acente A", eposta="a@x.com", tip="acente")
+    db.add(cA); db.flush()
+    # Customer B
+    cB = Customer(tenant_id=1, unvan="Acente B", eposta="b@x.com", tip="acente")
+    db.add(cB); db.flush()
+
+    # Musteri A kullanicisi
+    uA = User(
+        tenant_id=1, kullanici_adi="acentea",
+        parola_hash=hash_password("xx"), rol="musteri",
+        customer_id=cA.id, aktif=True,
+    )
+    db.add(uA); db.commit()
+
+    # B'nin CFS'i (uA gormemeli)
+    from app.models import CfsRequest
+    cfs_b = CfsRequest(
+        tenant_id=1, talep_no="CFS-OWNED-B",
+        tip="stuffing", durum="acik", konteyner_no="OWNB0000001",
+        customer_id=cB.id,
+    )
+    db.add(cfs_b); db.commit()
+
+    # uA olarak login + sorgu
+    client.post("/api/auth/login", json={
+        "kullanici_adi": "acentea", "parola": "xx",
+    })
+    r = client.get("/api/konteyner-sorgu/OWNB0000001")
+    assert r.status_code == 404
+
+
+def test_konteyner_sorgu_musteri_kendi_konteyneri(client, db):
+    """Musteri kendi konteynerini sorgularsa events doner."""
+    from app.models import User, Customer
+    cA = Customer(tenant_id=1, unvan="Acente A", eposta="a@x.com", tip="acente")
+    db.add(cA); db.flush()
+    uA = User(
+        tenant_id=1, kullanici_adi="acentea2",
+        parola_hash=hash_password("xx"), rol="musteri",
+        customer_id=cA.id, aktif=True,
+    )
+    db.add(uA); db.commit()
+
+    from app.models import CfsRequest
+    cfs_a = CfsRequest(
+        tenant_id=1, talep_no="CFS-OWNED-A",
+        tip="stuffing", durum="acik", konteyner_no="OWNA0000001",
+        customer_id=cA.id,
+    )
+    db.add(cfs_a); db.commit()
+
+    client.post("/api/auth/login", json={
+        "kullanici_adi": "acentea2", "parola": "xx",
+    })
+    r = client.get("/api/konteyner-sorgu/OWNA0000001")
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["events"]) >= 1
+
+
+def test_rapor_ozet_endpoint(client, login):
+    """Toplam ozet rapor — sayilar + filtre."""
+    login()
+    # Birkac CFS olustur
+    client.post("/api/cfs/requests", json={"tip": "stuffing", "konteyner_no": "RAP0001"})
+    client.post("/api/cfs/requests", json={"tip": "stripping", "konteyner_no": "RAP0002"})
+
+    r = client.get("/api/raporlar/ozet")
+    assert r.status_code == 200
+    body = r.json()
+    assert "konteyner" in body
+    assert "kapi_event" in body
+    assert "cfs" in body
+    assert body["cfs"]["toplam"] >= 2
+    assert body["cfs"]["tip_bazli"]["stuffing"] >= 1
+    assert body["cfs"]["tip_bazli"]["stripping"] >= 1
+
+
+def test_rapor_ozet_donem_filter(client, login):
+    """Donem filtresi calisir (gecmis tarih -> 0)."""
+    login()
+    client.post("/api/cfs/requests", json={"tip": "stuffing", "konteyner_no": "DON0001"})
+
+    # 2020 yili filtre -> mevcut CFS'ler donmemeli
+    r = client.get("/api/raporlar/ozet?baslangic=2020-01-01&bitis=2020-12-31")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["cfs"]["toplam"] == 0
+
+
+# ============================================================
 # 2C.3 Liquid
 # ============================================================
 

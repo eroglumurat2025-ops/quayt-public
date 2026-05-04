@@ -203,6 +203,8 @@ MENU_KEY_PREFIXES = [
     "/services", "/customers", "/vezne", "/calculations", "/cari",
     # Diger UI
     "/reports", "/integrations", "/ai", "/portal",
+    # Sprint 16 Faz IV — Konteyner sorgu + raporlar
+    "/konteyner-sorgu", "/raporlar",
     # Yonetim
     "/dashboard", "/wallboard", "/bi",
     "/admin/kullanicilar", "/admin/demir-alanlari",
@@ -459,6 +461,8 @@ app.include_router(operations.liquid_router)
 app.include_router(operations.servreq_router)
 app.include_router(operations.tally_router)
 app.include_router(operations.posta_bekleme_router)
+from app.routes import container_query
+app.include_router(container_query.router)
 app.include_router(usage.router)
 app.include_router(dashboard_api.router)
 app.include_router(reports.router)
