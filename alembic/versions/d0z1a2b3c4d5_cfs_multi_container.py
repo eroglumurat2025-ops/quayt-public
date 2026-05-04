@@ -69,14 +69,14 @@ def upgrade():
             sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
             sa.Column("updated_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
         )
-        op.create_index("ix_cfsc_cfs_req", "cfs_containers", ["cfs_request_id"])
-        op.create_index("ix_cfsc_konteyner_no", "cfs_containers", ["konteyner_no"])
-        op.create_index("ix_cfsc_durum", "cfs_containers", ["durum"])
-        op.create_index("ix_cfsc_tenant", "cfs_containers", ["tenant_id"])
-        # CFS icinde sira_no benzersiz
-        op.create_index(
-            "ux_cfsc_cfs_sira", "cfs_containers", ["cfs_request_id", "sira_no"],
-            unique=True,
+        # SQLAlchemy convention: ix_<table>_<column> (index=True default)
+        op.create_index("ix_cfs_containers_cfs_request_id", "cfs_containers", ["cfs_request_id"])
+        op.create_index("ix_cfs_containers_konteyner_no", "cfs_containers", ["konteyner_no"])
+        op.create_index("ix_cfs_containers_durum", "cfs_containers", ["durum"])
+        op.create_index("ix_cfs_containers_tenant_id", "cfs_containers", ["tenant_id"])
+        # CFS icinde sira_no benzersiz — UniqueConstraint (index degil)
+        op.create_unique_constraint(
+            "ux_cfsc_cfs_sira", "cfs_containers", ["cfs_request_id", "sira_no"]
         )
 
     # 2) tally_records.cfs_container_id
@@ -91,8 +91,10 @@ def upgrade():
                     nullable=True,
                 ),
             )
+            # SQLAlchemy convention: ix_tally_records_cfs_container_id
             op.create_index(
-                "ix_tally_cfs_container", "tally_records", ["cfs_container_id"]
+                "ix_tally_records_cfs_container_id", "tally_records",
+                ["cfs_container_id"]
             )
 
 
@@ -105,14 +107,18 @@ def downgrade():
         cols = {c["name"] for c in insp.get_columns("tally_records")}
         if "cfs_container_id" in cols:
             try:
-                op.drop_index("ix_tally_cfs_container", table_name="tally_records")
+                op.drop_index("ix_tally_records_cfs_container_id", table_name="tally_records")
             except Exception:
                 pass
             op.drop_column("tally_records", "cfs_container_id")
 
     if "cfs_containers" in table_names:
-        for ix in ("ux_cfsc_cfs_sira", "ix_cfsc_tenant", "ix_cfsc_durum",
-                   "ix_cfsc_konteyner_no", "ix_cfsc_cfs_req"):
+        try:
+            op.drop_constraint("ux_cfsc_cfs_sira", "cfs_containers", type_="unique")
+        except Exception:
+            pass
+        for ix in ("ix_cfs_containers_tenant_id", "ix_cfs_containers_durum",
+                   "ix_cfs_containers_konteyner_no", "ix_cfs_containers_cfs_request_id"):
             try:
                 op.drop_index(ix, table_name="cfs_containers")
             except Exception:
