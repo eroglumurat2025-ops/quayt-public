@@ -466,6 +466,47 @@ function renderDetay(){
     }
     html += `</div>`;
 
+    // ===== Posta Bekleme (Sprint 16 Faz III) =====
+    const pbList = d.posta_bekleme || [];
+    const pbDevamEden = pbList.find(p => p.durum === 'devam_ediyor');
+    html += `<div class="detay-section"><h4>⏸ Posta Bekleme (${pbList.length}) — Toplam ${oz.posta_bekleme_toplam_dakika || 0} dk → ${oz.posta_bekleme_saat_yukari || 0} saat (yukarı yuvarlak)`;
+    if (!isClosed) {
+        if (pbDevamEden) {
+            html += ` <button class="btn btn-sm btn-primary" onclick="endPostaBekleme(${pbDevamEden.id})" style="margin-left:0.5rem;background:#10B981;">⏵ Beklemeyi Bitir</button>`;
+        } else {
+            html += ` <button class="btn btn-sm btn-primary" onclick="startPostaBekleme()" style="margin-left:0.5rem;background:#F59E0B;">⏸ Bekleme Başlat</button>`;
+        }
+    }
+    html += `</h4>`;
+    if (pbList.length) {
+        html += '<table class="kont-tbl"><thead><tr><th>#</th><th>Sebep</th><th>Başlangıç</th><th>Bitiş</th><th class="text-right">Dakika</th><th>Durum</th><th>Vardiya</th><th></th></tr></thead><tbody>';
+        pbList.forEach((p, idx) => {
+            const start = new Date(p.baslangic_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+            const end = p.bitis_at ? new Date(p.bitis_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '⏳';
+            const durBadge = p.durum === 'devam_ediyor'
+                ? '<span class="kont-dolduruluyor">devam ediyor</span>'
+                : '<span class="kont-tamam">tamamlandi</span>';
+            const aksiyon = p.durum === 'devam_ediyor' && !isClosed
+                ? `<button class="btn-mini btn-mini-ok" onclick="endPostaBekleme(${p.id})">Bitir</button>
+                   <button class="btn-mini btn-mini-danger" onclick="deletePostaBekleme(${p.id})" title="Yanlis baslatildiysa sil">×</button>`
+                : '';
+            html += `<tr>
+                <td>${idx + 1}</td>
+                <td>${escapeHtml(p.sebep)}</td>
+                <td style="font-size:0.78rem;">${start}</td>
+                <td style="font-size:0.78rem;">${end}</td>
+                <td class="text-right"><b>${p.dakika ?? '—'}</b></td>
+                <td>${durBadge}</td>
+                <td>${p.vardiya ? p.vardiya + '. vardiya' : '—'}</td>
+                <td>${aksiyon}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+    } else {
+        html += '<div style="padding:0.5rem;color:var(--slate);font-size:0.85rem;">Henüz bekleme kaydı yok.</div>';
+    }
+    html += `</div>`;
+
     // ===== Tally kayıtları =====
     if (d.tally_records && d.tally_records.length) {
         html += `<div class="detay-section"><h4>🔍 Puantör Tespitleri (${d.tally_records.length})</h4>`;
@@ -633,6 +674,94 @@ async function addContainerRow(){
     document.body.appendChild(wrap);
 }
 
+// ============ Sprint 16 Faz III — Posta Bekleme ============
+function startPostaBekleme(){
+    if (!_detayId) return;
+    const wrap = document.createElement('div');
+    wrap.id = '_pbStartWrap';
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;display:flex;align-items:center;justify-content:center;';
+    wrap.innerHTML = `<div class="card" style="max-width:480px;width:95%;">
+        <div class="card-header"><h3 style="margin:0;font-size:1rem;">Posta Bekleme Başlat</h3>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('_pbStartWrap').remove()">X</button></div>
+        <div style="padding:1rem;">
+            <div class="form-group"><label class="form-label">Bekleme Sebebi *</label>
+                <select id="_pbSebepPreset" class="form-select" onchange="document.getElementById('_pbSebep').value = this.value === 'diger' ? '' : this.options[this.selectedIndex].text">
+                    <option value="">— Hızlı seç —</option>
+                    <option value="yagmur_kotu_hava">Yağmur / kötü hava</option>
+                    <option value="ekipman_arizasi">Ekipman arızası (forklift/vinç)</option>
+                    <option value="ekipman_yok">Ekipman müsait değil</option>
+                    <option value="evrak_eksik">Evrak / belge eksik</option>
+                    <option value="gumruk_kontrolu">Gümrük kontrolü</option>
+                    <option value="tedarikci_gec_kaldi">Tedarikçi geç kaldı</option>
+                    <option value="vardiya_degisimi">Vardiya değişimi</option>
+                    <option value="ariza_temizlik">Konteyner arıza / temizlik</option>
+                    <option value="diger">Diğer (açıklama gir)</option>
+                </select>
+            </div>
+            <div class="form-group"><label class="form-label">Açıklama / Detay *</label>
+                <textarea id="_pbSebep" class="form-input" rows="2" placeholder="Sebep detayı (zorunlu)"></textarea>
+            </div>
+            <div id="_pbErr" style="color:#DC2626;font-size:0.85rem;min-height:1em;"></div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="_submitStartPb()" style="flex:1;background:#F59E0B;">⏸ Başlat</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('_pbStartWrap').remove()">İptal</button>
+            </div>
+        </div></div>`;
+    document.body.appendChild(wrap);
+}
+
+async function _submitStartPb(){
+    const sebep = document.getElementById('_pbSebep').value.trim();
+    const err = document.getElementById('_pbErr');
+    if (sebep.length < 2) {
+        err.textContent = 'Sebep en az 2 karakter olmalı.';
+        return;
+    }
+    const r = await fetch('/api/posta-bekleme/start', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ cfs_request_id: _detayId, sebep }),
+    });
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = d.detail; } catch {}
+        err.textContent = msg;
+        return;
+    }
+    document.getElementById('_pbStartWrap').remove();
+    showAlert('Posta bekleme başladı', 'success');
+    await openDetay(_detayId);
+}
+
+async function endPostaBekleme(pbId){
+    const r = await fetch(`/api/posta-bekleme/${pbId}/end`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({}),
+    });
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = d.detail; } catch {}
+        showAlert(msg, 'error');
+        return;
+    }
+    const data = await r.json();
+    showAlert(`Bekleme bitti: ${data.dakika} dk`, 'success');
+    await openDetay(_detayId);
+}
+
+async function deletePostaBekleme(pbId){
+    const r = await fetch(`/api/posta-bekleme/${pbId}`, {method: 'DELETE'});
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = d.detail; } catch {}
+        showAlert(msg, 'error');
+        return;
+    }
+    showAlert('Bekleme kaydı silindi', 'success');
+    await openDetay(_detayId);
+}
+
 async function _submitAddCont(){
     const r = await fetch(`/api/cfs/requests/${_detayId}/containers`, {
         method:'POST',
@@ -654,6 +783,15 @@ async function _submitAddCont(){
     await openDetay(_detayId);
 }
 
-(async () => { await loadSahaPuantorleri(); loadList(); })();
+(async () => {
+    await loadSahaPuantorleri();
+    await loadList();
+    // Sprint 16 Faz III — URL ?focus=X ile direkt detay aç (puantor sayfasından gelen link için)
+    const params = new URLSearchParams(window.location.search);
+    const focusId = parseInt(params.get('focus'));
+    if (!isNaN(focusId) && focusId > 0) {
+        openDetay(focusId);
+    }
+})();
 </script>
 {% endblock %}

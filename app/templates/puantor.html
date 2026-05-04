@@ -640,7 +640,7 @@ function renderAtamalar(wos, cfss){
         document.getElementById('atamalarBody').innerHTML = '<div style="padding:2rem;text-align:center;color:var(--slate);">Atanmış aktif iş yok.</div>';
         return;
     }
-    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th>Tip</th><th>No</th><th>Başlık / Talep</th><th>Konteyner</th><th>Atanan Puantör</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th>Tip</th><th>No</th><th>Başlık / Talep</th><th>Konteyner</th><th>Atanan Puantör</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>';
     wos.forEach(w => {
         const u = (_puantorList || []).find(x => x.id === w.atanan_user_id);
         const atanan = u ? u.kullanici_adi : ('#' + w.atanan_user_id);
@@ -653,6 +653,7 @@ function renderAtamalar(wos, cfss){
             <td><span style="color:#0E7490;font-weight:600;">${escapeHtml(atanan)}</span></td>
             <td>${escapeHtml(w.durum)}</td>
             <td class="text-muted">${tt}</td>
+            <td><a href="/work-orders" target="_blank" style="font-size:0.78rem;color:#0EA5E9;">Detay →</a></td>
         </tr>`;
     });
     cfss.forEach(c => {
@@ -668,6 +669,7 @@ function renderAtamalar(wos, cfss){
             <td><span style="color:#0E7490;font-weight:600;">${escapeHtml(atanan)}</span></td>
             <td>${escapeHtml(c.durum)}</td>
             <td class="text-muted">${tt}</td>
+            <td><a href="/cfs?focus=${c.id}" target="_blank" style="font-size:0.78rem;color:#0EA5E9;font-weight:600;">⏸ Detay & Bekleme →</a></td>
         </tr>`;
     });
     html += '</tbody></table>';

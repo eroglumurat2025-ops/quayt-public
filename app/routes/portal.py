@@ -563,6 +563,11 @@ class TalepCreate(BaseModel):
     # Sprint 16 — 3.sahis konteyner secimi (Container.id listesi)
     secili_konteynerler: Optional[list[int]] = None
 
+    # Sprint 16 Faz III — Vardiya secimi
+    #   '1' -> 08:00-16:00 (1.vardiya)
+    #   '2' -> 16:00-24:00 (2.vardiya)
+    vardiya: Optional[str] = Field(None, pattern="^(1|2)$")
+
 
 @router.get("/my-requests")
 def my_requests(
@@ -1025,6 +1030,8 @@ def create_request(
         iso_kod=payload.iso_kod.upper().strip() if payload.iso_kod else None,
         secili_konteynerler=payload.secili_konteynerler,
         hizmet_hesabi_snapshot=hizmet_snapshot,
+        # Sprint 16 Faz III — Vardiya secimi
+        vardiya=payload.vardiya,
     )
     db.add(sr)
     db.flush()  # sr.id atansin

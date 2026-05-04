@@ -42,6 +42,7 @@ from app.models.vessel_service import (
 )
 from app.models.work_order import WorkOrder, WORK_ORDER_DURUMLARI
 from app.models.master_data import YukCinsi, PaketlemeTipi
+from app.models.posta_bekleme import PostaBekleme
 
 __all__ = [
     # Vessels
@@ -103,4 +104,6 @@ __all__ = [
     "WorkOrder", "WORK_ORDER_DURUMLARI",
     # Sprint 16 — Master Data
     "YukCinsi", "PaketlemeTipi",
+    # Sprint 16 Faz III — Posta Bekleme
+    "PostaBekleme",
 ]

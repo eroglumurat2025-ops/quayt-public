@@ -17,7 +17,7 @@ from app.auth import get_current_user, require_admin, require_operator
 from app.events import record_event
 from app.models import (
     CfsRequest, CfsContainer, LiquidTank, LiquidOperation,
-    ServiceRequest, TallyRecord, Container, User,
+    ServiceRequest, TallyRecord, Container, User, PostaBekleme,
 )
 
 
@@ -639,10 +639,22 @@ def cfs_full(
             "notlar": t.notlar,
         }
 
+    # Sprint 16 Faz III — Posta bekleme kayitlari + ozet
+    pb_rows = (
+        db.query(PostaBekleme)
+        .filter(PostaBekleme.cfs_request_id == req_id)
+        .order_by(PostaBekleme.baslangic_at)
+        .all()
+    )
+    import math
+    pb_toplam_dakika = sum((p.dakika or 0) for p in pb_rows if p.durum == "tamamlandi")
+    pb_saat_yukari = math.ceil(pb_toplam_dakika / 60.0) if pb_toplam_dakika > 0 else 0
+
     return {
         "cfs": _cfs_resp(r),
         "containers": [_cc_resp(c) for c in containers],
         "tally_records": [_t(t) for t in tallies],
+        "posta_bekleme": [_pb_resp(p) for p in pb_rows],
         "service_request": sr,
         "tahakkuk": tahakkuk,
         "fatura": fatura,
@@ -654,6 +666,10 @@ def cfs_full(
             "hatali": sum(1 for c in containers if c.durum == "hata"),
             "toplam_brut_kg": sum((c.brut_kg or 0) for c in containers),
             "toplam_paket": sum((c.paket_sayisi or 0) for c in containers),
+            "posta_bekleme_kayit": len(pb_rows),
+            "posta_bekleme_devam": sum(1 for p in pb_rows if p.durum == "devam_ediyor"),
+            "posta_bekleme_toplam_dakika": pb_toplam_dakika,
+            "posta_bekleme_saat_yukari": pb_saat_yukari,
         },
     }
 
@@ -862,6 +878,210 @@ def cfs_container_delete(
     record_event(
         db, tip="cfs.container_removed",
         mesaj=f"CFS kont #{sira} ({konteyner_no or 'TBD'}) silindi",
+        entity_tipi="cfs_request", entity_id=cfs_id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit()
+    return None
+
+
+# ============================================================
+# Sprint 16 Faz III — Posta Bekleme (operasyon bekleme kayitlari)
+# ============================================================
+
+posta_bekleme_router = APIRouter(prefix="/api/posta-bekleme", tags=["posta-bekleme"])
+
+
+def _pb_resp(p: PostaBekleme) -> dict:
+    return {
+        "id": p.id,
+        "cfs_request_id": p.cfs_request_id,
+        "cfs_container_id": p.cfs_container_id,
+        "puantor_user_id": p.puantor_user_id,
+        "vardiya": p.vardiya,
+        "sebep": p.sebep,
+        "baslangic_at": p.baslangic_at.isoformat() if p.baslangic_at else None,
+        "bitis_at": p.bitis_at.isoformat() if p.bitis_at else None,
+        "dakika": p.dakika,
+        "durum": p.durum,
+        "notlar": p.notlar,
+    }
+
+
+class PostaBeklemeStart(BaseModel):
+    cfs_request_id: int
+    cfs_container_id: Optional[int] = None
+    sebep: str = Field(..., min_length=2, max_length=500)
+
+
+@posta_bekleme_router.post("/start", status_code=201)
+def posta_bekleme_start(
+    data: PostaBeklemeStart,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Posta bekleme baslat — bekleme aciliyor.
+
+    CFS operasyonda veya duraklatildi durumda olmali.
+    Ayni CFS'de devam eden bekleme varsa 400.
+    """
+    cfs = db.query(CfsRequest).filter(CfsRequest.id == data.cfs_request_id).first()
+    if not cfs:
+        raise HTTPException(404, "CFS bulunamadi")
+    if cfs.durum not in ("operasyonda", "duraklatildi", "onaylandi"):
+        raise HTTPException(
+            400, f"Bekleme baslatmak icin CFS operasyonda/duraklatildi olmali, "
+                 f"mevcut: {cfs.durum}"
+        )
+
+    # Devam eden bekleme var mi?
+    devam = (
+        db.query(PostaBekleme)
+        .filter(PostaBekleme.cfs_request_id == data.cfs_request_id)
+        .filter(PostaBekleme.durum == "devam_ediyor")
+        .first()
+    )
+    if devam:
+        raise HTTPException(
+            400,
+            f"CFS {cfs.talep_no}'de zaten devam eden bekleme var (#{devam.id}). "
+            f"Once bitir."
+        )
+
+    # cfs_container_id verildiyse dogrula
+    if data.cfs_container_id:
+        cc = db.query(CfsContainer).filter(
+            CfsContainer.id == data.cfs_container_id
+        ).first()
+        if not cc or cc.cfs_request_id != data.cfs_request_id:
+            raise HTTPException(400, "CFS konteyneri gecersiz")
+
+    # ServiceRequest'ten vardiya snapshot
+    vardiya_snap = None
+    if cfs.service_request_id:
+        sr = db.query(ServiceRequest).filter(
+            ServiceRequest.id == cfs.service_request_id
+        ).first()
+        if sr:
+            vardiya_snap = sr.vardiya
+
+    p = PostaBekleme(
+        tenant_id=cfs.tenant_id or 1,
+        cfs_request_id=data.cfs_request_id,
+        cfs_container_id=data.cfs_container_id,
+        puantor_user_id=current_user.id,
+        vardiya=vardiya_snap,
+        sebep=data.sebep,
+        baslangic_at=now_utc(),
+        durum="devam_ediyor",
+    )
+    db.add(p); db.commit(); db.refresh(p)
+
+    record_event(
+        db, tip="posta_bekleme.started",
+        mesaj=f"CFS {cfs.talep_no}: posta bekleme basladi ({data.sebep[:60]})",
+        entity_tipi="posta_bekleme", entity_id=p.id,
+        kullanici=current_user.kullanici_adi, seviye="warning",
+    )
+    db.commit()
+    return _pb_resp(p)
+
+
+class PostaBeklemeEnd(BaseModel):
+    notlar: Optional[str] = None
+
+
+@posta_bekleme_router.post("/{pb_id}/end")
+def posta_bekleme_end(
+    pb_id: int,
+    data: PostaBeklemeEnd,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Posta bekleme bitir — dakika otomatik hesaplanir.
+
+    devam_ediyor -> tamamlandi
+    """
+    p = db.query(PostaBekleme).filter(PostaBekleme.id == pb_id).first()
+    if not p:
+        raise HTTPException(404, "Posta bekleme bulunamadi")
+    if p.durum != "devam_ediyor":
+        raise HTTPException(
+            400, f"Sadece 'devam_ediyor' durumdaki bekleme bitirilebilir, "
+                 f"mevcut: {p.durum}"
+        )
+
+    p.bitis_at = now_utc()
+    delta = (p.bitis_at - p.baslangic_at).total_seconds() / 60.0
+    p.dakika = max(1, int(round(delta)))  # En az 1 dakika
+    p.durum = "tamamlandi"
+    if data.notlar:
+        p.notlar = data.notlar
+    db.commit(); db.refresh(p)
+
+    record_event(
+        db, tip="posta_bekleme.ended",
+        mesaj=f"Posta bekleme bitti — {p.dakika} dk ({p.sebep[:60]})",
+        entity_tipi="posta_bekleme", entity_id=p.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit()
+    return _pb_resp(p)
+
+
+@posta_bekleme_router.get("/cfs/{cfs_id}")
+def posta_bekleme_list(
+    cfs_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """CFS'in tum posta bekleme kayitlari + ozet."""
+    rows = (
+        db.query(PostaBekleme)
+        .filter(PostaBekleme.cfs_request_id == cfs_id)
+        .order_by(PostaBekleme.baslangic_at)
+        .all()
+    )
+    items = [_pb_resp(r) for r in rows]
+    toplam_dakika = sum((r.dakika or 0) for r in rows if r.durum == "tamamlandi")
+    import math
+    toplam_saat_yukari = math.ceil(toplam_dakika / 60) if toplam_dakika > 0 else 0
+    return {
+        "items": items,
+        "ozet": {
+            "kayit_sayisi": len(items),
+            "devam_eden": sum(1 for r in rows if r.durum == "devam_ediyor"),
+            "tamamlanan": sum(1 for r in rows if r.durum == "tamamlandi"),
+            "toplam_dakika": toplam_dakika,
+            "toplam_saat_yukari_yuvarlak": toplam_saat_yukari,
+        },
+    }
+
+
+@posta_bekleme_router.delete("/{pb_id}", status_code=204)
+def posta_bekleme_delete(
+    pb_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Posta bekleme kaydi sil — sadece yanlis baslatilmis 'devam_ediyor' icin.
+
+    'tamamlandi' kayitlar audit gerektigi icin silinemez.
+    """
+    p = db.query(PostaBekleme).filter(PostaBekleme.id == pb_id).first()
+    if not p:
+        raise HTTPException(404, "Posta bekleme bulunamadi")
+    if p.durum != "devam_ediyor":
+        raise HTTPException(
+            400, "Sadece 'devam_ediyor' durumdaki bekleme silinebilir "
+                 "(tamamlanmis kayitlar audit nedeniyle korunur)"
+        )
+    cfs_id = p.cfs_request_id
+    db.delete(p); db.commit()
+
+    record_event(
+        db, tip="posta_bekleme.deleted",
+        mesaj=f"Posta bekleme #{pb_id} silindi (devam_ediyor)",
         entity_tipi="cfs_request", entity_id=cfs_id,
         kullanici=current_user.kullanici_adi, seviye="info",
     )

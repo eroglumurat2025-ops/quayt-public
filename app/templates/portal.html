@@ -313,6 +313,17 @@
                 <small id="tarihHint" style="color:var(--slate); font-size:0.78rem;">Operasyonu istediğiniz günü seçin (opsiyonel).</small>
             </div>
 
+            <!-- Sprint 16 Faz III — Vardiya secimi (puantor posta bekleme bu saatlere gore) -->
+            <div>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Vardiya</label>
+                <select id="t_vardiya" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                    <option value="">— Belirtmedim —</option>
+                    <option value="1">1. Vardiya (08:00 — 16:00)</option>
+                    <option value="2">2. Vardiya (16:00 — 24:00)</option>
+                </select>
+                <small style="color:var(--slate); font-size:0.78rem;">Operasyon hangi vardiyada yapılacak? Puantör posta bekleme bu saatlere göre kayıt eder.</small>
+            </div>
+
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Öncelik *</label>
                 <select id="t_oncelik" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
@@ -1034,6 +1045,8 @@ async function submitTalep() {
         konteyner_tipi: konteynerTipi,
         iso_kod: isoKod,
         secili_konteynerler: seciliCont.length ? seciliCont : null,
+        // Sprint 16 Faz III — Vardiya
+        vardiya: document.getElementById('t_vardiya').value || null,
     };
     const btn = document.getElementById('talepSaveBtn');
     btn.disabled = true; btn.textContent = 'Gönderiliyor...';

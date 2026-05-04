@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     CfsRequest, Calculation, CalculationItem,
     Customer, Service, ServiceRate,
-    ServiceRequest,
+    ServiceRequest, PostaBekleme,
     Invoice, InvoiceItem,
 )
 
@@ -307,9 +307,16 @@ def auto_create_calc_for_cfs(
     db.add(item)
     db.flush()
 
-    # Totals
-    calc.toplam_usd = tutar
-    calc.kdv_usd = round(tutar * (calc.kdv_pct / 100.0), 2)
+    # ============ Sprint 16 Faz III — Posta bekleme tahakkuk satiri ============
+    posta_tutar = 0.0
+    pb_satiri_eklendi = add_posta_bekleme_to_calc(db, cfs, calc, sira_baslangic=2)
+    if pb_satiri_eklendi:
+        posta_tutar = pb_satiri_eklendi
+
+    # Totals (ana hizmet + posta bekleme)
+    toplam_kalem = round(tutar + posta_tutar, 2)
+    calc.toplam_usd = toplam_kalem
+    calc.kdv_usd = round(toplam_kalem * (calc.kdv_pct / 100.0), 2)
     calc.genel_toplam_usd = round(calc.toplam_usd + calc.kdv_usd, 2)
     calc.genel_toplam_tl = round(calc.genel_toplam_usd * calc.kur_usd_tl, 2)
 
@@ -320,6 +327,112 @@ def auto_create_calc_for_cfs(
         _create_invoice_for_calc_3sahis(db, calc, customer)
 
     return calc
+
+
+# ============================================================
+# Sprint 16 Faz III — Posta bekleme tahakkuk yansitma
+# ============================================================
+
+
+def add_posta_bekleme_to_calc(
+    db: Session,
+    cfs: CfsRequest,
+    calc: Calculation,
+    sira_baslangic: int = 2,
+) -> float:
+    """CFS'in tamamlanmis posta_bekleme kayitlarini tahakkuga ekle.
+
+    Toplam dakika -> ceil(/60) saat (yukari yuvarlama).
+    POSTA_BEKLEME hizmet kodunu Service tablosundan ara.
+      - Bulunursa ServiceRate.birim_fiyat_usd × saat = tutar
+      - Bulunamazsa 0 USD ile satir ekle, uyari log
+
+    Aciklama: tum bekleme kayitlarinin sebeplerini birlestirir.
+
+    Returns:
+        Eklenen tutar (USD). Bekleme yoksa 0.
+    """
+    import math
+
+    # Tamamlanmis posta bekleme kayitlarini topla
+    rows = (
+        db.query(PostaBekleme)
+        .filter(PostaBekleme.cfs_request_id == cfs.id)
+        .filter(PostaBekleme.durum == "tamamlandi")
+        .order_by(PostaBekleme.baslangic_at)
+        .all()
+    )
+    if not rows:
+        return 0.0
+
+    toplam_dakika = sum((r.dakika or 0) for r in rows)
+    if toplam_dakika <= 0:
+        return 0.0
+
+    # Tam saate yukari yuvarla
+    saat = math.ceil(toplam_dakika / 60.0)
+
+    # POSTA_BEKLEME tarifesini bul
+    service = (
+        db.query(Service)
+        .filter(Service.hizmet_kodu.ilike("%POSTA_BEKLEME%"))
+        .first()
+    )
+    if not service:
+        # Hizmet kodu yok — uyari log, 0 USD satir ekle
+        birim_fiyat_usd = 0.0
+        hizmet_adi = "Posta Bekleme (tarife tanimsiz)"
+        uyari = "POSTA_BEKLEME hizmet kodu tanimli degil; 0 USD ile eklendi"
+    else:
+        rate = _service_rate_for(db, service)
+        if rate:
+            birim_fiyat_usd = rate.birim_fiyat_usd or 0.0
+            hizmet_adi = service.hizmet_adi
+            uyari = None
+        else:
+            birim_fiyat_usd = 0.0
+            hizmet_adi = service.hizmet_adi
+            uyari = f"POSTA_BEKLEME tarifesi {datetime.utcnow().year} yili icin yok"
+
+    tutar = round(saat * birim_fiyat_usd, 2)
+
+    # Sebepleri birlestir (en fazla 200 char)
+    sebepler = " | ".join(
+        f"{r.dakika}dk: {r.sebep[:50]}" for r in rows
+    )[:300]
+
+    item = CalculationItem(
+        calculation_id=calc.id,
+        sira=sira_baslangic,
+        kategori="bekleme",
+        hizmet_kodu="POSTA_BEKLEME",
+        hizmet_adi=hizmet_adi,
+        miktar=saat,
+        miktar_birim="saat",
+        birim_fiyat=birim_fiyat_usd,
+        tutar_usd=tutar,
+        tutar_tl=round(tutar * (calc.kur_usd_tl or 38.5), 2),
+        kapsam_tipi="posta_bekleme",
+        kapsam_aciklamasi=(
+            f"CFS {cfs.talep_no} — toplam {toplam_dakika} dk "
+            f"({len(rows)} kayit) -> ceil={saat}sa"
+        ),
+        aciklama=uyari,
+        kaynak_tip="cfs_posta_bekleme",
+        kaynak_id=cfs.id,
+        ek_bilgi={
+            "cfs_id": cfs.id,
+            "cfs_talep_no": cfs.talep_no,
+            "toplam_dakika": toplam_dakika,
+            "saat_yukari_yuvarlak": saat,
+            "kayit_sayisi": len(rows),
+            "sebepler": sebepler,
+            "tarife_uyari": uyari,
+        },
+    )
+    db.add(item)
+    db.flush()
+    return tutar
 
 
 def _next_invoice_no(db: Session) -> str:

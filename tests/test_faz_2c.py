@@ -488,6 +488,219 @@ def test_tally_with_cfs_container_id(client, login):
 
 
 # ============================================================
+# Sprint 16 Faz III — Vardiya + Posta Bekleme + Tahakkuk Yansitma
+# ============================================================
+
+
+def _bring_cfs_to_operasyonda(client, cfs_id: int):
+    client.post(f"/api/cfs/requests/{cfs_id}/approve")
+    client.post(f"/api/cfs/requests/{cfs_id}/start")
+
+
+def test_posta_bekleme_start_end_dakika_hesabi(client, login):
+    """Bekleme baslat -> bitir; dakika hesaplanir."""
+    login()
+    cfs = _create_cfs(client)
+    _bring_cfs_to_operasyonda(client, cfs["id"])
+
+    r = client.post("/api/posta-bekleme/start", json={
+        "cfs_request_id": cfs["id"],
+        "sebep": "Yagmur sebebiyle bekleme",
+    })
+    assert r.status_code == 201, r.text
+    pb = r.json()
+    assert pb["durum"] == "devam_ediyor"
+    assert pb["sebep"] == "Yagmur sebebiyle bekleme"
+
+    # Hemen bitir -> en az 1 dk
+    r = client.post(f"/api/posta-bekleme/{pb['id']}/end", json={})
+    assert r.status_code == 200
+    end_body = r.json()
+    assert end_body["durum"] == "tamamlandi"
+    assert end_body["dakika"] >= 1
+
+
+def test_posta_bekleme_only_one_devam_ediyor(client, login):
+    """Devam eden bekleme varken ikincisi acilmaz."""
+    login()
+    cfs = _create_cfs(client)
+    _bring_cfs_to_operasyonda(client, cfs["id"])
+
+    r = client.post("/api/posta-bekleme/start", json={
+        "cfs_request_id": cfs["id"], "sebep": "ilk bekleme"
+    })
+    assert r.status_code == 201
+
+    r2 = client.post("/api/posta-bekleme/start", json={
+        "cfs_request_id": cfs["id"], "sebep": "ikinci"
+    })
+    assert r2.status_code == 400
+    assert "devam eden" in r2.json()["detail"].lower()
+
+
+def test_posta_bekleme_cfs_must_be_operasyonda(client, login):
+    """CFS acik durumda iken bekleme baslatilmaz."""
+    login()
+    cfs = _create_cfs(client)
+    # Hala acik
+    r = client.post("/api/posta-bekleme/start", json={
+        "cfs_request_id": cfs["id"], "sebep": "test"
+    })
+    assert r.status_code == 400
+
+
+def test_posta_bekleme_list_ozet_saat_yukari_yuvarlama(client, login, db):
+    """Toplam dakika -> ceil(/60) saat hesabi."""
+    login()
+    cfs = _create_cfs(client)
+    _bring_cfs_to_operasyonda(client, cfs["id"])
+
+    # 3 bekleme kaydi (manuel dakika set ile)
+    from app.models import PostaBekleme
+    from app.utils.dt import now_utc
+    from datetime import timedelta
+    base = now_utc()
+    for i, dk in enumerate([15, 30, 20]):  # toplam 65 dk -> ceil = 2 saat
+        p = PostaBekleme(
+            tenant_id=1, cfs_request_id=cfs["id"],
+            puantor_user_id=1, sebep=f"sebep {i+1}",
+            baslangic_at=base + timedelta(minutes=i*100),
+            bitis_at=base + timedelta(minutes=i*100 + dk),
+            dakika=dk, durum="tamamlandi",
+        )
+        db.add(p)
+    db.commit()
+
+    r = client.get(f"/api/posta-bekleme/cfs/{cfs['id']}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ozet"]["toplam_dakika"] == 65
+    assert body["ozet"]["toplam_saat_yukari_yuvarlak"] == 2  # ceil(65/60) = 2
+    assert body["ozet"]["tamamlanan"] == 3
+
+
+def test_posta_bekleme_delete_only_devam_ediyor(client, login, db):
+    """Tamamlanmis kayit silinemez (audit), sadece devam_ediyor silinebilir."""
+    login()
+    cfs = _create_cfs(client)
+    _bring_cfs_to_operasyonda(client, cfs["id"])
+
+    # Devam eden -> silinebilir
+    r = client.post("/api/posta-bekleme/start", json={
+        "cfs_request_id": cfs["id"], "sebep": "yanlis basladi"
+    })
+    pb = r.json()
+    r = client.delete(f"/api/posta-bekleme/{pb['id']}")
+    assert r.status_code == 204
+
+    # Tamamlanan -> silinemez
+    r = client.post("/api/posta-bekleme/start", json={
+        "cfs_request_id": cfs["id"], "sebep": "ikinci"
+    })
+    pb2 = r.json()
+    client.post(f"/api/posta-bekleme/{pb2['id']}/end", json={})
+    r = client.delete(f"/api/posta-bekleme/{pb2['id']}")
+    assert r.status_code == 400
+
+
+def test_posta_bekleme_sebep_min_length(client, login):
+    """sebep en az 2 karakter."""
+    login()
+    cfs = _create_cfs(client)
+    _bring_cfs_to_operasyonda(client, cfs["id"])
+    r = client.post("/api/posta-bekleme/start", json={
+        "cfs_request_id": cfs["id"], "sebep": "x"
+    })
+    assert r.status_code == 422
+
+
+def test_cfs_complete_includes_posta_bekleme_in_calc(client, login, db):
+    """CFS complete -> CalculationItem'lara POSTA_BEKLEME satiri eklenir."""
+    login()
+    from app.models import (
+        Customer, ServiceCategory, Service, ServiceRate,
+        CalculationItem, Calculation,
+    )
+
+    # Once musteri olustur
+    cust = Customer(
+        tenant_id=1, unvan="Test Acente",
+        eposta="acente@test.com", tip="acente",
+    )
+    db.add(cust); db.flush()
+
+    # POSTA_BEKLEME hizmet (tarife dahil)
+    cat = db.query(ServiceCategory).first()
+    if not cat:
+        cat = ServiceCategory(tenant_id=1, kod="OPS", ad="Operasyon")
+        db.add(cat); db.flush()
+    svc = Service(
+        tenant_id=1, hizmet_kodu="POSTA_BEKLEME",
+        hizmet_adi="Posta Bekleme", category_id=cat.id,
+        olcum_birimi="saat", aktif=True,
+    )
+    db.add(svc); db.flush()
+    rate = ServiceRate(
+        service_id=svc.id, yil=datetime.utcnow().year,
+        birim_fiyat_usd=50.0, aktif=True,
+    )
+    db.add(rate); db.commit()
+
+    # CFS olustur
+    r = client.post("/api/cfs/requests", json={
+        "tip": "stuffing", "konteyner_no": "PBT0000001",
+        "customer_id": cust.id,
+    })
+    cfs = r.json()
+    cid = cfs["id"]
+    _bring_cfs_to_operasyonda(client, cid)
+
+    # 90 dakika bekleme (ceil(90/60)=2 saat)
+    from app.models import PostaBekleme
+    from app.utils.dt import now_utc
+    from datetime import timedelta
+    base = now_utc()
+    p = PostaBekleme(
+        tenant_id=1, cfs_request_id=cid, puantor_user_id=1,
+        sebep="Forklift arızası", baslangic_at=base - timedelta(minutes=90),
+        bitis_at=base, dakika=90, durum="tamamlandi",
+    )
+    db.add(p); db.commit()
+
+    # CFS tamamla
+    r = client.post(f"/api/cfs/requests/{cid}/complete?force=true")
+    assert r.status_code == 200, r.text
+
+    # CalculationItem'a POSTA_BEKLEME satiri eklendi mi?
+    items = db.query(CalculationItem).filter(
+        CalculationItem.hizmet_kodu == "POSTA_BEKLEME"
+    ).all()
+    assert len(items) >= 1
+    pb_item = next((i for i in items if i.kaynak_id == cid), None)
+    assert pb_item is not None
+    assert pb_item.miktar == 2  # ceil(90/60) = 2 saat
+    assert pb_item.miktar_birim == "saat"
+    assert pb_item.birim_fiyat == 50.0
+    assert pb_item.tutar_usd == 100.0  # 2 * 50
+    assert pb_item.kaynak_tip == "cfs_posta_bekleme"
+
+
+def test_service_request_vardiya_field(client, login, db):
+    """ServiceRequest.vardiya alani kayitda saklaniyor."""
+    login()
+    from app.models import ServiceRequest
+
+    sr = ServiceRequest(
+        tenant_id=1, talep_no="VARD-001",
+        kategori="ic_dolum", baslik="Test vardiya",
+        vardiya="2",
+    )
+    db.add(sr); db.commit()
+    db.refresh(sr)
+    assert sr.vardiya == "2"
+
+
+# ============================================================
 # 2C.3 Liquid
 # ============================================================
 

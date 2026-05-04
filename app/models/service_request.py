@@ -52,6 +52,12 @@ class ServiceRequest(Base):
     # 3. sahis kurali: bugun+1, 17:00 sonrasi bugun+2
     planlanan_tarih: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, index=True)
 
+    # Sprint 16 Faz III — Vardiya secimi:
+    #   '1' -> 08:00-16:00 (1.vardiya)
+    #   '2' -> 16:00-24:00 (2.vardiya)
+    # Puantor posta bekleme bu saatlere gore baslatir/bitirir
+    vardiya: Mapped[Optional[str]] = mapped_column(String(1), nullable=True)
+
     # Odeme durumu — 3. sahis musteriler icin onemli:
     # 'beklemede' (varsayilan, henuz odeme yok) | 'onaylandi' (odeme alindi/anlasmali musteri) | 'iptal'
     # 3. sahis: planlanan_tarih bir gun oncesi 17:00'a kadar onaylanmazsa iptal
