@@ -50,23 +50,58 @@
     </div>
 </div>
 
+<!-- Sprint 16 — Atama modal -->
+<div id="assignModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:201;align-items:center;justify-content:center;">
+    <div class="card" style="max-width:480px;width:95%;">
+        <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">Saha Puantörüne Ata</h3>
+            <button class="btn btn-sm btn-secondary" onclick="closeAssignModal()">X</button>
+        </div>
+        <div style="padding:1rem;">
+            <div id="assignCfsInfo" style="background:#F0F9FF; padding:0.5rem 0.7rem; border-radius:4px; margin-bottom:0.7rem; font-size:0.85rem;">—</div>
+            <div class="form-group">
+                <label class="form-label">Saha Puantörü</label>
+                <select id="assignUserSel" class="form-select" style="width:100%;">
+                    <option value="">— atamayı kaldır —</option>
+                </select>
+                <small style="color:var(--slate); font-size:0.78rem;">
+                    Sadece <b>saha</b> veya <b>her_ikisi</b> tipindeki kullanıcılar listelenir.
+                    Yeni puantör tanımlamak için: <a href="/admin/users" target="_blank">Kullanıcılar</a>
+                </small>
+            </div>
+            <div id="assignError" style="color:#DC2626; font-size:0.85rem; min-height:1em;"></div>
+            <div class="flex gap-1 mt-2">
+                <button class="btn btn-primary" onclick="submitAssign()" style="flex:1;">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeAssignModal()">İptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 function escapeHtml(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');}
 function showAlert(m,t){const a=document.getElementById('alertBox');a.textContent=m;a.className='alert show '+t;if(t==='success')setTimeout(()=>a.classList.remove('show'),3500);}
 
-// Faz 15a — Saha puantörlerini cache'le
+// Sprint 16 — Saha puantörlerini cache'le (operator+admin görür)
 let _sahaPuantorleri = [];
+let _allCfs = [];
 async function loadSahaPuantorleri(){
     try {
-        const r = await fetch('/api/admin/users');
-        if (!r.ok) return;
-        const all = await r.json();
-        _sahaPuantorleri = all.filter(u => u.puantor_tipi === 'saha' || u.puantor_tipi === 'her_ikisi');
-    } catch {}
+        // Yeni dedicated endpoint — admin/users yerine (operator de görebilir)
+        const r = await fetch('/api/users/puantorler?tip=saha');
+        if (!r.ok) {
+            console.warn('Puantör listesi alınamadı', r.status);
+            return;
+        }
+        _sahaPuantorleri = await r.json();
+    } catch (e) {
+        console.warn('Puantör listesi hatası', e);
+    }
 }
 
 async function loadList(){
     const list=await(await fetch('/api/cfs/requests?limit=100')).json();
+    _allCfs = list;
     if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">CFS talebi yok.</div>';return;}
     let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Talep No</th><th>Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right">Ağırlık</th><th>Durum</th><th>Atanan Puantör</th><th>Tarih</th><th></th></tr></thead><tbody>';
     list.forEach(r=>{
@@ -92,25 +127,67 @@ async function loadList(){
     document.getElementById('listBody').innerHTML=html;
 }
 
-// Faz 15a — Saha puantorune atama
+// Sprint 16 — Saha puantörüne atama (modal)
+let _assignCfsId = null;
+
 function openAssign(cfsId){
     if (!_sahaPuantorleri.length){
-        alert('Hiç saha puantörü yok. Admin\'den /admin/users\'da kullanıcılara "Saha puantörü" tipi atayın.');
+        showAlert(
+            'Henüz "saha puantörü" tipinde kullanıcı yok. ' +
+            'Önce /admin/users\'tan kullanıcı oluşturup "Puantör Tipi: Saha" seçin.',
+            'error'
+        );
         return;
     }
-    const opts = _sahaPuantorleri.map(u => `${u.id}: ${u.kullanici_adi} (${u.ad_soyad||u.puantor_tipi})`).join('\n');
-    const sel = prompt(`Hangi saha puantörüne atayalım?\n\nKullanıcı ID girin (boş = atamayı kaldır):\n\n${opts}`);
-    if (sel === null) return;
-    const userId = parseInt(sel) || null;
-    fetch(`/api/cfs/requests/${cfsId}/assign`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({atanan_user_id: userId}),
-    }).then(r => r.json().then(d => {
-        if (!r.ok) { showAlert('Hata: ' + (d.detail || r.status), 'error'); return; }
-        showAlert('Atama güncellendi', 'success');
+    _assignCfsId = cfsId;
+    const cfs = _allCfs.find(x => x.id === cfsId);
+    document.getElementById('assignCfsInfo').innerHTML = cfs
+        ? `<b>${escapeHtml(cfs.talep_no)}</b> — ${escapeHtml(cfs.tip)}` +
+          (cfs.konteyner_no ? ` · 📦 ${escapeHtml(cfs.konteyner_no)}` : '') +
+          (cfs.acente ? ` · 🏢 ${escapeHtml(cfs.acente)}` : '')
+        : `CFS #${cfsId}`;
+
+    const sel = document.getElementById('assignUserSel');
+    sel.innerHTML = '<option value="">— atamayı kaldır —</option>' +
+        _sahaPuantorleri.map(u => {
+            const tipIcon = u.puantor_tipi === 'her_ikisi' ? '🔀' : '📦';
+            const selected = (cfs && cfs.atanan_user_id === u.id) ? 'selected' : '';
+            return `<option value="${u.id}" ${selected}>${tipIcon} ${escapeHtml(u.kullanici_adi)} — ${escapeHtml(u.ad_soyad || u.puantor_tipi)}</option>`;
+        }).join('');
+
+    document.getElementById('assignError').textContent = '';
+    document.getElementById('assignModal').style.display = 'flex';
+}
+
+function closeAssignModal(){
+    document.getElementById('assignModal').style.display = 'none';
+    _assignCfsId = null;
+}
+
+async function submitAssign(){
+    if (!_assignCfsId) return;
+    const sel = document.getElementById('assignUserSel');
+    const userId = sel.value ? parseInt(sel.value) : null;
+    const errEl = document.getElementById('assignError');
+    errEl.textContent = '';
+
+    try {
+        const r = await fetch(`/api/cfs/requests/${_assignCfsId}/assign`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({atanan_user_id: userId}),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+            errEl.textContent = d.detail || ('HTTP ' + r.status);
+            return;
+        }
+        showAlert(userId ? 'Atama yapıldı' : 'Atama kaldırıldı', 'success');
+        closeAssignModal();
         loadList();
-    }));
+    } catch (e) {
+        errEl.textContent = 'Bağlantı hatası: ' + e.message;
+    }
 }
 function openNew(){document.getElementById('cfsModal').style.display='flex';['fKont','fAcente','fAgirlik','fPaket','fYuk'].forEach(i=>document.getElementById(i).value='');}
 function closeModal(){document.getElementById('cfsModal').style.display='none';}

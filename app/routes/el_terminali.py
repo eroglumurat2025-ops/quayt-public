@@ -14,16 +14,71 @@ Endpoints:
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, or_
 
 from app.database import get_db
-from app.auth import get_current_user
+from app.auth import get_current_user, require_operator
 from app.models import User, WorkOrder, CfsRequest, Customer
 
 
 router = APIRouter(tags=["el-terminali"])
+
+
+# ============ Sprint 16 — Puantör listeleme (operator+admin) ============
+# Vardiya amiri (operator) atama yaparken kullanir. /api/admin/users sadece
+# admin'e acik oldugu icin operator'lara hassas alanlar disinda dedicated
+# endpoint gerekli.
+
+@router.get("/api/users/puantorler")
+def list_puantorler(
+    tip: Optional[str] = Query(
+        None,
+        pattern="^(gemi|saha|her_ikisi)$",
+        description="Filtre: gemi/saha/her_ikisi. Bos -> hepsi (puantor_tipi set olanlar).",
+    ),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Puantör (puantor_tipi set) kullanicilarin listesi.
+
+    Vardiya amiri WO/CFS atama yaparken kullanir. /admin/users'a alternatif
+    (sadece puantörlü user'lar, hassas alan yok).
+
+    tip:
+      - 'gemi'      -> WO atamasi icin (gemi puantörü)
+      - 'saha'      -> CFS atamasi icin (saha puantörü)
+      - 'her_ikisi' -> ikisi de yapabilen puantör
+      - None        -> tum puantörler (puantor_tipi set olanlar)
+
+    NOT: 'gemi' istenirse, 'gemi' VE 'her_ikisi' tipindekiler doner
+         (her_ikisi gemi yapabildigi icin). 'saha' icin de ayni mantik.
+    """
+    q = (
+        db.query(User)
+        .filter(User.tenant_id == current_user.tenant_id)
+        .filter(User.aktif == True)  # noqa: E712
+        .filter(User.puantor_tipi.isnot(None))
+    )
+    if tip == "gemi":
+        q = q.filter(User.puantor_tipi.in_(("gemi", "her_ikisi")))
+    elif tip == "saha":
+        q = q.filter(User.puantor_tipi.in_(("saha", "her_ikisi")))
+    elif tip == "her_ikisi":
+        q = q.filter(User.puantor_tipi == "her_ikisi")
+    # tip None -> tum puantörler
+
+    rows = q.order_by(User.kullanici_adi).all()
+    return [
+        {
+            "id": u.id,
+            "kullanici_adi": u.kullanici_adi,
+            "ad_soyad": u.ad_soyad,
+            "puantor_tipi": u.puantor_tipi,
+        }
+        for u in rows
+    ]
 
 
 @router.get("/api/el-terminali/me")

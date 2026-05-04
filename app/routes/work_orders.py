@@ -341,6 +341,18 @@ def assign_work_order(
         if c:
             data["tedarikci_unvan"] = c.unvan
 
+    # Sprint 16 — atanan_user_id sadece gemi/her_ikisi puantörü olabilir
+    if "atanan_user_id" in data and data["atanan_user_id"]:
+        u = db.query(User).filter(User.id == data["atanan_user_id"]).first()
+        if not u:
+            raise HTTPException(404, "Kullanici bulunamadi")
+        if u.puantor_tipi not in ("gemi", "her_ikisi"):
+            raise HTTPException(
+                400,
+                "Rihtim WO atamasi sadece 'gemi' veya 'her_ikisi' tipindeki "
+                "puantöre yapilabilir.",
+            )
+
     for k, v in data.items():
         setattr(w, k, v)
 
