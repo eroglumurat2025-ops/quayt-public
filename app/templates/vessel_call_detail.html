@@ -1885,12 +1885,27 @@ async function loadBaplieFiles() {
 }
 
 function renderStowage(data) {
-    if (!data.plan || !data.bays || Object.keys(data.bays).length === 0) {
+    // Plan yok -> "BAPLIE yuklenmemis" mesaji
+    if (!data.plan) {
         document.getElementById('stowBays').innerHTML =
             '<div class="text-muted" style="padding:2rem; text-align:center;">BAPLIE yuklenmemis. <strong>+ BAPLIE Yukle</strong> ile baslayin.</div>';
         document.getElementById('stowPlanInfo').textContent = '—';
         document.getElementById('stowCount').textContent = '';
         document.getElementById('dragHint').style.display = 'none';
+        ['sToplam','sDolu','sBos','sDisch','sLoad','sDg','sReefer','sOog'].forEach(id => document.getElementById(id).textContent = '0');
+        _stowageData = data;
+        renderBayList();
+        return;
+    }
+    // Plan var ama hicbir slot yok (bays bos VE slot_atanmamis bos) -> bos plan
+    const baysEmpty = !data.bays || Object.keys(data.bays).length === 0;
+    const slotsuzEmpty = !data.slot_atanmamis || data.slot_atanmamis.length === 0;
+    if (baysEmpty && slotsuzEmpty) {
+        document.getElementById('stowBays').innerHTML =
+            '<div class="text-muted" style="padding:2rem; text-align:center;">Bu plan bos. Slot yok.</div>';
+        document.getElementById('stowPlanInfo').textContent =
+            `Plan #${data.plan.id} · v${data.plan.surum} · ${data.plan.yon} · BOS`;
+        document.getElementById('stowCount').textContent = '(0)';
         ['sToplam','sDolu','sBos','sDisch','sLoad','sDg','sReefer','sOog'].forEach(id => document.getElementById(id).textContent = '0');
         _stowageData = data;
         renderBayList();
