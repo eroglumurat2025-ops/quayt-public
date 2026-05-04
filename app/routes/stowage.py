@@ -243,18 +243,26 @@ async def upload_baplie(
 
         # Slot'lari yarat (slot_kodu olmayanlar icin de placeholder kayit
         # — operator daha sonra bay/row/tier atayabilir)
+        # COPRAR: slot bilgisi (LOC+147) yok -> hepsi placeholder olur
+        # Her slotsuz konteyner UNIQUE bay'e atanir (ayni hucreye yigmamak icin)
+        # Sentinel kural: bay >= 900 -> slot atanmamis (UI ayri liste gosterir)
         slotsuz_sayisi = 0
         for c in parsed.konteynerler:
             if not c.slot_kodu or c.bay is None:
-                # Slotsuz konteyner — yine kaydet ama bay=999 (special UNKNOWN bay)
-                # ve slot_kodu unique olsun diye konteyner_no ile tag'le
+                # Slotsuz konteyner — her biri unique placeholder
                 slotsuz_sayisi += 1
                 placeholder_kodu = f"NA{slotsuz_sayisi:05d}"
+                # Her birine farkli bay/row/tier ata (UI'da yigmasin)
+                # bay=900..999 (100 ozel kovan), row=0..99, tier=0..99 — toplam 1M kayit
+                idx = slotsuz_sayisi - 1
+                ph_bay = 900 + (idx % 100)
+                ph_row = (idx // 100) % 100
+                ph_tier = (idx // 10000) % 100
                 slot = StowageSlot(
                     tenant_id=current_user.tenant_id,
                     stowage_plan_id=plan.id,
                     slot_kodu=placeholder_kodu,
-                    bay=999, row=99, tier=99, deck_ustu=False,
+                    bay=ph_bay, row=ph_row, tier=ph_tier, deck_ustu=False,
                     konteyner_no=c.konteyner_no or None,
                     iso_tip=c.iso_tip,
                     boy_ft=c.boy_ft,
@@ -265,7 +273,7 @@ async def upload_baplie(
                     is_oog=c.is_oog, imdg_class=c.imdg_class, un_no=c.un_no,
                     durum="onboard_inbound" if yon == "inbound" else "onboard_outbound",
                     yon="discharge" if yon == "inbound" else "load",
-                    ftx_notlar=(c.ftx_notlar or "") + " · SLOT_KODU_YOK_BAPLIE",
+                    ftx_notlar=(c.ftx_notlar or "") + " · SLOT_KODU_YOK",
                 )
                 db.add(slot)
                 continue
@@ -514,6 +522,90 @@ def get_baplie_raw(file_id: int, db: Session = Depends(get_db)):
     return {"id": bf.id, "ham_metin": bf.ham_metin or ""}
 
 
+@router.delete("/baplie/{file_id}", status_code=204)
+def delete_baplie_file(
+    file_id: int,
+    cascade: bool = Query(
+        True,
+        description="True (default): bu dosyadan üretilen StowagePlan + slotları da sil",
+    ),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """BAPLIE/COPRAR dosyasini sil.
+
+    cascade=True (default): Bu dosyadan uretilen StowagePlan ve tum
+    StowageSlot'lar da silinir (Container_moves de). Test/yeniden
+    yukleme icin gerekli.
+
+    cascade=False: Sadece BaplieFile satiri silinir; plan/slot kalir
+    (kaynak_baplie_id NULL'a duser).
+    """
+    bf = db.query(BaplieFile).filter(BaplieFile.id == file_id).first()
+    if not bf:
+        raise HTTPException(404, "BAPLIE dosyasi bulunamadi")
+
+    silinen_plan = 0
+    silinen_slot = 0
+
+    if cascade:
+        # Bu dosyadan uretilen tum StowagePlan'lari bul
+        plans = (
+            db.query(StowagePlan)
+            .filter(StowagePlan.kaynak_baplie_id == file_id)
+            .all()
+        )
+        for p in plans:
+            # Once slot'lari say + sil
+            slot_count = (
+                db.query(StowageSlot)
+                .filter(StowageSlot.stowage_plan_id == p.id)
+                .count()
+            )
+            silinen_slot += slot_count
+            # ContainerMove kayitlari (varsa) — slot'lara bagli
+            try:
+                from app.models import ContainerMove
+                db.query(ContainerMove).filter(
+                    ContainerMove.stowage_plan_id == p.id
+                ).delete(synchronize_session=False)
+            except Exception:
+                pass
+            # Slot'lar (FK CASCADE varsa otomatik gelir; explicit yapalim)
+            db.query(StowageSlot).filter(
+                StowageSlot.stowage_plan_id == p.id
+            ).delete(synchronize_session=False)
+            db.delete(p)
+            silinen_plan += 1
+    else:
+        # Plan'larin kaynak referansini temizle
+        db.query(StowagePlan).filter(
+            StowagePlan.kaynak_baplie_id == file_id
+        ).update({"kaynak_baplie_id": None}, synchronize_session=False)
+
+    dosya_adi = bf.dosya_adi
+    db.delete(bf)
+    db.commit()
+
+    # Event log
+    try:
+        from app.events import record_event
+        record_event(
+            db, tip="baplie.deleted",
+            mesaj=(
+                f"BAPLIE/COPRAR silindi: {dosya_adi} "
+                f"(plan={silinen_plan}, slot={silinen_slot})"
+            ),
+            entity_tipi="baplie_file", entity_id=file_id,
+            kullanici=current_user.kullanici_adi, seviye="warning",
+        )
+        db.commit()
+    except Exception:
+        pass
+
+    return None
+
+
 @router.get("/vessel-calls/{call_id}/stowage")
 def get_vessel_call_stowage(
     call_id: int,
@@ -546,7 +638,9 @@ def get_vessel_call_stowage(
     )
 
     # Bay'a gore grupla
+    # Sentinel: bay >= 900 -> 'slot atanmamis' (COPRAR Load List vb.) — ayri liste
     bays: dict = {}
+    slot_atanmamis: list = []
     summary = {
         "toplam": len(slots),
         "dolu": 0,
@@ -556,12 +650,19 @@ def get_vessel_call_stowage(
         "oog": 0,
         "discharge": 0,
         "load": 0,
+        "slot_atanmamis": 0,
     }
     for s in slots:
-        bay_key = str(s.bay).zfill(3)
-        if bay_key not in bays:
-            bays[bay_key] = []
-        bays[bay_key].append(_serialize_slot(s))
+        sd = _serialize_slot(s)
+        if s.bay is not None and s.bay >= 900:
+            # Slot atanmamis (placeholder) — gridde gostermeyelim, ayri liste
+            slot_atanmamis.append(sd)
+            summary["slot_atanmamis"] += 1
+        else:
+            bay_key = str(s.bay).zfill(3)
+            if bay_key not in bays:
+                bays[bay_key] = []
+            bays[bay_key].append(sd)
         if s.konteyner_no:
             summary["dolu"] += 1
         else:
@@ -588,6 +689,7 @@ def get_vessel_call_stowage(
             "created_at": plan.created_at.isoformat() if plan.created_at else None,
         },
         "bays": bays,
+        "slot_atanmamis": slot_atanmamis,
         "summary": summary,
     }
 
@@ -1038,10 +1140,20 @@ def export_coarri(
 @router.post("/vessel-calls/{call_id}/stowage/clone-outbound")
 def clone_inbound_to_outbound(
     call_id: int,
+    bos: bool = Query(
+        False,
+        description="True: sadece bay/row/tier grid yapisi kopyalanir, "
+                    "konteyner_no=NULL (drag-drop ile doldurmak icin)",
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
-    """Aktif inbound plan'i outbound olarak kopyala — drag-drop icin baslangic."""
+    """Aktif inbound plan'i outbound olarak kopyala — drag-drop icin baslangic.
+
+    bos=False (default): Tum konteynerleri ve metadata'yi kopyala (mevcut davranis)
+    bos=True: Sadece grid yapisi (bay/row/tier/iso/boy/durum=empty),
+              konteyner alanlari NULL — drag-drop ile yan listeden doldurulur
+    """
     call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
     if not call:
         raise HTTPException(404, "VesselCall bulunamadi")
@@ -1074,6 +1186,7 @@ def clone_inbound_to_outbound(
     if prev:
         prev.aktif = False
 
+    notlar_suffix = " (BOS — drag-drop ile doldurulacak)" if bos else ""
     out_plan = StowagePlan(
         tenant_id=current_user.tenant_id,
         vessel_call_id=call_id,
@@ -1081,36 +1194,63 @@ def clone_inbound_to_outbound(
         surum=next_surum,
         kaynak_baplie_id=inbound.kaynak_baplie_id,
         aktif=True,
-        notlar=f"Inbound plan #{inbound.id} surum {inbound.surum}'den klonlandi",
+        notlar=(
+            f"Inbound plan #{inbound.id} surum {inbound.surum}'den klonlandi"
+            + notlar_suffix
+        ),
     )
     db.add(out_plan)
     db.flush()
 
-    # Slot'lari kopyala (durum=onboard_inbound -> outbound icin yon=discharge default)
+    # Slot'lari kopyala — bos=True ise grid yapi + ISO bilgisi kopyalanir,
+    # konteyner alanlari NULL kalir
     src_slots = (
         db.query(StowageSlot)
         .filter(StowageSlot.stowage_plan_id == inbound.id)
+        # Sentinel placeholder slotlari (bay>=900) klona dahil etme
+        .filter((StowageSlot.bay.is_(None)) | (StowageSlot.bay < 900))
         .all()
     )
     for s in src_slots:
-        new_slot = StowageSlot(
-            tenant_id=current_user.tenant_id,
-            stowage_plan_id=out_plan.id,
-            slot_kodu=s.slot_kodu,
-            bay=s.bay, row=s.row, tier=s.tier, deck_ustu=s.deck_ustu,
-            konteyner_no=s.konteyner_no,
-            container_id=s.container_id,
-            iso_tip=s.iso_tip, boy_ft=s.boy_ft, operator_kod=s.operator_kod,
-            pol=s.pol, pod=s.pod,
-            weight_kg=s.weight_kg,
-            is_full=s.is_full, is_dg=s.is_dg, is_reefer=s.is_reefer,
-            is_oog=s.is_oog, imdg_class=s.imdg_class, un_no=s.un_no,
-            # Outbound plan'da konteyner default discharge isaretli — operator
-            # yard'dan yeni yuk koyacaksa drag-drop ile load atar
-            durum="onboard_inbound" if s.konteyner_no else "empty",
-            yon="discharge" if s.konteyner_no else None,
-            ftx_notlar=s.ftx_notlar,
-        )
+        if bos:
+            # Bos klon — sadece grid yapisi + tasiyici bilgisi (iso/boy/operator)
+            new_slot = StowageSlot(
+                tenant_id=current_user.tenant_id,
+                stowage_plan_id=out_plan.id,
+                slot_kodu=s.slot_kodu,
+                bay=s.bay, row=s.row, tier=s.tier, deck_ustu=s.deck_ustu,
+                konteyner_no=None,
+                container_id=None,
+                iso_tip=s.iso_tip, boy_ft=s.boy_ft,
+                operator_kod=None,
+                pol=None, pod=None,
+                weight_kg=None,
+                is_full=False, is_dg=False, is_reefer=False, is_oog=False,
+                imdg_class=None, un_no=None,
+                durum="empty",
+                yon=None,
+                ftx_notlar=None,
+            )
+        else:
+            # Tam klon (mevcut davranis)
+            new_slot = StowageSlot(
+                tenant_id=current_user.tenant_id,
+                stowage_plan_id=out_plan.id,
+                slot_kodu=s.slot_kodu,
+                bay=s.bay, row=s.row, tier=s.tier, deck_ustu=s.deck_ustu,
+                konteyner_no=s.konteyner_no,
+                container_id=s.container_id,
+                iso_tip=s.iso_tip, boy_ft=s.boy_ft, operator_kod=s.operator_kod,
+                pol=s.pol, pod=s.pod,
+                weight_kg=s.weight_kg,
+                is_full=s.is_full, is_dg=s.is_dg, is_reefer=s.is_reefer,
+                is_oog=s.is_oog, imdg_class=s.imdg_class, un_no=s.un_no,
+                # Outbound plan'da konteyner default discharge isaretli — operator
+                # yard'dan yeni yuk koyacaksa drag-drop ile load atar
+                durum="onboard_inbound" if s.konteyner_no else "empty",
+                yon="discharge" if s.konteyner_no else None,
+                ftx_notlar=s.ftx_notlar,
+            )
         db.add(new_slot)
 
     db.commit()
@@ -1121,6 +1261,72 @@ def clone_inbound_to_outbound(
         "surum": out_plan.surum,
         "slot_sayisi": len(src_slots),
         "kaynak_inbound_plan_id": inbound.id,
+        "bos": bos,
+    }
+
+
+@router.post("/stowage-plans/{plan_id}/bosalt")
+def bosalt_stowage_plan(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Stowage plan'i bosalt — slot grid yapisi korunur, tum konteyner
+    bilgileri (konteyner_no, weight, pol/pod, dg/reefer/oog, etc.) NULL'a
+    cekilir. Bay/row/tier/iso/boy korunur.
+
+    User feedback: "stowage plani bosaltmak gerek istedigim zaman."
+    """
+    plan = db.query(StowagePlan).filter(StowagePlan.id == plan_id).first()
+    if not plan:
+        raise HTTPException(404, "Stowage plan bulunamadi")
+
+    slots = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == plan_id)
+        .all()
+    )
+    bosaltilan = 0
+    for s in slots:
+        if s.konteyner_no or s.is_dg or s.is_reefer or s.weight_kg:
+            bosaltilan += 1
+        s.konteyner_no = None
+        s.container_id = None
+        s.operator_kod = None
+        s.pol = None
+        s.pod = None
+        s.weight_kg = None
+        s.is_full = False
+        s.is_dg = False
+        s.is_reefer = False
+        s.is_oog = False
+        s.imdg_class = None
+        s.un_no = None
+        s.durum = "empty"
+        s.yon = None
+        s.ftx_notlar = None
+
+    db.commit()
+
+    try:
+        from app.events import record_event
+        record_event(
+            db, tip="stowage.plan_bosaltildi",
+            mesaj=(
+                f"Plan #{plan_id} bosaltildi — {bosaltilan} slot temizlendi "
+                f"(grid yapisi korundu)"
+            ),
+            entity_tipi="stowage_plan", entity_id=plan_id,
+            kullanici=current_user.kullanici_adi, seviye="warning",
+        )
+        db.commit()
+    except Exception:
+        pass
+
+    return {
+        "plan_id": plan_id,
+        "toplam_slot": len(slots),
+        "bosaltilan": bosaltilan,
     }
 
 

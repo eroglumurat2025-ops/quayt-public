@@ -64,7 +64,7 @@ PARSER_VERSION = "quayt-1.0"
 
 @dataclass
 class BaplieContainer:
-    """BAPLIE'den parse edilen bir konteyner kaydi."""
+    """BAPLIE/COPRAR'dan parse edilen bir konteyner kaydi."""
     konteyner_no: str
     iso_tip: Optional[str] = None  # 22G1, 42G1, ...
     boy_ft: Optional[int] = None
@@ -84,6 +84,9 @@ class BaplieContainer:
     imdg_class: Optional[str] = None
     un_no: Optional[str] = None
     ftx_notlar: Optional[str] = None
+    # COPRAR/load list ek alanlari
+    booking_no: Optional[str] = None  # RFF+BN
+    place_of_delivery: Optional[str] = None  # LOC+7
 
 
 @dataclass
@@ -290,31 +293,48 @@ def parse_baplie(text: str) -> BaplieParseResult:
                 result.format = "COARRI"
             elif msg_type == "MOVINS":
                 result.format = "MOVINS"
+            elif msg_type == "COPRAR":
+                # COPRAR (Container Pre-Announcement) — Load/Discharge Order
+                # Genelde slot bilgisi (LOC+147) icermez; acente bildirimi
+                if version == "D" and release == "95B":
+                    result.format = "COPRAR_D95B"
+                elif version == "D" and release == "00B":
+                    result.format = "COPRAR_D00B"
+                elif version == "D" and release == "13B":
+                    result.format = "COPRAR_D13B"
+                else:
+                    result.format = f"COPRAR_{version}_{release}"
         elif tag == "TDT":
             # TDT+20+VOY01+1+...+IMO_NO:11:103::VESSEL_NAME
+            # COPRAR ornegi: TDT+20+616W+1++MAE:172:20+++V7A4670:103::ELISABETH P.
+            #   element 7 = "V7A4670:103::ELISABETH P." (call_sign:103::vessel_name)
             result.voyage_no = seg.elem(1, 0)
-            # IMO bilgisi: element index 7 veya 8'de bulunabilir versiyona gore
-            for idx in range(5, min(10, len(seg.elements))):
+            for idx in range(4, min(12, len(seg.elements))):
                 comps = seg.elements[idx]
-                if not comps:
+                if not comps or len(comps) < 2:
                     continue
-                # Format: 'IMO_NO:11:103' -> ilk component = IMO numarasi, ikinci=11
-                if len(comps) >= 2 and comps[1] == "11":
+                qual = comps[1] if len(comps) >= 2 else ""
+                # IMO numarasi (qualifier 11)
+                if qual == "11":
                     try:
                         result.vessel_imo = int(comps[0])
-                    except ValueError:
+                    except (ValueError, TypeError):
                         pass
-                    # Vessel name son komponentte olabilir
                     if len(comps) >= 5:
                         result.vessel_name = comps[4] or None
-                    break
+                # Call sign (qualifier 103) — vessel name 4. component
+                elif qual == "103":
+                    if len(comps) >= 4 and comps[3]:
+                        result.vessel_name = comps[3]
+                    elif len(comps) >= 5 and comps[4]:
+                        result.vessel_name = comps[4]
         elif tag == "LOC":
-            # Header LOC: 5=POL, 61=POD (sefer geneli)
+            # Header LOC: 5=POL, 61=POD (BAPLIE), 9=POL, 11=POD (COPRAR)
             qual = seg.elem(0, 0)
             if current is None:
-                if qual == "5":
+                if qual == "5" or qual == "9":
                     result.pol = seg.elem(1, 0)
-                elif qual == "61":
+                elif qual == "61" or qual == "11":
                     result.pod = seg.elem(1, 0)
             else:
                 # Container LOC: 147=stowage, 9=POL, 11=POD
@@ -331,6 +351,9 @@ def parse_baplie(text: str) -> BaplieParseResult:
                     current.pol = seg.elem(1, 0)
                 elif qual == "11":
                     current.pod = seg.elem(1, 0)
+                elif qual == "7":
+                    # COPRAR: place of delivery
+                    current.place_of_delivery = seg.elem(1, 0)
 
         # Container record start
         elif tag == "EQD":
@@ -363,18 +386,23 @@ def parse_baplie(text: str) -> BaplieParseResult:
                 current.is_full = False
 
         elif tag == "MEA":
-            # MEA+VGM++KGM:24500
+            # BAPLIE:  MEA+VGM++KGM:24500
+            # COPRAR:  MEA+AAE+G+KGM:26720  (AAE qualifier + G attribute = gross)
             if current is None:
                 continue
             qual = seg.elem(0, 0)
+            sub_attr = seg.elem(1, 0)  # G/AET/N/...
             unit = seg.elem(2, 0)
             value = seg.elem(2, 1)
-            if qual in ("VGM", "AET", "WT", "G"):
-                if unit == "KGM" and value:
-                    try:
-                        current.weight_kg = float(value)
-                    except ValueError:
-                        pass
+            is_weight = (
+                qual in ("VGM", "AET", "WT", "G")  # BAPLIE qualifier
+                or (qual == "AAE" and sub_attr in ("G", "AET", "WT", "VGM"))  # COPRAR
+            )
+            if is_weight and unit == "KGM" and value:
+                try:
+                    current.weight_kg = float(value)
+                except ValueError:
+                    pass
 
         elif tag == "DGS":
             # DGS+IMD+CLASS+UN_NO
@@ -412,6 +440,15 @@ def parse_baplie(text: str) -> BaplieParseResult:
                     current.ftx_notlar += " | " + text_val
                 else:
                     current.ftx_notlar = text_val
+
+        elif tag == "RFF":
+            # RFF+BN:BOOKING_NO — COPRAR booking number (container'a bagli)
+            if current is None:
+                continue
+            qual = seg.elem(0, 0)
+            ref_no = seg.elem(0, 1)
+            if qual == "BN" and ref_no:
+                current.booking_no = ref_no
 
         elif tag in ("UNT", "UNZ"):
             # End of message

@@ -320,7 +320,9 @@
             <option value="actual">🔍 Actual (gemiden alinan revize)</option>
         </select>
         <button class="btn btn-primary btn-sm" onclick="openBaplieUpload()">+ BAPLIE Yukle</button>
-        <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound()" title="Aktif inbound plan'i outbound olarak kopyala (drag-drop icin baslangic)">📋 Inbound'dan Outbound Klonla</button>
+        <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound(false)" title="Aktif inbound plan'i outbound olarak kopyala (slotlar dahil)">📋 Tam Klonla</button>
+        <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound(true)" title="Inbound grid yapisi kopyalanir (bay/row/tier) ama slotlar BOS — drag-drop ile doldurulur" style="background:#FEF3C7;color:#92400E;">📋 Boş Klonla (drag-drop için)</button>
+        <button class="btn btn-secondary btn-sm" onclick="bosaltOutboundPlan()" title="Aktif outbound stowage plan'in tum slotlarini bosalt (grid yapisi korunur)" style="background:#FEE2E2;color:#991B1B;">🗑 Outbound Boşalt</button>
         <button class="btn btn-secondary btn-sm" onclick="loadStowage()">↻ Yenile</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(false)" title="BAPLIE EDIFACT metnini onizle">👁 BAPLIE Onizle</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
@@ -1875,6 +1877,7 @@ async function loadBaplieFiles() {
                 </div>
                 <div class="text-muted" style="font-size:0.78rem; white-space:nowrap;">
                     ${b.konteyner_sayisi || 0} kont · ${b.parse_status} · ${fmtDt(b.created_at)}
+                    <button class="btn btn-sm btn-danger" onclick="deleteBaplieFile(${b.id}, '${escapeHtml(b.dosya_adi)}')" style="margin-left:0.5rem; padding:0.15rem 0.5rem; font-size:0.72rem;" title="BAPLIE/COPRAR dosyasini sil + plan/slotlari temizle">🗑 Sil</button>
                 </div>
             </div>
         `).join('');
@@ -1956,6 +1959,54 @@ function renderStowage(data) {
         bayHtml += '</div>';
         html += bayHtml;
     });
+
+    // Sprint 16 Faz IV — Slot atanmamis (COPRAR Load List vb.) ayri tablo
+    // Bu konteynerleri drag-drop ile bos outbound slot'lara atayabilirsin
+    const slotsuz = data.slot_atanmamis || [];
+    if (slotsuz.length > 0) {
+        const dragHint = window._dragEnabled
+            ? '<span style="color:#0EA5E9; font-weight:normal; font-size:0.78rem;">🖱 Satırı bir bos slot\'a sürükle</span>'
+            : '';
+        let suHtml = `<div style="margin-top:1rem; background:#FEF3C7; border:1px solid #F59E0B; border-radius:6px; padding:0.75rem 1rem;">
+            <div style="font-weight:600; color:#92400E; margin-bottom:0.5rem;">
+                ⚠ Slot Atanmamış Konteynerler (${slotsuz.length})
+                <small style="color:#B45309; font-weight:normal;">— COPRAR Load List vb. acente bildirimi.</small>
+                ${dragHint}
+            </div>
+            <div style="overflow-x:auto; max-height:400px;">
+                <table style="width:100%; font-size:0.78rem; background:white; border-radius:4px;">
+                    <thead style="background:#F9FAFB; position:sticky; top:0;">
+                        <tr>
+                            <th style="padding:0.4rem; text-align:left;">Konteyner</th>
+                            <th>ISO</th><th>Boy</th><th>Operatör</th>
+                            <th>POL</th><th>POD</th>
+                            <th class="text-right">Brüt (kg)</th>
+                            <th>Booking</th>
+                            <th>DG</th><th>Reefer</th>
+                        </tr>
+                    </thead><tbody>`;
+        slotsuz.forEach(s => {
+            const dgIcon = s.is_dg ? '☢ ' + (s.imdg_class || '') : '';
+            const rfIcon = s.is_reefer ? '❄' : '';
+            const dragAttrs = window._dragEnabled
+                ? `draggable="true" ondragstart="dragStart(event, ${s.id})" ondragend="dragEnd(event)" style="cursor:grab; border-top:1px solid #F3F4F6;"`
+                : 'style="border-top:1px solid #F3F4F6;"';
+            suHtml += `<tr ${dragAttrs} data-slot-id="${s.id}">
+                <td style="padding:0.3rem; font-family:monospace; font-weight:600;">${escapeHtml(s.konteyner_no || '—')}</td>
+                <td>${escapeHtml(s.iso_tip || '—')}</td>
+                <td>${s.boy_ft || '—'}'</td>
+                <td>${escapeHtml(s.operator_kod || '—')}</td>
+                <td>${escapeHtml(s.pol || '—')}</td>
+                <td>${escapeHtml(s.pod || '—')}</td>
+                <td class="text-right">${s.weight_kg ? Number(s.weight_kg).toLocaleString('tr-TR') : '—'}</td>
+                <td style="font-family:monospace; font-size:0.72rem;">${escapeHtml((s.ftx_notlar || '').replace('· SLOT_KODU_YOK', '').trim() || '—')}</td>
+                <td style="color:#DC2626;">${dgIcon}</td>
+                <td>${rfIcon}</td>
+            </tr>`;
+        });
+        suHtml += `</tbody></table></div></div>`;
+        html += suHtml;
+    }
 
     document.getElementById('stowBays').innerHTML = html;
     // Bay listesi de varsa onu da render et
@@ -2468,17 +2519,49 @@ async function patchSlot(slotId, body) {
 }
 
 // ============= INBOUND -> OUTBOUND CLONE =============
-async function cloneInboundToOutbound() {
-    if (!confirm('Aktif inbound plan outbound olarak kopyalanacak (yeni surum). Devam?')) return;
-    const r = await fetch(`/api/vessel-calls/${callId}/stowage/clone-outbound`, {method: 'POST'});
+async function cloneInboundToOutbound(bos = false) {
+    const url = `/api/vessel-calls/${callId}/stowage/clone-outbound${bos ? '?bos=true' : ''}`;
+    const r = await fetch(url, {method: 'POST'});
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         showAlert('Hata: ' + (d.detail || r.status), 'error');
         return;
     }
     const d = await r.json();
-    showAlert(`✓ Outbound plan #${d.outbound_plan_id} (v${d.surum}) yaratildi — ${d.slot_sayisi} slot kopyalandi. Drag-drop ile duzenleyebilirsin.`, 'success');
+    const tip = bos ? 'BOS' : 'tam';
+    showAlert(`✓ Outbound plan #${d.outbound_plan_id} (v${d.surum}) yaratildi (${tip}) — ${d.slot_sayisi} slot. Drag-drop ile duzenleyebilirsin.`, 'success');
     document.getElementById('stowYon').value = 'outbound';
+    loadStowage();
+}
+
+async function bosaltOutboundPlan() {
+    // Aktif outbound plan id'sini al
+    const r0 = await fetch(`/api/vessel-calls/${callId}/stowage?yon=outbound&_=${Date.now()}`, {cache: 'no-store'});
+    if (!r0.ok) { showAlert('Outbound plan yuklenemedi', 'error'); return; }
+    const d0 = await r0.json();
+    if (!d0.plan) { showAlert('Aktif outbound plan yok — once Klonla', 'error'); return; }
+    if (!confirm(`Outbound plan #${d0.plan.id} (v${d0.plan.surum}) icindeki TUM slot'lar bosaltilacak (grid yapisi korunur). Devam?`)) return;
+    const r = await fetch(`/api/stowage-plans/${d0.plan.id}/bosalt`, {method: 'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const d = await r.json();
+    showAlert(`✓ Plan #${d.plan_id} bosaltildi — ${d.bosaltilan} slot temizlendi (${d.toplam_slot} toplam slot). Drag-drop ile yeniden doldur.`, 'success');
+    loadStowage();
+}
+
+async function deleteBaplieFile(fileId, dosyaAdi) {
+    if (!confirm(`BAPLIE/COPRAR dosyasi silinecek: ${dosyaAdi}\n\nBu dosyadan uretilen TUM stowage plan ve slotlar da silinir.\nDevam?`)) return;
+    const r = await fetch(`/api/baplie/${fileId}?cascade=true`, {method: 'DELETE'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('✓ BAPLIE/COPRAR + plan/slotlar silindi', 'success');
+    loadBaplieFiles();
     loadStowage();
 }
 
