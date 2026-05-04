@@ -16,7 +16,7 @@ from app.utils.dt import now_utc
 from typing import Optional
 
 from sqlalchemy import (
-    Integer, String, DateTime, Text, ForeignKey, Float, Index, JSON,
+    Integer, String, DateTime, Text, ForeignKey, Float, Index, JSON, Boolean,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -194,6 +194,27 @@ class TallyRecord(Base):
 
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     fotograf_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+
+    # ============ Sprint 16 — Kapsamli tespit alanlari ============
+    # Hasar (var/yok summary; detaylar 'detay' JSON'da: hasar_tipleri[], hasar_yerleri[], hasar_boyut)
+    hasar_var: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # Muhur durumu (detay JSON'da muhur_no_musteri/acente/liman/gumruk)
+    muhur_durumu: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # 'saglam' | 'kirik' | 'kayip' | 'degisik'
+    # Tartim
+    brut_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    vgm_onayli: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # DG/Reefer summary (detaylar 'detay' JSON'da)
+    dg_var: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    reefer_durumu: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # 'calisiyor' | 'kapali' | 'arizali' | 'yok'
+    # Multi-upload
+    foto_urls: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    belge_urls: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    # Esnek detay JSON: hasar_tipleri[], hasar_yerleri[], muhur_no'lar, reefer detay,
+    # DG detay (imo_class, un_no, etiket_saglam), operasyonel flag'ler
+    # (ilaclama_gerekli, yikama_gerekli, tamir_gerekli, numune_alindi)
+    detay: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     puantor: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     zaman: Mapped[datetime] = mapped_column(

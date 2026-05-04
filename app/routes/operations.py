@@ -892,6 +892,24 @@ class TallyCreate(BaseModel):
     notlar: Optional[str] = None
     fotograf_url: Optional[str] = Field(default=None, max_length=500)
     zaman: Optional[datetime] = None
+    # ============ Sprint 16 — Kapsamli tespit ============
+    hasar_var: Optional[bool] = None
+    muhur_durumu: Optional[str] = Field(
+        default=None, pattern="^(saglam|kirik|kayip|degisik)$"
+    )
+    brut_kg: Optional[float] = Field(default=None, ge=0)
+    vgm_onayli: Optional[bool] = None
+    dg_var: Optional[bool] = None
+    reefer_durumu: Optional[str] = Field(
+        default=None, pattern="^(calisiyor|kapali|arizali|yok)$"
+    )
+    foto_urls: Optional[list] = None  # list[str]
+    belge_urls: Optional[list] = None  # list[str]
+    detay: Optional[dict] = None
+    # Esnek detay JSON'u: hasar_tipleri[], hasar_yerleri[],
+    # muhur_no_musteri/acente/liman/gumruk, reefer detay (set_temp, real_temp),
+    # DG detay (imo_class, un_no, etiket_saglam),
+    # operasyonel flag'ler (ilaclama_gerekli, yikama_gerekli, tamir_gerekli, numune_alindi)
 
 
 @tally_router.post("/", status_code=201)
@@ -906,12 +924,23 @@ def tally_create(
         **{k: v for k, v in data.model_dump().items() if k != "zaman"},
     )
     db.add(t); db.flush()
+    # Uyari seviyesi: hasar/eksik durum tespit, hasar_var True,
+    # muhur kirik/kayip, reefer arizali -> warning
+    seviye = "info"
+    if t.durum_tespit in ("hasarli", "eksik"):
+        seviye = "warning"
+    elif t.hasar_var:
+        seviye = "warning"
+    elif t.muhur_durumu in ("kirik", "kayip"):
+        seviye = "warning"
+    elif t.reefer_durumu == "arizali":
+        seviye = "warning"
     record_event(
         db, tip="tally.recorded",
         mesaj=f"Puantor: {t.nokta} {t.konteyner_no or ''} {t.durum_tespit or ''}",
         entity_tipi="tally", entity_id=t.id,
         kullanici=current_user.kullanici_adi,
-        seviye="warning" if t.durum_tespit in ("hasarli", "eksik") else "info",
+        seviye=seviye,
     )
     db.commit(); db.refresh(t)
     return _tally_resp(t)
@@ -926,6 +955,16 @@ def _tally_resp(t: TallyRecord) -> dict:
         "durum_tespit": t.durum_tespit, "notlar": t.notlar,
         "fotograf_url": t.fotograf_url,
         "puantor": t.puantor, "zaman": t.zaman.isoformat(),
+        # Sprint 16 — kapsamli tespit
+        "hasar_var": t.hasar_var,
+        "muhur_durumu": t.muhur_durumu,
+        "brut_kg": t.brut_kg,
+        "vgm_onayli": t.vgm_onayli,
+        "dg_var": t.dg_var,
+        "reefer_durumu": t.reefer_durumu,
+        "foto_urls": t.foto_urls or [],
+        "belge_urls": t.belge_urls or [],
+        "detay": t.detay or {},
     }
 
 
@@ -935,6 +974,10 @@ def tally_list(
     konteyner_no: Optional[str] = None,
     puantor: Optional[str] = None,
     durum_tespit: Optional[str] = None,
+    hasar_var: Optional[bool] = None,
+    muhur_durumu: Optional[str] = None,
+    reefer_durumu: Optional[str] = None,
+    dg_var: Optional[bool] = None,
     tarih: Optional[date_type] = None,
     limit: int = 100,
     db: Session = Depends(get_db),
@@ -946,6 +989,10 @@ def tally_list(
         q = q.filter(TallyRecord.konteyner_no.ilike(f"%{konteyner_no.upper()}%"))
     if puantor: q = q.filter(TallyRecord.puantor == puantor)
     if durum_tespit: q = q.filter(TallyRecord.durum_tespit == durum_tespit)
+    if hasar_var is not None: q = q.filter(TallyRecord.hasar_var == hasar_var)
+    if muhur_durumu: q = q.filter(TallyRecord.muhur_durumu == muhur_durumu)
+    if reefer_durumu: q = q.filter(TallyRecord.reefer_durumu == reefer_durumu)
+    if dg_var is not None: q = q.filter(TallyRecord.dg_var == dg_var)
     if tarih:
         from sqlalchemy import func
         q = q.filter(func.date(TallyRecord.zaman) == tarih)
