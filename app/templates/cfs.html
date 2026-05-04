@@ -9,6 +9,18 @@
 .alert.show{display:block;}
 .alert.success{background:#D1FAE5;color:#065F46;}
 .alert.error{background:#FEE2E2;color:#991B1B;}
+.dur-acik{background:#F3F4F6;color:#374151;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:600;}
+.dur-onaylandi{background:#CFFAFE;color:#155E75;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:600;}
+.dur-operasyonda{background:#D1FAE5;color:#065F46;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:600;}
+.dur-duraklatildi{background:#FEF3C7;color:#92400E;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:600;}
+.dur-tamamlandi{background:#EDE9FE;color:#5B21B6;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:600;}
+.dur-iptal,.dur-reddedildi{background:#FEE2E2;color:#991B1B;padding:0.15rem 0.5rem;border-radius:4px;font-size:0.7rem;font-weight:600;}
+.btn-mini{padding:0.18rem 0.45rem;font-size:0.72rem;border:none;border-radius:3px;cursor:pointer;font-weight:600;}
+.btn-mini-pri{background:#0EA5E9;color:white;}
+.btn-mini-ok{background:#10B981;color:white;}
+.btn-mini-warn{background:#F59E0B;color:white;}
+.btn-mini-danger{background:#EF4444;color:white;}
+.btn-mini-sec{background:#E5E7EB;color:#374151;}
 </style>
 <div class="page-header">
     <div><h1 class="page-title">CFS — Container Freight Station</h1>
@@ -16,6 +28,24 @@
     <button class="btn btn-primary" onclick="openNew()" style="background:#0EA5E9;">+ Yeni CFS Talebi</button>
 </div>
 <div id="alertBox" class="alert"></div>
+
+<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+    <strong style="font-size:0.8rem;color:var(--slate);">Filtre:</strong>
+    <select id="fDurum" onchange="loadList()" style="padding:0.25rem;">
+        <option value="aktif">Aktif (acık/onaylı/operasyonda/duraklayan)</option>
+        <option value="">Tümü</option>
+        <option value="acik">Açık</option>
+        <option value="onaylandi">Onaylandı</option>
+        <option value="operasyonda">Operasyonda</option>
+        <option value="duraklatildi">Duraklayan</option>
+        <option value="tamamlandi">Tamamlandı</option>
+        <option value="iptal">İptal</option>
+        <option value="reddedildi">Reddedildi</option>
+        <option value="kapanmis">Kapalı (tamamlandı/iptal/reddedildi)</option>
+    </select>
+    <input id="fKont" placeholder="Konteyner no" oninput="loadList()" style="padding:0.25rem;">
+</div>
+
 <div class="card">
     <div id="listBody"><em class="text-muted">Yükleniyor...</em></div>
 </div>
@@ -100,31 +130,72 @@ async function loadSahaPuantorleri(){
 }
 
 async function loadList(){
-    const list=await(await fetch('/api/cfs/requests?limit=100')).json();
+    const params = new URLSearchParams();
+    params.set('limit', '100');
+    const fd = document.getElementById('fDurum');
+    const fk = document.getElementById('fKont');
+    if (fd && fd.value) params.set('durum', fd.value);
+    if (fk && fk.value.trim()) params.set('konteyner_no', fk.value.trim());
+    const list = await (await fetch('/api/cfs/requests?' + params.toString())).json();
     _allCfs = list;
-    if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">CFS talebi yok.</div>';return;}
-    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Talep No</th><th>Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right">Ağırlık</th><th>Durum</th><th>Atanan Puantör</th><th>Tarih</th><th></th></tr></thead><tbody>';
+    if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">Kayıt yok.</div>';return;}
+    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th>Talep No</th><th>Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right">Ağırlık</th><th>Durum</th><th>Atanan Puantör</th><th>Sebep</th><th>Tarih</th><th>İşlemler</th></tr></thead><tbody>';
     list.forEach(r=>{
         const tt=new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
-        let actions='';
-        if(r.durum==='acik') actions=`<button class="btn btn-sm" onclick="approve(${r.id})" style="background:#10B981;color:white;">Onayla</button>`;
-        else if(r.durum==='onaylandi') actions=`<button class="btn btn-sm" onclick="start(${r.id})">Başlat</button>`;
-        else if(r.durum==='operasyonda') actions=`<button class="btn btn-sm" onclick="complete(${r.id})" style="background:#10B981;color:white;">Tamamla</button>`;
+        const actions = buttonsFor(r);
 
-        // Faz 15a — Atanan puantor bilgisi + atama linki (sadece operasyonda olmayan)
+        // Faz 15a — Atanan puantor bilgisi + atama linki
         let atananHtml = '<span class="text-muted">—</span>';
         if (r.atanan_user_id) {
             const u = _sahaPuantorleri.find(x => x.id === r.atanan_user_id);
             atananHtml = `<span style="color:#0E7490; font-weight:600;">${u ? escapeHtml(u.kullanici_adi) : '#'+r.atanan_user_id}</span>`;
         }
-        if (['acik','onaylandi','operasyonda'].includes(r.durum)) {
+        if (['acik','onaylandi','operasyonda','duraklatildi'].includes(r.durum)) {
             atananHtml += ` <a href="#" onclick="openAssign(${r.id});return false;" style="font-size:0.75rem;">[değiştir]</a>`;
         }
 
-        html+=`<tr><td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td><td><span class="tip-${r.tip}">${r.tip}</span></td><td style="font-family:monospace;">${escapeHtml(r.konteyner_no||'-')}</td><td>${escapeHtml(r.acente||'-')}</td><td class="text-right">${r.toplam_agirlik_kg?r.toplam_agirlik_kg.toLocaleString('tr-TR')+' kg':'-'}</td><td>${r.durum}</td><td>${atananHtml}</td><td class="text-muted">${tt}</td><td>${actions}</td></tr>`;
+        const sebepHtml = r.son_durum_sebebi
+            ? `<span title="${escapeHtml(r.son_durum_sebebi)}" style="font-size:0.75rem;color:var(--slate);">${escapeHtml(r.son_durum_sebebi.slice(0,30))}${r.son_durum_sebebi.length>30?'…':''}</span>`
+            : '<span class="text-muted">—</span>';
+
+        html+=`<tr>
+            <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
+            <td><span class="tip-${r.tip}">${r.tip}</span></td>
+            <td style="font-family:monospace;">${escapeHtml(r.konteyner_no||'-')}</td>
+            <td>${escapeHtml(r.acente||'-')}</td>
+            <td class="text-right">${r.toplam_agirlik_kg?r.toplam_agirlik_kg.toLocaleString('tr-TR')+' kg':'-'}</td>
+            <td><span class="dur-${r.durum}">${escapeHtml(r.durum)}</span></td>
+            <td>${atananHtml}</td>
+            <td>${sebepHtml}</td>
+            <td class="text-muted">${tt}</td>
+            <td style="white-space:nowrap;">${actions}</td>
+        </tr>`;
     });
     html+='</tbody></table>';
     document.getElementById('listBody').innerHTML=html;
+}
+
+// Sprint 16 ek — duruma gore buton matrisi
+function buttonsFor(r){
+    const id = r.id;
+    let btns = [];
+    if (r.durum === 'acik') {
+        btns.push(`<button class="btn-mini btn-mini-ok" onclick="approve(${id})">Onayla</button>`);
+        btns.push(`<button class="btn-mini btn-mini-warn" onclick="rejectCfs(${id})">Reddet</button>`);
+        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
+    } else if (r.durum === 'onaylandi') {
+        btns.push(`<button class="btn-mini btn-mini-pri" onclick="start(${id})">Başlat</button>`);
+        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
+    } else if (r.durum === 'operasyonda') {
+        btns.push(`<button class="btn-mini btn-mini-warn" onclick="pauseCfs(${id})">Duraklat</button>`);
+        btns.push(`<button class="btn-mini btn-mini-ok" onclick="complete(${id})">Tamamla</button>`);
+        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
+    } else if (r.durum === 'duraklatildi') {
+        btns.push(`<button class="btn-mini btn-mini-pri" onclick="resumeCfs(${id})">Devam Et</button>`);
+        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
+    }
+    // tamamlandi / iptal / reddedildi -> aksiyon yok
+    return btns.length ? btns.join(' ') : '<span class="text-muted" style="font-size:0.75rem;">—</span>';
 }
 
 // Sprint 16 — Saha puantörüne atama (modal)
@@ -206,9 +277,68 @@ async function submitNew(){
     if(!r.ok){showAlert('Hata: '+(d.detail||''),'error');return;}
     showAlert(`CFS ${d.talep_no} olusturuldu`,'success');closeModal();loadList();
 }
-async function approve(id){if(!confirm('Onayla?'))return;const r=await fetch(`/api/cfs/requests/${id}/approve`,{method:'POST'});if(r.ok){showAlert('Onaylandı','success');loadList();}}
-async function start(id){const r=await fetch(`/api/cfs/requests/${id}/start`,{method:'POST'});if(r.ok){showAlert('Başlatıldı','success');loadList();}}
-async function complete(id){if(!confirm('Tamamla?'))return;const r=await fetch(`/api/cfs/requests/${id}/complete`,{method:'POST'});if(r.ok){showAlert('Tamamlandı','success');loadList();}}
+async function _doSimplePost(url, okMsg){
+    const r = await fetch(url, {method:'POST'});
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = d.detail; } catch {}
+        showAlert(msg, 'error');
+        return false;
+    }
+    showAlert(okMsg, 'success');
+    loadList();
+    return true;
+}
+
+async function _doSebepPost(url, okMsg, sebepLabel){
+    const sebep = prompt(sebepLabel);
+    if (!sebep || sebep.trim().length < 2) {
+        if (sebep !== null) showAlert('Sebep en az 2 karakter olmalı', 'error');
+        return false;
+    }
+    const r = await fetch(url, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({sebep: sebep.trim()}),
+    });
+    if (!r.ok) {
+        let msg = 'Hata: ' + r.status;
+        try { const d = await r.json(); if (d.detail) msg = (typeof d.detail === 'string' ? d.detail : JSON.stringify(d.detail)); } catch {}
+        showAlert(msg, 'error');
+        return false;
+    }
+    showAlert(okMsg, 'success');
+    loadList();
+    return true;
+}
+
+async function approve(id){
+    if(!confirm('Onayla?')) return;
+    await _doSimplePost(`/api/cfs/requests/${id}/approve`, 'Onaylandı');
+}
+async function start(id){
+    await _doSimplePost(`/api/cfs/requests/${id}/start`, 'Başlatıldı');
+}
+async function complete(id){
+    if(!confirm('Tamamla? Otomatik tahakkuk oluşacak.')) return;
+    await _doSimplePost(`/api/cfs/requests/${id}/complete`, 'Tamamlandı');
+}
+
+// Sprint 16 ek
+async function pauseCfs(id){
+    await _doSebepPost(`/api/cfs/requests/${id}/pause`, 'Duraklatıldı', 'Duraklatma sebebi:');
+}
+async function resumeCfs(id){
+    if(!confirm('Devam et?')) return;
+    await _doSimplePost(`/api/cfs/requests/${id}/resume`, 'Devam ediyor');
+}
+async function cancelCfs(id){
+    await _doSebepPost(`/api/cfs/requests/${id}/cancel`, 'İptal edildi', 'İptal sebebi:');
+}
+async function rejectCfs(id){
+    await _doSebepPost(`/api/cfs/requests/${id}/reject`, 'Reddedildi', 'Red sebebi:');
+}
+
 (async () => { await loadSahaPuantorleri(); loadList(); })();
 </script>
 {% endblock %}

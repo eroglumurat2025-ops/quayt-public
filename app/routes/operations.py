@@ -97,6 +97,9 @@ def _cfs_resp(r: CfsRequest) -> dict:
         "aciklama": r.aciklama,
         "olusturan_kullanici": r.olusturan_kullanici,
         "atanan_user_id": r.atanan_user_id,  # Faz 15a
+        # Sprint 16 ek
+        "duraklatildi_at": r.duraklatildi_at.isoformat() if r.duraklatildi_at else None,
+        "son_durum_sebebi": r.son_durum_sebebi,
     }
 
 
@@ -105,15 +108,41 @@ def cfs_list(
     durum: Optional[str] = None,
     tip: Optional[str] = None,
     konteyner_no: Optional[str] = None,
+    atanan_user_id: Optional[int] = None,
+    sadece_atanmis: Optional[bool] = None,
     limit: int = 100,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    """CFS request listesi.
+
+    Sprint 16 ek - sanal durum filtreleri:
+      - 'aktif'    -> acik|onaylandi|operasyonda|duraklatildi
+      - 'kapanmis' -> tamamlandi|iptal|reddedildi
+
+    Yeni filtreler:
+      - atanan_user_id: belirli puantore atanmis CFS'ler
+      - sadece_atanmis: True -> atanan_user_id IS NOT NULL
+    """
     q = db.query(CfsRequest)
-    if durum: q = q.filter(CfsRequest.durum == durum)
+    if durum:
+        if durum == "aktif":
+            q = q.filter(CfsRequest.durum.in_(
+                ("acik", "onaylandi", "operasyonda", "duraklatildi")
+            ))
+        elif durum == "kapanmis":
+            q = q.filter(CfsRequest.durum.in_(
+                ("tamamlandi", "iptal", "reddedildi")
+            ))
+        else:
+            q = q.filter(CfsRequest.durum == durum)
     if tip: q = q.filter(CfsRequest.tip == tip)
     if konteyner_no:
         q = q.filter(CfsRequest.konteyner_no.ilike(f"%{konteyner_no.upper()}%"))
+    if atanan_user_id:
+        q = q.filter(CfsRequest.atanan_user_id == atanan_user_id)
+    if sadece_atanmis:
+        q = q.filter(CfsRequest.atanan_user_id.isnot(None))
     rows = q.order_by(desc(CfsRequest.talep_tarihi)).limit(limit).all()
     return [_cfs_resp(r) for r in rows]
 
@@ -159,7 +188,7 @@ def cfs_assign(
     r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
     if not r:
         raise HTTPException(404, "CFS bulunamadi")
-    if r.durum in ("tamamlandi", "iptal"):
+    if r.durum in ("tamamlandi", "iptal", "reddedildi"):
         raise HTTPException(400, f"{r.durum} durumdaki CFS'e atama yapilamaz")
 
     if payload.atanan_user_id:
@@ -314,6 +343,139 @@ def cfs_complete(
             logging.getLogger(__name__).warning(f"CFS notification: {e}")
 
     return resp
+
+
+# ============================================================
+# Sprint 16 ek — CFS aksiyon paritesi: pause / resume / cancel / reject
+# ============================================================
+
+
+class CfsSebepPayload(BaseModel):
+    sebep: str = Field(..., min_length=2, max_length=500)
+
+
+@cfs_router.post("/requests/{req_id}/pause")
+def cfs_pause(
+    req_id: int,
+    payload: CfsSebepPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Operasyondaki CFS'i duraklat (mola, ekipman bekleme, vb.).
+
+    operasyonda -> duraklatildi
+    """
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "CFS bulunamadi")
+    if r.durum != "operasyonda":
+        raise HTTPException(
+            400,
+            f"Sadece 'operasyonda' durumdaki CFS duraklatilabilir, mevcut: {r.durum}",
+        )
+    r.durum = "duraklatildi"
+    r.duraklatildi_at = now_utc()
+    r.son_durum_sebebi = payload.sebep
+    record_event(
+        db, tip="cfs.paused",
+        mesaj=f"CFS {r.talep_no} duraklatildi: {payload.sebep[:80]}",
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="warning",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+@cfs_router.post("/requests/{req_id}/resume")
+def cfs_resume(
+    req_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Duraklatilmis CFS'i tekrar operasyona al.
+
+    duraklatildi -> operasyonda
+    """
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "CFS bulunamadi")
+    if r.durum != "duraklatildi":
+        raise HTTPException(
+            400,
+            f"Sadece 'duraklatildi' durumdaki CFS devam edebilir, mevcut: {r.durum}",
+        )
+    r.durum = "operasyonda"
+    r.duraklatildi_at = None  # devam ettirildi -> temizle
+    record_event(
+        db, tip="cfs.resumed",
+        mesaj=f"CFS {r.talep_no} devam ettirildi",
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="info",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+@cfs_router.post("/requests/{req_id}/cancel")
+def cfs_cancel(
+    req_id: int,
+    payload: CfsSebepPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """CFS'i iptal et (vazgecildi, yapilamiyor, vb.).
+
+    acik|onaylandi|operasyonda|duraklatildi -> iptal
+    """
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "CFS bulunamadi")
+    if r.durum in ("tamamlandi", "iptal", "reddedildi"):
+        raise HTTPException(
+            400,
+            f"{r.durum} durumdaki CFS iptal edilemez",
+        )
+    r.durum = "iptal"
+    r.son_durum_sebebi = payload.sebep
+    record_event(
+        db, tip="cfs.cancelled",
+        mesaj=f"CFS {r.talep_no} iptal: {payload.sebep[:80]}",
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="warning",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
+
+
+@cfs_router.post("/requests/{req_id}/reject")
+def cfs_reject(
+    req_id: int,
+    payload: CfsSebepPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Talep yapilan CFS'i reddet (onay asamasinda — atama yapilmadan).
+
+    acik -> reddedildi
+    """
+    r = db.query(CfsRequest).filter(CfsRequest.id == req_id).first()
+    if not r:
+        raise HTTPException(404, "CFS bulunamadi")
+    if r.durum != "acik":
+        raise HTTPException(
+            400,
+            f"Sadece 'acik' durumdaki CFS reddedilebilir, mevcut: {r.durum}",
+        )
+    r.durum = "reddedildi"
+    r.son_durum_sebebi = payload.sebep
+    record_event(
+        db, tip="cfs.rejected",
+        mesaj=f"CFS {r.talep_no} reddedildi: {payload.sebep[:80]}",
+        entity_tipi="cfs_request", entity_id=r.id,
+        kullanici=current_user.kullanici_adi, seviye="warning",
+    )
+    db.commit(); db.refresh(r)
+    return _cfs_resp(r)
 
 
 # ============================================================

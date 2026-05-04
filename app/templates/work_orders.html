@@ -27,15 +27,17 @@
     <button class="wo-tab active" data-durum="acik">🟢 Açık <span id="cntAcik"></span></button>
     <button class="wo-tab" data-durum="onay_bekleyen">✓ Onay Bekleyen <span id="cntOnay"></span></button>
     <button class="wo-tab" data-durum="kapanmis">📜 Kapanmış <span id="cntKapanmis"></span></button>
+    <button class="wo-tab" data-durum="cfs">📦 CFS Atamaları <span id="cntCfs"></span></button>
     <button class="btn btn-primary btn-sm" onclick="openCreateModal()" style="margin-left:auto;">+ Yeni İş Emri</button>
 </div>
 <small class="text-muted" style="display:block; margin-bottom:0.5rem;">
-  Açık: Yeni / Atanan / Devam / Duraklayan · Kapanmış: Onaylı / Faturalı / İptal
+  Açık: Yeni / Atanan / Devam / Duraklayan · Kapanmış: Onaylı / Faturalı / İptal · CFS: Saha puantörüne atanmış CFS talepleri
 </small>
 
 <div class="card">
     <div class="card-body" style="padding:0;">
         <div style="overflow-x:auto;">
+            <!-- WO tab tablosu (acik/onay_bekleyen/kapanmis) -->
             <table class="table table-sm" id="woTable" style="margin:0;">
                 <thead><tr>
                     <th>No</th>
@@ -50,6 +52,21 @@
                     <th></th>
                 </tr></thead>
                 <tbody id="woTbody"><tr><td colspan="10" class="text-muted text-center">Yükleniyor...</td></tr></tbody>
+            </table>
+            <!-- CFS tab tablosu (yalnizca cfs tab aktif iken) -->
+            <table class="table table-sm" id="cfsTable" style="margin:0; display:none;">
+                <thead><tr>
+                    <th>Talep No</th>
+                    <th>Tip</th>
+                    <th>Konteyner</th>
+                    <th>Acente</th>
+                    <th class="text-right">Ağırlık</th>
+                    <th>Durum</th>
+                    <th>Atanan Puantör</th>
+                    <th>Sebep</th>
+                    <th>Tarih</th>
+                </tr></thead>
+                <tbody id="cfsTbody"><tr><td colspan="9" class="text-muted text-center">—</td></tr></tbody>
             </table>
         </div>
     </div>
@@ -202,7 +219,37 @@ document.querySelectorAll('.wo-tab').forEach(b => {
     });
 });
 
+let _puantorMap = {};  // id -> kullanici_adi
+async function ensurePuantorMap() {
+    if (Object.keys(_puantorMap).length) return;
+    try {
+        const r = await fetch('/api/users/puantorler');
+        if (r.ok) {
+            const list = await r.json();
+            list.forEach(u => { _puantorMap[u.id] = u.kullanici_adi + (u.ad_soyad ? ' ('+u.ad_soyad+')' : ''); });
+        }
+    } catch {}
+}
+
 async function loadList() {
+    // Tab'a gore tablo goster/gizle
+    const woTbl = document.getElementById('woTable');
+    const cfsTbl = document.getElementById('cfsTable');
+    if (_curDurum === 'cfs') {
+        woTbl.style.display = 'none';
+        cfsTbl.style.display = '';
+        await ensurePuantorMap();
+        const r = await fetch('/api/cfs/requests?limit=200&sadece_atanmis=true&durum=aktif');
+        if (!r.ok) {
+            document.getElementById('cfsTbody').innerHTML = '<tr><td colspan="9" class="text-muted text-center">Yüklenemedi</td></tr>';
+            return;
+        }
+        const list = await r.json();
+        renderCfs(list);
+        return;
+    }
+    woTbl.style.display = '';
+    cfsTbl.style.display = 'none';
     const r = await fetch(`/api/work-orders?limit=200&durum=${_curDurum}`);
     if (!r.ok) {
         document.getElementById('woTbody').innerHTML = '<tr><td colspan="10" class="text-muted text-center">Yüklenemedi</td></tr>';
@@ -211,6 +258,33 @@ async function loadList() {
     const data = await r.json();
     _wos = data.items || [];
     render();
+}
+
+function renderCfs(list) {
+    const tbody = document.getElementById('cfsTbody');
+    document.getElementById('cntCfs').textContent = list.length ? `(${list.length})` : '';
+    if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-muted text-center">Atanmış aktif CFS talebi yok</td></tr>';
+        return;
+    }
+    tbody.innerHTML = list.map(c => {
+        const tt = new Date(c.talep_tarihi).toLocaleDateString('tr-TR');
+        const atanan = c.atanan_user_id ? (_puantorMap[c.atanan_user_id] || ('#' + c.atanan_user_id)) : '—';
+        const tipBadge = `<span class="dur-badge" style="background:#E0F2FE;color:#0369A1;">${escapeHtml(c.tip)}</span>`;
+        const durBadge = `<span class="dur-badge dur-${c.durum}">${escapeHtml(c.durum)}</span>`;
+        const sebep = c.son_durum_sebebi ? escapeHtml(c.son_durum_sebebi.slice(0, 40)) : '—';
+        return `<tr style="cursor:pointer;" onclick="window.location='/cfs'">
+            <td><b style="font-family:monospace;">${escapeHtml(c.talep_no)}</b></td>
+            <td>${tipBadge}</td>
+            <td style="font-family:monospace;">${escapeHtml(c.konteyner_no || '—')}</td>
+            <td>${escapeHtml(c.acente || '—')}</td>
+            <td class="text-right">${c.toplam_agirlik_kg ? Number(c.toplam_agirlik_kg).toLocaleString('tr-TR') + ' kg' : '—'}</td>
+            <td>${durBadge}</td>
+            <td><span style="color:#0E7490;font-weight:600;">${escapeHtml(atanan)}</span></td>
+            <td style="font-size:0.78rem;color:var(--slate);">${sebep}</td>
+            <td class="text-muted">${tt}</td>
+        </tr>`;
+    }).join('');
 }
 
 function render() {

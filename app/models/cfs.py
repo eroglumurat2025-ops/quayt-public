@@ -35,7 +35,9 @@ class CfsRequest(Base):
     # Tip: stuffing | stripping | transit
     tip: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
 
-    # Durum: acik | onaylandi | operasyonda | tamamlandi | iptal
+    # Durum: acik | onaylandi | operasyonda | duraklatildi | tamamlandi |
+    #        iptal | reddedildi
+    # Sprint 16 ek: duraklatildi (operasyonda -> mola), reddedildi (acik -> red)
     durum: Mapped[str] = mapped_column(
         String(20), default="acik", nullable=False, index=True
     )
@@ -81,6 +83,13 @@ class CfsRequest(Base):
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True, index=True,
     )
+
+    # Sprint 16 ek — Duraklat / iptal / reddet
+    duraklatildi_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime, nullable=True
+    )
+    # Duraklat / iptal / reddet sebebi (durum'a gore yorumlanir)
+    son_durum_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False

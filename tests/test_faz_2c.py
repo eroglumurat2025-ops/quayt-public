@@ -117,6 +117,149 @@ def test_cfs_workflow(client, login):
 
 
 # ============================================================
+# Sprint 16 ek — CFS aksiyon paritesi (pause/resume/cancel/reject)
+# ============================================================
+
+
+def _create_cfs(client) -> dict:
+    r = client.post("/api/cfs/requests", json={
+        "tip": "stripping", "konteyner_no": "CFSU0000099",
+    })
+    assert r.status_code == 201
+    return r.json()
+
+
+def test_cfs_pause_resume(client, login):
+    """operasyonda -> duraklatildi -> operasyonda."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+    client.post(f"/api/cfs/requests/{cid}/approve")
+    client.post(f"/api/cfs/requests/{cid}/start")
+
+    # pause
+    r = client.post(f"/api/cfs/requests/{cid}/pause", json={"sebep": "Forklift arızası"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["durum"] == "duraklatildi"
+    assert body["duraklatildi_at"] is not None
+    assert body["son_durum_sebebi"] == "Forklift arızası"
+
+    # resume
+    r = client.post(f"/api/cfs/requests/{cid}/resume")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["durum"] == "operasyonda"
+    assert body["duraklatildi_at"] is None
+
+
+def test_cfs_pause_only_when_operasyonda(client, login):
+    """acik durumda pause -> 400."""
+    login()
+    cfs = _create_cfs(client)
+    r = client.post(f"/api/cfs/requests/{cfs['id']}/pause", json={"sebep": "test"})
+    assert r.status_code == 400
+
+
+def test_cfs_cancel_with_sebep(client, login):
+    """operasyonda iken iptal."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+    client.post(f"/api/cfs/requests/{cid}/approve")
+    client.post(f"/api/cfs/requests/{cid}/start")
+
+    r = client.post(f"/api/cfs/requests/{cid}/cancel", json={"sebep": "Müşteri vazgeçti"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["durum"] == "iptal"
+    assert body["son_durum_sebebi"] == "Müşteri vazgeçti"
+
+    # tamamlandi durumda iptal -> 400
+    cfs2 = _create_cfs(client)
+    cid2 = cfs2["id"]
+    client.post(f"/api/cfs/requests/{cid2}/approve")
+    client.post(f"/api/cfs/requests/{cid2}/start")
+    client.post(f"/api/cfs/requests/{cid2}/complete")
+    r = client.post(f"/api/cfs/requests/{cid2}/cancel", json={"sebep": "test"})
+    assert r.status_code == 400
+
+
+def test_cfs_reject_only_when_acik(client, login):
+    """acik -> reddedildi (sadece onay öncesi)."""
+    login()
+    cfs = _create_cfs(client)
+    cid = cfs["id"]
+
+    r = client.post(f"/api/cfs/requests/{cid}/reject", json={"sebep": "Yetersiz bilgi"})
+    assert r.status_code == 200
+    assert r.json()["durum"] == "reddedildi"
+
+    # onaylandi durumda reject -> 400
+    cfs2 = _create_cfs(client)
+    client.post(f"/api/cfs/requests/{cfs2['id']}/approve")
+    r = client.post(f"/api/cfs/requests/{cfs2['id']}/reject", json={"sebep": "test"})
+    assert r.status_code == 400
+
+
+def test_cfs_sebep_min_length_validation(client, login):
+    """sebep en az 2 karakter olmali."""
+    login()
+    cfs = _create_cfs(client)
+    r = client.post(f"/api/cfs/requests/{cfs['id']}/reject", json={"sebep": "x"})
+    assert r.status_code == 422  # Pydantic min_length=2
+
+
+def test_cfs_list_filter_aktif_kapanmis(client, login):
+    """Yeni sanal durum filtreleri: aktif / kapanmis."""
+    login()
+    # 2 aktif + 1 kapanmis (reddedildi)
+    a = _create_cfs(client)  # acik
+    b = _create_cfs(client)
+    client.post(f"/api/cfs/requests/{b['id']}/approve")  # onaylandi
+    c = _create_cfs(client)
+    client.post(f"/api/cfs/requests/{c['id']}/reject", json={"sebep": "test red"})
+
+    r = client.get("/api/cfs/requests?durum=aktif")
+    assert r.status_code == 200
+    aktifler = r.json()
+    assert len(aktifler) == 2
+    assert all(x["durum"] in ("acik", "onaylandi") for x in aktifler)
+
+    r = client.get("/api/cfs/requests?durum=kapanmis")
+    assert r.status_code == 200
+    kapali = r.json()
+    assert len(kapali) == 1
+    assert kapali[0]["durum"] == "reddedildi"
+
+
+def test_cfs_list_filter_atanan_user(client, login, db):
+    """atanan_user_id + sadece_atanmis filtreleri."""
+    login()
+    from app.models import User
+    # bir saha puantörü olustur
+    p = User(
+        tenant_id=1, kullanici_adi="puantor1",
+        parola_hash=hash_password("x"), rol="operator", aktif=True,
+        puantor_tipi="saha",
+    )
+    db.add(p); db.commit()
+
+    a = _create_cfs(client)
+    client.post(f"/api/cfs/requests/{a['id']}/assign", json={"atanan_user_id": p.id})
+    _create_cfs(client)  # atanmadi
+
+    r = client.get(f"/api/cfs/requests?atanan_user_id={p.id}")
+    assert r.status_code == 200
+    atananlar = r.json()
+    assert len(atananlar) == 1
+    assert atananlar[0]["atanan_user_id"] == p.id
+
+    r = client.get("/api/cfs/requests?sadece_atanmis=true")
+    assert len(r.json()) == 1
+
+
+# ============================================================
 # 2C.3 Liquid
 # ============================================================
 

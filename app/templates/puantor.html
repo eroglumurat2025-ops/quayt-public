@@ -26,14 +26,48 @@
 .urls-list{font-size:0.75rem;color:var(--slate);margin-top:0.25rem;max-height:80px;overflow-y:auto;}
 .detay-pop{position:fixed;inset:0;background:rgba(10,37,64,0.55);z-index:300;display:none;align-items:center;justify-content:center;}
 .detay-pop.show{display:flex;}
+.p-tab-bar{display:flex;gap:0.4rem;margin-bottom:1rem;border-bottom:2px solid var(--border);padding-bottom:0.4rem;}
+.p-tab{padding:0.5rem 1rem;background:transparent;border:1px solid transparent;cursor:pointer;border-radius:6px 6px 0 0;}
+.p-tab.active{background:white;border:1px solid var(--border);border-bottom:2px solid white;margin-bottom:-2px;font-weight:600;color:var(--ocean);}
+.p-pane{display:none;}
+.p-pane.active{display:block;}
+.assign-row-wo{background:#F0FDF4;}
+.assign-row-cfs{background:#F0F9FF;}
 </style>
 
 <div class="page-header">
-    <div><h1 class="page-title">Puantör Kayıtları</h1>
-    <p class="page-subtitle">Kapı, CFS, yard, gemi, tank tespit/sayım kayıtları (denetim & kanıt)</p></div>
-    <button class="btn btn-primary" onclick="openNew()" style="background:#06B6D4;">+ Yeni Tespit</button>
+    <div><h1 class="page-title">Puantör</h1>
+    <p class="page-subtitle">Aktif atamalar (WO + CFS) ve tespit/sayım kayıtları</p></div>
+    <button class="btn btn-primary" onclick="openNew()" style="background:#06B6D4;" id="btnNewTally">+ Yeni Tespit</button>
 </div>
+
+<div class="p-tab-bar">
+    <button class="p-tab active" data-pane="atamalar">📋 Aktif Atamalar <span id="cntAtamalar"></span></button>
+    <button class="p-tab" data-pane="tespitler">🔍 Tespit Kayıtları</button>
+</div>
+
 <div id="alertBox" class="alert"></div>
+
+<!-- ===== Pane: Aktif Atamalar ===== -->
+<div class="p-pane active" data-pane="atamalar">
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+        <strong style="font-size:0.8rem;color:var(--slate);">Puantör:</strong>
+        <select id="aPuantor" onchange="loadAtamalar()" style="padding:0.25rem;min-width:220px;">
+            <option value="">— Tüm puantörler —</option>
+        </select>
+        <strong style="font-size:0.8rem;color:var(--slate);margin-left:0.6rem;">Tip:</strong>
+        <select id="aTip" onchange="loadAtamalar()" style="padding:0.25rem;">
+            <option value="all">WO + CFS</option>
+            <option value="wo">Sadece WO (gemi/rıhtım)</option>
+            <option value="cfs">Sadece CFS (saha)</option>
+        </select>
+        <small style="color:var(--slate);font-size:0.75rem;margin-left:auto;">Atanmış olan aktif iş emri (WO) ve CFS taleplerinin tek pencerede görünümü.</small>
+    </div>
+    <div class="card"><div id="atamalarBody"><em class="text-muted">Yükleniyor...</em></div></div>
+</div>
+
+<!-- ===== Pane: Tespit Kayıtları ===== -->
+<div class="p-pane" data-pane="tespitler">
 
 <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
     <select id="fNokta" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm noktalar</option><option value="kapi">Kapı</option><option value="cfs">CFS</option><option value="yard">Yard</option><option value="gemi">Gemi</option><option value="tank">Tank</option></select>
@@ -46,6 +80,8 @@
 </div>
 
 <div class="card"><div id="listBody"><em>Yükleniyor...</em></div></div>
+</div>
+<!-- /pane tespitler -->
 
 <!-- Detay popup -->
 <div id="detayPop" class="detay-pop" onclick="if(event.target===this)closeDetay()">
@@ -491,7 +527,113 @@ function submitNew(){
         .catch(e=>showAlert('Hata: '+e.message,'error'));
 }
 
+// ============ Tab toggle ============
+document.querySelectorAll('.p-tab').forEach(b => {
+    b.addEventListener('click', () => {
+        document.querySelectorAll('.p-tab').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        const pane = b.dataset.pane;
+        document.querySelectorAll('.p-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === pane));
+    });
+});
+
+// ============ Aktif Atamalar (WO + CFS) ============
+let _puantorList = null;
+
+async function ensurePuantorList(){
+    if (_puantorList && _puantorList.length) return;
+    try {
+        const r = await fetch('/api/users/puantorler');
+        if (r.ok) {
+            _puantorList = await r.json();
+            const sel = document.getElementById('aPuantor');
+            sel.innerHTML = '<option value="">— Tüm puantörler —</option>' +
+                _puantorList.map(u => {
+                    const tipIcon = u.puantor_tipi === 'her_ikisi' ? '🔀' : (u.puantor_tipi === 'gemi' ? '🚢' : '📦');
+                    return `<option value="${u.id}">${tipIcon} ${escapeHtml(u.kullanici_adi)} ${u.ad_soyad ? '— ' + escapeHtml(u.ad_soyad) : ''}</option>`;
+                }).join('');
+        }
+    } catch (e) { console.warn('puantor list err', e); }
+}
+
+async function loadAtamalar(){
+    await ensurePuantorList();
+    const userId = document.getElementById('aPuantor').value;
+    const tip = document.getElementById('aTip').value;
+
+    let woRows = [];
+    let cfsRows = [];
+
+    // WO — sadece atanmis (atanan_user_id var)
+    if (tip !== 'cfs') {
+        const params = new URLSearchParams({ limit: '200', durum: 'acik' });
+        if (userId) params.set('atanan_user_id', userId);
+        try {
+            const r = await fetch('/api/work-orders?' + params.toString());
+            if (r.ok) {
+                const d = await r.json();
+                woRows = (d.items || []).filter(w => w.atanan_user_id);
+            }
+        } catch {}
+    }
+
+    // CFS — sadece atanmis
+    if (tip !== 'wo') {
+        const params = new URLSearchParams({ limit: '200', durum: 'aktif', sadece_atanmis: 'true' });
+        if (userId) params.set('atanan_user_id', userId);
+        try {
+            const r = await fetch('/api/cfs/requests?' + params.toString());
+            if (r.ok) cfsRows = await r.json();
+        } catch {}
+    }
+
+    renderAtamalar(woRows, cfsRows);
+}
+
+function renderAtamalar(wos, cfss){
+    const total = wos.length + cfss.length;
+    document.getElementById('cntAtamalar').textContent = total ? `(${total})` : '';
+    if (!total) {
+        document.getElementById('atamalarBody').innerHTML = '<div style="padding:2rem;text-align:center;color:var(--slate);">Atanmış aktif iş yok.</div>';
+        return;
+    }
+    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th>Tip</th><th>No</th><th>Başlık / Talep</th><th>Konteyner</th><th>Atanan Puantör</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+    wos.forEach(w => {
+        const u = (_puantorList || []).find(x => x.id === w.atanan_user_id);
+        const atanan = u ? u.kullanici_adi : ('#' + w.atanan_user_id);
+        const tt = w.created_at ? new Date(w.created_at).toLocaleDateString('tr-TR') : '—';
+        html += `<tr class="assign-row-wo">
+            <td><span class="nokta-pill nokta-gemi">WO</span></td>
+            <td><b>${escapeHtml(w.is_emri_no || '')}</b></td>
+            <td>${escapeHtml(w.baslik || w.hizmet_tipi || '')}</td>
+            <td>${w.container_id ? '#' + w.container_id : '—'}</td>
+            <td><span style="color:#0E7490;font-weight:600;">${escapeHtml(atanan)}</span></td>
+            <td>${escapeHtml(w.durum)}</td>
+            <td class="text-muted">${tt}</td>
+        </tr>`;
+    });
+    cfss.forEach(c => {
+        const u = (_puantorList || []).find(x => x.id === c.atanan_user_id);
+        const atanan = u ? u.kullanici_adi : ('#' + c.atanan_user_id);
+        const tt = new Date(c.talep_tarihi).toLocaleDateString('tr-TR');
+        const baslik = c.tip + (c.yuk_aciklama ? ' · ' + c.yuk_aciklama.slice(0,40) : '');
+        html += `<tr class="assign-row-cfs">
+            <td><span class="nokta-pill nokta-cfs">CFS</span></td>
+            <td><b style="font-family:monospace;">${escapeHtml(c.talep_no)}</b></td>
+            <td>${escapeHtml(baslik)}</td>
+            <td style="font-family:monospace;">${escapeHtml(c.konteyner_no || '—')}</td>
+            <td><span style="color:#0E7490;font-weight:600;">${escapeHtml(atanan)}</span></td>
+            <td>${escapeHtml(c.durum)}</td>
+            <td class="text-muted">${tt}</td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('atamalarBody').innerHTML = html;
+}
+
+// ============ Init ============
 switchProfile();
 loadList();
+loadAtamalar();
 </script>
 {% endblock %}
