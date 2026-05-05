@@ -229,6 +229,46 @@ class _AcenteRed(BaseModel):
     sebep: str = Field(..., min_length=3, max_length=500)
 
 
+@router.post("/invoices/{invoice_id}/tekrar-kontrol")
+def tekrar_kontrol_invoice(
+    invoice_id: int,
+    payload: _AcenteRed,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Acente tahakkugu icin 'tekrar kontrol' talebinde bulunur.
+
+    User feedback: 'Acente portalinda tahakkuk kisminda Onayla/Reddet/
+    Tekrar Kontrol Et ekle.'
+
+    Tekrar kontrol = tutar/kalem dogru gibi gorunuyor ama acente
+    'finans/tarife tarafindan bir kez daha bakilmasini istiyor'.
+    Onay askida kalir, sebep kayda gecer.
+    """
+    cid = _resolve_customer_id(current_user, db)
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(404, "Tahakkuk bulunamadi")
+    calc = db.query(Calculation).filter(Calculation.id == inv.calculation_id).first()
+    if not calc or calc.customer_id != cid:
+        raise HTTPException(403, "Bu tahakkuk size ait degil")
+    if inv.acente_onay_durumu not in ("beklemede", "tekrar_kontrol"):
+        raise HTTPException(
+            400, f"Tekrar kontrol icin uygun degil ({inv.acente_onay_durumu})"
+        )
+    inv.acente_onay_durumu = "tekrar_kontrol"
+    inv.acente_red_sebebi = payload.sebep  # ayni alani kullan (sebep aciklamasi)
+    inv.acente_onay_yapan = current_user.kullanici_adi
+    inv.acente_onay_tarihi = now_utc()
+    db.commit()
+    return {
+        "id": inv.id,
+        "fatura_no": inv.fatura_no,
+        "durum": "tekrar_kontrol",
+        "sebep": payload.sebep,
+    }
+
+
 @router.post("/invoices/{invoice_id}/reject")
 def reject_invoice(
     invoice_id: int,
@@ -282,6 +322,9 @@ def my_invoices(
             "erp_durum": inv.erp_durum,
             "erp_fatura_no": inv.erp_fatura_no,
             "kalem_sayisi": len(inv.items),
+            "acente_onay_durumu": inv.acente_onay_durumu,
+            "acente_onay_tarihi": inv.acente_onay_tarihi.isoformat() if inv.acente_onay_tarihi else None,
+            "acente_red_sebebi": inv.acente_red_sebebi if hasattr(inv, "acente_red_sebebi") else None,
         }
         for inv in rows
     ]

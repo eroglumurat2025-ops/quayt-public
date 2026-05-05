@@ -430,17 +430,8 @@ function renderDetay(){
         ${oz.toplam_paket ? `<span class="ozet-pill">Toplam Paket: ${oz.toplam_paket}</span>` : ''}
     </div>`;
 
-    // ===== Tahakkuk + Fatura =====
-    if (d.tahakkuk || d.fatura) {
-        html += `<div class="detay-section"><h4>💰 Tahakkuk & Fatura</h4>`;
-        if (d.tahakkuk) {
-            html += `<div style="font-size:0.88rem;">Tahakkuk: <b>${escapeHtml(d.tahakkuk.ref_no)}</b> · Durum: ${escapeHtml(d.tahakkuk.durum)} · Tutar: ${d.tahakkuk.tutar_usd ? Number(d.tahakkuk.tutar_usd).toFixed(2) : '0.00'} USD</div>`;
-        }
-        if (d.fatura) {
-            html += `<div style="font-size:0.88rem;margin-top:0.25rem;">Fatura: <b>${escapeHtml(d.fatura.fatura_no)}</b> · TL: ${Number(d.fatura.tutar_tl).toFixed(2)} · USD: ${Number(d.fatura.tutar_usd).toFixed(2)} · <a href="${escapeHtml(d.fatura.pdf_url)}" target="_blank">PDF</a></div>`;
-        }
-        html += `</div>`;
-    }
+    // Sprint 16 Faz V — Tahakkuk + Fatura bolumu operasyonel ekrandan kaldirildi
+    // (tarife/finans rolundeki kullanicilar /tarife/acente-fatura'da gorur)
 
     // ===== Konteyner tablosu (multi) =====
     html += `<div class="detay-section"><h4>📦 Konteynerler (${d.containers.length})`;

@@ -949,6 +949,12 @@ def raporlar_page(request: Request):
     return templates.TemplateResponse(request=request, name="raporlar.html", context={})
 
 
+# Sprint 16 Faz V — Tarife > Acente Faturalandırma (sefer detayından taşındı)
+@router.get("/tarife/acente-fatura", response_class=HTMLResponse)
+def acente_fatura_page(request: Request):
+    return templates.TemplateResponse(request=request, name="acente_fatura.html", context={})
+
+
 @router.get("/portal", response_class=HTMLResponse)
 def portal_page(request: Request, db: Session = Depends(get_db)):
     from app.auth import get_current_user_optional

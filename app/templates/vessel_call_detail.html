@@ -59,8 +59,7 @@
     <button class="vc-tab" data-pane="services">🛠 Hizmetler <span id="svcCount"></span></button>
     <button class="vc-tab" data-pane="work-orders">📋 İş Emirleri <span id="woCount"></span></button>
     <button class="vc-tab" data-pane="kpi">📊 KPI</button>
-    <button class="vc-tab" data-pane="tahakkuk">💰 Tahakkuk <span id="tahkCount"></span></button>
-    <button class="vc-tab" data-pane="acente-fatura">🧾 Acente Fatura <span id="acFatCount"></span></button>
+    <!-- Sprint 16 Faz V — Tahakkuk + Acente Fatura tab'lari Tarife > Acente Fatura sayfasina tasindi (operasyonel ekranda parasal yok) -->
     <button class="vc-tab" data-pane="nor-sof">NOR / SOF</button>
     <button class="vc-tab" data-pane="actions">Aksiyonlar</button>
 </div>
@@ -4694,9 +4693,8 @@ async function acenteToppluFatura(customerId, unvan) {
     if (typeof loadTahkList === 'function') loadTahkList();
 }
 
-document.querySelector('.vc-tab[data-pane="acente-fatura"]')?.addEventListener('click', loadAcenteFat);
-// Counter ilk yükte gözüksün
-loadAcenteFat();
+// Sprint 16 Faz V — Tahakkuk + Acente Fatura tab'lari operasyonel ekranlardan kaldirildi
+// Tarife > Acente Fatura sayfasinda erisilebilir. Init cagrilari kaldirildi.
 
 loadCall();
 </script>

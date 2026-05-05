@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Acente Faturalandırma — Quayt{% endblock %}
+{% block content %}
+<style>
+.af-tab-bar { display:flex; gap:0.4rem; margin-bottom:1rem; border-bottom:2px solid var(--border); padding-bottom:0.4rem; }
+.af-tab { padding:0.5rem 1rem; background:transparent; border:1px solid transparent; cursor:pointer; border-radius:6px 6px 0 0; }
+.af-tab.active { background:white; border:1px solid var(--border); border-bottom:2px solid white; margin-bottom:-2px; font-weight:600; color:var(--ocean); }
+.af-pane { display:none; }
+.af-pane.active { display:block; }
+.af-filt { background:white; padding:0.75rem; border:1px solid var(--border); border-radius:8px; margin-bottom:1rem; display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; }
+</style>
+
+<div class="page-header">
+    <div><h1 class="page-title">🧾 Acente Faturalandırma</h1>
+    <p class="page-subtitle">Sefer bazlı tahakkuk + acente faturalandırma — operasyonel ekranlardan ayrı</p></div>
+</div>
+
+<div class="af-filt">
+    <label style="font-size:0.85rem; color:var(--slate);">Sefer:</label>
+    <select id="afSeferSel" onchange="loadAfData()" style="padding:0.45rem; border:1px solid var(--border); border-radius:5px; min-width:300px;">
+        <option value="">— Sefer seç —</option>
+    </select>
+    <button class="btn btn-secondary btn-sm" onclick="loadAfData()">🔄 Yenile</button>
+    <a id="afSeferDetayLink" href="#" target="_blank" style="margin-left:auto; font-size:0.85rem; display:none;">→ Sefer Detayına Git</a>
+</div>
+
+<div class="af-tab-bar">
+    <button class="af-tab active" data-pane="tahakkuk">💰 Tahakkuk <span id="afTahkCount"></span></button>
+    <button class="af-tab" data-pane="fatura">🧾 Acente Fatura <span id="afFatCount"></span></button>
+</div>
+
+<!-- Tahakkuk Pane -->
+<div class="af-pane active" data-pane="tahakkuk">
+    <div class="card"><div id="afTahkBody"><em class="text-muted">Sefer seçin...</em></div></div>
+</div>
+
+<!-- Acente Fatura Pane -->
+<div class="af-pane" data-pane="fatura">
+    <div class="card"><div id="afFatBody"><em class="text-muted">Sefer seçin...</em></div></div>
+</div>
+
+<script>
+function escapeHtml(s){return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtMoney(n, cur='USD'){return n != null ? Number(n).toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + cur : '—';}
+function fmtDt(s){return s ? new Date(s).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}) : '—';}
+
+let _calls = [];
+
+document.querySelectorAll('.af-tab').forEach(b => {
+    b.addEventListener('click', () => {
+        document.querySelectorAll('.af-tab').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        const p = b.dataset.pane;
+        document.querySelectorAll('.af-pane').forEach(el => el.classList.toggle('active', el.dataset.pane === p));
+    });
+});
+
+async function loadCalls(){
+    const r = await fetch('/api/vessel-calls?limit=200');
+    if (!r.ok) return;
+    const data = await r.json();
+    _calls = Array.isArray(data) ? data : (data.items || []);
+    const sel = document.getElementById('afSeferSel');
+    sel.innerHTML = '<option value="">— Sefer seç —</option>' + _calls.map(c =>
+        `<option value="${c.id}">#${c.id} ${escapeHtml(c.sefer_no || '')} ${escapeHtml(c.vessel_ad || c.gemi_adi || '')}</option>`
+    ).join('');
+    // URL ?vessel_call_id=X varsa otomatik seç
+    const params = new URLSearchParams(window.location.search);
+    const vcid = params.get('vessel_call_id');
+    if (vcid) {
+        sel.value = vcid;
+        loadAfData();
+    }
+}
+
+async function loadAfData(){
+    const sel = document.getElementById('afSeferSel');
+    const vcid = parseInt(sel.value);
+    if (!vcid) {
+        document.getElementById('afTahkBody').innerHTML = '<em class="text-muted">Sefer seçin...</em>';
+        document.getElementById('afFatBody').innerHTML = '<em class="text-muted">Sefer seçin...</em>';
+        document.getElementById('afSeferDetayLink').style.display = 'none';
+        return;
+    }
+    const link = document.getElementById('afSeferDetayLink');
+    link.style.display = 'inline';
+    link.href = `/vessel-call/${vcid}`;
+    await loadTahk(vcid);
+    await loadFat(vcid);
+}
+
+async function loadTahk(vcid){
+    const body = document.getElementById('afTahkBody');
+    body.innerHTML = '<em>Yükleniyor...</em>';
+    try {
+        const r = await fetch(`/api/calculations?vessel_call_id=${vcid}&limit=200`);
+        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>'; return; }
+        const list = await r.json();
+        document.getElementById('afTahkCount').textContent = list.length ? `(${list.length})` : '';
+        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bu sefer için tahakkuk yok.</div>'; return; }
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Ref No</th><th>Müşteri</th><th>Durum</th><th class="text-right">Toplam USD</th><th class="text-right">KDV</th><th class="text-right">Genel Toplam</th><th>Tarih</th><th></th></tr></thead><tbody>';
+        list.forEach(c => {
+            html += `<tr>
+                <td><b>${escapeHtml(c.ref_no || '')}</b></td>
+                <td>${escapeHtml(c.musteri_unvan || '#'+ (c.customer_id || '?'))}</td>
+                <td>${escapeHtml(c.durum || '')}</td>
+                <td class="text-right">${fmtMoney(c.toplam_usd || c.toplam_usd, 'USD')}</td>
+                <td class="text-right">${fmtMoney(c.kdv_usd, 'USD')}</td>
+                <td class="text-right text-bold">${fmtMoney(c.genel_toplam_usd, 'USD')}</td>
+                <td class="text-muted" style="font-size:0.78rem;">${fmtDt(c.created_at)}</td>
+                <td><a href="/calculations#${c.id}" target="_blank" style="font-size:0.78rem;">Aç →</a></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch(e) { body.innerHTML = '<div style="color:#DC2626;">'+ escapeHtml(e.message) +'</div>'; }
+}
+
+async function loadFat(vcid){
+    const body = document.getElementById('afFatBody');
+    body.innerHTML = '<em>Yükleniyor...</em>';
+    try {
+        const r = await fetch(`/api/invoices?vessel_call_id=${vcid}&limit=200`);
+        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>'; return; }
+        const list = await r.json();
+        document.getElementById('afFatCount').textContent = list.length ? `(${list.length})` : '';
+        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bu sefer için fatura yok.</div>'; return; }
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Fatura No</th><th>Müşteri</th><th>Durum</th><th class="text-right">USD</th><th class="text-right">TL</th><th>Tarih</th><th>PDF</th></tr></thead><tbody>';
+        list.forEach(f => {
+            html += `<tr>
+                <td><b>${escapeHtml(f.fatura_no || '')}</b></td>
+                <td>${escapeHtml(f.musteri_unvan || '#'+(f.customer_id || '?'))}</td>
+                <td>${escapeHtml(f.durum || '')}</td>
+                <td class="text-right">${fmtMoney(f.genel_toplam_usd, 'USD')}</td>
+                <td class="text-right">${fmtMoney(f.genel_toplam_tl, 'TL')}</td>
+                <td class="text-muted" style="font-size:0.78rem;">${fmtDt(f.tarih || f.created_at)}</td>
+                <td><a href="/api/invoices/${f.id}/pdf" target="_blank">📄</a></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch(e) { body.innerHTML = '<div style="color:#DC2626;">'+ escapeHtml(e.message) +'</div>'; }
+}
+
+loadCalls();
+</script>
+{% endblock %}

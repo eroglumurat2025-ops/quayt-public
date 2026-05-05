@@ -477,6 +477,57 @@ async function loadCalcs() {
     }
 }
 
+// Sprint 16 Faz V — Acente tahakkuk Onayla/Reddet/Tekrar Kontrol
+async function onayInv(invId) {
+    if (!confirm('Bu tahakkuğu ONAYLA?\n\nOnay sonrasında tarife tarafı fatura kesimi için işleme alabilir.')) return;
+    const r = await fetch(`/api/portal/invoices/${invId}/approve`, {method:'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(()=>({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('✓ Tahakkuk onaylandı', 'success');
+    loadInvoices();
+}
+async function reddetInv(invId) {
+    const sebep = prompt('Red sebebi (en az 3 karakter):');
+    if (!sebep || sebep.trim().length < 3) {
+        if (sebep !== null) showAlert('Sebep en az 3 karakter olmalı', 'error');
+        return;
+    }
+    const r = await fetch(`/api/portal/invoices/${invId}/reject`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({sebep: sebep.trim()}),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(()=>({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('✗ Tahakkuk reddedildi', 'success');
+    loadInvoices();
+}
+async function tekrarKontrolInv(invId) {
+    const sebep = prompt('Tekrar kontrol talebinin nedeni (en az 3 karakter):');
+    if (!sebep || sebep.trim().length < 3) {
+        if (sebep !== null) showAlert('Sebep en az 3 karakter olmalı', 'error');
+        return;
+    }
+    const r = await fetch(`/api/portal/invoices/${invId}/tekrar-kontrol`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({sebep: sebep.trim()}),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(()=>({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert('↻ Tekrar kontrol talebi gönderildi', 'success');
+    loadInvoices();
+}
+
 async function loadInvoices() {
     try {
         const list = await (await fetch('/api/portal/my-invoices?limit=30')).json();
@@ -486,21 +537,38 @@ async function loadInvoices() {
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
             + '<th>Tahakkuk No</th><th>Tarih</th><th>Gemi</th>'
-            + '<th class="text-right">Toplam</th><th>ERP</th><th>İndir</th></tr></thead><tbody>';
+            + '<th class="text-right">Toplam</th><th>Onay</th><th>İndir</th>'
+            + '<th>Aksiyon</th></tr></thead><tbody>';
         list.forEach(inv => {
-            const erpStyle = inv.erp_durum === 'beklemede'
-                ? 'background:#FEF3C7; color:#92400E;'
-                : 'background:#DBEAFE; color:#1E40AF;';
+            const onayDurum = inv.acente_onay_durumu || 'yok';
+            const onayBadge = ({
+                'beklemede': '<span style="background:#FEF3C7;color:#92400E;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">⏳ Beklemede</span>',
+                'onayli': '<span style="background:#D1FAE5;color:#065F46;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">✓ Onaylı</span>',
+                'red': '<span style="background:#FEE2E2;color:#991B1B;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">✗ Red</span>',
+                'tekrar_kontrol': '<span style="background:#E0E7FF;color:#3730A3;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">↻ Tekrar Kontrol</span>',
+                'yok': '<span class="text-muted" style="font-size:0.72rem;">—</span>',
+            })[onayDurum] || '';
+            // Aksiyon butonlari (sadece beklemede veya tekrar_kontrol)
+            let aks = '';
+            if (onayDurum === 'beklemede' || onayDurum === 'tekrar_kontrol') {
+                aks = `
+                    <button class="btn btn-sm" onclick="onayInv(${inv.id})" style="background:#10B981;color:white;padding:0.2rem 0.45rem;font-size:0.72rem;">✓ Onayla</button>
+                    <button class="btn btn-sm" onclick="reddetInv(${inv.id})" style="background:#EF4444;color:white;padding:0.2rem 0.45rem;font-size:0.72rem;">✗ Reddet</button>
+                    <button class="btn btn-sm" onclick="tekrarKontrolInv(${inv.id})" style="background:#6366F1;color:white;padding:0.2rem 0.45rem;font-size:0.72rem;">↻ Tekrar</button>`;
+            }
+            const sebepHint = inv.acente_red_sebebi
+                ? `<div title="${escapeHtml(inv.acente_red_sebebi)}" style="font-size:0.7rem;color:var(--slate);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📝 ${escapeHtml(inv.acente_red_sebebi)}</div>`
+                : '';
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(inv.fatura_no)}</td>
                 <td>${new Date(inv.tarih).toLocaleDateString('tr-TR')}</td>
                 <td>${escapeHtml(inv.gemi_adi || '-')}</td>
                 <td class="text-right text-bold">$${(inv.genel_toplam_usd||0).toFixed(2)}</td>
-                <td><span class="badge" style="${erpStyle} font-size:0.7rem;">${escapeHtml(inv.erp_durum)}</span>${inv.erp_fatura_no ? `<div style="font-size:0.7rem; font-family:monospace; color:var(--slate);">${escapeHtml(inv.erp_fatura_no)}</div>`:''}</td>
+                <td>${onayBadge}${sebepHint}</td>
                 <td>
                     <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary">PDF</a>
-                    <a href="/api/invoices/${inv.id}/excel" class="btn btn-sm btn-secondary">Excel</a>
                 </td>
+                <td style="white-space:nowrap;">${aks || '<span class="text-muted" style="font-size:0.72rem;">—</span>'}</td>
             </tr>`;
         });
         html += '</tbody></table>';

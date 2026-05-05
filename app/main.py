@@ -205,6 +205,8 @@ MENU_KEY_PREFIXES = [
     "/reports", "/integrations", "/ai", "/portal",
     # Sprint 16 Faz IV — Konteyner sorgu + raporlar
     "/konteyner-sorgu", "/raporlar",
+    # Sprint 16 Faz V — Tarife > Acente Faturalandirma
+    "/tarife/acente-fatura",
     # Yonetim
     "/dashboard", "/wallboard", "/bi",
     "/admin/kullanicilar", "/admin/demir-alanlari",
