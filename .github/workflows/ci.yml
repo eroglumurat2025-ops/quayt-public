@@ -21,7 +21,7 @@ on:
 jobs:
   test:
     name: Lint + Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     services:
       postgres:
@@ -117,7 +117,7 @@ jobs:
     name: Deploy production
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Deploy via SSH
