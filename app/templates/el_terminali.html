@@ -77,11 +77,27 @@
 
 <!-- Yukleme sekmesi (gemi puantoru) -->
 <div id="yukleme-pane" class="et-pane" style="display:none;">
+    <!-- Sefer + WO -->
     <div style="background:white; padding:0.75rem; border-radius:8px; margin-bottom:0.75rem; border:1px solid #E5E7EB;">
-        <label style="font-size:0.85rem; color:#6B7280; margin-right:0.4rem;">Sefer:</label>
-        <select id="ykSeferSel" onchange="loadYukleme()" style="padding:0.4rem; border:1px solid #E5E7EB; border-radius:5px;"></select>
-        <button class="btn btn-sm btn-secondary" onclick="loadYukleme()" style="margin-left:0.4rem;">🔄</button>
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:0.85rem; color:#6B7280;">Sefer:</label>
+            <select id="ykSeferSel" onchange="loadYukleme()" style="padding:0.4rem; border:1px solid #E5E7EB; border-radius:5px; flex:1; min-width:160px;"></select>
+            <button class="btn btn-sm btn-secondary" onclick="loadYukleme()">🔄</button>
+        </div>
+        <!-- Bu sefere atanmış WO'lar (gemi puantörü işleri) -->
+        <div id="ykWoList" style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed #E5E7EB;"></div>
     </div>
+
+    <!-- Konteyner No Oku (barkod) -->
+    <div style="background:#F0F9FF; padding:0.75rem; border:1px solid #0EA5E9; border-radius:8px; margin-bottom:0.75rem;">
+        <label style="font-size:0.85rem; color:#0369A1; font-weight:600;">📷 Konteyner No Oku → Yükle</label>
+        <div style="display:flex; gap:0.5rem; margin-top:0.4rem;">
+            <input id="ykKontInput" placeholder="TCLU1234567" style="flex:1; padding:0.55rem; font-family:monospace; font-size:1rem; text-transform:uppercase; border:1px solid #BAE6FD; border-radius:6px;">
+            <button class="btn btn-primary" onclick="ykOku()" style="background:#0EA5E9;">Bul</button>
+        </div>
+        <small style="color:#075985; font-size:0.78rem;">Konteyner numarası okutulur, sistem hangi bay'e yükleneceğini gösterir.</small>
+    </div>
+
     <div id="yuklemeList" class="et-list"><div class="text-muted" style="padding:1rem;">Sefer seç...</div></div>
 </div>
 
@@ -673,9 +689,12 @@ async function loadYukleme() {
     const vcid = sel ? parseInt(sel.value) : null;
     if (!vcid) {
         document.getElementById('yuklemeList').innerHTML = '<div class="text-muted" style="padding:1rem;">Sefer seç...</div>';
+        document.getElementById('ykWoList').innerHTML = '';
         return;
     }
     _curYukSeferId = vcid;
+    // Bu sefere atanmis WO'lar (mevcut _meData.rihtim_isleri'nden filtrele)
+    renderYukWoList(vcid);
     try {
         const r = await fetch(`/api/vessel-calls/${vcid}/yuklenecek-konteynerler`);
         if (!r.ok) {
@@ -690,6 +709,61 @@ async function loadYukleme() {
     // Polling 30sn (canli masaustu icin de calisir)
     if (_yukPolling) clearInterval(_yukPolling);
     _yukPolling = setInterval(() => { if (_activeTab === 'yukleme') loadYukleme(); }, 30000);
+}
+
+function renderYukWoList(vcid) {
+    const wrap = document.getElementById('ykWoList');
+    if (!wrap || !_meData) { return; }
+    const wos = (_meData.rihtim_isleri || []).filter(w => w.vessel_call_id === vcid);
+    if (!wos.length) {
+        wrap.innerHTML = '<div style="font-size:0.78rem; color:#6B7280;">Bu sefer için size atanmış WO yok.</div>';
+        return;
+    }
+    let html = '<div style="font-size:0.78rem; color:#6B7280; margin-bottom:0.3rem;">📋 Bu sefere atanmış WO\'larınız:</div>';
+    wos.forEach(w => {
+        const dur = w.durum;
+        const sBtn = (dur === 'atandi' || dur === 'duraklatildi')
+            ? `<button class="btn btn-sm" onclick="event.stopPropagation();woStart(${w.id})" style="background:#10B981; color:white; padding:0.2rem 0.5rem; font-size:0.72rem;">▶ Başlat</button>`
+            : '';
+        const pBtn = (dur === 'basladi')
+            ? `<button class="btn btn-sm" onclick="event.stopPropagation();openPauseModal(${w.id})" style="background:#F59E0B; color:white; padding:0.2rem 0.5rem; font-size:0.72rem;">⏸ Durdur</button>`
+            : '';
+        const cBtn = (dur === 'basladi' || dur === 'duraklatildi')
+            ? `<button class="btn btn-sm" onclick="event.stopPropagation();openCompleteModal(${w.id})" style="background:#0EA5E9; color:white; padding:0.2rem 0.5rem; font-size:0.72rem;">✓ Bitir</button>`
+            : '';
+        html += `<div style="padding:0.4rem 0.5rem; border:1px solid #E5E7EB; border-radius:5px; background:#F9FAFB; margin-bottom:0.25rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.82rem;">
+            <div style="flex:1; min-width:0;">
+                <strong>${escapeHtml(w.is_emri_no || '#'+w.id)}</strong>
+                <span style="color:#6B7280;"> · ${escapeHtml(w.hizmet_tipi || '')}</span>
+                <span class="dur-badge dur-${dur}" style="margin-left:0.4rem;">${dur}</span>
+            </div>
+            <div style="display:flex; gap:0.25rem;">${sBtn}${pBtn}${cBtn}</div>
+        </div>`;
+    });
+    wrap.innerHTML = html;
+}
+
+// Konteyner no oku -> placeholder slot bul -> bay sec modal
+async function ykOku() {
+    const knt = document.getElementById('ykKontInput').value.trim().toUpperCase();
+    const vcid = _curYukSeferId;
+    if (!knt || !vcid) { showAlert('Konteyner no + sefer gerekli', 'error'); return; }
+    // Outbound plan'da bu konteyner placeholder slot'unu bul
+    const r = await fetch(`/api/stowage-slots/by-konteyner/${encodeURIComponent(knt)}?vessel_call_id=${vcid}&yon=outbound`);
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Bulunamadı: ' + (d.detail || 'Bu konteyner outbound plan\'da yok'), 'error');
+        return;
+    }
+    const slot = await r.json();
+    // Placeholder mi (bay >= 900) yoksa zaten yerleşmiş mi?
+    if (slot.bay >= 900) {
+        // Placeholder — yükle
+        openYuklemeModal(slot.slot_id);
+        document.getElementById('ykKontInput').value = '';
+    } else {
+        showAlert(`Konteyner ${knt} zaten ${slot.slot_kodu} slot'unda yüklü`, 'error');
+    }
 }
 
 function renderYukleme() {
@@ -795,7 +869,9 @@ async function yukleSlot(targetSlotId, kaynakSlotId) {
         return;
     }
     const d = await r.json();
-    showAlert(`✓ ${d.konteyner_no} → ${d.slot_kodu} yüklendi`, 'success');
+    let msg = `✓ ${d.konteyner_no} → ${d.slot_kodu} yüklendi`;
+    if (d.yard_released) msg += ' (yard\'dan otomatik çıkış yapıldı)';
+    showAlert(msg, 'success');
     document.getElementById('yuklemeModal').style.display = 'none';
     loadYukleme();
 }
@@ -1001,6 +1077,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputs = [
         ['thKontInput', thOku],
         ['ydKontInput', ydOku],
+        ['ykKontInput', ykOku],
     ];
     inputs.forEach(([id, fn]) => {
         const el = document.getElementById(id);

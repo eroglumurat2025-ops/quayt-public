@@ -1658,6 +1658,22 @@ def slot_yukle(
     target.yon = "load"
     db.flush()
 
+    # Yard'dan otomatik cikis (container_id varsa ve aktif assignment varsa)
+    yard_released = False
+    if target.container_id:
+        from app.models import ContainerSlotAssignment
+        active = (
+            db.query(ContainerSlotAssignment)
+            .filter(ContainerSlotAssignment.container_id == target.container_id)
+            .filter(ContainerSlotAssignment.gate_out_tarihi.is_(None))
+            .first()
+        )
+        if active:
+            active.gate_out_tarihi = now_utc()
+            active.cikis_kullanici = current_user.kullanici_adi
+            yard_released = True
+            db.flush()
+
     # ContainerMove(load)
     move = ContainerMove(
         tenant_id=current_user.tenant_id,
@@ -1696,6 +1712,7 @@ def slot_yukle(
         "konteyner_no": konteyner_no,
         "durum": target.durum,
         "move_id": move.id,
+        "yard_released": yard_released,
     }
 
 
