@@ -144,7 +144,10 @@
     }
     .stow-print-header { display: none; }
     .stow-print-legend { display: none; }
-    .stow-toolbar { display:flex; gap:0.7rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem; padding:0.75rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; }
+    .stow-toolbar { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem; padding:0.6rem 0.85rem; background:white; border:1px solid var(--border); border-radius:8px; }
+    .stow-dd-menu { font-size:0.88rem; }
+    .stow-dd-item { padding:0.5rem 0.85rem; cursor:pointer; white-space:nowrap; }
+    .stow-dd-item:hover { background:#F3F4F6; }
     /* POD filter — eslesmemis slot'lari silik goster (gercek plan'in 'discharge port filtered' davranisi) */
     body.stow-pod-filtered .stow-cell.pod-mismatch,
     body.stow-pod-filtered .bdm-cell.pod-mismatch { opacity:0.18; filter:grayscale(1); }
@@ -314,39 +317,63 @@
     </div>
 
     <div class="stow-toolbar">
+        <!-- Birincil aksiyon: yon + dosya yukle + yenile -->
         <select id="stowYon" onchange="loadStowage()">
-            <option value="inbound">📥 Inbound (gelis BAPLIE)</option>
-            <option value="outbound">📤 Outbound (cikis BAPLIE)</option>
-            <option value="actual">🔍 Actual (gemiden alinan revize)</option>
+            <option value="inbound">📥 Inbound</option>
+            <option value="outbound">📤 Outbound</option>
+            <option value="actual">🔍 Actual</option>
         </select>
-        <button class="btn btn-primary btn-sm" onclick="openBaplieUpload()">+ BAPLIE Yukle</button>
-        <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound(false)" title="Aktif inbound plan'i outbound olarak kopyala (slotlar dahil)">📋 Tam Klonla</button>
-        <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound(true)" title="Inbound grid yapisi kopyalanir (bay/row/tier) ama slotlar BOS — drag-drop ile doldurulur" style="background:#FEF3C7;color:#92400E;">📋 Boş Klonla (drag-drop için)</button>
-        <button class="btn btn-secondary btn-sm" onclick="bosaltOutboundPlan()" title="Aktif outbound stowage plan'in tum slotlarini bosalt (grid yapisi korunur)" style="background:#FEE2E2;color:#991B1B;">🗑 Outbound Boşalt</button>
-        <button class="btn btn-secondary btn-sm" onclick="openVesselTemplateModal()" title="Bu geminin gecmis seferlerinden stowage plan template'i yukle" style="background:#E0E7FF;color:#3730A3;">📥 Önceki Seferden Yükle</button>
-        <button class="btn btn-secondary btn-sm" onclick="teyitStowagePlan()" title="Sanal yukleme planini teyit et (BAPLIE export gemiye)" style="background:#D1FAE5;color:#065F46;">✓ Plan Teyit</button>
-        <button class="btn btn-secondary btn-sm" onclick="loadStowage()">↻ Yenile</button>
-        <button class="btn btn-secondary btn-sm" onclick="exportBaplie(false)" title="BAPLIE EDIFACT metnini onizle">👁 BAPLIE Onizle</button>
-        <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
-        <button class="btn btn-secondary btn-sm" onclick="exportCoarri(true)" title="Operasyon discharge/load raporu">⬇ COARRI Indir</button>
-        <button class="btn btn-secondary btn-sm" onclick="openDischargeSequence()" title="Tahliye sira onerisi (akilli algoritma)">📋 Tahliye Sirasi</button>
-        <button class="btn btn-secondary btn-sm" onclick="openStabilityModal()" title="Yuk dagilimi: bay/tier/row, LCG/VCG/TCG indikator">📊 Stabilite</button>
-        <button class="btn btn-secondary btn-sm" onclick="openPlanDiff()" title="Iki stowage plani karsilastir (inbound vs actual)">🔀 Plan Karsilastir</button>
-        <button class="btn btn-secondary btn-sm" onclick="openMismatches()" title="Tahliye sirasinda tespit edilen uyumsuzluklar">⚠ Mismatch</button>
-        <button class="btn btn-secondary btn-sm" onclick="prepPrint()" title="Bay plani yazdir">🖨 Yazdir</button>
+        <button class="btn btn-primary btn-sm" onclick="openBaplieUpload()">+ BAPLIE/COPRAR Yukle</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadStowage()" title="Yenile">↻</button>
 
+        <!-- Plan dropdown: klonla/bosalt/template/teyit -->
+        <span class="stow-dd" style="position:relative; display:inline-block;">
+            <button class="btn btn-secondary btn-sm" onclick="toggleStowDd('plan')" id="stowDdPlanBtn">📋 Plan İşlemleri ▾</button>
+            <div id="stowDdPlan" class="stow-dd-menu" style="display:none; position:absolute; top:100%; left:0; z-index:50; background:white; border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.12); min-width:240px; padding:0.3rem 0;">
+                <div class="stow-dd-item" onclick="cloneInboundToOutbound(true); toggleStowDd('plan');" title="Inbound grid yapisi kopyalanir, slotlar bos">📋 Boş Klonla (drag-drop için)</div>
+                <div class="stow-dd-item" onclick="cloneInboundToOutbound(false); toggleStowDd('plan');" title="Inbound'u oldugu gibi outbound'a kopyala">📋 Tam Klonla</div>
+                <div class="stow-dd-item" onclick="openVesselTemplateModal(); toggleStowDd('plan');" title="Geminin gecmis seferlerinden plan yukle">📥 Önceki Seferden Yükle</div>
+                <hr style="border:0; border-top:1px solid var(--border); margin:0.25rem 0;">
+                <div class="stow-dd-item" onclick="teyitStowagePlan(); toggleStowDd('plan');" style="color:#065F46;">✓ Plan Teyit Et / İptal</div>
+                <div class="stow-dd-item" onclick="bosaltOutboundPlan(); toggleStowDd('plan');" style="color:#991B1B;">🗑 Outbound Boşalt</div>
+            </div>
+        </span>
+
+        <!-- Export dropdown: BAPLIE/COARRI -->
+        <span class="stow-dd" style="position:relative; display:inline-block;">
+            <button class="btn btn-secondary btn-sm" onclick="toggleStowDd('exp')" id="stowDdExpBtn">⬇ Export ▾</button>
+            <div id="stowDdExp" class="stow-dd-menu" style="display:none; position:absolute; top:100%; left:0; z-index:50; background:white; border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.12); min-width:200px; padding:0.3rem 0;">
+                <div class="stow-dd-item" onclick="exportBaplie(true); toggleStowDd('exp');">⬇ BAPLIE İndir</div>
+                <div class="stow-dd-item" onclick="exportBaplie(false); toggleStowDd('exp');">👁 BAPLIE Önizle</div>
+                <div class="stow-dd-item" onclick="exportCoarri(true); toggleStowDd('exp');">⬇ COARRI İndir</div>
+                <div class="stow-dd-item" onclick="prepPrint(); toggleStowDd('exp');">🖨 Yazdır</div>
+            </div>
+        </span>
+
+        <!-- Analiz dropdown: tahliye/stabilite/diff/mismatch -->
+        <span class="stow-dd" style="position:relative; display:inline-block;">
+            <button class="btn btn-secondary btn-sm" onclick="toggleStowDd('an')" id="stowDdAnBtn">📊 Analiz ▾</button>
+            <div id="stowDdAn" class="stow-dd-menu" style="display:none; position:absolute; top:100%; left:0; z-index:50; background:white; border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.12); min-width:220px; padding:0.3rem 0;">
+                <div class="stow-dd-item" onclick="openDischargeSequence(); toggleStowDd('an');">📋 Tahliye Sırası</div>
+                <div class="stow-dd-item" onclick="openStabilityModal(); toggleStowDd('an');">📊 Stabilite</div>
+                <div class="stow-dd-item" onclick="openPlanDiff(); toggleStowDd('an');">🔀 Plan Karşılaştır</div>
+                <div class="stow-dd-item" onclick="openMismatches(); toggleStowDd('an');">⚠ Mismatch</div>
+            </div>
+        </span>
+
+        <!-- Filtre + Görünüm -->
         <select id="podFilter" onchange="applyPodFilter()" title="Discharge port (POD) filtresi" style="margin-left:0.4rem; padding:0.3rem 0.55rem; border:1px solid var(--border); border-radius:6px; font-size:0.85rem;">
-            <option value="">📍 POD: Tumu</option>
+            <option value="">📍 POD: Tümü</option>
         </select>
 
         <span class="stow-zoom-buttons" style="display:inline-flex; gap:2px; margin-left:0.4rem; border:1px solid var(--border); border-radius:6px; overflow:hidden;">
-            <button class="btn btn-sm btn-secondary" onclick="setStowView('grid')" data-view="grid" title="Tum bay'ler tek ekranda (compact)">⊞ Grid</button>
-            <button class="btn btn-sm btn-secondary" onclick="setStowView('list')" data-view="list" title="Bay listesi — bay kartlarini gor, tikla detay popup'i ac">☰ Liste</button>
+            <button class="btn btn-sm btn-secondary" onclick="setStowView('grid')" data-view="grid" title="Grid">⊞</button>
+            <button class="btn btn-sm btn-secondary" onclick="setStowView('list')" data-view="list" title="Liste">☰</button>
         </span>
         <span class="stow-zoom-buttons" style="display:inline-flex; gap:2px; border:1px solid var(--border); border-radius:6px; overflow:hidden;" id="zoomBtns">
-            <button class="btn btn-sm btn-secondary" onclick="setStowZoom('sm')" data-zoom="sm" title="Kucuk">·</button>
+            <button class="btn btn-sm btn-secondary" onclick="setStowZoom('sm')" data-zoom="sm" title="Küçük">·</button>
             <button class="btn btn-sm btn-secondary" onclick="setStowZoom('md')" data-zoom="md" title="Orta">▫</button>
-            <button class="btn btn-sm btn-secondary" onclick="setStowZoom('lg')" data-zoom="lg" title="Buyuk">⬛</button>
+            <button class="btn btn-sm btn-secondary" onclick="setStowZoom('lg')" data-zoom="lg" title="Büyük">⬛</button>
         </span>
         <span class="text-muted" id="stowPlanInfo">—</span>
         <span id="dragHint" style="display:none; font-size:0.78rem; color:#0F766E; padding:0.2rem 0.5rem; background:#CCFBF1; border-radius:6px;">✋ Surukle-bırak aktif — outbound plan</span>
@@ -1366,6 +1393,29 @@ const SLOT_DURUM_LBL = {
     empty:'Bos', onboard_inbound:'Gelen yuk', discharged:'Bosaltildi',
     loaded:'Yuklendi', onboard_outbound:'Giden yuk', restow_planned:'Restow planli'
 };
+
+// Toolbar dropdown toggle (Plan / Export / Analiz)
+function toggleStowDd(name) {
+    const ids = ['plan','exp','an'];
+    ids.forEach(n => {
+        const el = document.getElementById('stowDd' + (n[0].toUpperCase() + n.slice(1)));
+        if (!el) return;
+        if (n === name) {
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        } else {
+            el.style.display = 'none';
+        }
+    });
+}
+// Disari tikla -> kapat
+document.addEventListener('click', e => {
+    if (!e.target.closest('.stow-dd')) {
+        ['plan','exp','an'].forEach(n => {
+            const el = document.getElementById('stowDd' + (n[0].toUpperCase() + n.slice(1)));
+            if (el) el.style.display = 'none';
+        });
+    }
+});
 
 // Sprint 16 Faz V — Stowage canli yenileme (15sn polling)
 let _stowagePolling = null;
