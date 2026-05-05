@@ -137,6 +137,14 @@ class StowagePlan(Base):
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    # Sprint 16 Faz V — Sanal yukleme plan teyidi
+    # Teyit edildikten sonra BAPLIE export edilip gemiye gonderilir,
+    # operasyon teyit sonrasi yuklemeye baslanir
+    teyit_edildi: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    teyit_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    teyit_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, onupdate=now_utc)
 

@@ -323,6 +323,8 @@
         <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound(false)" title="Aktif inbound plan'i outbound olarak kopyala (slotlar dahil)">📋 Tam Klonla</button>
         <button class="btn btn-secondary btn-sm" onclick="cloneInboundToOutbound(true)" title="Inbound grid yapisi kopyalanir (bay/row/tier) ama slotlar BOS — drag-drop ile doldurulur" style="background:#FEF3C7;color:#92400E;">📋 Boş Klonla (drag-drop için)</button>
         <button class="btn btn-secondary btn-sm" onclick="bosaltOutboundPlan()" title="Aktif outbound stowage plan'in tum slotlarini bosalt (grid yapisi korunur)" style="background:#FEE2E2;color:#991B1B;">🗑 Outbound Boşalt</button>
+        <button class="btn btn-secondary btn-sm" onclick="openVesselTemplateModal()" title="Bu geminin gecmis seferlerinden stowage plan template'i yukle" style="background:#E0E7FF;color:#3730A3;">📥 Önceki Seferden Yükle</button>
+        <button class="btn btn-secondary btn-sm" onclick="teyitStowagePlan()" title="Sanal yukleme planini teyit et (BAPLIE export gemiye)" style="background:#D1FAE5;color:#065F46;">✓ Plan Teyit</button>
         <button class="btn btn-secondary btn-sm" onclick="loadStowage()">↻ Yenile</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(false)" title="BAPLIE EDIFACT metnini onizle">👁 BAPLIE Onizle</button>
         <button class="btn btn-secondary btn-sm" onclick="exportBaplie(true)">⬇ BAPLIE Indir</button>
@@ -373,6 +375,28 @@
 
     <!-- Bay Listesi (List view) -->
     <div class="stow-bay-list" id="stowBayList"></div>
+
+    <!-- Sprint 16 Faz V — Vessel Template Modal -->
+    <div id="vtMgrModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; align-items:center; justify-content:center;">
+        <div class="card" style="max-width:720px; width:96%;">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0;">📥 Önceki Seferden Stowage Yükle</h3>
+                <button class="btn btn-sm btn-secondary" onclick="document.getElementById('vtMgrModal').style.display='none'">X</button>
+            </div>
+            <div style="padding:1rem;" id="vtMgrBody">
+                <em>Yükleniyor...</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sprint 16 Faz V — POD Panel (yuklenecek konteynerler, sag floating) -->
+    <div id="podPanel" style="display:none; position:fixed; top:90px; right:10px; width:340px; max-height:calc(100vh - 110px); z-index:80; background:white; border:2px solid #F59E0B; border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,0.18); overflow:hidden; display:flex; flex-direction:column;">
+        <div id="podPanelHeader" style="background:#FEF3C7; padding:0.6rem 0.85rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #F59E0B;">
+            <strong style="color:#92400E; font-size:0.92rem;">📋 Yüklenecek Konteynerler <span id="podPanelCount" style="background:#92400E; color:white; padding:0.1rem 0.5rem; border-radius:10px; font-size:0.72rem;">0</span></strong>
+            <button id="podPanelToggle" style="background:transparent; border:0; cursor:pointer; font-size:1rem; color:#92400E;" title="Aç/Kapat">−</button>
+        </div>
+        <div id="podPanelBody" style="overflow-y:auto; padding:0.5rem; flex:1;"></div>
+    </div>
 
     <!-- Plan Diff Modal -->
     <div id="planDiffModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
@@ -1884,6 +1908,93 @@ async function loadBaplieFiles() {
     } catch (e) {}
 }
 
+// Sprint 16 Faz V — POD bazli yan panel (yuklenecek konteynerler)
+function renderPodPanel(slotsuz) {
+    const panel = document.getElementById('podPanel');
+    const body = document.getElementById('podPanelBody');
+    const countBadge = document.getElementById('podPanelCount');
+    if (!slotsuz || slotsuz.length === 0) {
+        panel.style.display = 'none';
+        return;
+    }
+    panel.style.display = 'flex';
+    countBadge.textContent = slotsuz.length;
+
+    // POD bazli grupla
+    const groups = {};
+    slotsuz.forEach(s => {
+        const pod = (s.pod || 'BILINMIYOR').toUpperCase();
+        if (!groups[pod]) groups[pod] = [];
+        groups[pod].push(s);
+    });
+    const podKeys = Object.keys(groups).sort();
+
+    let html = '';
+    if (window._dragEnabled) {
+        html += '<div style="font-size:0.74rem; color:#0EA5E9; margin-bottom:0.4rem;">🖱 Bir satırı bos slot\'a sürükle</div>';
+    } else {
+        html += '<div style="font-size:0.74rem; color:#92400E; margin-bottom:0.4rem;">⚠ Drag-drop sadece OUTBOUND aktifken</div>';
+    }
+    podKeys.forEach((pod, idx) => {
+        const items = groups[pod];
+        const dolu_yuk = items.reduce((a, s) => a + (s.weight_kg || 0), 0);
+        const dgCount = items.filter(s => s.is_dg).length;
+        const reeferCount = items.filter(s => s.is_reefer).length;
+
+        html += `<div style="border:1px solid #E5E7EB; border-radius:6px; margin-bottom:0.4rem; background:#FAFAFA;">
+            <div onclick="togglePodGroup('${escapeHtml(pod)}')" style="padding:0.4rem 0.6rem; cursor:pointer; background:#FFF7ED; border-bottom:1px solid #FED7AA; display:flex; justify-content:space-between; align-items:center;">
+                <strong style="color:#9A3412; font-family:monospace;">📍 ${escapeHtml(pod)}</strong>
+                <span style="font-size:0.74rem; color:#9A3412;">
+                    ${items.length} kont${dgCount ? ' · ☢' + dgCount : ''}${reeferCount ? ' · ❄' + reeferCount : ''} · ${(dolu_yuk/1000).toFixed(1)}t
+                </span>
+            </div>
+            <div id="podGroup-${escapeHtml(pod)}" style="display:${idx === 0 ? 'block' : 'none'}; max-height:300px; overflow-y:auto;">`;
+        items.forEach(s => {
+            const dragAttrs = window._dragEnabled
+                ? `draggable="true" ondragstart="dragStart(event, ${s.id})" ondragend="dragEnd(event)" style="cursor:grab;"`
+                : '';
+            const dgB = s.is_dg ? `<span style="color:#DC2626; font-weight:600;">☢${escapeHtml(s.imdg_class || '')}</span>` : '';
+            const rfB = s.is_reefer ? '<span style="color:#0EA5E9;">❄</span>' : '';
+            html += `<div ${dragAttrs} data-slot-id="${s.id}" style="padding:0.4rem 0.6rem; border-bottom:1px solid #F3F4F6; font-size:0.78rem; ${dragAttrs ? 'cursor:grab;' : ''}">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-family:monospace; font-weight:600;">${escapeHtml(s.konteyner_no || '—')}</span>
+                    <span style="color:#6B7280; font-size:0.7rem;">${escapeHtml(s.iso_tip || '—')} ${s.boy_ft || '?'}'</span>
+                </div>
+                <div style="color:#6B7280; font-size:0.7rem; display:flex; justify-content:space-between; margin-top:0.15rem;">
+                    <span>${s.weight_kg ? Number(s.weight_kg).toLocaleString('tr-TR') + ' kg' : '—'} · ${escapeHtml(s.operator_kod || '—')}</span>
+                    <span>${dgB} ${rfB}</span>
+                </div>
+            </div>`;
+        });
+        html += `</div></div>`;
+    });
+    body.innerHTML = html;
+}
+
+function togglePodGroup(pod) {
+    const el = document.getElementById('podGroup-' + pod);
+    if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+// Panel header'a tıklayınca aç/kapa toggle
+document.addEventListener('DOMContentLoaded', () => {
+    const h = document.getElementById('podPanelHeader');
+    if (h) {
+        h.addEventListener('click', e => {
+            // toggle butonuna ayrıca tıklanabilir
+            const body = document.getElementById('podPanelBody');
+            const tBtn = document.getElementById('podPanelToggle');
+            if (body.style.display === 'none') {
+                body.style.display = 'block';
+                if (tBtn) tBtn.textContent = '−';
+            } else {
+                body.style.display = 'none';
+                if (tBtn) tBtn.textContent = '+';
+            }
+        });
+    }
+});
+
 function renderStowage(data) {
     // Plan yok -> "BAPLIE yuklenmemis" mesaji
     if (!data.plan) {
@@ -1912,8 +2023,11 @@ function renderStowage(data) {
         return;
     }
     const p = data.plan;
-    document.getElementById('stowPlanInfo').textContent =
-        `Plan #${p.id} · v${p.surum} · ${p.yon} · ${fmtDt(p.created_at)}`;
+    const teyitBadge = p.teyit_edildi
+        ? ' · <span style="color:#065F46; font-weight:600;">✓ TEYİT EDİLDİ</span>'
+        : '';
+    document.getElementById('stowPlanInfo').innerHTML =
+        `Plan #${p.id} · v${p.surum} · ${p.yon} · ${fmtDt(p.created_at)}${teyitBadge}`;
     document.getElementById('stowCount').textContent = `(${data.summary.toplam})`;
     // Drag-drop sadece outbound plan'da aktif (inbound salt-okunur — gelen BAPLIE)
     window._dragEnabled = (p.yon === 'outbound');
@@ -1975,53 +2089,8 @@ function renderStowage(data) {
         html += bayHtml;
     });
 
-    // Sprint 16 Faz IV — Slot atanmamis (COPRAR Load List vb.) ayri tablo
-    // Bu konteynerleri drag-drop ile bos outbound slot'lara atayabilirsin
-    const slotsuz = data.slot_atanmamis || [];
-    if (slotsuz.length > 0) {
-        const dragHint = window._dragEnabled
-            ? '<span style="color:#0EA5E9; font-weight:normal; font-size:0.78rem;">🖱 Satırı bir bos slot\'a sürükle</span>'
-            : '';
-        let suHtml = `<div style="margin-top:1rem; background:#FEF3C7; border:1px solid #F59E0B; border-radius:6px; padding:0.75rem 1rem;">
-            <div style="font-weight:600; color:#92400E; margin-bottom:0.5rem;">
-                ⚠ Slot Atanmamış Konteynerler (${slotsuz.length})
-                <small style="color:#B45309; font-weight:normal;">— COPRAR Load List vb. acente bildirimi.</small>
-                ${dragHint}
-            </div>
-            <div style="overflow-x:auto; max-height:400px;">
-                <table style="width:100%; font-size:0.78rem; background:white; border-radius:4px;">
-                    <thead style="background:#F9FAFB; position:sticky; top:0;">
-                        <tr>
-                            <th style="padding:0.4rem; text-align:left;">Konteyner</th>
-                            <th>ISO</th><th>Boy</th><th>Operatör</th>
-                            <th>POL</th><th>POD</th>
-                            <th class="text-right">Brüt (kg)</th>
-                            <th>Booking</th>
-                            <th>DG</th><th>Reefer</th>
-                        </tr>
-                    </thead><tbody>`;
-        slotsuz.forEach(s => {
-            const dgIcon = s.is_dg ? '☢ ' + (s.imdg_class || '') : '';
-            const rfIcon = s.is_reefer ? '❄' : '';
-            const dragAttrs = window._dragEnabled
-                ? `draggable="true" ondragstart="dragStart(event, ${s.id})" ondragend="dragEnd(event)" style="cursor:grab; border-top:1px solid #F3F4F6;"`
-                : 'style="border-top:1px solid #F3F4F6;"';
-            suHtml += `<tr ${dragAttrs} data-slot-id="${s.id}">
-                <td style="padding:0.3rem; font-family:monospace; font-weight:600;">${escapeHtml(s.konteyner_no || '—')}</td>
-                <td>${escapeHtml(s.iso_tip || '—')}</td>
-                <td>${s.boy_ft || '—'}'</td>
-                <td>${escapeHtml(s.operator_kod || '—')}</td>
-                <td>${escapeHtml(s.pol || '—')}</td>
-                <td>${escapeHtml(s.pod || '—')}</td>
-                <td class="text-right">${s.weight_kg ? Number(s.weight_kg).toLocaleString('tr-TR') : '—'}</td>
-                <td style="font-family:monospace; font-size:0.72rem;">${escapeHtml((s.ftx_notlar || '').replace('· SLOT_KODU_YOK', '').trim() || '—')}</td>
-                <td style="color:#DC2626;">${dgIcon}</td>
-                <td>${rfIcon}</td>
-            </tr>`;
-        });
-        suHtml += `</tbody></table></div></div>`;
-        html += suHtml;
-    }
+    // Sprint 16 Faz V — POD bazli gruplu yan panel (sticky right)
+    renderPodPanel(data.slot_atanmamis || []);
 
     document.getElementById('stowBays').innerHTML = html;
     // Bay listesi de varsa onu da render et
@@ -2564,6 +2633,97 @@ async function bosaltOutboundPlan() {
     }
     const d = await r.json();
     showAlert(`✓ Plan #${d.plan_id} bosaltildi — ${d.bosaltilan} slot temizlendi (${d.toplam_slot} toplam slot). Drag-drop ile yeniden doldur.`, 'success');
+    loadStowage();
+}
+
+// Sprint 16 Faz V — Vessel template modal + plan teyit
+async function openVesselTemplateModal() {
+    document.getElementById('vtMgrModal').style.display = 'flex';
+    const body = document.getElementById('vtMgrBody');
+    body.innerHTML = '<em>Yükleniyor...</em>';
+    // VesselCall'ın vessel_id'sini al
+    let vesselId = null;
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}`);
+        if (r.ok) {
+            const c = await r.json();
+            vesselId = c.vessel_id;
+        }
+    } catch {}
+    if (!vesselId) {
+        body.innerHTML = '<div style="color:#DC2626;">Vessel ID alınamadı.</div>';
+        return;
+    }
+    // Vessel'ın geçmiş seferlerinden template'leri çek
+    const r2 = await fetch(`/api/vessels/${vesselId}/stowage-templates`);
+    if (!r2.ok) {
+        body.innerHTML = '<div style="color:#DC2626;">Template listesi alınamadı.</div>';
+        return;
+    }
+    const templates = await r2.json();
+    // Mevcut çağrı kendisi de listede olabilir — onu hariç tut
+    const filtered = templates.filter(t => t.vessel_call_id !== parseInt(callId));
+    if (!filtered.length) {
+        body.innerHTML = '<div style="padding:1rem; text-align:center; color:#92400E; background:#FEF3C7; border-radius:6px;">Bu geminin başka seferinde aktif inbound plan yok. Önce bir gerçek BAPLIE yüklemeniz gerek.</div>';
+        return;
+    }
+    let html = '<p style="font-size:0.88rem; color:var(--slate); margin:0 0 0.75rem;">Geminin geçmiş seferlerinden bir stowage plan seçin. Grid yapısı (bay/row/tier/iso/boy) kopyalanacak — slotlar boş gelecek (drag-drop ile yüklemek için).</p>';
+    html += '<table style="width:100%; font-size:0.85rem;"><thead><tr><th>Sefer #</th><th>Plan #</th><th>Sürüm</th><th class="text-right">Slot</th><th>Tarih</th><th>Teyit</th><th></th></tr></thead><tbody>';
+    filtered.forEach(t => {
+        const tt = t.tarih ? new Date(t.tarih).toLocaleDateString('tr-TR') : '—';
+        const teyitBadge = t.teyit_edildi ? '<span style="color:#065F46;">✓</span>' : '—';
+        html += `<tr style="border-top:1px solid #E5E7EB;">
+            <td style="padding:0.4rem;">${escapeHtml(t.sefer_no || '?')}</td>
+            <td>#${t.stowage_plan_id}</td>
+            <td>v${t.surum}</td>
+            <td class="text-right">${t.slot_sayisi}</td>
+            <td>${tt}</td>
+            <td>${teyitBadge}</td>
+            <td>
+                <button class="btn btn-sm btn-primary" onclick="loadFromTemplate(${t.stowage_plan_id})" style="background:#0EA5E9;">📥 Yükle</button>
+            </td>
+        </tr>`;
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
+}
+
+async function loadFromTemplate(sourcePlanId) {
+    const yon = document.getElementById('stowYon').value;
+    const r = await fetch(`/api/vessel-calls/${callId}/stowage/load-from-template?source_plan_id=${sourcePlanId}&bos=true&yon=${yon}`, {method: 'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const d = await r.json();
+    showAlert(`✓ Template yüklendi — Plan #${d.plan_id} (v${d.surum}), ${d.slot_sayisi} slot. Şimdi COPRAR yükle ve drag-drop ile doldur.`, 'success');
+    document.getElementById('vtMgrModal').style.display = 'none';
+    loadStowage();
+}
+
+async function teyitStowagePlan() {
+    const yon = document.getElementById('stowYon').value;
+    const r0 = await fetch(`/api/vessel-calls/${callId}/stowage?yon=${yon}&_=${Date.now()}`, {cache:'no-store'});
+    if (!r0.ok) { showAlert('Plan yüklenemedi', 'error'); return; }
+    const d0 = await r0.json();
+    if (!d0.plan) { showAlert('Aktif plan yok — önce klonla', 'error'); return; }
+    if (d0.plan.teyit_edildi) {
+        if (!confirm('Plan zaten teyit edilmiş. Teyit\'i iptal etmek ister misiniz?')) return;
+        const ri = await fetch(`/api/stowage-plans/${d0.plan.id}/teyit-iptal`, {method:'POST'});
+        if (!ri.ok) { showAlert('İptal başarısız', 'error'); return; }
+        showAlert('Plan teyit iptal edildi', 'success');
+        loadStowage();
+        return;
+    }
+    if (!confirm(`Plan #${d0.plan.id} (v${d0.plan.surum}, ${d0.plan.yon}) teyit edilecek. Sonrasında BAPLIE export gemiye gönderilir, operasyon teyit sonrası yüklemeye başlanır.\n\nDevam?`)) return;
+    const r = await fetch(`/api/stowage-plans/${d0.plan.id}/teyit`, {method:'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    showAlert(`✓ Plan teyit edildi! BAPLIE export butonuyla gemiye gönderebilirsin.`, 'success');
     loadStowage();
 }
 

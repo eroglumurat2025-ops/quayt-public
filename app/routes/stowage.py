@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from fastapi.responses import PlainTextResponse, Response
 
 from app.database import get_db
-from app.auth import require_admin
+from app.auth import require_admin, get_current_user
 from app.models import (
     BaplieFile, StowagePlan, StowageSlot, ContainerMove,
     VesselCall, Vessel, User,
@@ -687,6 +687,9 @@ def get_vessel_call_stowage(
             "kaynak_baplie_id": plan.kaynak_baplie_id,
             "aktif": plan.aktif,
             "created_at": plan.created_at.isoformat() if plan.created_at else None,
+            "teyit_edildi": plan.teyit_edildi,
+            "teyit_at": plan.teyit_at.isoformat() if plan.teyit_at else None,
+            "teyit_kullanici": plan.teyit_kullanici,
         },
         "bays": bays,
         "slot_atanmamis": slot_atanmamis,
@@ -1328,6 +1331,242 @@ def bosalt_stowage_plan(
         "toplam_slot": len(slots),
         "bosaltilan": bosaltilan,
     }
+
+
+# ============================================================
+# Sprint 16 Faz V — Vessel template + Plan teyit
+# ============================================================
+
+
+@router.get("/vessels/{vessel_id}/stowage-templates")
+def list_vessel_templates(
+    vessel_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Bu vessel'in gecmis seferlerindeki aktif inbound plan'lari listele.
+
+    User feedback: 'Bir sonraki seferinde listeden cekecegim'.
+    Vessel'a bagli onceki seferlerin (vessel_call) en yuksek surumlu
+    aktif inbound StowagePlan'larini doner — kaynak template olarak
+    yeni vessel_call'a clone edilebilir.
+    """
+    from app.models import VesselCall
+
+    # Vessel'in tum vessel_call'lari
+    calls = (
+        db.query(VesselCall)
+        .filter(VesselCall.vessel_id == vessel_id)
+        .filter(VesselCall.tenant_id == current_user.tenant_id)
+        .order_by(VesselCall.id.desc())
+        .all()
+    )
+
+    templates = []
+    for c in calls:
+        plan = (
+            db.query(StowagePlan)
+            .filter(StowagePlan.vessel_call_id == c.id)
+            .filter(StowagePlan.yon == "inbound")
+            .filter(StowagePlan.aktif.is_(True))
+            .order_by(StowagePlan.surum.desc())
+            .first()
+        )
+        if plan:
+            slot_count = (
+                db.query(StowageSlot)
+                .filter(StowageSlot.stowage_plan_id == plan.id)
+                .filter(
+                    (StowageSlot.bay.is_(None)) | (StowageSlot.bay < 900)
+                )
+                .count()
+            )
+            templates.append({
+                "vessel_call_id": c.id,
+                "sefer_no": c.sefer_no,
+                "vessel_id": vessel_id,
+                "stowage_plan_id": plan.id,
+                "surum": plan.surum,
+                "slot_sayisi": slot_count,
+                "tarih": (
+                    c.eta.isoformat() if hasattr(c, "eta") and c.eta
+                    else (plan.created_at.isoformat() if plan.created_at else None)
+                ),
+                "teyit_edildi": plan.teyit_edildi,
+            })
+    return templates
+
+
+@router.post("/vessel-calls/{call_id}/stowage/load-from-template")
+def load_from_vessel_template(
+    call_id: int,
+    source_plan_id: int = Query(..., description="Kaynak StowagePlan id"),
+    bos: bool = Query(True, description="True (default): grid yapisi kopyalanir, slotlar bos"),
+    yon: str = Query("inbound", pattern="^(inbound|outbound)$"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Vessel'in gecmis seferinden stowage plan template'ini yeni vessel_call'a yukle.
+
+    User feedback: 'Bir sonraki seferinde listeden cekecegim, sanal yukleme yapacagim'.
+
+    bos=True (default): Sadece bay/row/tier/iso/boy kopyalanir.
+                        Konteyner alanlari NULL.
+    bos=False:          Tam klon (eski seferin yuku ile).
+    """
+    call = db.query(VesselCall).filter(VesselCall.id == call_id).first()
+    if not call:
+        raise HTTPException(404, "VesselCall bulunamadi")
+
+    src = db.query(StowagePlan).filter(StowagePlan.id == source_plan_id).first()
+    if not src:
+        raise HTTPException(404, "Kaynak stowage plan bulunamadi")
+
+    # Mevcut yon-plani pasiflestir
+    prev = (
+        db.query(StowagePlan)
+        .filter(StowagePlan.vessel_call_id == call_id)
+        .filter(StowagePlan.yon == yon)
+        .filter(StowagePlan.aktif.is_(True))
+        .order_by(StowagePlan.surum.desc())
+        .first()
+    )
+    next_surum = (prev.surum + 1) if prev else 1
+    if prev:
+        prev.aktif = False
+
+    new_plan = StowagePlan(
+        tenant_id=current_user.tenant_id,
+        vessel_call_id=call_id,
+        yon=yon,
+        surum=next_surum,
+        kaynak_baplie_id=src.kaynak_baplie_id,
+        aktif=True,
+        notlar=(
+            f"Vessel template'inden yuklendi (kaynak plan #{src.id} "
+            f"vessel_call={src.vessel_call_id})"
+            + (" — BOS (drag-drop ile doldurulacak)" if bos else "")
+        ),
+    )
+    db.add(new_plan)
+    db.flush()
+
+    # Slot'lari kopyala — sentinel placeholder slotlari (bay >= 900) hariç
+    src_slots = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == source_plan_id)
+        .filter((StowageSlot.bay.is_(None)) | (StowageSlot.bay < 900))
+        .all()
+    )
+    for s in src_slots:
+        if bos:
+            new_slot = StowageSlot(
+                tenant_id=current_user.tenant_id,
+                stowage_plan_id=new_plan.id,
+                slot_kodu=s.slot_kodu,
+                bay=s.bay, row=s.row, tier=s.tier, deck_ustu=s.deck_ustu,
+                konteyner_no=None, container_id=None,
+                iso_tip=s.iso_tip, boy_ft=s.boy_ft,
+                operator_kod=None, pol=None, pod=None, weight_kg=None,
+                is_full=False, is_dg=False, is_reefer=False, is_oog=False,
+                imdg_class=None, un_no=None,
+                durum="empty", yon=None, ftx_notlar=None,
+            )
+        else:
+            new_slot = StowageSlot(
+                tenant_id=current_user.tenant_id,
+                stowage_plan_id=new_plan.id,
+                slot_kodu=s.slot_kodu,
+                bay=s.bay, row=s.row, tier=s.tier, deck_ustu=s.deck_ustu,
+                konteyner_no=s.konteyner_no, container_id=s.container_id,
+                iso_tip=s.iso_tip, boy_ft=s.boy_ft, operator_kod=s.operator_kod,
+                pol=s.pol, pod=s.pod, weight_kg=s.weight_kg,
+                is_full=s.is_full, is_dg=s.is_dg, is_reefer=s.is_reefer,
+                is_oog=s.is_oog, imdg_class=s.imdg_class, un_no=s.un_no,
+                durum="onboard_inbound" if s.konteyner_no else "empty",
+                yon="discharge" if s.konteyner_no else None,
+                ftx_notlar=s.ftx_notlar,
+            )
+        db.add(new_slot)
+
+    db.commit()
+    db.refresh(new_plan)
+
+    return {
+        "plan_id": new_plan.id,
+        "vessel_call_id": call_id,
+        "surum": new_plan.surum,
+        "slot_sayisi": len(src_slots),
+        "kaynak_plan_id": source_plan_id,
+        "bos": bos,
+    }
+
+
+@router.post("/stowage-plans/{plan_id}/teyit")
+def teyit_stowage_plan(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Sanal yukleme planini teyit et.
+
+    User feedback: 'Plan teyit sonrasi BAPLIE export gemiye gonderilir,
+    operasyon teyit sonrasi yuklemeye baslanir'.
+
+    Teyit edildikten sonra:
+      - Plan kilitlenmis sayilir (uyari verir, drag-drop yine de yapilabilir)
+      - BAPLIE export butonu ana akis
+      - El terminali yukleme bu plani referans alir
+    """
+    plan = db.query(StowagePlan).filter(StowagePlan.id == plan_id).first()
+    if not plan:
+        raise HTTPException(404, "Stowage plan bulunamadi")
+    if plan.teyit_edildi:
+        raise HTTPException(400, "Plan zaten teyit edilmis")
+
+    plan.teyit_edildi = True
+    plan.teyit_at = now_utc()
+    plan.teyit_kullanici = current_user.kullanici_adi
+    db.commit()
+
+    try:
+        from app.events import record_event
+        record_event(
+            db, tip="stowage.plan_teyit",
+            mesaj=(
+                f"Stowage plan #{plan_id} teyit edildi "
+                f"(yon={plan.yon}, surum={plan.surum})"
+            ),
+            entity_tipi="stowage_plan", entity_id=plan_id,
+            kullanici=current_user.kullanici_adi, seviye="success",
+        )
+        db.commit()
+    except Exception:
+        pass
+
+    return {
+        "plan_id": plan_id,
+        "teyit_edildi": True,
+        "teyit_at": plan.teyit_at.isoformat() if plan.teyit_at else None,
+        "teyit_kullanici": plan.teyit_kullanici,
+    }
+
+
+@router.post("/stowage-plans/{plan_id}/teyit-iptal")
+def teyit_iptal_stowage_plan(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Teyit'i geri al (yanlis teyit edildiyse)."""
+    plan = db.query(StowagePlan).filter(StowagePlan.id == plan_id).first()
+    if not plan:
+        raise HTTPException(404, "Stowage plan bulunamadi")
+    plan.teyit_edildi = False
+    plan.teyit_at = None
+    plan.teyit_kullanici = None
+    db.commit()
+    return {"plan_id": plan_id, "teyit_edildi": False}
 
 
 @router.post("/stowage-slots/swap")
