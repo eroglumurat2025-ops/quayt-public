@@ -17,11 +17,18 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+# Eski commit'lerin queue'da takilmasini engelle — yenisi gelince eskisi cancel
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     name: Lint + Test
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -117,7 +124,8 @@ jobs:
     name: Deploy production
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
     steps:
       - name: Deploy via SSH
