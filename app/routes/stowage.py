@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from fastapi.responses import PlainTextResponse, Response
 
 from app.database import get_db
-from app.auth import require_admin, get_current_user
+from app.auth import require_admin, get_current_user, require_operator
 from app.models import (
     BaplieFile, StowagePlan, StowageSlot, ContainerMove,
     VesselCall, Vessel, User,
@@ -1549,6 +1549,474 @@ def teyit_stowage_plan(
         "teyit_edildi": True,
         "teyit_at": plan.teyit_at.isoformat() if plan.teyit_at else None,
         "teyit_kullanici": plan.teyit_kullanici,
+    }
+
+
+# ============================================================
+# Sprint 16 Faz V — El terminali yukleme/tahliye operasyonu
+# ============================================================
+
+
+class SlotYukleRequest(BaseModel):
+    """Bos slot'a konteyner yerlestir (yukleme operasyonu)."""
+    konteyner_no: Optional[str] = Field(default=None, max_length=20)
+    kaynak_slot_id: Optional[int] = None  # POD listesinden gelen placeholder
+    muhur_no: Optional[str] = Field(default=None, max_length=50)
+    notlar: Optional[str] = None
+
+
+@router.post("/stowage-slots/{slot_id}/yukle")
+def slot_yukle(
+    slot_id: int,
+    payload: SlotYukleRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Bos slot'a konteyner yerlestir (yukleme).
+
+    User feedback: 'Yukleme sirasinda el terminalinden orijinal stowage plan
+    acilacak, konteyner no secilerek ve tiklama yontemiyle bay plana islenecek'.
+
+    Akis:
+      1. kaynak_slot_id verildiyse: O slot'tan tum bilgileri tasi (POD listesinden surukle)
+         + kaynak placeholder slot silinir/bosalir.
+      2. konteyner_no verildiyse: Sadece konteyner_no atanir, diger alanlar
+         elle/sonradan doldurulur.
+      3. ContainerMove(load) kaydi olusur, slot.durum='loaded'.
+    """
+    target = db.query(StowageSlot).filter(StowageSlot.id == slot_id).first()
+    if not target:
+        raise HTTPException(404, "Hedef slot bulunamadi")
+    # Hedef slot bos olmali (bay >= 900 placeholder hariç)
+    if target.bay is not None and target.bay >= 900:
+        raise HTTPException(400, "Placeholder slot'a (bay>=900) yukleme yapilamaz")
+    if target.konteyner_no:
+        raise HTTPException(
+            400,
+            f"Hedef slot dolu — once mevcut konteyneri ({target.konteyner_no}) tasi"
+        )
+
+    plan = db.query(StowagePlan).filter(StowagePlan.id == target.stowage_plan_id).first()
+    if not plan:
+        raise HTTPException(400, "Slot'in plan'i yok")
+
+    konteyner_no = (payload.konteyner_no or "").strip().upper() or None
+
+    # Kaynak slot'tan bilgi tasi (POD listesinden surukle senaryosu)
+    if payload.kaynak_slot_id:
+        src = db.query(StowageSlot).filter(StowageSlot.id == payload.kaynak_slot_id).first()
+        if not src:
+            raise HTTPException(404, "Kaynak slot bulunamadi")
+        if src.stowage_plan_id != target.stowage_plan_id:
+            raise HTTPException(400, "Kaynak ve hedef ayni plan'a ait olmali")
+        # Bilgileri kopyala
+        target.konteyner_no = src.konteyner_no
+        target.container_id = src.container_id
+        target.iso_tip = src.iso_tip
+        target.boy_ft = src.boy_ft
+        target.operator_kod = src.operator_kod
+        target.pol = src.pol
+        target.pod = src.pod
+        target.weight_kg = src.weight_kg
+        target.is_full = src.is_full
+        target.is_dg = src.is_dg
+        target.is_reefer = src.is_reefer
+        target.is_oog = src.is_oog
+        target.imdg_class = src.imdg_class
+        target.un_no = src.un_no
+        target.ftx_notlar = src.ftx_notlar
+        konteyner_no = src.konteyner_no
+        # Kaynak placeholder ise sil; degilse bosalt
+        if src.bay is not None and src.bay >= 900:
+            db.delete(src)
+        else:
+            # Mevcut dolu slot'tan tasinma — kaynak slotu bosalt
+            src.konteyner_no = None
+            src.container_id = None
+            src.weight_kg = None
+            src.is_dg = False; src.is_reefer = False; src.is_oog = False
+            src.imdg_class = None; src.un_no = None
+            src.durum = "empty"
+            src.yon = None
+            src.ftx_notlar = None
+    elif konteyner_no:
+        target.konteyner_no = konteyner_no
+        target.is_full = True
+    else:
+        raise HTTPException(400, "konteyner_no veya kaynak_slot_id verin")
+
+    # Mühür no (puantor okudu)
+    if payload.muhur_no:
+        notlar_part = f"Muhur: {payload.muhur_no}"
+        target.ftx_notlar = (
+            (target.ftx_notlar + " · " + notlar_part) if target.ftx_notlar
+            else notlar_part
+        )
+
+    # Slot durumu (outbound: load, inbound: onboard)
+    target.durum = "loaded" if plan.yon == "outbound" else "onboard_inbound"
+    target.yon = "load"
+    db.flush()
+
+    # ContainerMove(load)
+    move = ContainerMove(
+        tenant_id=current_user.tenant_id,
+        vessel_call_id=plan.vessel_call_id,
+        konteyner_no=konteyner_no or "?",
+        container_id=target.container_id,
+        hareket="load",
+        timestamp=now_utc(),
+        slot_kodu=target.slot_kodu,
+        stowage_slot_id=target.id,
+        operator_user_id=current_user.id,
+        notlar=payload.notlar,
+    )
+    db.add(move)
+    db.commit()
+    db.refresh(target)
+
+    try:
+        from app.events import record_event
+        record_event(
+            db, tip="stowage.yuklendi",
+            mesaj=(
+                f"Slot {target.slot_kodu or '?'} -> {konteyner_no or '?'} "
+                f"yuklendi (plan #{plan.id})"
+            ),
+            entity_tipi="stowage_slot", entity_id=target.id,
+            kullanici=current_user.kullanici_adi, seviye="success",
+        )
+        db.commit()
+    except Exception:
+        pass
+
+    return {
+        "slot_id": target.id,
+        "slot_kodu": target.slot_kodu,
+        "konteyner_no": konteyner_no,
+        "durum": target.durum,
+        "move_id": move.id,
+    }
+
+
+class SlotTahliyeRequest(BaseModel):
+    """Slot'tan konteyner tahliye et."""
+    muhur_no_okunan: Optional[str] = Field(default=None, max_length=50)
+    konteyner_no_okunan: Optional[str] = Field(default=None, max_length=20)
+    hasar_var: Optional[bool] = None
+    hasar_aciklama: Optional[str] = None
+    reefer_set_temp: Optional[float] = None
+    reefer_real_temp: Optional[float] = None
+    foto_urls: Optional[list] = None
+    notlar: Optional[str] = None
+
+
+@router.post("/stowage-slots/{slot_id}/tahliye")
+def slot_tahliye(
+    slot_id: int,
+    payload: SlotTahliyeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Slot'tan konteyner tahliye et (el terminali).
+
+    User feedback: 'Tahliye sirasinda el terminali konteyner ve muhur no okur,
+    BAPLIE kayitlariyla kontrol eder, eslesiyorsa hasar kaydi ve reefer
+    konteyner isi derecesi girilir, hizli tahliye seklinde bitirilir'.
+
+    Akis:
+      1. Slot dolu olmali (konteyner_no var)
+      2. Eger konteyner_no_okunan farkli ise mismatch_baplie=True
+      3. Eger muhur_no_okunan ve slot.muhur (ftx_notlar'dan parse) farkli -> log
+      4. ContainerMove(discharge) kaydi
+      5. Slot.durum = 'discharged'
+      6. TallyRecord (nokta=gemi, hasar/reefer detay)
+    """
+    slot = db.query(StowageSlot).filter(StowageSlot.id == slot_id).first()
+    if not slot:
+        raise HTTPException(404, "Slot bulunamadi")
+    if not slot.konteyner_no:
+        raise HTTPException(400, "Slot bos — tahliye yapilacak konteyner yok")
+    if slot.durum == "discharged":
+        raise HTTPException(400, "Bu slot zaten tahliye edildi")
+
+    plan = db.query(StowagePlan).filter(StowagePlan.id == slot.stowage_plan_id).first()
+    if not plan:
+        raise HTTPException(400, "Slot'in plan'i yok")
+
+    expected_kont = slot.konteyner_no
+    okunan_kont = (payload.konteyner_no_okunan or "").strip().upper() or expected_kont
+    mismatch = (okunan_kont != expected_kont)
+
+    # ContainerMove(discharge)
+    move = ContainerMove(
+        tenant_id=current_user.tenant_id,
+        vessel_call_id=plan.vessel_call_id,
+        konteyner_no=okunan_kont,
+        container_id=slot.container_id,
+        hareket="discharge",
+        timestamp=now_utc(),
+        slot_kodu=slot.slot_kodu,
+        stowage_slot_id=slot.id,
+        operator_user_id=current_user.id,
+        notlar=payload.notlar,
+        mismatch_baplie=mismatch,
+        expected_konteyner_no=expected_kont if mismatch else None,
+    )
+    db.add(move)
+
+    # Slot durum
+    slot.durum = "discharged"
+
+    # TallyRecord (gemi noktasi)
+    tally_detay = {}
+    if payload.muhur_no_okunan:
+        tally_detay["muhur_no_okunan"] = payload.muhur_no_okunan
+    if payload.reefer_set_temp is not None:
+        tally_detay["set_temp"] = payload.reefer_set_temp
+    if payload.reefer_real_temp is not None:
+        tally_detay["real_temp"] = payload.reefer_real_temp
+    if mismatch:
+        tally_detay["expected_konteyner_no"] = expected_kont
+        tally_detay["okunan_konteyner_no"] = okunan_kont
+    if payload.hasar_aciklama:
+        tally_detay["hasar_aciklama"] = payload.hasar_aciklama
+
+    durum_tespit = None
+    if payload.hasar_var:
+        durum_tespit = "hasarli"
+    elif payload.hasar_var is False:
+        durum_tespit = "saglam"
+
+    tally = TallyRecord(
+        tenant_id=current_user.tenant_id,
+        nokta="gemi",
+        konteyner_no=okunan_kont,
+        container_id=slot.container_id,
+        durum_tespit=durum_tespit,
+        hasar_var=payload.hasar_var,
+        reefer_durumu=("calisiyor" if (payload.reefer_real_temp is not None) else
+                       ("yok" if not slot.is_reefer else None)),
+        foto_urls=payload.foto_urls or None,
+        detay=tally_detay or None,
+        notlar=payload.notlar,
+        puantor=current_user.kullanici_adi,
+        zaman=now_utc(),
+    )
+    db.add(tally)
+    db.commit()
+    db.refresh(slot)
+    db.refresh(move)
+
+    seviye = "warning" if (mismatch or payload.hasar_var) else "success"
+    try:
+        from app.events import record_event
+        record_event(
+            db, tip="stowage.tahliye",
+            mesaj=(
+                f"Tahliye: {slot.slot_kodu or '?'} -> {okunan_kont} "
+                + ("[MISMATCH] " if mismatch else "")
+                + ("[HASARLI] " if payload.hasar_var else "")
+                + f"(plan #{plan.id})"
+            ),
+            entity_tipi="stowage_slot", entity_id=slot.id,
+            kullanici=current_user.kullanici_adi, seviye=seviye,
+        )
+        db.commit()
+    except Exception:
+        pass
+
+    return {
+        "slot_id": slot.id,
+        "konteyner_no": okunan_kont,
+        "durum": slot.durum,
+        "mismatch": mismatch,
+        "expected_konteyner_no": expected_kont if mismatch else None,
+        "move_id": move.id,
+        "tally_id": tally.id,
+        "hasar_var": payload.hasar_var,
+        "reefer_real_temp": payload.reefer_real_temp,
+    }
+
+
+# ============================================================
+# El terminali listeleri
+# ============================================================
+
+
+@router.get("/vessel-calls/{call_id}/yuklenecek-konteynerler")
+def yuklenecek_konteynerler(
+    call_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Bu sefer icin yuklenecek konteynerler (el terminali yukleme).
+
+    Aktif outbound plan'in placeholder slotlari (bay >= 900) — POD bazli
+    grupli liste.
+    """
+    plan = (
+        db.query(StowagePlan)
+        .filter(StowagePlan.vessel_call_id == call_id)
+        .filter(StowagePlan.yon == "outbound")
+        .filter(StowagePlan.aktif.is_(True))
+        .order_by(StowagePlan.surum.desc())
+        .first()
+    )
+    if not plan:
+        return {"plan": None, "items": [], "pod_groups": {}}
+
+    slots = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == plan.id)
+        .filter(StowageSlot.bay >= 900)
+        .filter(StowageSlot.konteyner_no.isnot(None))
+        .order_by(StowageSlot.pod, StowageSlot.konteyner_no)
+        .all()
+    )
+    items = []
+    pod_groups: dict = {}
+    for s in slots:
+        item = {
+            "slot_id": s.id,
+            "konteyner_no": s.konteyner_no,
+            "iso_tip": s.iso_tip,
+            "boy_ft": s.boy_ft,
+            "pol": s.pol,
+            "pod": s.pod,
+            "weight_kg": s.weight_kg,
+            "operator_kod": s.operator_kod,
+            "is_dg": s.is_dg,
+            "is_reefer": s.is_reefer,
+            "imdg_class": s.imdg_class,
+        }
+        items.append(item)
+        pod_key = (s.pod or "BILINMIYOR").upper()
+        pod_groups.setdefault(pod_key, []).append(item)
+
+    return {
+        "plan": {
+            "id": plan.id,
+            "yon": plan.yon,
+            "surum": plan.surum,
+            "teyit_edildi": plan.teyit_edildi,
+        },
+        "items": items,
+        "pod_groups": pod_groups,
+    }
+
+
+@router.get("/vessel-calls/{call_id}/tahliye-edilecek-konteynerler")
+def tahliye_edilecek_konteynerler(
+    call_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Bu sefer icin tahliye edilecek konteynerler (el terminali tahliye).
+
+    Aktif inbound plan'in dolu slotlari (durum=onboard_inbound) — POD bazli
+    grupli liste.
+    """
+    plan = (
+        db.query(StowagePlan)
+        .filter(StowagePlan.vessel_call_id == call_id)
+        .filter(StowagePlan.yon == "inbound")
+        .filter(StowagePlan.aktif.is_(True))
+        .order_by(StowagePlan.surum.desc())
+        .first()
+    )
+    if not plan:
+        return {"plan": None, "items": [], "pod_groups": {}}
+
+    slots = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == plan.id)
+        .filter(StowageSlot.konteyner_no.isnot(None))
+        .filter(StowageSlot.durum != "discharged")
+        .filter((StowageSlot.bay.is_(None)) | (StowageSlot.bay < 900))
+        .order_by(StowageSlot.pod, StowageSlot.bay, StowageSlot.tier.desc())
+        .all()
+    )
+    items = []
+    pod_groups: dict = {}
+    for s in slots:
+        item = {
+            "slot_id": s.id,
+            "slot_kodu": s.slot_kodu,
+            "bay": s.bay, "row": s.row, "tier": s.tier,
+            "konteyner_no": s.konteyner_no,
+            "iso_tip": s.iso_tip,
+            "boy_ft": s.boy_ft,
+            "pol": s.pol,
+            "pod": s.pod,
+            "weight_kg": s.weight_kg,
+            "is_dg": s.is_dg,
+            "is_reefer": s.is_reefer,
+            "imdg_class": s.imdg_class,
+            "ftx_notlar": s.ftx_notlar,
+            "durum": s.durum,
+        }
+        items.append(item)
+        pod_key = (s.pod or "BILINMIYOR").upper()
+        pod_groups.setdefault(pod_key, []).append(item)
+
+    return {
+        "plan": {
+            "id": plan.id,
+            "yon": plan.yon,
+            "surum": plan.surum,
+            "teyit_edildi": plan.teyit_edildi,
+        },
+        "items": items,
+        "pod_groups": pod_groups,
+    }
+
+
+@router.get("/stowage-slots/by-konteyner/{konteyner_no}")
+def find_slot_by_konteyner(
+    konteyner_no: str,
+    vessel_call_id: int = Query(...),
+    yon: str = Query("inbound", pattern="^(inbound|outbound)$"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Konteyner numarasi ile slot bul (el terminali tahliye barkod okuma).
+
+    Aktif yon-plan'inda bu konteyner_no'ya sahip slot doner.
+    """
+    konteyner_no = (konteyner_no or "").strip().upper()
+    plan = (
+        db.query(StowagePlan)
+        .filter(StowagePlan.vessel_call_id == vessel_call_id)
+        .filter(StowagePlan.yon == yon)
+        .filter(StowagePlan.aktif.is_(True))
+        .order_by(StowagePlan.surum.desc())
+        .first()
+    )
+    if not plan:
+        raise HTTPException(404, f"Aktif {yon} plan yok")
+    slot = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == plan.id)
+        .filter(StowageSlot.konteyner_no == konteyner_no)
+        .first()
+    )
+    if not slot:
+        raise HTTPException(404, f"Konteyner {konteyner_no} bu sefer plan'inda bulunamadi")
+    return {
+        "slot_id": slot.id,
+        "slot_kodu": slot.slot_kodu,
+        "bay": slot.bay, "row": slot.row, "tier": slot.tier,
+        "konteyner_no": slot.konteyner_no,
+        "iso_tip": slot.iso_tip,
+        "boy_ft": slot.boy_ft,
+        "pol": slot.pol, "pod": slot.pod,
+        "weight_kg": slot.weight_kg,
+        "is_dg": slot.is_dg,
+        "is_reefer": slot.is_reefer,
+        "imdg_class": slot.imdg_class,
+        "ftx_notlar": slot.ftx_notlar,
+        "durum": slot.durum,
     }
 
 

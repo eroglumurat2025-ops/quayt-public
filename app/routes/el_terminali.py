@@ -131,12 +131,63 @@ def my_el_terminali(
         )
         saha = [_serialize_cfs(c, cust) for c, cust in cfs_rows]
 
+    # Sprint 16 Faz V — gemi puantoru icin atanan vessel_call (sefer) listesi
+    # WO'lardaki vessel_call_id distinct + aktif inbound/outbound plani olanlar
+    aktif_seferler = []
+    if tipi in ("gemi", "her_ikisi"):
+        from app.models import VesselCall, StowagePlan
+        vc_ids = set()
+        for w in (rihtim or []):
+            if w.get("vessel_call_id"):
+                vc_ids.add(w["vessel_call_id"])
+        # Ayrica admin/operator tum aktif seferleri gorebilir
+        if current_user.rol in ("admin", "operator") and not vc_ids:
+            recent_calls = (
+                db.query(VesselCall)
+                .filter(VesselCall.tenant_id == current_user.tenant_id)
+                .order_by(desc(VesselCall.id))
+                .limit(20).all()
+            )
+            for c in recent_calls:
+                vc_ids.add(c.id)
+        for vcid in vc_ids:
+            call = db.query(VesselCall).filter(VesselCall.id == vcid).first()
+            if not call:
+                continue
+            in_plan = (
+                db.query(StowagePlan)
+                .filter(StowagePlan.vessel_call_id == vcid)
+                .filter(StowagePlan.yon == "inbound")
+                .filter(StowagePlan.aktif.is_(True))
+                .order_by(desc(StowagePlan.surum))
+                .first()
+            )
+            out_plan = (
+                db.query(StowagePlan)
+                .filter(StowagePlan.vessel_call_id == vcid)
+                .filter(StowagePlan.yon == "outbound")
+                .filter(StowagePlan.aktif.is_(True))
+                .order_by(desc(StowagePlan.surum))
+                .first()
+            )
+            aktif_seferler.append({
+                "vessel_call_id": vcid,
+                "sefer_no": call.sefer_no,
+                "vessel_id": call.vessel_id,
+                "durum": call.durum,
+                "inbound_plan_id": in_plan.id if in_plan else None,
+                "inbound_teyit": in_plan.teyit_edildi if in_plan else False,
+                "outbound_plan_id": out_plan.id if out_plan else None,
+                "outbound_teyit": out_plan.teyit_edildi if out_plan else False,
+            })
+
     return {
         "puantor_tipi": tipi,
         "kullanici_adi": current_user.kullanici_adi,
         "ad_soyad": current_user.ad_soyad,
         "rihtim_isleri": rihtim,
         "saha_isleri": saha,
+        "aktif_seferler": aktif_seferler,
     }
 
 

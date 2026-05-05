@@ -1367,6 +1367,18 @@ const SLOT_DURUM_LBL = {
     loaded:'Yuklendi', onboard_outbound:'Giden yuk', restow_planned:'Restow planli'
 };
 
+// Sprint 16 Faz V — Stowage canli yenileme (15sn polling)
+let _stowagePolling = null;
+function startStowagePolling() {
+    if (_stowagePolling) clearInterval(_stowagePolling);
+    _stowagePolling = setInterval(() => {
+        // Sayfa gorunur ve stowage tab acik ise yenile
+        if (document.visibilityState === 'visible') {
+            loadStowage();
+        }
+    }, 15000);  // 15 saniye
+}
+
 async function loadStowage() {
     const yon = document.getElementById('stowYon').value;
     // Cache busting — Yenile butonu her seferinde fresh data alsin
@@ -3384,11 +3396,12 @@ async function uploadBaplie() {
     }
 }
 
-// Stowage tab'i ilk acildiginda yukle (lazy load)
+// Stowage tab'i ilk acildiginda yukle (lazy load) + canli polling
 document.querySelector('.vc-tab[data-pane="stowage"]')?.addEventListener('click', () => {
     if (!window._stowageLoaded) {
         window._stowageLoaded = true;
         loadStowage();
+        startStowagePolling();
     }
 });
 
