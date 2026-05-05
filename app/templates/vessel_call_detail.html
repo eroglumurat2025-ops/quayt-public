@@ -357,6 +357,8 @@
                 <hr style="border:0; border-top:1px solid var(--border); margin:0.25rem 0;">
                 <div class="stow-dd-item" onclick="teyitStowagePlan(); toggleStowDd('plan');" style="color:#065F46;">✓ Plan Teyit Et / İptal</div>
                 <div class="stow-dd-item" onclick="bosaltOutboundPlan(); toggleStowDd('plan');" style="color:#991B1B;">🗑 Outbound Boşalt</div>
+                <hr style="border:0; border-top:1px solid var(--border); margin:0.25rem 0;">
+                <div class="stow-dd-item" onclick="resetVesselCallStowage(); toggleStowDd('plan');" style="color:#991B1B; font-weight:600;">⚠ Sefer Plan Reset (HEPSİNİ SİL)</div>
             </div>
         </span>
 
@@ -1764,67 +1766,96 @@ function build3DScene() {
         return;
     }
 
-    // Bay/row/tier eksenlerine gore pozisyon hesapla
-    // Bay: x ekseni (oncu->arka)
-    // Tier: y ekseni (zemin->yukari)
-    // Row: z ekseni (iskele/sancak)
-    const BAY_W = 6.5;     // bay aralık (m, 20' yaklasik)
-    const TIER_H = 2.7;    // tier yuksekligi
-    const ROW_W = 2.6;     // row genisligi
+    // ISO 9711 bay numbering:
+    //   Tek (001,003,005...) = 20' bay merkezleri (her bay 3m apart)
+    //   Cift (002,004,006...) = 40' bay merkezleri = mid(tek, tek-sonraki)
+    //   Yani bay numarasi -> X = (bay-1) * 3m
+    const BAY_UNIT = 3.05;   // her bay 3.05m (yarim 20' = 6.1m, ISO standardi)
+    const TIER_H = 2.6;      // tier yuksekligi (8'6")
+    const ROW_W = 2.55;      // row genisligi (8'5")
 
     const baysSorted = [...new Set(allSlots.map(s => s.bay))].filter(b => b != null && b < 900).sort((a,b) => a - b);
-    const minBay = baysSorted[0] || 0;
-    const maxBay = baysSorted[baysSorted.length - 1] || 0;
-
-    const tiersSorted = [...new Set(allSlots.map(s => s.tier))].filter(t => t != null).sort((a,b) => a - b);
+    const minBay = baysSorted[0] || 1;
+    const maxBay = baysSorted[baysSorted.length - 1] || 1;
+    const bayCenterShift = ((maxBay - minBay) / 2 + (minBay - 1)) * BAY_UNIT;
 
     function tierY(tier) {
-        // 02-12 hold (alt), 80-92 deck (ust). Aralarinda gap.
-        if (tier <= 12) return ((tier - 2) / 2) * TIER_H + TIER_H/2;
-        // Deck
-        const deckGap = 8 * TIER_H / 2 + 3;
-        return deckGap + ((tier - 80) / 2) * TIER_H + TIER_H/2;
+        // Hold (alt): tier 02,04,06,08,10,12,14,16... (X+TIER_H/2 = (tier-2)/2 * TIER_H + TIER_H/2)
+        // Deck (ust): tier 80,82,84,86,88,90,92 — main deck altinda hold dolu, deck'in
+        // ustunde lashing/hatch sonra konteyner.
+        // Hold yuksekligi = en yuksek tier (genelde 12-16) gecisi
+        if (tier <= 18) return ((tier - 2) / 2) * TIER_H + TIER_H / 2;
+        // Deck — tier 80'den baslar
+        // Hatch cover gap = 1.5m, sonra tier 80
+        const holdTop = (16 / 2) * TIER_H;  // tier 18'in ustu
+        const hatchGap = 1.4;
+        return holdTop + hatchGap + ((tier - 80) / 2) * TIER_H + TIER_H / 2;
     }
     function rowZ(row) {
+        // ISO 9711: row 00 = centerline (gemi orta), tek = iskele/port (sol),
+        // cift = sancak/starboard (sag). Burada Z+ = sancak, Z- = iskele.
         if (row === 0) return 0;
-        if (row % 2 === 1) return -((row + 1) / 2) * ROW_W;  // iskele
-        return (row / 2) * ROW_W;  // sancak
+        if (row % 2 === 1) return -((row + 1) / 2 - 0.5) * ROW_W;
+        return ((row / 2) - 0.5) * ROW_W;
     }
     function bayX(bay) {
-        return (bay - minBay) * BAY_W - ((maxBay - minBay) * BAY_W) / 2;
+        return (bay - 1) * BAY_UNIT - bayCenterShift;
     }
 
-    // Gemi gövdesi (basit kavisli kutu)
-    const bayCount = baysSorted.length || 1;
-    const hullW = (maxBay - minBay + 2) * BAY_W;
-    const hullH = TIER_H * 7;
-    const hullD = ROW_W * 14;
-    const hullGeo = new THREE.BoxGeometry(hullW, hullH, hullD);
-    const hullMat = new THREE.MeshLambertMaterial({color:0x1F2937, transparent:true, opacity:0.18, wireframe:false});
-    const hull = new THREE.Mesh(hullGeo, hullMat);
-    hull.position.set(0, hullH/2 - 0.3, 0);
-    scene.add(hull);
+    // Hull boyutu (slot'lara gore otomatik)
+    const tiersWithSlot = [...new Set(allSlots.filter(s => s.konteyner_no).map(s => s.tier))];
+    const rowsWithSlot = [...new Set(allSlots.filter(s => s.konteyner_no).map(s => s.row))];
+    const maxRow = rowsWithSlot.length ? Math.max(...rowsWithSlot) : 8;
+    const maxTierAbs = tiersWithSlot.length ? Math.max(...tiersWithSlot) : 12;
 
-    // Hull wireframe (gemi profili belirgin)
-    const hullEdge = new THREE.LineSegments(
-        new THREE.EdgesGeometry(hullGeo),
-        new THREE.LineBasicMaterial({color:0x60A5FA, linewidth:1, transparent:true, opacity:0.6}),
+    const hullW = (maxBay - minBay + 4) * BAY_UNIT;
+    const hullDeckLevel = (16 / 2) * TIER_H + 1.4;  // hatch covers
+    const hullHoldDepth = (16 / 2) * TIER_H + 1;     // hold depth
+    const hullD = (Math.ceil(maxRow / 2) + 1) * 2 * ROW_W;
+
+    // Gemi govdesi — hold (alt, opaque) + deck (ust, sadece outline)
+    const holdGeo = new THREE.BoxGeometry(hullW, hullHoldDepth, hullD);
+    const holdMat = new THREE.MeshLambertMaterial({color:0x334155, transparent:true, opacity:0.55});
+    const hold = new THREE.Mesh(holdGeo, holdMat);
+    hold.position.set(0, hullHoldDepth/2 - hullHoldDepth, 0);  // hold zeminden asagi
+    scene.add(hold);
+
+    // Hold outline
+    const holdEdge = new THREE.LineSegments(
+        new THREE.EdgesGeometry(holdGeo),
+        new THREE.LineBasicMaterial({color:0x94A3B8}),
     );
-    hullEdge.position.copy(hull.position);
-    scene.add(hullEdge);
+    holdEdge.position.copy(hold.position);
+    scene.add(holdEdge);
+
+    // Hatch covers (deck level)
+    const hatchGeo = new THREE.BoxGeometry(hullW, 0.6, hullD);
+    const hatchMat = new THREE.MeshLambertMaterial({color:0x475569});
+    const hatch = new THREE.Mesh(hatchGeo, hatchMat);
+    hatch.position.set(0, 0.3, 0);
+    scene.add(hatch);
+
+    // Su seviyesi (gemi etrafinda)
+    const seaGeo = new THREE.PlaneGeometry(hullW * 1.6, hullD * 2);
+    const seaMat = new THREE.MeshLambertMaterial({color:0x0EA5E9, transparent:true, opacity:0.25, side:THREE.DoubleSide});
+    const sea = new THREE.Mesh(seaGeo, seaMat);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set(0, -hullHoldDepth + 0.5, 0);
+    scene.add(sea);
 
     // Slot'lari render
     const group = new THREE.Group();
     let renderedCount = 0;
     allSlots.forEach(s => {
         if (s.bay == null || s.bay >= 900) return;
-        const w = s.boy_ft === 40 ? BAY_W * 1.95 : (s.boy_ft === 45 ? BAY_W * 2.2 : BAY_W * 0.95);
-        const h = TIER_H * 0.95;
-        const d = ROW_W * 0.95;
+        // Konteyner uzunlugu = boy_ft m (20'=6.1, 40'=12.2, 45'=13.7)
+        const w = s.boy_ft === 40 ? 12.0 : (s.boy_ft === 45 ? 13.5 : 5.95);
+        const h = TIER_H * 0.93;
+        const d = ROW_W * 0.93;
         const geom = new THREE.BoxGeometry(w, h, d);
         const dolu = !!s.konteyner_no;
-        const opacity = dolu ? (s.durum === 'discharged' ? 0.35 : 1) : 0.08;
-        const color = dolu ? podToColor(s.pod) : '#1F2937';
+        const opacity = dolu ? (s.durum === 'discharged' ? 0.35 : 1) : 0.05;
+        const color = dolu ? podToColor(s.pod) : '#475569';
         const mat = new THREE.MeshLambertMaterial({
             color: hexToThreeColor(color),
             transparent: !dolu || opacity < 1,
@@ -2411,17 +2442,32 @@ async function loadBaplieFiles() {
     } catch (e) {}
 }
 
-// Sprint 16 Faz V — POD bazli yan panel (yuklenecek konteynerler)
-function renderPodPanel(slotsuz) {
+// Sprint 16 Faz V — LoadList endpoint'inden POD panel
+async function loadAndRenderPodPanel() {
+    try {
+        const r = await fetch(`/api/vessel-calls/${callId}/load-list?durum=bekliyor&_=${Date.now()}`, {cache:'no-store'});
+        if (!r.ok) {
+            renderPodPanel([]);
+            return;
+        }
+        const d = await r.json();
+        renderPodPanel(d.items || []);
+    } catch {
+        renderPodPanel([]);
+    }
+}
+
+function renderPodPanel(items) {
     const panel = document.getElementById('podPanel');
     const body = document.getElementById('podPanelBody');
     const countBadge = document.getElementById('podPanelCount');
-    if (!slotsuz || slotsuz.length === 0) {
+    if (!items || items.length === 0) {
         panel.style.display = 'none';
         return;
     }
     panel.style.display = 'flex';
-    countBadge.textContent = slotsuz.length;
+    countBadge.textContent = items.length;
+    const slotsuz = items;
 
     // POD bazli grupla
     const groups = {};
@@ -2454,7 +2500,7 @@ function renderPodPanel(slotsuz) {
             <div id="podGroup-${escapeHtml(pod)}" style="display:${idx === 0 ? 'block' : 'none'}; max-height:300px; overflow-y:auto;">`;
         items.forEach(s => {
             const dragAttrs = window._dragEnabled
-                ? `draggable="true" ondragstart="dragStart(event, ${s.id})" ondragend="dragEnd(event)" style="cursor:grab;"`
+                ? `draggable="true" ondragstart="dragStartLoadList(event, ${s.id})" ondragend="dragEnd(event)" style="cursor:grab;"`
                 : '';
             const dgB = s.is_dg ? `<span style="color:#DC2626; font-weight:600;">☢${escapeHtml(s.imdg_class || '')}</span>` : '';
             const rfB = s.is_reefer ? '<span style="color:#0EA5E9;">❄</span>' : '';
@@ -2602,8 +2648,8 @@ function renderStowage(data) {
         html += bayHtml;
     });
 
-    // Sprint 16 Faz V — POD bazli gruplu yan panel (sticky right)
-    renderPodPanel(data.slot_atanmamis || []);
+    // Sprint 16 Faz V — Yan panel artik LoadList endpoint'inden cekilir
+    loadAndRenderPodPanel();
 
     document.getElementById('stowBays').innerHTML = html;
     // Bay listesi de varsa onu da render et
@@ -3131,6 +3177,27 @@ async function cloneInboundToOutbound(bos = false) {
     loadStowage();
 }
 
+async function resetVesselCallStowage() {
+    const onay1 = confirm('⚠ DİKKAT: Bu seferin TÜM stowage verisi silinecek:\n\n· Tüm StowagePlan\'lar\n· Tüm StowageSlot\'lar\n· Tüm LoadList satırları (yüklenecek konteynerler)\n· Tüm BAPLIE/COPRAR dosyaları\n· Tüm ContainerMove kayıtları\n\nGeri alınamaz! Devam?');
+    if (!onay1) return;
+    const onay2 = prompt('Onaylamak için "RESET" yazın:');
+    if (onay2 !== 'RESET') {
+        showAlert('Reset iptal edildi', 'error');
+        return;
+    }
+    const r = await fetch(`/api/vessel-calls/${callId}/stowage/reset?confirm=true`, {method:'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const d = await r.json();
+    const c = d.silinen;
+    showAlert(`✓ Sefer reset: ${c.plans} plan, ${c.slots} slot, ${c.load_list} load_list, ${c.moves} move, ${c.baplie_files} dosya silindi`, 'success');
+    loadStowage();
+    loadBaplieFiles();
+}
+
 async function bosaltOutboundPlan() {
     // Aktif outbound plan id'sini al
     const r0 = await fetch(`/api/vessel-calls/${callId}/stowage?yon=outbound&_=${Date.now()}`, {cache: 'no-store'});
@@ -3254,8 +3321,15 @@ async function deleteBaplieFile(fileId, dosyaAdi) {
 }
 
 // ============= DRAG-DROP =============
+function dragStartLoadList(e, llId) {
+    e.dataTransfer.setData('text/plain', String(llId));
+    e.dataTransfer.setData('drag-type', 'load-list');
+    e.dataTransfer.effectAllowed = 'copy';
+    e.target.classList.add('dragging');
+}
 function dragStart(e, slotId) {
     e.dataTransfer.setData('text/plain', String(slotId));
+    e.dataTransfer.setData('drag-type', 'slot');
     e.dataTransfer.effectAllowed = 'move';
     e.target.classList.add('dragging');
 }
@@ -3473,22 +3547,42 @@ document.querySelector('.vc-tab[data-pane="ops"]')?.addEventListener('click', ()
 async function dropOn(e, targetSlotId) {
     e.preventDefault();
     e.target.classList.remove('drag-over');
-    const sourceSlotId = parseInt(e.dataTransfer.getData('text/plain'));
-    if (!sourceSlotId || sourceSlotId === targetSlotId) return;
+    const dragType = e.dataTransfer.getData('drag-type') || 'slot';
+    const sourceId = parseInt(e.dataTransfer.getData('text/plain'));
+    if (!sourceId) return;
 
     try {
-        const r = await fetch('/api/stowage-slots/swap', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({source_slot_id: sourceSlotId, target_slot_id: targetSlotId}),
-        });
-        if (!r.ok) {
-            const d = await r.json().catch(() => ({}));
-            showAlert('Swap hatasi: ' + (d.detail || r.status), 'error');
-            return;
+        if (dragType === 'load-list') {
+            // Sprint 16 Faz V: LoadList satirindan slot'a yukle
+            const r = await fetch(`/api/stowage-slots/${targetSlotId}/yukle`, {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({load_list_id: sourceId}),
+            });
+            if (!r.ok) {
+                const d = await r.json().catch(() => ({}));
+                showAlert('Yukleme hatasi: ' + (d.detail || r.status), 'error');
+                return;
+            }
+            const d = await r.json();
+            showAlert(`✓ ${d.konteyner_no} -> ${d.slot_kodu} yuklendi`, 'success');
+            loadStowage();
+        } else {
+            // Slot-to-slot swap (mevcut davranis)
+            if (sourceId === targetSlotId) return;
+            const r = await fetch('/api/stowage-slots/swap', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({source_slot_id: sourceId, target_slot_id: targetSlotId}),
+            });
+            if (!r.ok) {
+                const d = await r.json().catch(() => ({}));
+                showAlert('Swap hatasi: ' + (d.detail || r.status), 'error');
+                return;
+            }
+            showAlert('✓ Slot takasi yapildi', 'success');
+            loadStowage();
         }
-        showAlert('✓ Slot takasi yapildi', 'success');
-        loadStowage();
     } catch (err) {
         showAlert('Hata: ' + err.message, 'error');
     } finally {
