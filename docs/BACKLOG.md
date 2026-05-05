@@ -4,6 +4,28 @@
 
 ---
 
+## 🟢 SIRADAKI (User talebi — 2026-05-05)
+
+**User notu:** "Benim duzeltmelerim bitince Faz 15'ten devam edecegiz."
+
+Sirayla:
+1. **User test + duzeltmeler** (yeni LoadList mimarisi, 3 sutunlu Bay Detay
+   modal, drag-drop, Sefer Plan Reset). Eksik/bug raporu yarin gelir.
+2. **Faz 15 baslangic** — kapsam henuz net degil, user'a sorulacak.
+   Memory'deki vessel_call_progress.md'ye gore: 'sirada Faz 3 (drag-drop +
+   crane KPI)' — ama kullanicinin Faz 15 niyeti baska bir scope olabilir,
+   netlik aranacak.
+
+**Hatirlatma — bu session bitti dakika:**
+- Son commit: f8ecd97 (CI ubuntu-24.04 + concurrency)
+- CI sorunu: GitHub hosted runner havuzu — 'job not acquired' hatasi
+- Yarin ilk kontrol: github.com/.../actions sayfasi yesil mi
+- Yesilse production'a deploy edilmis sayilir, test et:
+  Stowage tab > Bay'a tikla > 3-sutunlu modal acilmali (sol bay listesi,
+  orta grid, sag POD listesi). Drag-drop modal icinde calismali.
+
+---
+
 ## 🔴 P1 — Kritik (yarin yapilacak)
 
 ### 1. Acente ve 3. sahis talep girisleri — duzeltme + ekleme
