@@ -360,6 +360,9 @@
             </div>
         </span>
 
+        <!-- 3D View -->
+        <button class="btn btn-secondary btn-sm" onclick="open3DView()" title="3D gemi görünümü (yük dağılımı kuş bakışı)" style="background:#E0E7FF;color:#3730A3;">🧊 3D</button>
+
         <!-- Export dropdown: BAPLIE/COARRI -->
         <span class="stow-dd" style="position:relative; display:inline-block;">
             <button class="btn btn-secondary btn-sm" onclick="toggleStowDd('exp')" id="stowDdExpBtn">⬇ Export ▾</button>
@@ -423,6 +426,23 @@
 
     <!-- Bay Listesi (List view) -->
     <div class="stow-bay-list" id="stowBayList"></div>
+
+    <!-- Sprint 16 Faz V — 3D Gemi Görünümü (Three.js) -->
+    <div id="stow3dModal" style="display:none; position:fixed; inset:0; background:#0A1729; z-index:400;">
+        <div style="position:absolute; top:1rem; right:1rem; z-index:5; display:flex; gap:0.4rem;">
+            <button onclick="reset3DCamera()" class="btn btn-sm btn-secondary" style="background:rgba(255,255,255,0.15); color:white; border:1px solid rgba(255,255,255,0.3);">🎯 Sıfırla</button>
+            <button onclick="close3DView()" class="btn btn-sm" style="background:#DC2626; color:white;">✕ Kapat</button>
+        </div>
+        <div style="position:absolute; top:1rem; left:1rem; z-index:5; color:white; background:rgba(0,0,0,0.4); padding:0.5rem 0.85rem; border-radius:6px; font-size:0.82rem; max-width:380px;">
+            <strong>🚢 3D Gemi Görünümü</strong>
+            <div style="font-size:0.72rem; color:#94A3B8; margin-top:0.25rem;">
+                Sürükle: döndür · Scroll: zoom · Sağ tık + sürükle: pan<br>
+                Renk = POD · Kırmızı kontür = DG · Mavi kontür = Reefer
+            </div>
+            <div id="stow3dInfo" style="margin-top:0.4rem; font-size:0.72rem;"></div>
+        </div>
+        <div id="stow3dCanvas" style="width:100%; height:100%;"></div>
+    </div>
 
     <!-- Sprint 16 Faz V — Vessel Template Modal -->
     <div id="vtMgrModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; align-items:center; justify-content:center;">
@@ -1638,6 +1658,275 @@ function findDgConflicts(slots) {
 }
 
 // Tek bay'in icerigini render et (tiers + rows ISO siralamasi)
+// ============================================================
+// Sprint 16 Faz V — 3D Gemi Görünümü (Three.js, lazy load)
+// ============================================================
+
+let _three = null;  // {scene, camera, renderer, controls, group}
+let _threeLoaded = false;
+
+async function loadThreeJs() {
+    if (window.THREE && window.THREE.OrbitControls) { _threeLoaded = true; return; }
+    // Three.js core
+    await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('Three.js yüklenemedi'));
+        document.head.appendChild(s);
+    });
+    // OrbitControls
+    await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js';
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('OrbitControls yüklenemedi'));
+        document.head.appendChild(s);
+    });
+    _threeLoaded = true;
+}
+
+function hexToThreeColor(hex) {
+    return new THREE.Color(hex);
+}
+
+async function open3DView() {
+    if (!_stowageData || !_stowageData.bays) {
+        showAlert('Önce bir stowage plan yükleyin.', 'error');
+        return;
+    }
+    document.getElementById('stow3dModal').style.display = 'block';
+    try {
+        await loadThreeJs();
+    } catch (e) {
+        showAlert('3D motor yüklenemedi: ' + e.message, 'error');
+        return;
+    }
+    build3DScene();
+    animate3D();
+}
+
+function close3DView() {
+    document.getElementById('stow3dModal').style.display = 'none';
+    if (_three && _three.renderer) {
+        _three.renderer.dispose();
+        _three.controls && _three.controls.dispose();
+    }
+    const c = document.getElementById('stow3dCanvas');
+    if (c) c.innerHTML = '';
+    _three = null;
+}
+
+function reset3DCamera() {
+    if (!_three) return;
+    _three.camera.position.set(_three.bounds.cx + _three.bounds.size, _three.bounds.size * 0.6, _three.bounds.size * 1.2);
+    _three.camera.lookAt(_three.bounds.cx, _three.bounds.size * 0.3, 0);
+    _three.controls.target.set(_three.bounds.cx, _three.bounds.size * 0.3, 0);
+    _three.controls.update();
+}
+
+function build3DScene() {
+    const wrap = document.getElementById('stow3dCanvas');
+    wrap.innerHTML = '';
+    const W = wrap.clientWidth, H = wrap.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0A1729);
+    scene.fog = new THREE.Fog(0x0A1729, 100, 600);
+
+    const camera = new THREE.PerspectiveCamera(60, W/H, 0.1, 2000);
+
+    const renderer = new THREE.WebGLRenderer({antialias:true});
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    // Aydinlatma
+    const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambient);
+    const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+    dir.position.set(50, 80, 30);
+    scene.add(dir);
+    const dir2 = new THREE.DirectionalLight(0x99ccff, 0.3);
+    dir2.position.set(-50, 30, -30);
+    scene.add(dir2);
+
+    // Slot'lari topla + boyut bul
+    const allSlots = [];
+    Object.values(_stowageData.bays).forEach(arr => arr.forEach(s => allSlots.push(s)));
+
+    if (!allSlots.length) {
+        wrap.innerHTML = '<div style="color:white; padding:2rem; text-align:center;">Slot bulunamadı.</div>';
+        return;
+    }
+
+    // Bay/row/tier eksenlerine gore pozisyon hesapla
+    // Bay: x ekseni (oncu->arka)
+    // Tier: y ekseni (zemin->yukari)
+    // Row: z ekseni (iskele/sancak)
+    const BAY_W = 6.5;     // bay aralık (m, 20' yaklasik)
+    const TIER_H = 2.7;    // tier yuksekligi
+    const ROW_W = 2.6;     // row genisligi
+
+    const baysSorted = [...new Set(allSlots.map(s => s.bay))].filter(b => b != null && b < 900).sort((a,b) => a - b);
+    const minBay = baysSorted[0] || 0;
+    const maxBay = baysSorted[baysSorted.length - 1] || 0;
+
+    const tiersSorted = [...new Set(allSlots.map(s => s.tier))].filter(t => t != null).sort((a,b) => a - b);
+
+    function tierY(tier) {
+        // 02-12 hold (alt), 80-92 deck (ust). Aralarinda gap.
+        if (tier <= 12) return ((tier - 2) / 2) * TIER_H + TIER_H/2;
+        // Deck
+        const deckGap = 8 * TIER_H / 2 + 3;
+        return deckGap + ((tier - 80) / 2) * TIER_H + TIER_H/2;
+    }
+    function rowZ(row) {
+        if (row === 0) return 0;
+        if (row % 2 === 1) return -((row + 1) / 2) * ROW_W;  // iskele
+        return (row / 2) * ROW_W;  // sancak
+    }
+    function bayX(bay) {
+        return (bay - minBay) * BAY_W - ((maxBay - minBay) * BAY_W) / 2;
+    }
+
+    // Gemi gövdesi (basit kavisli kutu)
+    const bayCount = baysSorted.length || 1;
+    const hullW = (maxBay - minBay + 2) * BAY_W;
+    const hullH = TIER_H * 7;
+    const hullD = ROW_W * 14;
+    const hullGeo = new THREE.BoxGeometry(hullW, hullH, hullD);
+    const hullMat = new THREE.MeshLambertMaterial({color:0x1F2937, transparent:true, opacity:0.18, wireframe:false});
+    const hull = new THREE.Mesh(hullGeo, hullMat);
+    hull.position.set(0, hullH/2 - 0.3, 0);
+    scene.add(hull);
+
+    // Hull wireframe (gemi profili belirgin)
+    const hullEdge = new THREE.LineSegments(
+        new THREE.EdgesGeometry(hullGeo),
+        new THREE.LineBasicMaterial({color:0x60A5FA, linewidth:1, transparent:true, opacity:0.6}),
+    );
+    hullEdge.position.copy(hull.position);
+    scene.add(hullEdge);
+
+    // Slot'lari render
+    const group = new THREE.Group();
+    let renderedCount = 0;
+    allSlots.forEach(s => {
+        if (s.bay == null || s.bay >= 900) return;
+        const w = s.boy_ft === 40 ? BAY_W * 1.95 : (s.boy_ft === 45 ? BAY_W * 2.2 : BAY_W * 0.95);
+        const h = TIER_H * 0.95;
+        const d = ROW_W * 0.95;
+        const geom = new THREE.BoxGeometry(w, h, d);
+        const dolu = !!s.konteyner_no;
+        const opacity = dolu ? (s.durum === 'discharged' ? 0.35 : 1) : 0.08;
+        const color = dolu ? podToColor(s.pod) : '#1F2937';
+        const mat = new THREE.MeshLambertMaterial({
+            color: hexToThreeColor(color),
+            transparent: !dolu || opacity < 1,
+            opacity,
+        });
+        const box = new THREE.Mesh(geom, mat);
+        box.position.set(bayX(s.bay), tierY(s.tier), rowZ(s.row || 0));
+
+        // DG/Reefer flag — kontur
+        if (dolu && (s.is_dg || s.is_reefer)) {
+            const edges = new THREE.LineSegments(
+                new THREE.EdgesGeometry(geom),
+                new THREE.LineBasicMaterial({color: s.is_dg ? 0xDC2626 : 0x0EA5E9, linewidth:2}),
+            );
+            edges.position.copy(box.position);
+            group.add(edges);
+        }
+
+        box.userData = s;
+        group.add(box);
+        renderedCount++;
+    });
+    scene.add(group);
+
+    // Eksen yardimcisi (yon belirleyici)
+    const helper = new THREE.AxesHelper(8);
+    helper.position.set(-hullW/2 - 6, 0, 0);
+    scene.add(helper);
+
+    // Bilgi metni
+    const dolu = allSlots.filter(s => s.konteyner_no && s.bay < 900).length;
+    document.getElementById('stow3dInfo').innerHTML =
+        `${renderedCount} slot render edildi · ${dolu} dolu konteyner · ${baysSorted.length} bay`;
+
+    // Kamera + controls
+    const cx = 0;
+    const size = Math.max(hullW, 30);
+    camera.position.set(cx + size, size * 0.6, size * 1.2);
+    camera.lookAt(cx, size * 0.3, 0);
+    controls.target.set(cx, size * 0.3, 0);
+    controls.update();
+
+    // Tooltip (raycaster)
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let hoveredBox = null;
+    renderer.domElement.addEventListener('mousemove', e => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(group.children.filter(c => c.userData && c.userData.id));
+        if (hits.length) {
+            const s = hits[0].object.userData;
+            document.getElementById('stow3dInfo').innerHTML =
+                `<strong>${s.konteyner_no || '(boş)'}</strong> · Bay ${s.bay}/Row ${s.row}/Tier ${s.tier}` +
+                `${s.iso_tip ? ' · ' + s.iso_tip : ''}` +
+                `${s.pod ? ' · POD: ' + s.pod : ''}` +
+                `${s.weight_kg ? ' · ' + Math.round(s.weight_kg/1000) + 't' : ''}` +
+                `${s.is_dg ? ' · ⚠DG' : ''}${s.is_reefer ? ' · ❄' : ''}`;
+        }
+    });
+    renderer.domElement.addEventListener('click', e => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(group.children.filter(c => c.userData && c.userData.id));
+        if (hits.length) {
+            const s = hits[0].object.userData;
+            close3DView();
+            if (typeof openSlot === 'function') openSlot(s.id);
+        }
+    });
+
+    // Resize
+    window.addEventListener('resize', _on3DResize);
+
+    _three = {scene, camera, renderer, controls, group, bounds: {cx, size}};
+}
+
+function _on3DResize() {
+    if (!_three) return;
+    const wrap = document.getElementById('stow3dCanvas');
+    const W = wrap.clientWidth, H = wrap.clientHeight;
+    _three.camera.aspect = W/H;
+    _three.camera.updateProjectionMatrix();
+    _three.renderer.setSize(W, H);
+}
+
+function animate3D() {
+    if (!_three) return;
+    requestAnimationFrame(animate3D);
+    _three.controls.update();
+    _three.renderer.render(_three.scene, _three.camera);
+}
+
+// ESC -> 3D kapat
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && _three) close3DView();
+});
+
 // Sprint 16 Faz V — SPARCS-vari POD renk paleti (hash deterministik)
 const POD_PALETTE = [
     '#FCD34D', '#86EFAC', '#C4B5FD', '#FCA5A5', '#7DD3FC',
