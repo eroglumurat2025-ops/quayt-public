@@ -221,37 +221,24 @@
     .bay-list-card .bl-flag.dg { background:#FEE2E2; color:#991B1B; }
     .bay-list-card .bl-flag.reefer { background:#DBEAFE; color:#1E40AF; }
 
-    /* Bay Detay — Sprint 16 Faz V: default sag slide-in panel,
-       'fullscreen' modifier ile tam ekran modal. */
+    /* Bay Detay — Sprint 16 Faz V: yard plan stili, tam ekran modal,
+       3 sütun: sol bay listesi + orta bay grid + sag yuklenecek konteyner listesi */
     .bay-detail-modal {
-        display:none; position:fixed; right:0; top:70px;
-        width:540px; height:calc(100vh - 80px);
-        background:#F8FAFC; z-index:90; padding:0;
-        box-shadow:-4px 0 24px rgba(10,37,64,0.18);
-        border-left:2px solid var(--border); border-radius:8px 0 0 8px;
-        transition:transform 0.18s, width 0.18s;
-        transform:translateX(0);
+        display:none; position:fixed; inset:0;
+        background:rgba(10,37,64,0.85); z-index:300; padding:1rem;
     }
     .bay-detail-modal.show { display:flex; }
-    /* Tam ekran modal modu */
-    .bay-detail-modal.fullscreen {
-        inset:1rem; right:1rem; top:1rem; bottom:1rem;
-        width:auto; height:auto;
-        background:rgba(10,37,64,0.85); padding:1rem;
-        border:0; box-shadow:none; border-radius:0;
-    }
-    .bay-detail-modal.fullscreen .bay-detail-modal-inner {
-        max-width:1400px; height:92vh; margin:auto;
-        grid-template-columns:220px 1fr;
-    }
     .bay-detail-modal-inner {
-        background:#F8FAFC; border-radius:0; width:100%; height:100%;
-        margin:0; display:grid; grid-template-columns: 0 1fr;
+        background:#F8FAFC; border-radius:12px; width:100%;
+        max-width:1600px; height:92vh; margin:auto;
+        display:grid; grid-template-columns: 200px 1fr 360px;
         overflow:hidden;
     }
-    /* Inline modda sol bay listesi gizli */
-    .bay-detail-modal:not(.fullscreen) .bdm-side { display:none; }
-    .bay-detail-modal:not(.fullscreen) .bay-detail-modal-inner { grid-template-columns: 1fr; }
+    /* Mobil/dar ekran: sag panel altta */
+    @media (max-width: 1100px) {
+        .bay-detail-modal-inner { grid-template-columns: 200px 1fr; }
+        .bdm-pod-panel { display:none !important; }
+    }
     .bdm-side {
         background:#0A2540; color:white; overflow-y:auto; padding:0.6rem;
         border-radius:12px 0 0 12px;
@@ -459,14 +446,9 @@
         </div>
     </div>
 
-    <!-- Sprint 16 Faz V — POD Panel (yuklenecek konteynerler, sag floating) -->
-    <div id="podPanel" style="display:none; position:fixed; top:90px; right:10px; width:340px; max-height:calc(100vh - 110px); z-index:80; background:white; border:2px solid #F59E0B; border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,0.18); overflow:hidden; display:flex; flex-direction:column;">
-        <div id="podPanelHeader" style="background:#FEF3C7; padding:0.6rem 0.85rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #F59E0B;">
-            <strong style="color:#92400E; font-size:0.92rem;">📋 Yüklenecek Konteynerler <span id="podPanelCount" style="background:#92400E; color:white; padding:0.1rem 0.5rem; border-radius:10px; font-size:0.72rem;">0</span></strong>
-            <button id="podPanelToggle" style="background:transparent; border:0; cursor:pointer; font-size:1rem; color:#92400E;" title="Aç/Kapat">−</button>
-        </div>
-        <div id="podPanelBody" style="overflow-y:auto; padding:0.5rem; flex:1;"></div>
-    </div>
+    <!-- Sprint 16 Faz V — Surekli acik sag floating POD panel KALDIRILDI.
+         Yuklenecek konteyner listesi artik Bay Detay Modal'in icinde sag kolon. -->
+    <div id="podPanel" style="display:none;"></div>
 
     <!-- Plan Diff Modal -->
     <div id="planDiffModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
@@ -543,7 +525,7 @@
         </div>
     </div>
 
-    <!-- Bay Detay Modal — tam ekran popup -->
+    <!-- Bay Detay Modal — yard plan stili tam ekran popup, 3 sütun -->
     <div class="bay-detail-modal" id="bayDetailModal" onclick="if(event.target===this) closeBayDetail()">
         <div class="bay-detail-modal-inner">
             <aside class="bdm-side">
@@ -553,16 +535,21 @@
             <main class="bdm-main">
                 <div class="bdm-header">
                     <h2 class="bdm-title" id="bdmTitle">—</h2>
-                    <div style="display:flex; gap:0.4rem;">
-                        <button class="btn btn-sm btn-secondary" onclick="toggleBayDetailFullscreen()" title="Tam ekran / panel mod">⛶</button>
-                        <button class="bdm-close" onclick="closeBayDetail()">✕</button>
-                    </div>
+                    <button class="bdm-close" onclick="closeBayDetail()">✕ Kapat (ESC)</button>
                 </div>
                 <div class="bdm-summary" id="bdmSummary">—</div>
                 <div class="bdm-grid-wrap" id="bdmGrid">
                     <div class="text-muted">Bay sec...</div>
                 </div>
             </main>
+            <!-- Sag kolon: yuklenecek konteyner listesi (POD bazli) -->
+            <aside class="bdm-pod-panel" style="background:white; border-left:1px solid var(--border); overflow-y:auto; padding:0.6rem; display:flex; flex-direction:column;">
+                <div style="background:#FEF3C7; padding:0.6rem 0.7rem; border-radius:6px; margin-bottom:0.5rem; border:1px solid #F59E0B;">
+                    <strong style="color:#92400E; font-size:0.88rem;">📋 Yüklenecek Konteynerler <span id="bdmPodCount" style="background:#92400E; color:white; padding:0.05rem 0.4rem; border-radius:8px; font-size:0.7rem;">0</span></strong>
+                    <div style="font-size:0.72rem; color:#9A3412; margin-top:0.2rem;">🖱 Satırı orta gridteki boş slot'a sürükle</div>
+                </div>
+                <div id="bdmPodBody" style="flex:1; overflow-y:auto;"></div>
+            </aside>
         </div>
     </div>
 
@@ -2280,22 +2267,7 @@ function renderBayList() {
     }).join('');
 }
 
-function toggleBayDetailFullscreen() {
-    const m = document.getElementById('bayDetailModal');
-    m.classList.toggle('fullscreen');
-    // Fullscreen acilinca sol bay listesi gerek -> renderBayDetailContent yeniden cagir
-    if (m.classList.contains('fullscreen') && _currentDetailBay) {
-        // Tum bay listesi guncellensin
-        const keys = Object.keys(_stowageData.bays || {}).sort((a,b) => parseInt(a) - parseInt(b));
-        document.getElementById('bdmBayList').innerHTML = keys.map(k => {
-            const slots = _stowageData.bays[k];
-            const dolu = slots.filter(s => s.konteyner_no).length;
-            return `<div class="bdm-side-bay ${k === _currentDetailBay ? 'active' : ''}" onclick="openBayDetail('${k}')">
-                <span>Bay ${k}</span><span class="bdm-side-bay-stats">${dolu}/${slots.length}</span>
-            </div>`;
-        }).join('');
-    }
-}
+// (toggleBayDetailFullscreen kaldirildi — modal artik default tam ekran 3-sutun)
 
 function openBayDetail(bay) {
     _currentDetailBay = bay;
@@ -2310,6 +2282,8 @@ function openBayDetail(bay) {
         </div>`;
     }).join('');
     renderBayDetailContent(bay);
+    // Sprint 16 Faz V — Sag kolon POD listesi yukle
+    loadBdmPodPanel();
 }
 
 function renderBayDetailContent(bay) {
@@ -2379,8 +2353,16 @@ function renderBayDetailContent(bay) {
                 const tip = s.boy_ft ? s.boy_ft + "'" : (s.iso_tip || '');
                 const pod = s.pod ? s.pod.slice(0, 5).toUpperCase() : '';
 
+                // Sprint 16 Faz V — POD bazli arka plan rengi (SPARCS-vari)
+                const podColor = podToColor(s.pod);
+                const podStyle = s.konteyner_no
+                    ? `background:${podColor};` + (s.durum === 'discharged' ? 'opacity:0.5;' : '')
+                    : '';
+                const dragAttrs = window._dragEnabled
+                    ? ` draggable="${s.konteyner_no ? 'true' : 'false'}"${s.konteyner_no ? ' ondragstart="dragStart(event,'+s.id+')" ondragend="dragEnd(event)"' : ''} ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropOn(event,${s.id})"`
+                    : '';
                 if (s.konteyner_no) {
-                    html += `<div class="bdm-cell ${cls}" data-slot-id="${s.id}" data-pod="${escapeHtml((s.pod || '').toUpperCase())}" onclick="openSlot(${s.id})" title="${escapeHtml(s.slot_kodu+' · '+s.konteyner_no+' · POL='+(s.pol||'-')+' POD='+(s.pod||'-'))}">
+                    html += `<div class="bdm-cell ${cls}" data-slot-id="${s.id}" data-pod="${escapeHtml((s.pod || '').toUpperCase())}" onclick="openSlot(${s.id})" title="${escapeHtml(s.slot_kodu+' · '+s.konteyner_no+' · POL='+(s.pol||'-')+' POD='+(s.pod||'-'))}"${dragAttrs} style="${podStyle}">
                         <div class="bdm-cell-cn">${escapeHtml(s.konteyner_no.slice(-9))}</div>
                         <div>
                             <div class="bdm-cell-meta"><span>${tip}</span><span>${ton}</span></div>
@@ -2389,7 +2371,8 @@ function renderBayDetailContent(bay) {
                         ${flagIcons ? `<div class="bdm-cell-flags">${flagIcons}</div>` : ''}
                     </div>`;
                 } else {
-                    html += `<div class="bdm-cell empty" title="${escapeHtml(s.slot_kodu)} (bos)"></div>`;
+                    // Bos slot — drop target (load_list satiri suruklenebilir)
+                    html += `<div class="bdm-cell empty" data-slot-id="${s.id}" title="${escapeHtml(s.slot_kodu)} (boş)"${dragAttrs}></div>`;
                 }
             } else {
                 html += '<div class="bdm-cell empty"></div>';
@@ -2442,31 +2425,33 @@ async function loadBaplieFiles() {
     } catch (e) {}
 }
 
-// Sprint 16 Faz V — LoadList endpoint'inden POD panel
-async function loadAndRenderPodPanel() {
+// Sprint 16 Faz V — Bay Detay Modal acilinca sag kolona POD listesi
+async function loadBdmPodPanel() {
+    const body = document.getElementById('bdmPodBody');
+    if (!body) return;
+    body.innerHTML = '<div style="padding:1rem; text-align:center; color:#94A3B8;"><em>Yükleniyor...</em></div>';
     try {
         const r = await fetch(`/api/vessel-calls/${callId}/load-list?durum=bekliyor&_=${Date.now()}`, {cache:'no-store'});
         if (!r.ok) {
-            renderPodPanel([]);
+            body.innerHTML = '<div style="padding:1rem; color:#94A3B8;">Liste yüklenemedi.</div>';
             return;
         }
         const d = await r.json();
-        renderPodPanel(d.items || []);
+        renderBdmPodPanel(d.items || []);
     } catch {
-        renderPodPanel([]);
+        body.innerHTML = '<div style="padding:1rem; color:#94A3B8;">Hata</div>';
     }
 }
 
-function renderPodPanel(items) {
-    const panel = document.getElementById('podPanel');
-    const body = document.getElementById('podPanelBody');
-    const countBadge = document.getElementById('podPanelCount');
+function renderBdmPodPanel(items) {
+    const body = document.getElementById('bdmPodBody');
+    const countBadge = document.getElementById('bdmPodCount');
+    if (!body) return;
+    countBadge.textContent = (items || []).length;
     if (!items || items.length === 0) {
-        panel.style.display = 'none';
+        body.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#94A3B8;">Henüz yüklenecek konteyner yok.<br><small>COPRAR yükleyince burada listelenir.</small></div>';
         return;
     }
-    panel.style.display = 'flex';
-    countBadge.textContent = items.length;
     const slotsuz = items;
 
     // POD bazli grupla
@@ -2525,24 +2510,8 @@ function togglePodGroup(pod) {
     if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }
 
-// Panel header'a tıklayınca aç/kapa toggle
-document.addEventListener('DOMContentLoaded', () => {
-    const h = document.getElementById('podPanelHeader');
-    if (h) {
-        h.addEventListener('click', e => {
-            // toggle butonuna ayrıca tıklanabilir
-            const body = document.getElementById('podPanelBody');
-            const tBtn = document.getElementById('podPanelToggle');
-            if (body.style.display === 'none') {
-                body.style.display = 'block';
-                if (tBtn) tBtn.textContent = '−';
-            } else {
-                body.style.display = 'none';
-                if (tBtn) tBtn.textContent = '+';
-            }
-        });
-    }
-});
+// (Eski floating panel toggle handler'i kaldirildi — POD listesi artik
+//  Bay Detay Modal'in icinde sag kolonda)
 
 function renderStowage(data) {
     // Plan yok -> "BAPLIE yuklenmemis" mesaji
@@ -2648,8 +2617,8 @@ function renderStowage(data) {
         html += bayHtml;
     });
 
-    // Sprint 16 Faz V — Yan panel artik LoadList endpoint'inden cekilir
-    loadAndRenderPodPanel();
+    // Sprint 16 Faz V — Surekli acik yan panel kaldirildi.
+    // POD listesi artik Bay Detay Modal acilinca (sag kolon) yuklenir.
 
     document.getElementById('stowBays').innerHTML = html;
     // Bay listesi de varsa onu da render et
