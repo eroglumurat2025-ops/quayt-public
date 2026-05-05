@@ -221,16 +221,37 @@
     .bay-list-card .bl-flag.dg { background:#FEE2E2; color:#991B1B; }
     .bay-list-card .bl-flag.reefer { background:#DBEAFE; color:#1E40AF; }
 
-    /* Bay Detay Modal — tam ekran */
+    /* Bay Detay — Sprint 16 Faz V: default sag slide-in panel,
+       'fullscreen' modifier ile tam ekran modal. */
     .bay-detail-modal {
-        display:none; position:fixed; inset:0; background:rgba(10,37,64,0.85);
-        z-index:300; padding:1rem;
+        display:none; position:fixed; right:0; top:70px;
+        width:540px; height:calc(100vh - 80px);
+        background:#F8FAFC; z-index:90; padding:0;
+        box-shadow:-4px 0 24px rgba(10,37,64,0.18);
+        border-left:2px solid var(--border); border-radius:8px 0 0 8px;
+        transition:transform 0.18s, width 0.18s;
+        transform:translateX(0);
     }
     .bay-detail-modal.show { display:flex; }
-    .bay-detail-modal-inner {
-        background:#F8FAFC; border-radius:12px; width:100%; max-width:1400px; height:92vh;
-        margin:auto; display:grid; grid-template-columns: 220px 1fr; overflow:hidden;
+    /* Tam ekran modal modu */
+    .bay-detail-modal.fullscreen {
+        inset:1rem; right:1rem; top:1rem; bottom:1rem;
+        width:auto; height:auto;
+        background:rgba(10,37,64,0.85); padding:1rem;
+        border:0; box-shadow:none; border-radius:0;
     }
+    .bay-detail-modal.fullscreen .bay-detail-modal-inner {
+        max-width:1400px; height:92vh; margin:auto;
+        grid-template-columns:220px 1fr;
+    }
+    .bay-detail-modal-inner {
+        background:#F8FAFC; border-radius:0; width:100%; height:100%;
+        margin:0; display:grid; grid-template-columns: 0 1fr;
+        overflow:hidden;
+    }
+    /* Inline modda sol bay listesi gizli */
+    .bay-detail-modal:not(.fullscreen) .bdm-side { display:none; }
+    .bay-detail-modal:not(.fullscreen) .bay-detail-modal-inner { grid-template-columns: 1fr; }
     .bdm-side {
         background:#0A2540; color:white; overflow-y:auto; padding:0.6rem;
         border-radius:12px 0 0 12px;
@@ -510,7 +531,10 @@
             <main class="bdm-main">
                 <div class="bdm-header">
                     <h2 class="bdm-title" id="bdmTitle">—</h2>
-                    <button class="bdm-close" onclick="closeBayDetail()">✕ Kapat (ESC)</button>
+                    <div style="display:flex; gap:0.4rem;">
+                        <button class="btn btn-sm btn-secondary" onclick="toggleBayDetailFullscreen()" title="Tam ekran / panel mod">⛶</button>
+                        <button class="bdm-close" onclick="closeBayDetail()">✕</button>
+                    </div>
                 </div>
                 <div class="bdm-summary" id="bdmSummary">—</div>
                 <div class="bdm-grid-wrap" id="bdmGrid">
@@ -1638,11 +1662,19 @@ function podToColor(pod) {
 // renkli mini barlar.
 function renderShipSilhouette(bayKeys, baysObj) {
     if (!bayKeys || !bayKeys.length) return '';
-    let html = `<div style="background:linear-gradient(180deg,#0F172A 0%,#1E293B 100%); padding:0.6rem; border-radius:8px; margin-bottom:0.7rem; overflow-x:auto;">
+    // SPARCS-vari iki kademeli: ust sira bay numaralari, alt sira gemi siluet barlari
+    let html = `<div style="background:linear-gradient(180deg,#0F172A 0%,#1E293B 100%); padding:0.5rem 0.7rem 0.7rem; border-radius:8px; margin-bottom:0.7rem; overflow-x:auto;">
         <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.4rem;">
-            <span style="color:#94A3B8; font-size:0.72rem;">🚢 Gemi Profili (tum bay'ler)</span>
+            <span style="color:#94A3B8; font-size:0.72rem;">🚢 Gemi Profili (bay sirasiyla — pruva yon)</span>
         </div>
-        <div style="display:flex; align-items:flex-end; gap:1px; min-height:60px;">`;
+        <!-- Ust: bay numara seridi -->
+        <div style="display:flex; gap:1px; padding:0 12px;">`;
+    bayKeys.forEach(b => {
+        html += `<div onclick="scrollToBay('${b}')" style="cursor:pointer; flex:0 0 auto; min-width:22px; max-width:34px; text-align:center; font-family:monospace; font-size:0.7rem; color:#E2E8F0; padding:2px 1px; background:#334155; border-radius:2px 2px 0 0;">${b}</div>`;
+    });
+    html += `</div>
+        <!-- Orta: tekne profili (silueti CSS ile yumusak kose) -->
+        <div style="display:flex; gap:1px; padding:0; border-radius:0 0 24px 24px / 0 0 8px 8px; background:#1E293B; padding:0 12px 4px;">`;
     bayKeys.forEach(b => {
         const slots = baysObj[b] || [];
         const dolu = slots.filter(s => s.konteyner_no).length;
@@ -1654,14 +1686,24 @@ function renderShipSilhouette(bayKeys, baysObj) {
         slots.forEach(s => { if (s.konteyner_no && s.pod) podC[s.pod.toUpperCase()] = (podC[s.pod.toUpperCase()] || 0) + 1; });
         const dominantPod = Object.entries(podC).sort((a,b) => b[1] - a[1])[0];
         const barColor = dominantPod ? podToColor(dominantPod[0]) : '#475569';
-        html += `<div onclick="scrollToBay('${b}')" title="Bay ${b} · ${dolu}/${total} dolu${dominantPod ? ' · POD: ' + dominantPod[0] : ''}" style="cursor:pointer; flex:0 0 auto; min-width:14px; max-width:28px; display:flex; flex-direction:column; align-items:center;">
-            <div style="width:100%; background:#334155; border-radius:2px 2px 0 0; height:50px; position:relative; overflow:hidden;">
+        const dgVar = slots.some(s => s.is_dg);
+        const reeferVar = slots.some(s => s.is_reefer);
+        const flag = (dgVar ? '<span style="color:#FCA5A5; font-size:0.6rem;">⚠</span>' : '') +
+                     (reeferVar ? '<span style="color:#7DD3FC; font-size:0.6rem;">❄</span>' : '');
+        html += `<div onclick="scrollToBay('${b}')" title="Bay ${b} · ${dolu}/${total} dolu${dominantPod ? ' · POD: ' + dominantPod[0] : ''}" style="cursor:pointer; flex:0 0 auto; min-width:22px; max-width:34px; display:flex; flex-direction:column; align-items:center;">
+            <div style="width:100%; background:#475569; height:54px; position:relative; overflow:hidden; border-radius:1px;">
                 <div style="position:absolute; bottom:0; left:0; right:0; height:${oran}%; background:${barColor};"></div>
+                <div style="position:absolute; top:1px; right:1px; line-height:0.7;">${flag}</div>
             </div>
-            <span style="font-size:0.6rem; color:#CBD5E1; font-family:monospace; margin-top:2px;">${b}</span>
+            <span style="font-size:0.55rem; color:#94A3B8; margin-top:1px;">${dolu}/${total}</span>
         </div>`;
     });
-    html += `</div></div>`;
+    html += `</div>
+        <!-- Alt: pruva/kic isaretleyiciler -->
+        <div style="display:flex; justify-content:space-between; padding:2px 12px 0; font-size:0.62rem; color:#64748B;">
+            <span>← KIÇ</span><span>PRUVA →</span>
+        </div>
+    </div>`;
     return html;
 }
 
@@ -1916,6 +1958,23 @@ function renderBayList() {
             </div>
         `;
     }).join('');
+}
+
+function toggleBayDetailFullscreen() {
+    const m = document.getElementById('bayDetailModal');
+    m.classList.toggle('fullscreen');
+    // Fullscreen acilinca sol bay listesi gerek -> renderBayDetailContent yeniden cagir
+    if (m.classList.contains('fullscreen') && _currentDetailBay) {
+        // Tum bay listesi guncellensin
+        const keys = Object.keys(_stowageData.bays || {}).sort((a,b) => parseInt(a) - parseInt(b));
+        document.getElementById('bdmBayList').innerHTML = keys.map(k => {
+            const slots = _stowageData.bays[k];
+            const dolu = slots.filter(s => s.konteyner_no).length;
+            return `<div class="bdm-side-bay ${k === _currentDetailBay ? 'active' : ''}" onclick="openBayDetail('${k}')">
+                <span>Bay ${k}</span><span class="bdm-side-bay-stats">${dolu}/${slots.length}</span>
+            </div>`;
+        }).join('');
+    }
 }
 
 function openBayDetail(bay) {
