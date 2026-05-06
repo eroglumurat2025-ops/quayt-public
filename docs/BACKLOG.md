@@ -67,6 +67,82 @@
 - [ ] 21.2: Tarihsel veri warehouse (data lake)
 - [ ] 21.3: Patron BI ozellestirilebilir dashboard
 
+#### 🔵 Asama 4 — Saha donanim entegrasyonu (donanim sipariş bekliyor)
+
+**Faz 22 — Endustriyel El Terminali (mukemmel kurgu)**
+
+> **DURUM:** ⏸ BEKLEMEDE — kullanici cihaz siparisi verince haber verecek,
+> o zaman gelistirme baslar. Plan tum detayiyla hazir.
+>
+> **Kabul:** Liman politikasi gereği saha personeli kişisel telefon kullanamaz.
+> Sirket dayanikli endustriyel cihaz dagitir (Zebra TC52x onerilen). Kiosk
+> modu (sadece Quayt acilir) + MDM uzak yonetim. Tum saha aksiyonlari el
+> cihazi uzerinden yapilir; ofis ekranlari sadece izleme.
+
+- [ ] **22.0: Cihaz secimi (donanim — kullanici karari)**
+      - Marka/model: oneri Zebra TC52x (~1500$/cihaz)
+      - Adet: vardiya puantor sayisi × 1.3 (yedek payi)
+      - Aksesuar: askı, dock sarj, kilif, ek pil
+      - MDM: StageNow (giris) / SOTI / Intune (gelismis)
+      - Teslimat: 2-4 hafta (yazilim paralel ilerler)
+
+- [ ] **22.1: Telsiz altyapisi — anlik guncelleme (1-2 gun)**
+      Tum sayfalar SSE/WebSocket ile santrale bagli olsun. Sefer detay
+      disinda Vardiya Yonetimi, IE, CFS, dashboard, el cihazi da anlik
+      guncellensin. Bir tarafta olay → ilgili tum ekranlar 2 sn icinde
+      yenilensin.
+
+- [ ] **22.2: 8 yeni saha ekrani el cihazina (3-5 gun)**
+      1. Konteyner tartim (barkod + kg + foto)
+      2. Muhur kontrolu (bagimsiz ekran)
+      3. Yard'da konteyner tasima
+      4. Yukleme — BAPLIE outbound (slot bazli)
+      5. Posta / mektup teslim (imza + foto)
+      6. Bunker / su / atik (miktar + sayac foto)
+      7. Pilot / romorkor saatleri
+      8. Vinc degisimi
+
+- [ ] **22.3: Saha-dostu arayuz (2-3 gun)**
+      - Buton min 60×60 px (eldiven dostu)
+      - Yuksek kontrast (gunes okunabilir)
+      - Tek parmak akis (Basla → Tamamla)
+      - Renk kodu (kirmizi/sari/yesil = bekliyor/calisiyor/bitti)
+      - PIN login (4 hane) — kullanici/parola yok
+
+- [ ] **22.4: Hardware barkod tetigi (1-2 gun)**
+      Cihazin fiziksel tetiginden gelen barcode key event input'a injekte
+      olsun. Konteyner no, muhur, IMO, plaka — hepsi tetikle okunsun.
+      Yedek: kamera tarama (cihaz tetigi bozulursa).
+
+- [ ] **22.5: PWA — kurulu uygulama gibi (1-2 gun)**
+      manifest.json + service worker. Cihaza ikon kurulur, tam ekran acilir,
+      Chrome cubugu gizli. Kiosk modunun on sarti.
+
+- [ ] **22.6: Offline calisma (2-3 gun)**
+      IndexedDB kuyruk: sinyal yokken aksiyonlar cihazda birikir, sinyal
+      gelince otomatik senkron. Ekranda baglanti durumu rozeti
+      (yesil/sari/kirmizi).
+
+- [ ] **22.7: Push bildirim — telefon cingirak (1-2 gun)**
+      Web Push API + service worker. Cihaz kilitli olsa bile yeni atama,
+      acil is, vinc beklemesi, hasar tespit, mola/vardiya bildirimi
+      ses+titresim+ekran uyandirir.
+
+- [ ] **22.8: Kiosk + MDM teslim (1 gun + IT)**
+      Quayt kiosk uyumlu (back tusu, exit kontrolu, otomatik logout).
+      IT ekibi MDM ile cihazi tek-uygulama kilitler, uzak yonetir.
+      Yeni gelistirme cikinca tum cihazlara otomatik push.
+
+- [ ] **22.9: Cogul sunucu (sonra — Faz 15.3 ile birlikte)**
+      In-memory event_manager → Redis pub/sub. Multi-worker scale icin.
+      Tek liman + 30 puantore kadar gerek yok.
+
+**Toplam tahmini sure:** 13-20 is gunu (3-4 hafta), donanim teslimati ile
+paralel ilerletilebilir.
+
+**Onerilen sira:** 22.1 → 22.2 → 22.3 → 22.4 → 22.5 → 22.6 → 22.7 → 22.8.
+Sira degisken — kullanici cihaz teslim alindiginda baslangic adimini secer.
+
 **Hatirlatma — bu session bitti dakika:**
 - Son commit: f8ecd97 (CI ubuntu-24.04 + concurrency)
 - CI sorunu: GitHub hosted runner havuzu — 'job not acquired' hatasi
