@@ -69,8 +69,15 @@ class ServiceRequest(Base):
     tahliye_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     yukleme_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     vinc_sayisi: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    # JSON: {"pilot":bool,"tug":bool,"lashing":bool,"su":bool,"marpol":bool,"bunker":bool,"notes":str}
+    # JSON: {"pilot_giris":bool,"pilot_cikis":bool,"tug_giris":bool,"tug_cikis":bool,
+    #        "lashing":bool,"su":bool,"marpol":bool,"bunker":bool,
+    #        "yanasma_talebi":bool,"kalis_talebi":bool,
+    #        "vardiyalar":[1,2,3], "notes":str}
     ek_hizmetler: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+
+    # Sprint 16 Faz V ek2 — Posta talebi tarih araligi
+    tarih_basla: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    tarih_bitis: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
     # Odeme durumu — 3. sahis musteriler icin onemli:
     # 'beklemede' (varsayilan, henuz odeme yok) | 'onaylandi' (odeme alindi/anlasmali musteri) | 'iptal'

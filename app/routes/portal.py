@@ -618,6 +618,9 @@ class TalepCreate(BaseModel):
     yukleme_adet: Optional[int] = Field(None, ge=0)
     vinc_sayisi: Optional[int] = Field(None, ge=1, le=8)
     ek_hizmetler: Optional[dict] = None
+    # Sprint 16 Faz V ek2 — Tarih aralig (posta talebi)
+    tarih_basla: Optional[str] = None  # ISO datetime
+    tarih_bitis: Optional[str] = None
 
 
 @router.get("/my-requests")
@@ -1090,6 +1093,15 @@ def create_request(
         yukleme_adet=payload.yukleme_adet,
         vinc_sayisi=payload.vinc_sayisi,
         ek_hizmetler=payload.ek_hizmetler,
+        # Sprint 16 Faz V ek2 — Tarih araligi (posta talebi)
+        tarih_basla=(
+            datetime.fromisoformat(payload.tarih_basla.replace("Z", "+00:00"))
+            if payload.tarih_basla else None
+        ),
+        tarih_bitis=(
+            datetime.fromisoformat(payload.tarih_bitis.replace("Z", "+00:00"))
+            if payload.tarih_bitis else None
+        ),
     )
     db.add(sr)
     db.flush()  # sr.id atansin

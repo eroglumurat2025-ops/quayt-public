@@ -237,7 +237,9 @@
                 <div style="margin-bottom:0.4rem;">
                     <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;">Yanaşma Hizmetleri</div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:0.85rem;">
-                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_pilot_in" checked> Pilot (giriş)</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_yanasma" checked> ⚓ Yanaşma Talebi</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_kalis"> 🛏 Kalış Talebi</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_pilot_in"> Pilot (giriş)</label>
                         <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_pilot_out"> Pilot (çıkış)</label>
                         <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_tug_in"> Tug / Romorkör (giriş)</label>
                         <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_tug_out"> Tug / Romorkör (çıkış)</label>
@@ -293,13 +295,32 @@
                     </div>
                 </div>
 
+                <!-- Tarih araligi -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-bottom:0.6rem;">
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Başlangıç Tarihi *</label>
+                        <input id="t_tarih_basla" type="datetime-local" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Bitiş Tarihi *</label>
+                        <input id="t_tarih_bitis" type="datetime-local" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem;">
+                    </div>
+                </div>
+
+                <!-- Vardiyalar — 3 vardiya checkbox -->
                 <div>
-                    <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Vardiya</label>
-                    <select id="t_vardiya_posta" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                        <option value="">— Belirtmedim —</option>
-                        <option value="1">1. Vardiya (08:00 — 16:00)</option>
-                        <option value="2">2. Vardiya (16:00 — 24:00)</option>
-                    </select>
+                    <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;">Vardiyalar (tarih aralığında çalışacak postalar)</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.4rem; font-size:0.85rem;">
+                        <label style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer;">
+                            <input type="checkbox" id="t_vardiya_1"> 🌅 1. Vardiya<br><small style="color:var(--slate);">08:00 — 16:00</small>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer;">
+                            <input type="checkbox" id="t_vardiya_2"> ☀ 2. Vardiya<br><small style="color:var(--slate);">16:00 — 24:00</small>
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer;">
+                            <input type="checkbox" id="t_vardiya_3"> 🌙 3. Vardiya<br><small style="color:var(--slate);">24:00 — 08:00</small>
+                        </label>
+                    </div>
                 </div>
             </div>
 
@@ -1313,6 +1334,8 @@ async function submitTalep() {
     if (kategori === 'gemi_yanasma') {
         payload.vessel_call_id = parseInt(document.getElementById('t_vessel_call_id_yan').value) || null;
         payload.ek_hizmetler = {
+            yanasma_talebi: document.getElementById('t_ek_yanasma').checked,
+            kalis_talebi:   document.getElementById('t_ek_kalis').checked,
             pilot_giris: document.getElementById('t_ek_pilot_in').checked,
             pilot_cikis: document.getElementById('t_ek_pilot_out').checked,
             tug_giris: document.getElementById('t_ek_tug_in').checked,
@@ -1331,6 +1354,15 @@ async function submitTalep() {
         payload.yukleme_adet = !isNaN(ya) ? ya : null;
         const vs = parseInt(document.getElementById('t_vinc_sayisi').value);
         payload.vinc_sayisi = !isNaN(vs) ? vs : null;
+        // Tarih araligi
+        payload.tarih_basla = document.getElementById('t_tarih_basla').value || null;
+        payload.tarih_bitis = document.getElementById('t_tarih_bitis').value || null;
+        // Vardiyalar (3 checkbox -> liste)
+        const vardiyalar = [];
+        if (document.getElementById('t_vardiya_1').checked) vardiyalar.push(1);
+        if (document.getElementById('t_vardiya_2').checked) vardiyalar.push(2);
+        if (document.getElementById('t_vardiya_3').checked) vardiyalar.push(3);
+        payload.ek_hizmetler = {vardiyalar};
     }
     const btn = document.getElementById('talepSaveBtn');
     btn.disabled = true; btn.textContent = 'Gönderiliyor...';
