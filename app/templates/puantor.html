@@ -42,7 +42,9 @@
 </div>
 
 <div class="p-tab-bar">
-    <button class="p-tab active" data-pane="atamalar">📋 Aktif Atamalar <span id="cntAtamalar"></span></button>
+    <button class="p-tab active" data-pane="atamalar">👥 Puantör Atamaları <span id="cntAtamalar"></span></button>
+    <button class="p-tab" data-pane="makine">🚜 Makine Atamaları <span id="cntMakine"></span></button>
+    <button class="p-tab" data-pane="el-terminali">📲 El Terminali <span id="cntEt"></span></button>
     <button class="p-tab" data-pane="tespitler">🔍 Tespit Kayıtları</button>
 </div>
 
@@ -64,6 +66,24 @@
         <small style="color:var(--slate);font-size:0.75rem;margin-left:auto;">Atanmış olan aktif iş emri (WO) ve CFS taleplerinin tek pencerede görünümü.</small>
     </div>
     <div class="card"><div id="atamalarBody"><em class="text-muted">Yükleniyor...</em></div></div>
+</div>
+
+<!-- ===== Pane: Makine Atamaları ===== -->
+<div class="p-pane" data-pane="makine">
+    <div style="background:white; border:1px solid var(--border); border-radius:8px; padding:0.75rem; margin-bottom:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+        <strong style="font-size:0.82rem; color:var(--slate);">🚜 Makine / Ekipman Atamaları</strong>
+        <a href="/equipment" target="_blank" style="margin-left:auto; font-size:0.82rem;">→ Ekipman Yönetimi</a>
+    </div>
+    <div class="card"><div id="makineBody" style="padding:1rem;"><em class="text-muted">Yükleniyor...</em></div></div>
+</div>
+
+<!-- ===== Pane: El Terminali Atamaları ===== -->
+<div class="p-pane" data-pane="el-terminali">
+    <div style="background:white; border:1px solid var(--border); border-radius:8px; padding:0.75rem; margin-bottom:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+        <strong style="font-size:0.82rem; color:var(--slate);">📲 El Terminali / Puantör Cihazları</strong>
+        <a href="/el-terminali" target="_blank" style="margin-left:auto; font-size:0.82rem;">→ El Terminali Sayfası</a>
+    </div>
+    <div class="card"><div id="elTerminaliBody" style="padding:1rem;"><em class="text-muted">Yükleniyor...</em></div></div>
 </div>
 
 <!-- ===== Pane: Tespit Kayıtları ===== -->
@@ -577,8 +597,80 @@ document.querySelectorAll('.p-tab').forEach(b => {
         b.classList.add('active');
         const pane = b.dataset.pane;
         document.querySelectorAll('.p-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === pane));
+        // Lazy load
+        if (pane === 'makine') loadMakine();
+        if (pane === 'el-terminali') loadElTerminali();
     });
 });
+
+// ============ Makine Atamaları (Sprint 16 Faz V) ============
+async function loadMakine() {
+    const body = document.getElementById('makineBody');
+    try {
+        // Aktif vinç atamaları (en son seferler)
+        const r = await fetch('/api/equipment?aktif=true&limit=100');
+        if (!r.ok) {
+            body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>';
+            return;
+        }
+        const list = await r.json();
+        document.getElementById('cntMakine').textContent = list.length ? `(${list.length})` : '';
+        if (!list.length) {
+            body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Aktif makine yok.</div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kod</th><th>Tip</th><th>Ad</th><th>Durum</th><th>Aktif Sefer</th><th></th></tr></thead><tbody>';
+        list.forEach(e => {
+            const aktif = e.aktif ? '<span style="color:#10B981;">●</span> aktif' : '<span style="color:#DC2626;">●</span> pasif';
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(e.kod)}</td>
+                <td>${escapeHtml(e.tip || '—')}</td>
+                <td>${escapeHtml(e.ad || '—')}</td>
+                <td>${aktif}</td>
+                <td>${e.aktif_vessel_call_id ? '<a href="/vessel-call/'+e.aktif_vessel_call_id+'" target="_blank">#'+e.aktif_vessel_call_id+'</a>' : '—'}</td>
+                <td><a href="/equipment#${e.id}" target="_blank" style="font-size:0.78rem;">Yönet →</a></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = '<div style="color:#DC2626;">' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+// ============ El Terminali Atamaları ============
+async function loadElTerminali() {
+    const body = document.getElementById('elTerminaliBody');
+    try {
+        // Tum puantor tipi user'lari listele
+        const r = await fetch('/api/users/puantorler');
+        if (!r.ok) {
+            body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>';
+            return;
+        }
+        const list = await r.json();
+        document.getElementById('cntEt').textContent = list.length ? `(${list.length})` : '';
+        if (!list.length) {
+            body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Puantör kullanıcı yok. <a href="/admin/users" target="_blank">Kullanıcı yönetimi →</a></div>';
+            return;
+        }
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kullanıcı</th><th>Ad Soyad</th><th>Tip</th><th>Aktif Atama</th><th></th></tr></thead><tbody>';
+        list.forEach(u => {
+            const tipIcon = u.puantor_tipi === 'her_ikisi' ? '🔀' : (u.puantor_tipi === 'gemi' ? '🚢' : '📦');
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(u.kullanici_adi)}</td>
+                <td>${escapeHtml(u.ad_soyad || '—')}</td>
+                <td>${tipIcon} ${escapeHtml(u.puantor_tipi)}</td>
+                <td><span class="text-muted">→ Aktif Atamalar tab</span></td>
+                <td><a href="/admin/users#${u.id}" target="_blank" style="font-size:0.78rem;">Yetki Yönet →</a></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = '<div style="color:#DC2626;">' + escapeHtml(e.message) + '</div>';
+    }
+}
 
 // ============ Aktif Atamalar (WO + CFS) ============
 let _puantorList = null;

@@ -16,9 +16,16 @@
 .oncelik-acil { color:#DC2626; font-weight:bold; }
 </style>
 
-<div class="page-header">
-    <h2>📋 İş Emirleri</h2>
-    <p class="text-muted">Saha iş emirleri — atama, takip, onay</p>
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:start;">
+    <div>
+        <h2>📋 İş Emirleri</h2>
+        <p class="text-muted">Anlık durum takip — görüntüleme (salt-okur)</p>
+    </div>
+    <a href="/vardiya-yonetimi" class="btn btn-secondary" style="background:#FEF3C7; color:#92400E; text-decoration:none;">👥 Atamalar için Vardiya Yönetimi →</a>
+</div>
+
+<div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:6px; padding:0.5rem 0.85rem; margin-bottom:0.75rem; font-size:0.82rem; color:#0369A1;">
+    ℹ Bu sayfa sadece anlık durum takibi içindir. Atama / onay / red için <a href="/vardiya-yonetimi" style="color:#0369A1; font-weight:600;">Vardiya Yönetimi</a>'ne gidin.
 </div>
 
 <div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
@@ -28,7 +35,6 @@
     <button class="wo-tab" data-durum="onay_bekleyen">✓ Onay Bekleyen <span id="cntOnay"></span></button>
     <button class="wo-tab" data-durum="kapanmis">📜 Kapanmış <span id="cntKapanmis"></span></button>
     <button class="wo-tab" data-durum="cfs">📦 CFS Atamaları <span id="cntCfs"></span></button>
-    <button class="btn btn-primary btn-sm" onclick="openCreateModal()" style="margin-left:auto;">+ Yeni İş Emri</button>
 </div>
 <small class="text-muted" style="display:block; margin-bottom:0.5rem;">
   Açık: Yeni / Atanan / Devam / Duraklayan · Kapanmış: Onaylı / Faturalı / İptal · CFS: Saha puantörüne atanmış CFS talepleri
@@ -314,14 +320,8 @@ function render() {
 }
 
 function actionsFor(w) {
-    if (w.durum === 'acildi') {
-        return `<button class="btn btn-primary btn-xs" onclick="event.stopPropagation();openAssign(${w.id})">Ata</button>`;
-    }
-    if (w.durum === 'tamamlandi') {
-        return `<button class="btn btn-success btn-xs" onclick="event.stopPropagation();approveWo(${w.id})">✓ Onayla</button>
-                <button class="btn btn-warning btn-xs" onclick="event.stopPropagation();rejectWo(${w.id})">Red</button>`;
-    }
-    return '';
+    // Sprint 16 Faz V — WO read-only. Aksiyonlar Vardiya Yonetimi'nde.
+    return '<span class="text-muted" style="font-size:0.72rem;">—</span>';
 }
 
 async function openDetay(id) {
@@ -361,18 +361,9 @@ async function openDetay(id) {
         ${w.vessel_service_id ? `<div style="margin-top:0.7rem; color:#155E75;">→ VesselService #${w.vessel_service_id} oluşturuldu</div>` : ''}
     `;
 
-    // Footer aksiyon butonları
-    let footer = '<button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>';
-    if (w.durum === 'acildi' || w.durum === 'atandi') {
-        footer += ` <button class="btn btn-primary" onclick="openAssign(${w.id})">${w.durum === 'acildi' ? 'Ata' : 'Atamayı Düzenle'}</button>`;
-    }
-    if (w.durum === 'tamamlandi') {
-        footer += ` <button class="btn btn-success" onclick="approveWo(${w.id})">✓ Onayla</button>`;
-        footer += ` <button class="btn btn-warning" onclick="rejectWo(${w.id})">Red</button>`;
-    }
-    if (!['faturali', 'iptal', 'onaylandi'].includes(w.durum)) {
-        footer += ` <button class="btn btn-danger" onclick="cancelWo(${w.id})">İptal</button>`;
-    }
+    // Sprint 16 Faz V — WO read-only. Aksiyonlar Vardiya Yonetimi'nde.
+    const footer = '<button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>'
+        + ' <a href="/vardiya-yonetimi" class="btn btn-primary" style="text-decoration:none;">👥 Vardiya Yönetimi\'nde Yönet →</a>';
     document.getElementById('detayFooter').innerHTML = footer;
     document.getElementById('detayModal').style.display = 'flex';
 }

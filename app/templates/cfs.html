@@ -36,10 +36,13 @@
 </style>
 <div class="page-header">
     <div><h1 class="page-title">Talepler & Operasyon</h1>
-    <p class="page-subtitle">CFS · Yanaşma · Posta talepleri</p></div>
-    <button class="btn btn-primary" onclick="openNew()" style="background:#0EA5E9;">+ Yeni CFS Talebi</button>
+    <p class="page-subtitle">CFS · Yanaşma · Posta talepleri — görüntüleme + takip + sorgulama (salt-okur)</p></div>
+    <a href="/vardiya-yonetimi" class="btn btn-secondary" style="background:#FEF3C7; color:#92400E; text-decoration:none;">👥 Atamalar için Vardiya Yönetimi →</a>
 </div>
 <div id="alertBox" class="alert"></div>
+<div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:6px; padding:0.5rem 0.85rem; margin-bottom:0.75rem; font-size:0.82rem; color:#0369A1;">
+    ℹ Bu sayfa sadece görüntüleme amaçlıdır. Onay/atama/durum değişikliği için <a href="/vardiya-yonetimi" style="color:#0369A1; font-weight:600;">Vardiya Yönetimi</a>'ne gidin.
+</div>
 
 <!-- Sprint 16 Faz V — 3 sekme: CFS / Yanasma / Posta -->
 <div class="cfs-tab-bar" style="display:flex; gap:0.4rem; margin-bottom:1rem; border-bottom:2px solid var(--border); padding-bottom:0.4rem;">
@@ -193,9 +196,7 @@ async function loadList(){
             const u = _sahaPuantorleri.find(x => x.id === r.atanan_user_id);
             atananHtml = `<span style="color:#0E7490; font-weight:600;">${u ? escapeHtml(u.kullanici_adi) : '#'+r.atanan_user_id}</span>`;
         }
-        if (['acik','onaylandi','operasyonda','duraklatildi'].includes(r.durum)) {
-            atananHtml += ` <a href="#" onclick="openAssign(${r.id});return false;" style="font-size:0.75rem;">[değiştir]</a>`;
-        }
+        // Sprint 16 Faz V — Atama linki kaldirildi. Vardiya Yonetimi'nde yapilir.
 
         const sebepHtml = r.son_durum_sebebi
             ? `<span title="${escapeHtml(r.son_durum_sebebi)}" style="font-size:0.75rem;color:var(--slate);">${escapeHtml(r.son_durum_sebebi.slice(0,30))}${r.son_durum_sebebi.length>30?'…':''}</span>`
@@ -218,27 +219,9 @@ async function loadList(){
     document.getElementById('listBody').innerHTML=html;
 }
 
-// Sprint 16 ek — duruma gore buton matrisi
+// Sprint 16 Faz V — CFS sayfasi read-only. Aksiyonlar Vardiya Yonetimi'nde.
 function buttonsFor(r){
-    const id = r.id;
-    let btns = [];
-    if (r.durum === 'acik') {
-        btns.push(`<button class="btn-mini btn-mini-ok" onclick="approve(${id})">Onayla</button>`);
-        btns.push(`<button class="btn-mini btn-mini-warn" onclick="rejectCfs(${id})">Reddet</button>`);
-        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
-    } else if (r.durum === 'onaylandi') {
-        btns.push(`<button class="btn-mini btn-mini-pri" onclick="start(${id})">Başlat</button>`);
-        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
-    } else if (r.durum === 'operasyonda') {
-        btns.push(`<button class="btn-mini btn-mini-warn" onclick="pauseCfs(${id})">Duraklat</button>`);
-        btns.push(`<button class="btn-mini btn-mini-ok" onclick="complete(${id})">Tamamla</button>`);
-        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
-    } else if (r.durum === 'duraklatildi') {
-        btns.push(`<button class="btn-mini btn-mini-pri" onclick="resumeCfs(${id})">Devam Et</button>`);
-        btns.push(`<button class="btn-mini btn-mini-danger" onclick="cancelCfs(${id})">İptal</button>`);
-    }
-    // tamamlandi / iptal / reddedildi -> aksiyon yok
-    return btns.length ? btns.join(' ') : '<span class="text-muted" style="font-size:0.75rem;">—</span>';
+    return '<span class="text-muted" style="font-size:0.72rem;">—</span>';
 }
 
 // Sprint 16 — Saha puantörüne atama (modal)
