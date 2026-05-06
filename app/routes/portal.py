@@ -582,7 +582,7 @@ def my_operations(
 class TalepCreate(BaseModel):
     kategori: str = Field(
         ...,
-        pattern="^(ic_bosaltma|ic_dolum|dolu_cikis|muayene|tam_tespit|aktarma_kapali_depo|ilaclama|yikama|tamir|numune_alma|ekipman|izin|rapor|ozel_islem|sikayet|diger|stuffing|stripping)$",
+        pattern="^(ic_bosaltma|ic_dolum|dolu_cikis|muayene|tam_tespit|aktarma_kapali_depo|ilaclama|yikama|tamir|numune_alma|ekipman|izin|rapor|ozel_islem|sikayet|diger|stuffing|stripping|gemi_yanasma|posta_talebi)$",
     )
     baslik: str = Field(..., min_length=3, max_length=200)
     aciklama: Optional[str] = Field(None, max_length=2000)
@@ -610,6 +610,14 @@ class TalepCreate(BaseModel):
     #   '1' -> 08:00-16:00 (1.vardiya)
     #   '2' -> 16:00-24:00 (2.vardiya)
     vardiya: Optional[str] = Field(None, pattern="^(1|2)$")
+
+    # Sprint 16 Faz V ek — Acente gemi operasyon talebi (kategori=gemi_operasyon)
+    vessel_call_id: Optional[int] = None
+    operasyon_tipi: Optional[str] = Field(None, pattern="^(tahliye|yukleme|her_ikisi)$")
+    tahliye_adet: Optional[int] = Field(None, ge=0)
+    yukleme_adet: Optional[int] = Field(None, ge=0)
+    vinc_sayisi: Optional[int] = Field(None, ge=1, le=8)
+    ek_hizmetler: Optional[dict] = None
 
 
 @router.get("/my-requests")
@@ -1075,6 +1083,13 @@ def create_request(
         hizmet_hesabi_snapshot=hizmet_snapshot,
         # Sprint 16 Faz III — Vardiya secimi
         vardiya=payload.vardiya,
+        # Sprint 16 Faz V ek — Gemi operasyon talebi
+        vessel_call_id=payload.vessel_call_id,
+        operasyon_tipi=payload.operasyon_tipi,
+        tahliye_adet=payload.tahliye_adet,
+        yukleme_adet=payload.yukleme_adet,
+        vinc_sayisi=payload.vinc_sayisi,
+        ek_hizmetler=payload.ek_hizmetler,
     )
     db.add(sr)
     db.flush()  # sr.id atansin

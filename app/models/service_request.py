@@ -58,6 +58,20 @@ class ServiceRequest(Base):
     # Puantor posta bekleme bu saatlere gore baslatir/bitirir
     vardiya: Mapped[Optional[str]] = mapped_column(String(1), nullable=True)
 
+    # Sprint 16 Faz V ek — Acente gemi operasyon talebi alanlari
+    # kategori = 'gemi_operasyon' icin doldurulur
+    vessel_call_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("vessel_calls.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+    # tahliye | yukleme | her_ikisi
+    operasyon_tipi: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    tahliye_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    yukleme_adet: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    vinc_sayisi: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # JSON: {"pilot":bool,"tug":bool,"lashing":bool,"su":bool,"marpol":bool,"bunker":bool,"notes":str}
+    ek_hizmetler: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+
     # Odeme durumu — 3. sahis musteriler icin onemli:
     # 'beklemede' (varsayilan, henuz odeme yok) | 'onaylandi' (odeme alindi/anlasmali musteri) | 'iptal'
     # 3. sahis: planlanan_tarih bir gun oncesi 17:00'a kadar onaylanmazsa iptal

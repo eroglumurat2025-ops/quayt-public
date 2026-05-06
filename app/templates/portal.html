@@ -195,12 +195,16 @@
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Talep Tipi *</label>
                 <select id="t_kategori" onchange="onKategoriChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                    <optgroup label="Operasyon Talepleri" id="optgrpOp">
+                    <optgroup label="🚢 Gemi Talepleri">
+                        <option value="gemi_yanasma">Gemi Yanaşma Talebi (sefer + pilot/tug/rıhtım)</option>
+                        <option value="posta_talebi">Posta Talebi (vardiya + vinç + ek hizmet)</option>
+                    </optgroup>
+                    <optgroup label="📦 CFS Talepleri" id="optgrpOp">
                         <option value="stuffing">Konteyner İç Dolum (Stuffing)</option>
                         <option value="stripping">Konteyner İç Boşaltma (Stripping)</option>
                         <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
                     </optgroup>
-                    <optgroup label="Genel Talepler">
+                    <optgroup label="📋 Genel Talepler">
                         <option value="ekipman">Ekipman talebi</option>
                         <option value="izin">İzin / yetki</option>
                         <option value="rapor">Rapor talebi</option>
@@ -216,6 +220,87 @@
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">BL No <span id="blNoZorunlu" style="color:#DC2626; display:none;">*</span></label>
                 <input id="t_bl_no" type="text" placeholder="Örn: R08883642" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:monospace;">
                 <small id="blNoHint" style="color:var(--slate); font-size:0.78rem;">Acente için BL numarası zorunludur.</small>
+            </div>
+
+            <!-- Sprint 16 Faz V — Gemi Yanaşma Talebi -->
+            <div id="gemiYanasmaFields" style="display:none; padding:0.85rem; background:#DBEAFE; border-radius:6px; border:1px solid #3B82F6;">
+                <div style="font-weight:600; color:#1E40AF; margin-bottom:0.6rem; font-size:0.95rem;">🚢 Gemi Yanaşma Talebi</div>
+
+                <div style="margin-bottom:0.6rem;">
+                    <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Sefer (Vessel Call) *</label>
+                    <select id="t_vessel_call_id_yan" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <option value="">— Yükleniyor —</option>
+                    </select>
+                    <small style="color:var(--slate); font-size:0.72rem;">Mevcut sefer kaydı varsa seçin, yoksa önce sefer açılmalı.</small>
+                </div>
+
+                <div style="margin-bottom:0.4rem;">
+                    <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;">Yanaşma Hizmetleri</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:0.85rem;">
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_pilot_in" checked> Pilot (giriş)</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_pilot_out"> Pilot (çıkış)</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_tug_in"> Tug / Romorkör (giriş)</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_tug_out"> Tug / Romorkör (çıkış)</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_su"> Tatlı Su</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_marpol"> MARPOL Atık</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_bunker"> Bunker / Yakıt</label>
+                        <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_lashing"> Lashing</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sprint 16 Faz V — Posta Talebi -->
+            <div id="postaTalebiFields" style="display:none; padding:0.85rem; background:#FEF3C7; border-radius:6px; border:1px solid #F59E0B;">
+                <div style="font-weight:600; color:#92400E; margin-bottom:0.6rem; font-size:0.95rem;">👷 Posta Talebi (vardiya + vinç)</div>
+
+                <div style="margin-bottom:0.6rem;">
+                    <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Sefer (Vessel Call) *</label>
+                    <select id="t_vessel_call_id_posta" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <option value="">— Yükleniyor —</option>
+                    </select>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-bottom:0.6rem;">
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Operasyon Tipi *</label>
+                        <select id="t_operasyon_tipi" onchange="onOperasyonTipiChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                            <option value="">— Seç —</option>
+                            <option value="tahliye">Sadece Tahliye</option>
+                            <option value="yukleme">Sadece Yükleme</option>
+                            <option value="her_ikisi">Her İkisi (Tahliye + Yükleme)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Vinç Sayısı Talep</label>
+                        <select id="t_vinc_sayisi" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                            <option value="">—</option>
+                            <option value="1">1 vinç</option>
+                            <option value="2">2 vinç</option>
+                            <option value="3">3 vinç</option>
+                            <option value="4">4 vinç</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-bottom:0.6rem;">
+                    <div id="tahliyeAdetField" style="display:none;">
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Tahliye Konteyner Adet</label>
+                        <input id="t_tahliye_adet" type="number" min="0" placeholder="örn: 350" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem;">
+                    </div>
+                    <div id="yuklemeAdetField" style="display:none;">
+                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Yükleme Konteyner Adet</label>
+                        <input id="t_yukleme_adet" type="number" min="0" placeholder="örn: 280" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem;">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Vardiya</label>
+                    <select id="t_vardiya_posta" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <option value="">— Belirtmedim —</option>
+                        <option value="1">1. Vardiya (08:00 — 16:00)</option>
+                        <option value="2">2. Vardiya (16:00 — 24:00)</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Sprint 16 — ACENTE: Yuk cinsi + paketleme tipi + kap adet + tonaj -->
@@ -904,18 +989,59 @@ function onKategoriChange() {
     const blZorunlu = document.getElementById('blNoZorunlu');
     const acenteFields = document.getElementById('acenteFields');
     const sahisFields = document.getElementById('sahisFields');
+    const gemiYanFields = document.getElementById('gemiYanasmaFields');
+    const postaFields = document.getElementById('postaTalebiFields');
 
     const OPERASYON_KATEGORILERI = ['stuffing','stripping','ic_bosaltma','ic_dolum','dolu_cikis','muayene','tam_tespit','aktarma_kapali_depo','ilaclama','yikama','tamir','numune_alma'];
     const isOps = OPERASYON_KATEGORILERI.includes(kat);
+    const isGemiYan = kat === 'gemi_yanasma';
+    const isPosta = kat === 'posta_talebi';
 
     blField.style.display = isOps ? '' : 'none';
     blZorunlu.style.display = (CUSTOMER_TIP === 'acente' && isOps) ? '' : 'none';
 
-    // Sprint 16 — Acente: yuk + paketleme + kap + tonaj
+    // CFS özel alanları (sadece operasyon kategorilerinde)
     acenteFields.style.display = (CUSTOMER_TIP === 'acente' && isOps) ? '' : 'none';
-
-    // Sprint 16 — 3.sahis: konteyner secimi
     sahisFields.style.display = (CUSTOMER_TIP === '3_sahis' && isOps) ? '' : 'none';
+
+    // Sprint 16 Faz V — Gemi Yanaşma + Posta Talebi panelleri
+    if (gemiYanFields) gemiYanFields.style.display = isGemiYan ? '' : 'none';
+    if (postaFields) postaFields.style.display = isPosta ? '' : 'none';
+
+    // Sefer dropdown'larını doldur (lazy)
+    if (isGemiYan || isPosta) loadVesselCallsForTalep();
+}
+
+function onOperasyonTipiChange() {
+    const tip = document.getElementById('t_operasyon_tipi')?.value;
+    const tah = document.getElementById('tahliyeAdetField');
+    const yuk = document.getElementById('yuklemeAdetField');
+    if (tah) tah.style.display = (tip === 'tahliye' || tip === 'her_ikisi') ? '' : 'none';
+    if (yuk) yuk.style.display = (tip === 'yukleme' || tip === 'her_ikisi') ? '' : 'none';
+}
+
+let _vesselCallsCache = null;
+async function loadVesselCallsForTalep() {
+    if (_vesselCallsCache) {
+        _fillVesselCallSelects(_vesselCallsCache);
+        return;
+    }
+    try {
+        const r = await fetch('/api/vessel-calls?limit=200');
+        if (!r.ok) return;
+        const data = await r.json();
+        _vesselCallsCache = Array.isArray(data) ? data : (data.items || []);
+        _fillVesselCallSelects(_vesselCallsCache);
+    } catch {}
+}
+function _fillVesselCallSelects(calls) {
+    const opts = '<option value="">— Sefer seç —</option>' + (calls || []).map(c =>
+        `<option value="${c.id}">#${c.id} ${escapeHtml(c.sefer_no || '')} ${escapeHtml(c.vessel_ad || c.gemi_adi || '')} (${escapeHtml(c.durum || '?')})</option>`
+    ).join('');
+    ['t_vessel_call_id_yan', 't_vessel_call_id_posta'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (sel) sel.innerHTML = opts;
+    });
 }
 
 // Sprint 16 — Master autocomplete
@@ -1180,8 +1306,32 @@ async function submitTalep() {
         iso_kod: isoKod,
         secili_konteynerler: seciliCont.length ? seciliCont : null,
         // Sprint 16 Faz III — Vardiya
-        vardiya: document.getElementById('t_vardiya').value || null,
+        vardiya: document.getElementById('t_vardiya').value || (document.getElementById('t_vardiya_posta')?.value || null),
     };
+
+    // Sprint 16 Faz V — Gemi Yanaşma + Posta Talebi alanlari
+    if (kategori === 'gemi_yanasma') {
+        payload.vessel_call_id = parseInt(document.getElementById('t_vessel_call_id_yan').value) || null;
+        payload.ek_hizmetler = {
+            pilot_giris: document.getElementById('t_ek_pilot_in').checked,
+            pilot_cikis: document.getElementById('t_ek_pilot_out').checked,
+            tug_giris: document.getElementById('t_ek_tug_in').checked,
+            tug_cikis: document.getElementById('t_ek_tug_out').checked,
+            su: document.getElementById('t_ek_su').checked,
+            marpol: document.getElementById('t_ek_marpol').checked,
+            bunker: document.getElementById('t_ek_bunker').checked,
+            lashing: document.getElementById('t_ek_lashing').checked,
+        };
+    } else if (kategori === 'posta_talebi') {
+        payload.vessel_call_id = parseInt(document.getElementById('t_vessel_call_id_posta').value) || null;
+        payload.operasyon_tipi = document.getElementById('t_operasyon_tipi').value || null;
+        const ta = parseInt(document.getElementById('t_tahliye_adet').value);
+        const ya = parseInt(document.getElementById('t_yukleme_adet').value);
+        payload.tahliye_adet = !isNaN(ta) ? ta : null;
+        payload.yukleme_adet = !isNaN(ya) ? ya : null;
+        const vs = parseInt(document.getElementById('t_vinc_sayisi').value);
+        payload.vinc_sayisi = !isNaN(vs) ? vs : null;
+    }
     const btn = document.getElementById('talepSaveBtn');
     btn.disabled = true; btn.textContent = 'Gönderiliyor...';
     try {
