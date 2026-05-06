@@ -19,10 +19,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Eski commit'lerin queue'da takilmasini engelle — yenisi gelince eskisi cancel
+# Push'larda her run tamamlansin (queue olur), PR'larda yeni push eskisini iptal etsin
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
