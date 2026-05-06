@@ -2153,7 +2153,15 @@ function renderBayInner(bay, slots, sharedTiers, hideTierLabel) {
 // Cift bay (002, 004, 006...) fiziksel olarak (n-1) + (n+1) tek bay alanini
 // kapsar. Render'da bunlari ayni karta birlestirip "001/002/003" formatinda
 // gostermek standart denizci pratikleri.
+// Sprint 16 Faz V — Cluster kaldirildi, her bay tek basina kart (SPARCS-vari)
 function clusterBays(bayKeysAsc) {
+    return bayKeysAsc.map(b => {
+        const std = bayBoyStd(parseInt(b));
+        return {bays: [b], center: b, title: `Bay ${b} (${std}')`};
+    });
+}
+
+function _oldClusterBays(bayKeysAsc) {
     // bayKeysAsc: ['001','002','003','005',...] sirali ascending
     const bayset = new Set(bayKeysAsc);
     const used = new Set();
