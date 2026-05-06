@@ -2613,13 +2613,15 @@ function renderStowage(data) {
     // Sprint 16 Faz V — Gemi silueti gereksiz (user istegi), kaldirildi.
     // Stow-bays container'i artik tek yatay scroll ile bay'leri gosterir.
 
+    // Sprint 16 Faz V — GLOBAL tier seti: tum bay'ler ayni tier eksenini kullansin
+    // Bay 001 sadece tier 84,82 olsa bile diger bay'lerle ayni yukseklikte render edilir
+    const _globalTiers = new Set();
+    allSlots.forEach(s => { if (s.tier != null) _globalTiers.add(s.tier); });
+    const _globalTiersSorted = [...(_globalTiers)].sort((a,b) => b - a);
+
     clusters.forEach(cluster => {
-        // Cluster icindeki tum tier'lari topla (uniform tier ekseni)
-        const allTiers = new Set();
-        cluster.bays.forEach(bay => {
-            (data.bays[bay] || []).forEach(s => allTiers.add(s.tier));
-        });
-        const tiers = [...allTiers].sort((a,b) => b - a);
+        // Tier ekseni: TUM plan boyu uniform (cluster'in degil global)
+        const tiers = _globalTiersSorted;
 
         // Mixed bay uyarisi
         const mixedBays = cluster.bays.filter(b => detectMixedBay(data.bays[b] || []));
