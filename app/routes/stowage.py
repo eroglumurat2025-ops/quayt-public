@@ -579,14 +579,16 @@ def delete_baplie_file(
                 .count()
             )
             silinen_slot += slot_count
-            # ContainerMove kayitlari (varsa) — slot'lara bagli
-            try:
-                from app.models import ContainerMove
+            # ContainerMove kayitlari — bu plan'in slot'larina bagli olanlari sil
+            # (ContainerMove tablosunda stowage_plan_id YOK, sadece stowage_slot_id var)
+            slot_ids = [
+                r[0] for r in db.query(StowageSlot.id)
+                .filter(StowageSlot.stowage_plan_id == p.id).all()
+            ]
+            if slot_ids:
                 db.query(ContainerMove).filter(
-                    ContainerMove.stowage_plan_id == p.id
+                    ContainerMove.stowage_slot_id.in_(slot_ids)
                 ).delete(synchronize_session=False)
-            except Exception:
-                pass
             # Slot'lar (FK CASCADE varsa otomatik gelir; explicit yapalim)
             db.query(StowageSlot).filter(
                 StowageSlot.stowage_plan_id == p.id

@@ -3132,26 +3132,38 @@ async function openSlot(slotId) {
                 ${s.ftx_notlar ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">FTX</div><div class="vc-info-value">${escapeHtml(s.ftx_notlar)}</div></div>` : ''}
             </div>
             ${(() => {
-                const planTeyit = _stowageData && _stowageData.plan && _stowageData.plan.teyit_edildi;
+                // YON-bazli operasyon mantigi:
+                //   inbound  = tahliye plani (gemideki yuk) -> TAHLIYE ET
+                //   outbound = yukleme plani:
+                //     dolu (sanal yukleme)  -> YUKLEMEYI GERI AL
+                //     bos (gercek operasyon) -> YUKLE (manuel/barkod)
                 const yon = _stowageData && _stowageData.plan && _stowageData.plan.yon;
+                const isInbound = yon === 'inbound';
                 let html = `<div style="margin-top:1rem; padding-top:0.85rem; border-top:2px solid var(--ocean);">`;
-                if (s.konteyner_no && s.durum !== 'discharged') {
-                    // Konteyner var
-                    if (planTeyit) {
-                        // Plan teyit edildi -> Operasyon (tahliye)
-                        html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#DC2626;">⚡ Operasyon (Plan Teyit)</h4>
-                            <button class="btn" style="padding:0.85rem; background:#DC2626; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQDischarge(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📤 TAHLIYE ET<br><small style="font-weight:400; opacity:0.9;">muhur + hasar + reefer</small></button>`;
+
+                if (isInbound) {
+                    // INBOUND = TAHLIYE PLANI
+                    if (s.konteyner_no && s.durum !== 'discharged') {
+                        html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#DC2626;">📤 Tahliye Operasyonu</h4>
+                            <button class="btn" style="padding:0.85rem; background:#DC2626; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQDischarge(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📤 TAHLIYE ET<br><small style="font-weight:400; opacity:0.9;">muhur + hasar + reefer kontrolu</small></button>`;
+                    } else if (s.durum === 'discharged') {
+                        html += `<div style="padding:0.6rem; background:#D1FAE5; color:#065F46; border-radius:6px; text-align:center; font-weight:600;">✓ Bu konteyner tahliye edildi</div>`;
                     } else {
-                        // Plan teyit edilmedi -> Sanal yukleme, geri al butonu
-                        html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#F59E0B;">📋 Sanal Yükleme (plan henüz teyit edilmedi)</h4>
-                            <button class="btn" style="padding:0.85rem; background:#F59E0B; color:white; font-weight:600; min-height:60px; width:100%;" onclick="yuklemeGeriAl(${s.id})">↶ YÜKLEMEYİ GERİ AL<br><small style="font-weight:400; opacity:0.9;">konteyner yükleme listesine döner</small></button>
-                            <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Plan teyit edildikten sonra tahliye işlemi aktifleşir.</div>`;
+                        html += `<div style="padding:0.6rem; background:#F3F4F6; color:#6B7280; border-radius:6px; text-align:center;">Bos slot — inbound'da islem yok</div>`;
                     }
-                } else if (!s.konteyner_no || s.durum === 'discharged') {
-                    // Slot bos -> Manuel yukle butonu
-                    html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#10B981;">⚡ Hizli Operasyon</h4>
-                        <button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📥 YUKLE<br><small style="font-weight:400; opacity:0.9;">manuel konteyner ata</small></button>
-                        <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Veya yandaki listeden bu slot'a sürükleyebilirsin.</div>`;
+                } else {
+                    // OUTBOUND = YUKLEME PLANI
+                    if (s.konteyner_no) {
+                        // Sanal yukleme — geri al
+                        html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#F59E0B;">📋 Sanal Yükleme</h4>
+                            <button class="btn" style="padding:0.85rem; background:#F59E0B; color:white; font-weight:600; min-height:60px; width:100%;" onclick="yuklemeGeriAl(${s.id})">↶ YÜKLEMEYİ GERİ AL<br><small style="font-weight:400; opacity:0.9;">konteyner yükleme listesine döner</small></button>
+                            <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Plan teyit + gemiden cevap sonrası 'Outbound Boşalt' ile sanal yükleme temizlenir, gerçek operasyon başlar.</div>`;
+                    } else {
+                        // Bos slot — gercek yukleme operasyonu (puantor)
+                        html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#10B981;">📥 Yükleme Operasyonu</h4>
+                            <button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📥 YÜKLE<br><small style="font-weight:400; opacity:0.9;">konteyner barkod oku / manuel ata</small></button>
+                            <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Veya yan listedeki yüklenecek konteyneri bu slota sürükle.</div>`;
+                    }
                 }
                 html += `</div>`;
                 return html;
