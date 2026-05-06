@@ -2329,7 +2329,9 @@ def auto_fill_grid(
             for row in sorted(rows):
                 if (bay, row, tier) in existing:
                     continue
-                slot_kodu = f"AUTO{bay:03d}{row:02d}{tier:02d}"
+                # slot_kodu String(10) limit + composite unique (plan_id, slot_kodu)
+                # Format: 'A' + bay(3) + row(2) + tier(2) = 8 char (BAPLIE 7 char ile cakismaz)
+                slot_kodu = f"A{bay:03d}{row:02d}{tier:02d}"
                 ns = StowageSlot(
                     tenant_id=plan.tenant_id,
                     stowage_plan_id=plan_id,
