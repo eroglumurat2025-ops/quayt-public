@@ -157,8 +157,26 @@
     .stow-summary span { color:var(--slate); }
     .stow-summary strong { color:var(--ocean); margin-left:0.2rem; }
     .stow-bays { overflow-x:auto; overflow-y:auto; padding:0.5rem 0.25rem; max-height:75vh; }
-    .stow-bay-card { display:inline-block; vertical-align:top; margin:0 0.3rem 0.5rem; min-width:auto; background:white; border:1px solid var(--border); border-radius:6px; padding:0.4rem 0.5rem; }
-    .stow-bay-title { font-size:0.78rem; font-weight:600; color:var(--ocean); margin-bottom:0.3rem; font-family:monospace; }
+    .stow-bay-card {
+        display:inline-block; vertical-align:top;
+        margin:0 0.4rem 0.5rem; min-width:auto;
+        background:white; border:1px solid var(--border);
+        border-radius:6px; padding:0.4rem 0.5rem;
+        flex-shrink:0;  /* flex container'da daralma */
+    }
+    .stow-bay-title { font-size:0.78rem; font-weight:600; color:var(--ocean); margin-bottom:0.3rem; font-family:monospace; text-align:center; }
+    /* Stowage bays — TEK yatay scroll en altta, kartlar yan yana sigsin */
+    .stow-bays {
+        overflow-x:auto; overflow-y:hidden;
+        white-space:nowrap;
+        padding-bottom:0.5rem;
+    }
+    /* Cluster icindeki bay'ler arasi belirgin ayrac */
+    .stow-bay-card .bdm-cells { gap:1px; }
+    .stow-bay-card > div[style*="display:flex"] > div + div {
+        border-left:2px solid #94A3B8 !important;
+        margin-left:2px; padding-left:2px;
+    }
     .stow-bay-title { font-weight:700; font-size:0.92rem; text-align:center; margin-bottom:0.5rem; color:var(--ocean); border-bottom:1px solid var(--border); padding-bottom:0.3rem; }
     .stow-tier-row { display:flex; gap:2px; margin-bottom:2px; align-items:center; }
     .stow-tier-label { width:24px; font-size:0.65rem; color:var(--slate); font-family:monospace; text-align:right; padding-right:3px; flex-shrink:0; }
@@ -221,16 +239,16 @@
     .bay-list-card .bl-flag.dg { background:#FEE2E2; color:#991B1B; }
     .bay-list-card .bl-flag.reefer { background:#DBEAFE; color:#1E40AF; }
 
-    /* Bay Detay — Sprint 16 Faz V: yard plan stili, tam ekran modal,
-       3 sütun: sol bay listesi + orta bay grid + sag yuklenecek konteyner listesi */
+    /* Bay Detay — Sprint 16 Faz V: TAM EKRAN modal, 3 sutun
+       (sol bay listesi + orta bay grid + sag yuklenecek konteyner listesi) */
     .bay-detail-modal {
         display:none; position:fixed; inset:0;
-        background:rgba(10,37,64,0.85); z-index:300; padding:1rem;
+        background:rgba(10,37,64,0.85); z-index:300; padding:0.5rem;
     }
     .bay-detail-modal.show { display:flex; }
     .bay-detail-modal-inner {
-        background:#F8FAFC; border-radius:12px; width:100%;
-        max-width:1600px; height:92vh; margin:auto;
+        background:#F8FAFC; border-radius:8px; width:100%;
+        max-width:none; height:calc(100vh - 1rem); margin:0;
         display:grid; grid-template-columns: 200px 1fr 360px;
         overflow:hidden;
     }
@@ -239,6 +257,8 @@
         .bay-detail-modal-inner { grid-template-columns: 200px 1fr; }
         .bdm-pod-panel { display:none !important; }
     }
+    /* Bay grid — tek yatay scroll en altta */
+    .bdm-grid-wrap { overflow:auto; }
     .bdm-side {
         background:#0A2540; color:white; overflow-y:auto; padding:0.6rem;
         border-radius:12px 0 0 12px;
@@ -263,7 +283,7 @@
     /* Big cell grid — modal icinde buyuk hucreler */
     .bdm-tier-row { display:flex; gap:3px; margin-bottom:3px; align-items:center; }
     .bdm-tier-label { width:32px; font-size:0.78rem; font-family:monospace; color:var(--slate); text-align:right; padding-right:5px; flex-shrink:0; }
-    .bdm-cells { display:flex; gap:3px; flex:1; flex-wrap:nowrap; overflow-x:auto; }
+    .bdm-cells { display:flex; gap:3px; flex:1; flex-wrap:nowrap; /* iç scroll kaldirildi — parent bdm-grid-wrap kaydirir */ }
     .bdm-cell {
         width:90px; height:78px; border:2px solid #CBD5E1; border-radius:6px;
         background:#F8FAFC; cursor:pointer; padding:4px 5px; font-size:0.74rem;
@@ -2582,8 +2602,8 @@ function renderStowage(data) {
     // POD renk legend (ust)
     html += renderPodLegend(allSlots);
 
-    // Gemi silueti overview (alt taraf — bay'lerin kucuk dolu/bos gorunumu)
-    html += renderShipSilhouette(bayKeys, data.bays);
+    // Sprint 16 Faz V — Gemi silueti gereksiz (user istegi), kaldirildi.
+    // Stow-bays container'i artik tek yatay scroll ile bay'leri gosterir.
 
     clusters.forEach(cluster => {
         // Cluster icindeki tum tier'lari topla (uniform tier ekseni)
