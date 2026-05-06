@@ -1422,10 +1422,12 @@ function render(c) {
     const sofHtml = (c.sofs || []).map(s => `
         <div style="padding:0.5rem 0; border-bottom:1px solid var(--border);">SOF #${s.id} · ${fmtDt(s.hazirlanan_tarih)} · ${s.muhurlu ? '🔒 muhurlu' : 'taslak'}</div>
     `).join('');
-    document.getElementById('norSofBody').innerHTML =
-        (norHtml || sofHtml)
-            ? `${norHtml ? '<h4>NOR</h4>'+norHtml : ''}${sofHtml ? '<h4>SOF</h4>'+sofHtml : ''}`
-            : 'Henuz NOR / SOF yok. NOR olayi "Aksiyonlar" sekmesinden eklenebilir, SOF generator sonraki fazda gelecek.';
+    // NOR/SOF — eski 'norSofBody' yerine ayri 'norList' / 'sofList' kullaniliyor
+    // render() asamasinda dolduruyoruz; tab acildiginda loadNorSof() detayi yenileyecek
+    const norListEl = document.getElementById('norList');
+    if (norListEl) norListEl.innerHTML = norHtml || '<div class="text-muted">NOR yok.</div>';
+    const sofListEl = document.getElementById('sofList');
+    if (sofListEl) sofListEl.innerHTML = sofHtml || '<div class="text-muted">SOF yok.</div>';
 
     // Transitions
     const valid = c.valid_transitions || [];
