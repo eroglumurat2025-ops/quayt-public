@@ -643,6 +643,11 @@ async function submitGateOut() {
             return;
         }
         showAlert(`Gate-out kayıt edildi: ${data.container_no}${payload.auto_release_slot ? ' (yard tahliye edildi)' : ''}`, 'success');
+
+        // EIR (Container Interchange Receipt) çıkışta da hasar/mühür kontrolü sor
+        // (gate-in'le aynı modal — gate_event_id ile bağlanır)
+        openEirModal(data.id, data.container_no);
+
         clearGateOut();
         ['outSurucu', 'outNakliye', 'outAciklama'].forEach(id => {
             document.getElementById(id).value = '';
