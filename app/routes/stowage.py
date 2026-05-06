@@ -538,72 +538,129 @@ def delete_baplie_file(
     cascade=False: Sadece BaplieFile satiri silinir; plan/slot kalir
     (kaynak_baplie_id NULL'a duser).
     """
+    import logging
+    log = logging.getLogger("baplie_delete")
+
     bf = db.query(BaplieFile).filter(BaplieFile.id == file_id).first()
     if not bf:
         raise HTTPException(404, "BAPLIE dosyasi bulunamadi")
 
     silinen_plan = 0
     silinen_slot = 0
+    silinen_loadlist = 0
+    silinen_move = 0
+    asama = "baslangic"
 
-    if cascade:
-        # Sprint 16 Faz V — LoadList satirlari (bu dosyadan uretilen) sil
-        # Atandi durumdaysa o slot'taki konteyner bilgisini de temizle
-        ll_rows = db.query(LoadList).filter(LoadList.kaynak_baplie_id == file_id).all()
-        for ll in ll_rows:
-            if ll.durum == "atandi" and ll.atandigi_slot_id:
-                slot = db.query(StowageSlot).filter(StowageSlot.id == ll.atandigi_slot_id).first()
-                if slot:
-                    slot.konteyner_no = None
-                    slot.iso_tip = None
-                    slot.weight_kg = None
-                    slot.is_dg = False
-                    slot.is_reefer = False
-                    slot.is_oog = False
-                    slot.imdg_class = None
-                    slot.un_no = None
-                    slot.durum = "empty"
-                    slot.yon = None
-            db.delete(ll)
+    try:
+        if cascade:
+            # Asama 1: LoadList satirlari
+            asama = "loadlist_temizleme"
+            ll_rows = db.query(LoadList).filter(LoadList.kaynak_baplie_id == file_id).all()
+            for ll in ll_rows:
+                if ll.durum == "atandi" and ll.atandigi_slot_id:
+                    slot = db.query(StowageSlot).filter(StowageSlot.id == ll.atandigi_slot_id).first()
+                    if slot:
+                        slot.konteyner_no = None
+                        slot.container_id = None
+                        slot.iso_tip = None
+                        slot.weight_kg = None
+                        slot.pol = None
+                        slot.pod = None
+                        slot.operator_kod = None
+                        slot.is_full = False
+                        slot.is_dg = False
+                        slot.is_reefer = False
+                        slot.is_oog = False
+                        slot.imdg_class = None
+                        slot.un_no = None
+                        slot.ftx_notlar = None
+                        slot.durum = "empty"
+                        slot.yon = None
+                db.delete(ll)
+                silinen_loadlist += 1
+            db.flush()
 
-        # Bu dosyadan uretilen tum StowagePlan'lari bul
-        plans = (
-            db.query(StowagePlan)
-            .filter(StowagePlan.kaynak_baplie_id == file_id)
-            .all()
-        )
-        for p in plans:
-            # Once slot'lari say + sil
-            slot_count = (
-                db.query(StowageSlot)
-                .filter(StowageSlot.stowage_plan_id == p.id)
-                .count()
+            # Asama 2: Plan'lari bul
+            asama = "plan_arama"
+            plans = (
+                db.query(StowagePlan)
+                .filter(StowagePlan.kaynak_baplie_id == file_id)
+                .all()
             )
-            silinen_slot += slot_count
-            # ContainerMove kayitlari — bu plan'in slot'larina bagli olanlari sil
-            # (ContainerMove tablosunda stowage_plan_id YOK, sadece stowage_slot_id var)
-            slot_ids = [
-                r[0] for r in db.query(StowageSlot.id)
-                .filter(StowageSlot.stowage_plan_id == p.id).all()
-            ]
-            if slot_ids:
-                db.query(ContainerMove).filter(
-                    ContainerMove.stowage_slot_id.in_(slot_ids)
-                ).delete(synchronize_session=False)
-            # Slot'lar (FK CASCADE varsa otomatik gelir; explicit yapalim)
-            db.query(StowageSlot).filter(
-                StowageSlot.stowage_plan_id == p.id
-            ).delete(synchronize_session=False)
-            db.delete(p)
-            silinen_plan += 1
-    else:
-        # Plan'larin kaynak referansini temizle
-        db.query(StowagePlan).filter(
-            StowagePlan.kaynak_baplie_id == file_id
-        ).update({"kaynak_baplie_id": None}, synchronize_session=False)
+            log.info(f"BAPLIE {file_id} cascade: {len(plans)} plan bulundu")
 
-    dosya_adi = bf.dosya_adi
-    db.delete(bf)
-    db.commit()
+            for p in plans:
+                asama = f"plan_{p.id}_slot_silme"
+                slot_count = (
+                    db.query(StowageSlot)
+                    .filter(StowageSlot.stowage_plan_id == p.id)
+                    .count()
+                )
+                silinen_slot += slot_count
+
+                # ContainerMove (slot'a bagli)
+                asama = f"plan_{p.id}_move_silme"
+                slot_ids = [
+                    r[0] for r in db.query(StowageSlot.id)
+                    .filter(StowageSlot.stowage_plan_id == p.id).all()
+                ]
+                if slot_ids:
+                    # Batch sil — ID listesi cok buyukse 1000'lik gruplar
+                    BATCH = 1000
+                    for i in range(0, len(slot_ids), BATCH):
+                        chunk = slot_ids[i:i+BATCH]
+                        m_count = (
+                            db.query(ContainerMove)
+                            .filter(ContainerMove.stowage_slot_id.in_(chunk))
+                            .delete(synchronize_session=False)
+                        )
+                        silinen_move += (m_count or 0)
+                    db.flush()
+
+                # LoadList atandigi_slot referanslari (bu plan'in slot'larina baglilarda)
+                asama = f"plan_{p.id}_loadlist_ref_temizle"
+                if slot_ids:
+                    BATCH = 1000
+                    for i in range(0, len(slot_ids), BATCH):
+                        chunk = slot_ids[i:i+BATCH]
+                        db.query(LoadList).filter(
+                            LoadList.atandigi_slot_id.in_(chunk)
+                        ).update(
+                            {"atandigi_slot_id": None, "durum": "bekliyor"},
+                            synchronize_session=False,
+                        )
+                    db.flush()
+
+                # Slot'lar
+                asama = f"plan_{p.id}_slots_delete"
+                db.query(StowageSlot).filter(
+                    StowageSlot.stowage_plan_id == p.id
+                ).delete(synchronize_session=False)
+                db.flush()
+
+                # Plan
+                asama = f"plan_{p.id}_delete"
+                db.delete(p)
+                db.flush()
+                silinen_plan += 1
+        else:
+            asama = "plan_kaynak_null"
+            db.query(StowagePlan).filter(
+                StowagePlan.kaynak_baplie_id == file_id
+            ).update({"kaynak_baplie_id": None}, synchronize_session=False)
+
+        # Asama: BAPLIE sil
+        asama = "baplie_delete"
+        dosya_adi = bf.dosya_adi
+        db.delete(bf)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        log.exception(f"BAPLIE {file_id} silme hatasi @ {asama}: {e}")
+        raise HTTPException(
+            500,
+            f"BAPLIE silinemedi (asama={asama}): {type(e).__name__}: {str(e)[:200]}"
+        )
 
     # Event log
     try:
