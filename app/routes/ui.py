@@ -934,7 +934,21 @@ def talepler_page(request: Request):
 
 
 @router.get("/puantor", response_class=HTMLResponse)
-def puantor_page(request: Request):
+def puantor_page_legacy(request: Request):
+    """Legacy URL — Sprint 16 Faz V'de /vardiya-yonetimi'ne tasindi."""
+    return RedirectResponse(url="/vardiya-yonetimi", status_code=301)
+
+
+@router.get("/vardiya-yonetimi", response_class=HTMLResponse)
+def vardiya_yonetimi_page(request: Request):
+    """Vardiya Yonetimi (eski Puantor sayfasi).
+
+    Sprint 16 Faz V — atama/yonetim merkezi:
+      - Puantor atamalari (CFS + WO)
+      - Makine atamalari
+      - El terminali atamalari
+      - Tespit kayitlari
+    """
     return templates.TemplateResponse(request=request, name="puantor.html", context={})
 
 

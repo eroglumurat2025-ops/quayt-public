@@ -196,7 +196,7 @@ def is_public_path(path: str) -> bool:
 # Her sayfa kendisi VE alt path'leri (örn /yard/raporlar -> /yard).
 MENU_KEY_PREFIXES = [
     # Saha Operasyon
-    "/cfs", "/talepler", "/puantor", "/gate", "/tartim", "/yard", "/containers",
+    "/cfs", "/talepler", "/puantor", "/vardiya-yonetimi", "/gate", "/tartim", "/yard", "/containers",
     # Rihtim Operasyon
     "/manifests", "/arrival", "/berth", "/equipment", "/liquid", "/vessels",
     # Tarife
