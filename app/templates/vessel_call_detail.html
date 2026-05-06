@@ -3120,13 +3120,31 @@ async function openSlot(slotId) {
                 ${flags.length ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">Bayrak</div><div class="vc-info-value">${flags.join(' · ')}</div></div>` : ''}
                 ${s.ftx_notlar ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">FTX</div><div class="vc-info-value">${escapeHtml(s.ftx_notlar)}</div></div>` : ''}
             </div>
-            <div style="margin-top:1rem; padding-top:0.85rem; border-top:2px solid var(--ocean);">
-                <h4 style="margin:0 0 0.6rem; font-size:1rem; color:var(--ocean);">⚡ Hizli Operasyon</h4>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-                    ${s.konteyner_no && s.durum !== 'discharged' ? `<button class="btn" style="padding:0.85rem; background:#DC2626; color:white; font-weight:600; min-height:60px;" onclick='openQDischarge(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📤 TAHLIYE ET<br><small style="font-weight:400; opacity:0.9;">muhur + hasar</small></button>` : ''}
-                    ${(!s.konteyner_no || s.durum === 'discharged') ? `<button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📥 YUKLE<br><small style="font-weight:400; opacity:0.9;">konteyner ata</small></button>` : ''}
-                </div>
-            </div>
+            ${(() => {
+                const planTeyit = _stowageData && _stowageData.plan && _stowageData.plan.teyit_edildi;
+                const yon = _stowageData && _stowageData.plan && _stowageData.plan.yon;
+                let html = `<div style="margin-top:1rem; padding-top:0.85rem; border-top:2px solid var(--ocean);">`;
+                if (s.konteyner_no && s.durum !== 'discharged') {
+                    // Konteyner var
+                    if (planTeyit) {
+                        // Plan teyit edildi -> Operasyon (tahliye)
+                        html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#DC2626;">⚡ Operasyon (Plan Teyit)</h4>
+                            <button class="btn" style="padding:0.85rem; background:#DC2626; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQDischarge(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📤 TAHLIYE ET<br><small style="font-weight:400; opacity:0.9;">muhur + hasar + reefer</small></button>`;
+                    } else {
+                        // Plan teyit edilmedi -> Sanal yukleme, geri al butonu
+                        html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#F59E0B;">📋 Sanal Yükleme (plan henüz teyit edilmedi)</h4>
+                            <button class="btn" style="padding:0.85rem; background:#F59E0B; color:white; font-weight:600; min-height:60px; width:100%;" onclick="yuklemeGeriAl(${s.id})">↶ YÜKLEMEYİ GERİ AL<br><small style="font-weight:400; opacity:0.9;">konteyner yükleme listesine döner</small></button>
+                            <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Plan teyit edildikten sonra tahliye işlemi aktifleşir.</div>`;
+                    }
+                } else if (!s.konteyner_no || s.durum === 'discharged') {
+                    // Slot bos -> Manuel yukle butonu
+                    html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#10B981;">⚡ Hizli Operasyon</h4>
+                        <button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📥 YUKLE<br><small style="font-weight:400; opacity:0.9;">manuel konteyner ata</small></button>
+                        <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Veya yandaki listeden bu slot'a sürükleyebilirsin.</div>`;
+                }
+                html += `</div>`;
+                return html;
+            })()}
 
             <div style="margin-top:0.85rem; padding-top:0.7rem; border-top:1px solid var(--border);">
                 <h4 style="margin:0 0 0.5rem; font-size:0.88rem; color:var(--slate);">Plan Yonu (BAPLIE'de)</h4>
@@ -3141,6 +3159,22 @@ async function openSlot(slotId) {
     } catch (e) {
         document.getElementById('slotModalBody').innerHTML = `<div style="color:#DC2626;">${escapeHtml(e.message)}</div>`;
     }
+}
+
+async function yuklemeGeriAl(slotId) {
+    if (!confirm('Bu slot\'taki yükleme geri alınacak — konteyner yükleme listesine geri döner. Devam?')) return;
+    const r = await fetch(`/api/stowage-slots/${slotId}/yukleme-geri-al`, {method:'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const d = await r.json();
+    showAlert(`✓ ${d.konteyner_no} yükleme listesine geri döndü`, 'success');
+    closeSlotModal();
+    if (typeof loadBdmPodPanel === 'function') loadBdmPodPanel();
+    await loadStowage();
+    if (_currentDetailBay) renderBayDetailContent(_currentDetailBay);
 }
 
 async function patchSlot(slotId, body) {

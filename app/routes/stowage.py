@@ -2197,6 +2197,99 @@ def reset_vessel_call_stowage(
     return {"vessel_call_id": call_id, "silinen": counts}
 
 
+@router.post("/stowage-slots/{slot_id}/yukleme-geri-al")
+def slot_yukleme_geri_al(
+    slot_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Slot'a yuklenmis konteyneri geri al (yukleme listesine geri).
+
+    User feedback: 'Listeden bay plana drag-drop ok ama tikla tahliye yerine
+    yuklemeyi geri al ekle.'
+
+    Akis:
+      1. Slot dolu olmali
+      2. Plan teyit edilmis ise iptal edilemez (operasyon basladi sayilir)
+      3. LoadList satiri varsa: durum=bekliyor, atandigi_slot_id=NULL
+      4. Slot tum konteyner alanlari NULL'a, durum=empty
+      5. Bu slot'a baglanmis ContainerMove(load) varsa sil (plan teyit edilmediyse)
+    """
+    slot = db.query(StowageSlot).filter(StowageSlot.id == slot_id).first()
+    if not slot:
+        raise HTTPException(404, "Slot bulunamadi")
+    if not slot.konteyner_no:
+        raise HTTPException(400, "Slot zaten bos")
+
+    plan = db.query(StowagePlan).filter(StowagePlan.id == slot.stowage_plan_id).first()
+    if plan and plan.teyit_edildi:
+        raise HTTPException(
+            400,
+            "Plan teyit edildi — yuklemeyi geri almak icin once teyit iptal edilmeli."
+        )
+
+    konteyner_no = slot.konteyner_no
+
+    # LoadList satirini bekliyor'a dondur
+    ll = (
+        db.query(LoadList)
+        .filter(LoadList.atandigi_slot_id == slot_id)
+        .first()
+    )
+    if ll:
+        ll.durum = "bekliyor"
+        ll.atandigi_slot_id = None
+
+    # Slot'u temizle
+    slot.konteyner_no = None
+    slot.container_id = None
+    slot.weight_kg = None
+    slot.pol = None
+    slot.pod = None
+    slot.operator_kod = None
+    slot.is_full = False
+    slot.is_dg = False
+    slot.is_reefer = False
+    slot.is_oog = False
+    slot.imdg_class = None
+    slot.un_no = None
+    slot.ftx_notlar = None
+    slot.durum = "empty"
+    slot.yon = None
+
+    # ContainerMove(load) sil (plan teyit edilmediyse zaten taslak operasyon)
+    db.query(ContainerMove).filter(
+        ContainerMove.stowage_slot_id == slot_id,
+        ContainerMove.hareket == "load",
+    ).delete(synchronize_session=False)
+
+    db.commit()
+    db.refresh(slot)
+
+    try:
+        from app.events import record_event
+        record_event(
+            db, tip="stowage.yukleme_geri_alindi",
+            mesaj=(
+                f"Slot {slot.slot_kodu or '?'} -> {konteyner_no} yuklemesi geri alindi"
+                + (" (LoadList'e bekliyor)" if ll else "")
+            ),
+            entity_tipi="stowage_slot", entity_id=slot.id,
+            kullanici=current_user.kullanici_adi, seviye="info",
+        )
+        db.commit()
+    except Exception:
+        pass
+
+    return {
+        "slot_id": slot.id,
+        "slot_kodu": slot.slot_kodu,
+        "konteyner_no": konteyner_no,
+        "load_list_id": ll.id if ll else None,
+        "durum": slot.durum,
+    }
+
+
 @router.post("/stowage-plans/{plan_id}/teyit-iptal")
 def teyit_iptal_stowage_plan(
     plan_id: int,
