@@ -35,12 +35,21 @@
 .ozet-pill{display:inline-block;background:#F0F9FF;color:#0369A1;padding:0.18rem 0.5rem;border-radius:4px;font-size:0.78rem;margin-right:0.4rem;}
 </style>
 <div class="page-header">
-    <div><h1 class="page-title">CFS — Container Freight Station</h1>
-    <p class="page-subtitle">Stuffing (yük → konteyner), stripping (konteyner → yük), transit</p></div>
+    <div><h1 class="page-title">Talepler & Operasyon</h1>
+    <p class="page-subtitle">CFS · Yanaşma · Posta talepleri</p></div>
     <button class="btn btn-primary" onclick="openNew()" style="background:#0EA5E9;">+ Yeni CFS Talebi</button>
 </div>
 <div id="alertBox" class="alert"></div>
 
+<!-- Sprint 16 Faz V — 3 sekme: CFS / Yanasma / Posta -->
+<div class="cfs-tab-bar" style="display:flex; gap:0.4rem; margin-bottom:1rem; border-bottom:2px solid var(--border); padding-bottom:0.4rem;">
+    <button class="cfs-tab active" data-tab="cfs" onclick="switchCfsTab('cfs')" style="padding:0.5rem 1rem; background:white; border:1px solid var(--border); border-bottom:2px solid white; margin-bottom:-2px; cursor:pointer; border-radius:6px 6px 0 0; font-weight:600; color:var(--ocean);">📦 CFS Talepleri <span id="cnt_cfs"></span></button>
+    <button class="cfs-tab" data-tab="yanasma" onclick="switchCfsTab('yanasma')" style="padding:0.5rem 1rem; background:transparent; border:1px solid transparent; cursor:pointer; border-radius:6px 6px 0 0;">🚢 Yanaşma Talepleri <span id="cnt_yanasma"></span></button>
+    <button class="cfs-tab" data-tab="posta" onclick="switchCfsTab('posta')" style="padding:0.5rem 1rem; background:transparent; border:1px solid transparent; cursor:pointer; border-radius:6px 6px 0 0;">👷 Posta Talepleri <span id="cnt_posta"></span></button>
+</div>
+
+<!-- CFS pane (mevcut) -->
+<div id="pane_cfs" class="cfs-pane">
 <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
     <strong style="font-size:0.8rem;color:var(--slate);">Filtre:</strong>
     <select id="fDurum" onchange="loadList()" style="padding:0.25rem;">
@@ -60,6 +69,17 @@
 
 <div class="card">
     <div id="listBody"><em class="text-muted">Yükleniyor...</em></div>
+</div>
+</div><!-- /pane_cfs -->
+
+<!-- Yanasma Talepleri pane -->
+<div id="pane_yanasma" class="cfs-pane" style="display:none;">
+    <div class="card"><div id="yanasmaBody" style="padding:1rem;"><em class="text-muted">Yükleniyor...</em></div></div>
+</div>
+
+<!-- Posta Talepleri pane -->
+<div id="pane_posta" class="cfs-pane" style="display:none;">
+    <div class="card"><div id="postaBody" style="padding:1rem;"><em class="text-muted">Yükleniyor...</em></div></div>
 </div>
 
 <div id="cfsModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
@@ -772,6 +792,106 @@ async function _submitAddCont(){
     document.getElementById('_addContWrap').remove();
     showAlert('Konteyner eklendi', 'success');
     await openDetay(_detayId);
+}
+
+// Sprint 16 Faz V — 3 sekme (CFS / Yanaşma / Posta)
+function switchCfsTab(tab) {
+    ['cfs','yanasma','posta'].forEach(t => {
+        const btn = document.querySelector(`.cfs-tab[data-tab="${t}"]`);
+        const pane = document.getElementById(`pane_${t}`);
+        if (btn) {
+            const active = (t === tab);
+            btn.classList.toggle('active', active);
+            btn.style.background = active ? 'white' : 'transparent';
+            btn.style.border = active ? '1px solid var(--border)' : '1px solid transparent';
+            btn.style.borderBottom = active ? '2px solid white' : '1px solid transparent';
+            btn.style.fontWeight = active ? '600' : '400';
+            btn.style.color = active ? 'var(--ocean)' : 'inherit';
+            btn.style.marginBottom = active ? '-2px' : '0';
+        }
+        if (pane) pane.style.display = (t === tab) ? '' : 'none';
+    });
+    // Yeni CFS Talebi butonu sadece CFS tabinda
+    const yenibtn = document.querySelector('.page-header button.btn-primary');
+    if (yenibtn) yenibtn.style.display = (tab === 'cfs') ? '' : 'none';
+    // Lazy load
+    if (tab === 'yanasma') loadYanasma();
+    if (tab === 'posta') loadPosta();
+}
+
+async function loadYanasma() {
+    const body = document.getElementById('yanasmaBody');
+    body.innerHTML = '<em class="text-muted">Yükleniyor...</em>';
+    try {
+        const r = await fetch('/api/service-requests/?kategori=gemi_yanasma&limit=100');
+        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>'; return; }
+        const list = await r.json();
+        document.getElementById('cnt_yanasma').textContent = list.length ? `(${list.length})` : '';
+        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Yanaşma talebi yok.</div>'; return; }
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Hizmetler</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+        list.forEach(r => {
+            const eh = r.ek_hizmetler || {};
+            const hizmetler = [];
+            if (eh.yanasma_talebi) hizmetler.push('⚓ Yanaşma');
+            if (eh.kalis_talebi) hizmetler.push('🛏 Kalış');
+            if (eh.pilot_giris) hizmetler.push('Pilot↘');
+            if (eh.pilot_cikis) hizmetler.push('Pilot↗');
+            if (eh.tug_giris) hizmetler.push('Tug↘');
+            if (eh.tug_cikis) hizmetler.push('Tug↗');
+            if (eh.su) hizmetler.push('Su');
+            if (eh.marpol) hizmetler.push('MARPOL');
+            if (eh.bunker) hizmetler.push('Bunker');
+            if (eh.lashing) hizmetler.push('Lashing');
+            const tt = new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
+                <td>${r.vessel_call_id ? '<a href="/vessel-call/'+r.vessel_call_id+'" target="_blank">#'+r.vessel_call_id+'</a>' : '—'}</td>
+                <td>${escapeHtml(r.iletisim_adi || '—')}</td>
+                <td style="font-size:0.78rem;">${hizmetler.join(' · ') || '—'}</td>
+                <td><span class="dur-${r.durum}">${escapeHtml(r.durum)}</span></td>
+                <td class="text-muted">${tt}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = '<div style="color:#DC2626;">' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+async function loadPosta() {
+    const body = document.getElementById('postaBody');
+    body.innerHTML = '<em class="text-muted">Yükleniyor...</em>';
+    try {
+        const r = await fetch('/api/service-requests/?kategori=posta_talebi&limit=100');
+        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>'; return; }
+        const list = await r.json();
+        document.getElementById('cnt_posta').textContent = list.length ? `(${list.length})` : '';
+        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Posta talebi yok.</div>'; return; }
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Operasyon</th><th>Tahliye/Yükleme</th><th>Vinç</th><th>Vardiya</th><th>Tarih Aralığı</th><th>Durum</th></tr></thead><tbody>';
+        list.forEach(r => {
+            const eh = r.ek_hizmetler || {};
+            const vard = (eh.vardiyalar || []).map(v => v + '.').join(' ');
+            const trh = r.tarih_basla
+                ? new Date(r.tarih_basla).toLocaleDateString('tr-TR') + ' → ' + (r.tarih_bitis ? new Date(r.tarih_bitis).toLocaleDateString('tr-TR') : '?')
+                : '—';
+            html += `<tr>
+                <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
+                <td>${r.vessel_call_id ? '<a href="/vessel-call/'+r.vessel_call_id+'" target="_blank">#'+r.vessel_call_id+'</a>' : '—'}</td>
+                <td>${escapeHtml(r.iletisim_adi || '—')}</td>
+                <td>${escapeHtml(r.operasyon_tipi || '—')}</td>
+                <td>${r.tahliye_adet ? 'T:'+r.tahliye_adet : ''} ${r.yukleme_adet ? 'Y:'+r.yukleme_adet : ''}</td>
+                <td>${r.vinc_sayisi || '—'}</td>
+                <td style="font-size:0.78rem;">${vard || '—'}</td>
+                <td style="font-size:0.78rem;">${trh}</td>
+                <td><span class="dur-${r.durum}">${escapeHtml(r.durum)}</span></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        body.innerHTML = html;
+    } catch (e) {
+        body.innerHTML = '<div style="color:#DC2626;">' + escapeHtml(e.message) + '</div>';
+    }
 }
 
 (async () => {

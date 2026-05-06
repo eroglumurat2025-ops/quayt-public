@@ -1355,6 +1355,16 @@ def _sr_resp(r: ServiceRequest) -> dict:
         "talep_tarihi": r.talep_tarihi.isoformat(),
         "tamamlanma_tarihi": r.tamamlanma_tarihi.isoformat() if r.tamamlanma_tarihi else None,
         "olusturan_kullanici": r.olusturan_kullanici,
+        # Sprint 16 Faz V — Gemi yanasma + posta talebi alanlari
+        "vessel_call_id": r.vessel_call_id,
+        "operasyon_tipi": r.operasyon_tipi,
+        "tahliye_adet": r.tahliye_adet,
+        "yukleme_adet": r.yukleme_adet,
+        "vinc_sayisi": r.vinc_sayisi,
+        "ek_hizmetler": r.ek_hizmetler,
+        "tarih_basla": r.tarih_basla.isoformat() if r.tarih_basla else None,
+        "tarih_bitis": r.tarih_bitis.isoformat() if r.tarih_bitis else None,
+        "vardiya": r.vardiya,
     }
 
 
