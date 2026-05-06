@@ -370,6 +370,7 @@
                 <div class="stow-dd-item" onclick="cloneInboundToOutbound(true); toggleStowDd('plan');" title="Inbound grid yapisi kopyalanir, slotlar bos">📋 Boş Klonla (drag-drop için)</div>
                 <div class="stow-dd-item" onclick="cloneInboundToOutbound(false); toggleStowDd('plan');" title="Inbound'u oldugu gibi outbound'a kopyala">📋 Tam Klonla</div>
                 <div class="stow-dd-item" onclick="openVesselTemplateModal(); toggleStowDd('plan');" title="Geminin gecmis seferlerinden plan yukle">📥 Önceki Seferden Yükle</div>
+                <div class="stow-dd-item" onclick="autoFillGrid(); toggleStowDd('plan');" title="Hold/deck eksik bos slotlari otomatik olustur (drop target icin)" style="color:#0EA5E9;">🔲 Grid Tamamla (hold/deck boş slotları)</div>
                 <hr style="border:0; border-top:1px solid var(--border); margin:0.25rem 0;">
                 <div class="stow-dd-item" onclick="teyitStowagePlan(); toggleStowDd('plan');" style="color:#065F46;">✓ Plan Teyit Et / İptal</div>
                 <div class="stow-dd-item" onclick="bosaltOutboundPlan(); toggleStowDd('plan');" style="color:#991B1B;">🗑 Outbound Boşalt</div>
@@ -3169,6 +3170,24 @@ async function openSlot(slotId) {
     } catch (e) {
         document.getElementById('slotModalBody').innerHTML = `<div style="color:#DC2626;">${escapeHtml(e.message)}</div>`;
     }
+}
+
+async function autoFillGrid() {
+    const yon = document.getElementById('stowYon').value;
+    const r0 = await fetch(`/api/vessel-calls/${callId}/stowage?yon=${yon}&_=${Date.now()}`, {cache:'no-store'});
+    if (!r0.ok) { showAlert('Plan yuklenemedi', 'error'); return; }
+    const d0 = await r0.json();
+    if (!d0.plan) { showAlert('Aktif plan yok', 'error'); return; }
+    if (!confirm(`Plan #${d0.plan.id} (v${d0.plan.surum}, ${d0.plan.yon}) icin eksik bos slotlar (hold/deck) otomatik olusturulacak. Bu islem ile bos tier'lara da konteyner sürüklenebilir.\n\nDevam?`)) return;
+    const r = await fetch(`/api/stowage-plans/${d0.plan.id}/auto-fill-grid`, {method:'POST'});
+    if (!r.ok) {
+        const d = await r.json().catch(()=>({}));
+        showAlert('Hata: ' + (d.detail || r.status), 'error');
+        return;
+    }
+    const d = await r.json();
+    showAlert(`✓ Grid tamamlandı — ${d.yeni_slot} boş slot eklendi (${d.bay_sayisi} bay × ${d.global_tiers.length} tier)`, 'success');
+    loadStowage();
 }
 
 async function yuklemeGeriAl(slotId) {

@@ -1658,6 +1658,74 @@ def slot_yukle(
     if not plan:
         raise HTTPException(400, "Slot'in plan'i yok")
 
+    # Sprint 16 Faz V — ISO 9711 boyut + komsu cakisma kontrolu
+    # Tek bay (001,003,005...) = 20'lik bay, cift (002,004,006...) = 40'lik bay
+    incoming_boy = None
+    if payload.load_list_id:
+        _ll_pre = db.query(LoadList).filter(LoadList.id == payload.load_list_id).first()
+        if _ll_pre:
+            incoming_boy = _ll_pre.boy_ft
+    elif payload.kaynak_slot_id:
+        _src_pre = db.query(StowageSlot).filter(StowageSlot.id == payload.kaynak_slot_id).first()
+        if _src_pre:
+            incoming_boy = _src_pre.boy_ft
+
+    if incoming_boy and target.bay is not None:
+        is_cift_bay = (target.bay % 2 == 0)
+        is_40 = incoming_boy in (40, 45)
+        # 1) Bay parite uyumu
+        if is_cift_bay and not is_40:
+            raise HTTPException(
+                400,
+                f"Bay {target.bay} cift sayi (40'lik bay) — 20' konteyner buraya konulamaz. "
+                f"Tek bay (001/003/005...) sec."
+            )
+        if not is_cift_bay and is_40:
+            raise HTTPException(
+                400,
+                f"Bay {target.bay} tek sayi (20'lik bay) — 40' konteyner buraya konulamaz. "
+                f"Cift bay (002/004/006...) sec."
+            )
+        # 2) Komsu cakisma — cift bay'e 40' koyarken yan 20' bay'lerde dolu var mi?
+        if is_cift_bay and is_40:
+            sol = target.bay - 1
+            sag = target.bay + 1
+            clash = (
+                db.query(StowageSlot)
+                .filter(StowageSlot.stowage_plan_id == plan.id)
+                .filter(StowageSlot.bay.in_([sol, sag]))
+                .filter(StowageSlot.tier == target.tier)
+                .filter(StowageSlot.row == target.row)
+                .filter(StowageSlot.konteyner_no.isnot(None))
+                .first()
+            )
+            if clash:
+                raise HTTPException(
+                    400,
+                    f"Cakisma — yan 20' bay {clash.bay} tier {target.tier} row {target.row} "
+                    f"dolu ({clash.konteyner_no}). 40'lik bu noktaya yerlestirilemez."
+                )
+        # 3) Tek bay'e 20' koyarken komsu cift bay'de aynı tier+row 40' var mı?
+        if not is_cift_bay and not is_40:
+            cift1 = target.bay - 1
+            cift2 = target.bay + 1
+            clash = (
+                db.query(StowageSlot)
+                .filter(StowageSlot.stowage_plan_id == plan.id)
+                .filter(StowageSlot.bay.in_([cift1, cift2]))
+                .filter(StowageSlot.tier == target.tier)
+                .filter(StowageSlot.row == target.row)
+                .filter(StowageSlot.konteyner_no.isnot(None))
+                .filter(StowageSlot.boy_ft.in_([40, 45]))
+                .first()
+            )
+            if clash:
+                raise HTTPException(
+                    400,
+                    f"Cakisma — komsu cift bay {clash.bay} tier {target.tier} row {target.row}'da "
+                    f"40' konteyner var ({clash.konteyner_no}). Bu slota 20' koyulamaz."
+                )
+
     konteyner_no = (payload.konteyner_no or "").strip().upper() or None
     load_list_record = None
 
@@ -2195,6 +2263,104 @@ def reset_vessel_call_stowage(
         pass
 
     return {"vessel_call_id": call_id, "silinen": counts}
+
+
+@router.post("/stowage-plans/{plan_id}/auto-fill-grid")
+def auto_fill_grid(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """Plan'in tum bay'leri icin global tier × row kombinasyonu boş slot olarak ekle.
+
+    User feedback: 'guvertede drag-drop ok ama ambar icine drug yapmiyor'.
+    Sebep: BAPLIE'de sadece dolu slotlar var, hold (ambar) tier'lari icin
+    kayit yok -> drop target yok. Bu endpoint plan'in mevcut bay/row/tier
+    araligi icin eksik bos slotlari ekler.
+
+    Acente bildirimi (COPRAR) sonrasinda, sanal yukleme oncesi cagrilir.
+    Idempotent: zaten var olan slot key'leri atlanir.
+
+    Sentinel placeholder slotlar (bay >= 900) hariç tutulur.
+    """
+    plan = db.query(StowagePlan).filter(StowagePlan.id == plan_id).first()
+    if not plan:
+        raise HTTPException(404, "Plan bulunamadi")
+    if plan.teyit_edildi:
+        raise HTTPException(400, "Plan teyit edildi — degistirilemez")
+
+    slots = (
+        db.query(StowageSlot)
+        .filter(StowageSlot.stowage_plan_id == plan_id)
+        .filter(StowageSlot.bay < 900)
+        .all()
+    )
+    if not slots:
+        raise HTTPException(400, "Plan'da bay slotu yok — onceki seferden klonla veya BAPLIE yukle")
+
+    # Her bay icin tier ve row aralig
+    bays_meta: dict = {}
+    for s in slots:
+        if s.bay not in bays_meta:
+            bays_meta[s.bay] = {"tiers": set(), "rows": set()}
+        if s.tier is not None:
+            bays_meta[s.bay]["tiers"].add(s.tier)
+        if s.row is not None:
+            bays_meta[s.bay]["rows"].add(s.row)
+
+    # Global tier seti — tum bay'lerin tier'larinin birlesimi
+    global_tiers = set()
+    for m in bays_meta.values():
+        global_tiers.update(m["tiers"])
+
+    # Global row seti (her bay'de var olan row'lar farkli olabilir, ama global de yararli)
+    # Ancak ISO 9711 row 00, 01-iskele tek, 02-sancak cift olarak gemiye gore farklidir.
+    # Bay bazli row'lari kullaniyoruz (her bay kendi row aralig).
+
+    existing = set((s.bay, s.row, s.tier) for s in slots if s.tier is not None and s.row is not None)
+    yeni_count = 0
+    yeni_slots = []
+
+    for bay, m in bays_meta.items():
+        rows = m["rows"] or {0}
+        for tier in sorted(global_tiers):
+            for row in sorted(rows):
+                if (bay, row, tier) in existing:
+                    continue
+                slot_kodu = f"AUTO{bay:03d}{row:02d}{tier:02d}"
+                ns = StowageSlot(
+                    tenant_id=plan.tenant_id,
+                    stowage_plan_id=plan_id,
+                    slot_kodu=slot_kodu,
+                    bay=bay, row=row, tier=tier,
+                    deck_ustu=(tier >= 60),
+                    durum="empty",
+                )
+                yeni_slots.append(ns)
+                yeni_count += 1
+
+    if yeni_slots:
+        db.add_all(yeni_slots)
+        db.commit()
+
+    try:
+        from app.events import record_event
+        record_event(
+            db, tip="stowage.grid_auto_fill",
+            mesaj=f"Plan #{plan_id} grid tamamlandi — {yeni_count} bos slot eklendi",
+            entity_tipi="stowage_plan", entity_id=plan_id,
+            kullanici=current_user.kullanici_adi, seviye="info",
+        )
+        db.commit()
+    except Exception:
+        pass
+
+    return {
+        "plan_id": plan_id,
+        "yeni_slot": yeni_count,
+        "global_tiers": sorted(global_tiers),
+        "bay_sayisi": len(bays_meta),
+    }
 
 
 @router.post("/stowage-slots/{slot_id}/yukleme-geri-al")
