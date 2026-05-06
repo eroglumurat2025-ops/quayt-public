@@ -4,17 +4,68 @@
 
 ---
 
-## 🟢 SIRADAKI (User talebi — 2026-05-05)
+## 🟢 SIRADAKI (User talebi — 2026-05-05/06)
 
-**User notu:** "Benim duzeltmelerim bitince Faz 15'ten devam edecegiz."
+**User notu:** "Yol haritamiz bu sekilde. Duzeltmeler bitince buradan devam edecegiz."
 
-Sirayla:
-1. **User test + duzeltmeler** (yeni LoadList mimarisi, 3 sutunlu Bay Detay
-   modal, drag-drop, Sefer Plan Reset). Eksik/bug raporu yarin gelir.
-2. **Faz 15 baslangic** — kapsam henuz net degil, user'a sorulacak.
-   Memory'deki vessel_call_progress.md'ye gore: 'sirada Faz 3 (drag-drop +
-   crane KPI)' — ama kullanicinin Faz 15 niyeti baska bir scope olabilir,
-   netlik aranacak.
+### Aktif duzeltmeler (oncelikli)
+
+- [ ] **Drag-drop bug**: POD listesinden surukle bos slot'a birakma calismiyor.
+      User raporu: "konteyner suruklenebiliyor ama slota birakmiyor".
+      Inceleme: dropOn icinde dragType getter sorunu olabilir,
+      bdm-cell empty drop target attribute'lari kontrol edilmeli.
+- [ ] LoadList mimarisi end-to-end test (BAPLIE -> Bos Klonla -> COPRAR -> drag-drop -> teyit)
+- [ ] Sefer Plan Reset butonu test
+- [ ] CFS detay modal modul testi (multi-konteyner + posta bekleme)
+
+### YOL HARITASI (User onayli, duzeltmeler bittikten sonra)
+
+#### 🟦 Asama 1 — Production hardening (SIRADAKI)
+
+**Faz 15 — Performance + DR**
+- [ ] 15.1: Yuk testi (k6/Locust — 1000 escan, 10K konteyner)
+- [ ] 15.2: DB index audit + query optimization
+        (audit script hazir: scripts/db_index_audit.py — 28 FK + 8 hot filter eksik)
+- [ ] 15.3: Redis cache layer (hot path: dashboard, AIS son pozisyon)
+- [ ] 15.4: Backup otomasyonu + restore test
+- [ ] 15.5: Staging environment kur
+
+**Faz 16 — Compliance**
+- [ ] 16.1: KVKK uyumluluk (data retention, anonimlestirme)
+- [ ] 16.2: ISO 27001 hazirlik (audit log retention, secrets rotation, incident response)
+- [ ] 16.3: ISPS Code uyumu (gemiye giris cikis kayitlari)
+
+#### 🟨 Asama 2 — Pazar genisleme (4-8 ay)
+
+**Faz 17 — EDI + ERP**
+- [ ] 17.1: Turkiye Gumruk EDI (BAGS, BPS, LDM)
+- [ ] 17.2: SAP/Logo/Mikro ERP entegrasyonu (Invoice push)
+- [ ] 17.3: VTS entegrasyonu (gemi gelis bildirimleri)
+
+**Faz 18 — Mobile**
+- [ ] 18.1: PWA (offline calisma, IndexedDB queue)
+- [ ] 18.2: Push notification (FCM)
+- [ ] 18.3: QR/Barkod tarama
+- [ ] 18.4: Container OCR (kapida kameradan)
+
+**Faz 19 — Akilli operasyon**
+- [ ] 19.1: Yard optimization (genetic/ML)
+- [ ] 19.2: Crane assignment optimization
+- [ ] 19.3: ETA/ETD prediction (ML, AIS history)
+- [ ] 19.4: Customer churn prediction
+
+#### 🟥 Asama 3 — SaaS scale (6-12 ay)
+
+**Faz 20 — Multi-tenant business**
+- [ ] 20.1: Tenant onboarding wizard (self-service)
+- [ ] 20.2: Subscription billing + plan tiers
+- [ ] 20.3: White-label (logo, renk, domain custom)
+- [ ] 20.4: Multi-language (EN, AR, RU)
+
+**Faz 21 — Sektor raporlari**
+- [ ] 21.1: Gumruk + GTHB rapor sablonlari
+- [ ] 21.2: Tarihsel veri warehouse (data lake)
+- [ ] 21.3: Patron BI ozellestirilebilir dashboard
 
 **Hatirlatma — bu session bitti dakika:**
 - Son commit: f8ecd97 (CI ubuntu-24.04 + concurrency)

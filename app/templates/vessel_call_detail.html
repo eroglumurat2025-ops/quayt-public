@@ -272,6 +272,15 @@
     }
     .bdm-cell:hover { box-shadow:0 0 0 2px var(--accent); }
     .bdm-cell.empty { background:#F1F5F9; border-color:#E2E8F0; cursor:default; }
+    /* Sprint 16 Faz V — Drag-drop visual feedback */
+    .bdm-cell.drag-over { box-shadow:0 0 0 3px #F59E0B !important; transform:scale(1.05); z-index:10; background:#FEF3C7 !important; }
+    .bdm-cell.dragging { opacity:0.4; }
+    .bdm-cell *  { pointer-events:none; }  /* child element'ler drag event'i bozmasin */
+    /* POD list (sag kolon) drag source */
+    #bdmPodBody [draggable="true"] { transition:transform 0.1s, box-shadow 0.1s; }
+    #bdmPodBody [draggable="true"]:hover { box-shadow:0 0 0 2px #F59E0B; transform:translateX(-2px); }
+    #bdmPodBody [draggable="true"]:active { cursor:grabbing; }
+    #bdmPodBody .dragging { opacity:0.4; }
     .bdm-cell.discharge { background:#FEE2E2; border-color:#DC2626; }
     .bdm-cell.load { background:#DCFCE7; border-color:#10B981; }
     .bdm-cell.transit { background:#DBEAFE; border-color:#1E40AF; }
@@ -3290,29 +3299,39 @@ async function deleteBaplieFile(fileId, dosyaAdi) {
 }
 
 // ============= DRAG-DROP =============
+// Sprint 16 Faz V — Global state (custom MIME type Safari'de bos donuyor)
+window._currentDrag = null;  // {type:'load-list'|'slot', id:int}
+
 function dragStartLoadList(e, llId) {
-    e.dataTransfer.setData('text/plain', String(llId));
-    e.dataTransfer.setData('drag-type', 'load-list');
-    e.dataTransfer.effectAllowed = 'copy';
+    window._currentDrag = {type: 'load-list', id: llId};
+    e.dataTransfer.setData('text/plain', 'load-list:' + llId);  // fallback
+    e.dataTransfer.effectAllowed = 'copyMove';
     e.target.classList.add('dragging');
 }
 function dragStart(e, slotId) {
-    e.dataTransfer.setData('text/plain', String(slotId));
-    e.dataTransfer.setData('drag-type', 'slot');
-    e.dataTransfer.effectAllowed = 'move';
+    window._currentDrag = {type: 'slot', id: slotId};
+    e.dataTransfer.setData('text/plain', 'slot:' + slotId);
+    e.dataTransfer.effectAllowed = 'copyMove';
     e.target.classList.add('dragging');
 }
 function dragOver(e) {
+    // KRITIK: hem dragenter hem dragover icin preventDefault gerek
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    e.target.classList.add('drag-over');
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = window._currentDrag && window._currentDrag.type === 'load-list' ? 'copy' : 'move';
+    // Drop target'i bul (cell ya da icindeki child)
+    const cell = e.target.closest('.stow-cell, .bdm-cell');
+    if (cell) cell.classList.add('drag-over');
+    return false;
 }
 function dragLeave(e) {
-    e.target.classList.remove('drag-over');
+    const cell = e.target.closest('.stow-cell, .bdm-cell');
+    if (cell) cell.classList.remove('drag-over');
 }
 function dragEnd(e) {
-    document.querySelectorAll('.stow-cell.dragging').forEach(c => c.classList.remove('dragging'));
-    document.querySelectorAll('.stow-cell.drag-over').forEach(c => c.classList.remove('drag-over'));
+    document.querySelectorAll('.dragging').forEach(c => c.classList.remove('dragging'));
+    document.querySelectorAll('.drag-over').forEach(c => c.classList.remove('drag-over'));
+    window._currentDrag = null;
 }
 // ============= OPS / OPERATIONS =============
 async function loadOps() {
@@ -3515,14 +3534,30 @@ document.querySelector('.vc-tab[data-pane="ops"]')?.addEventListener('click', ()
 
 async function dropOn(e, targetSlotId) {
     e.preventDefault();
-    e.target.classList.remove('drag-over');
-    const dragType = e.dataTransfer.getData('drag-type') || 'slot';
-    const sourceId = parseInt(e.dataTransfer.getData('text/plain'));
-    if (!sourceId) return;
+    e.stopPropagation();
+    document.querySelectorAll('.drag-over').forEach(c => c.classList.remove('drag-over'));
+
+    // Once global state'ten al, yoksa text/plain fallback
+    let dragType = 'slot';
+    let sourceId = null;
+    if (window._currentDrag) {
+        dragType = window._currentDrag.type;
+        sourceId = window._currentDrag.id;
+    } else {
+        const txt = e.dataTransfer.getData('text/plain') || '';
+        const m = txt.match(/^(load-list|slot):(\d+)$/);
+        if (m) { dragType = m[1]; sourceId = parseInt(m[2]); }
+        else { sourceId = parseInt(txt); }
+    }
+
+    if (!sourceId) {
+        showAlert('Surukle-birak: kaynak ID alinamadi', 'error');
+        return;
+    }
 
     try {
         if (dragType === 'load-list') {
-            // Sprint 16 Faz V: LoadList satirindan slot'a yukle
+            // LoadList satirindan slot'a yukle
             const r = await fetch(`/api/stowage-slots/${targetSlotId}/yukle`, {
                 method: 'POST',
                 headers: {'Content-Type':'application/json'},
@@ -3530,14 +3565,18 @@ async function dropOn(e, targetSlotId) {
             });
             if (!r.ok) {
                 const d = await r.json().catch(() => ({}));
-                showAlert('Yukleme hatasi: ' + (d.detail || r.status), 'error');
+                showAlert('Yükleme hatası: ' + (d.detail || r.status), 'error');
                 return;
             }
             const d = await r.json();
-            showAlert(`✓ ${d.konteyner_no} -> ${d.slot_kodu} yuklendi`, 'success');
-            loadStowage();
+            showAlert(`✓ ${d.konteyner_no} → ${d.slot_kodu} yüklendi`, 'success');
+            // Modal acik ise sag panel + bay grid yenile
+            if (typeof loadBdmPodPanel === 'function') loadBdmPodPanel();
+            await loadStowage();
+            // Bay detay açıksa içeriği yenile
+            if (_currentDetailBay) renderBayDetailContent(_currentDetailBay);
         } else {
-            // Slot-to-slot swap (mevcut davranis)
+            // Slot-to-slot swap
             if (sourceId === targetSlotId) return;
             const r = await fetch('/api/stowage-slots/swap', {
                 method: 'POST',
@@ -3546,11 +3585,12 @@ async function dropOn(e, targetSlotId) {
             });
             if (!r.ok) {
                 const d = await r.json().catch(() => ({}));
-                showAlert('Swap hatasi: ' + (d.detail || r.status), 'error');
+                showAlert('Swap hatası: ' + (d.detail || r.status), 'error');
                 return;
             }
-            showAlert('✓ Slot takasi yapildi', 'success');
-            loadStowage();
+            showAlert('✓ Slot takası yapıldı', 'success');
+            await loadStowage();
+            if (_currentDetailBay) renderBayDetailContent(_currentDetailBay);
         }
     } catch (err) {
         showAlert('Hata: ' + err.message, 'error');
