@@ -160,6 +160,7 @@ PUBLIC_PATHS = {
     "/talep",                     # public talep formu sayfasi
     "/health",
     "/health/ready",
+    "/health/backup",              # Faz 15.4 — backup health check
     "/favicon.ico",
 }
 PUBLIC_PREFIXES = (
@@ -512,6 +513,72 @@ def health_ready():
         )
     finally:
         db.close()
+
+
+@app.get("/health/backup")
+def health_backup():
+    """Backup saglik kontrolu (Faz 15.4) — son basarili backup ne zaman?
+
+    backup.sh basariyla tamamlandiginda ${BACKUP_DIR}/.last_success dosyasina
+    timestamp + dosya yolu yazar. Bu endpoint okur, monitoring'in 'son backup
+    24+ saat once' alarmi icin kullanilabilir.
+
+    Donusen alanlar:
+        last_success: ISO timestamp veya null
+        age_hours: kac saat once (float)
+        status: ok / stale / unknown
+        backup_count: lokal backup sayisi
+    """
+    import os
+    from datetime import datetime, timezone
+
+    backup_dir = os.environ.get("BACKUP_DIR", "/opt/quayt/backups")
+    status_file = os.path.join(backup_dir, ".last_success")
+    last_restore = os.path.join(backup_dir, ".last_restore_test")
+
+    response = {
+        "status": "unknown",
+        "last_success": None,
+        "age_hours": None,
+        "backup_count": 0,
+        "last_restore_test": None,
+    }
+
+    # Lokal backup sayisi
+    try:
+        if os.path.isdir(backup_dir):
+            response["backup_count"] = len(
+                [f for f in os.listdir(backup_dir) if f.startswith("quayt_") and f.endswith(".sql.gz")]
+            )
+    except Exception:
+        pass
+
+    # Son basarili backup
+    try:
+        if os.path.isfile(status_file):
+            with open(status_file, "r", encoding="utf-8") as f:
+                line = f.read().strip()
+                ts_str = line.split()[0] if line else None
+                if ts_str:
+                    ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+                    age = (datetime.now(timezone.utc) - ts).total_seconds() / 3600
+                    response["last_success"] = ts_str
+                    response["age_hours"] = round(age, 1)
+                    # 26 saat — gece 03:00 backup + 2 saat tolerans
+                    response["status"] = "ok" if age < 26 else "stale"
+    except Exception as e:
+        response["error"] = str(e)
+        response["status"] = "unknown"
+
+    # Son restore drill
+    try:
+        if os.path.isfile(last_restore):
+            with open(last_restore, "r", encoding="utf-8") as f:
+                response["last_restore_test"] = f.read().strip()
+    except Exception:
+        pass
+
+    return response
 
 
 class QuaytSentryTestException(Exception):

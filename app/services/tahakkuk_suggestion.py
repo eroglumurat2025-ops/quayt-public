@@ -200,7 +200,8 @@ def suggest_for_vessel_call(db: Session, call_id: int) -> dict:
         key = (kont_tip, kont_sinif, durum, m.hareket)
         move_groups[key].append(m)
 
-    yil = (call.eta or call.actual_arrival or datetime.utcnow()).year
+    # NOT: VesselCall'da actual_arrival yok — ata (Actual Time of Arrival)
+    yil = (call.eta or call.ata or datetime.utcnow()).year
 
     for (kont_tip, kont_sinif, durum, hareket), grup in move_groups.items():
         adet = len(grup)

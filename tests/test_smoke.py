@@ -13,6 +13,21 @@ def test_health_endpoint(client):
     assert data["app"] == "Quayt"
 
 
+def test_health_backup_endpoint(client):
+    """Backup health endpoint (Faz 15.4) — son backup durumu.
+
+    Test ortaminda BACKUP_DIR yok, status='unknown' donmeli ama 200 vermeli.
+    """
+    response = client.get("/health/backup")
+    assert response.status_code == 200
+    data = response.json()
+    assert "status" in data
+    assert data["status"] in ("ok", "stale", "unknown")
+    assert "backup_count" in data
+    assert "last_success" in data
+    assert "age_hours" in data
+
+
 def test_login_page_public(client):
     """Login sayfası login olmadan açılabilmeli."""
     response = client.get("/login")

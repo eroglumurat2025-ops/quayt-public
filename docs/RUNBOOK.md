@@ -45,26 +45,57 @@ ssh root@206.81.27.66 "cd /opt/quayt && docker compose exec app python -m app.cl
 - **Lokal**: `/opt/quayt/backups/quayt_YYYYMMDD_HHMMSS.sql.gz` (son 7 gün)
 - **Uzak**: S3 (`s3://${S3_BUCKET}/quayt/`) veya B2 (`b2:${B2_BUCKET}/quayt/`)
 
-### Otomatik backup (cron)
-```bash
-# /etc/cron.d/quayt-backup içeriği:
-0 3 * * * root /opt/quayt/scripts/backup.sh >> /var/log/quayt-backup.log 2>&1
-```
-
-Her gece 03:00 UTC backup alır. Output: `/var/log/quayt-backup.log`.
-
-### Manuel backup
+### Otomatik backup (cron) — Faz 15.4
+Cron config'i repoda: `scripts/cron-quayt`. Production'a deploy:
 ```bash
 ssh root@206.81.27.66
-/opt/quayt/scripts/backup.sh
+cd /opt/quayt && git pull
+sudo /opt/quayt/scripts/install-cron.sh   # idempotent
+```
+
+Bu kurulum:
+- **Daily backup** — Her gece 03:00 UTC (`/var/log/quayt-backup.log`)
+- **Weekly restore drill** — Pazar 04:00 UTC (`/var/log/quayt-restore-test.log`)
+- **Log rotation** — Pazartesi 02:00 UTC (>100MB log'lari truncate)
+
+### Manuel backup / restore
+```bash
+ssh root@206.81.27.66
+/opt/quayt/scripts/backup.sh                       # backup al
+/opt/quayt/scripts/restore_test.sh                 # restore drill (production'a dokunmaz)
+/opt/quayt/scripts/restore.sh /opt/.../quayt_X.sql.gz  # production restore (DIKKAT)
 ```
 
 ### Backup health check
 ```bash
+# Endpoint (production):
+curl https://tos.quayt.io/health/backup
+# {"status": "ok", "last_success": "2026-05-08T03:00:01Z", "age_hours": 2.1,
+#  "backup_count": 7, "last_restore_test": "2026-05-04T04:00:15Z ..."}
+
+# Manuel kontrol:
 ls -lh /opt/quayt/backups/
-# En son backup ne zaman? Boyutu makul mü? (boş veriden büyük)
+cat /opt/quayt/backups/.last_success
+cat /opt/quayt/backups/.last_restore_test
 tail -50 /var/log/quayt-backup.log
+tail -50 /var/log/quayt-restore-test.log
 ```
+
+### Backup verification (otomatik)
+`backup.sh` her backup sonrasi:
+1. **Gzip integrity** — CRC dogrulama (bozuk dosya silinir)
+2. **SQL header** — `PostgreSQL database dump` markeri
+3. **Tablo sayisi** — minimum 30 tablo (yoksa hata)
+
+Hata durumunda exit code 2/3/4 ile cikar — cron mail veya monitoring tetiklenir.
+
+### Restore drill (haftalik otomatik test)
+`restore_test.sh`:
+- En son backup'i `quayt_restore_test` adli **gecici** DB'ye restore eder
+- Tablo sayisi + kritik tablo (users, tenants, vessel_calls, containers) kayit sayisi log'lar
+- Production DB'ye DOKUNMAZ
+- Test sonrasi gecici DB'yi siler
+- `.last_restore_test` dosyasina sonuc yazilir (`/health/backup` okur)
 
 ### S3/B2 yapılandırma (opsiyonel ama önerilen)
 ```bash

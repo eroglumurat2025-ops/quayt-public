@@ -1,0 +1,19 @@
+# Quayt — Production cron jobs
+#
+# Production sunucusunda /etc/cron.d/quayt dosyasi olarak deploy edilir.
+# Detay: scripts/install-cron.sh ya da deploy step.
+#
+# Format: dakika saat gun ay haftaningunu kullanici komut
+
+# Path tanimi (cron'un sinirli PATH'i icin)
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+SHELL=/bin/bash
+
+# === DB Backup — her gece 03:00 UTC ===
+0 3 * * * root /opt/quayt/scripts/backup.sh >> /var/log/quayt-backup.log 2>&1
+
+# === Restore Drill — Pazar 04:00 UTC (haftada bir test) ===
+0 4 * * 0 root /opt/quayt/scripts/restore_test.sh >> /var/log/quayt-restore-test.log 2>&1
+
+# === Log rotation — Pazartesi 02:00 UTC (eski log temizligi) ===
+0 2 * * 1 root find /var/log -name "quayt-*.log" -size +100M -exec truncate -s 0 {} \;

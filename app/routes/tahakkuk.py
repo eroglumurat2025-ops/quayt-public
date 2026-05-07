@@ -282,8 +282,9 @@ def create_tahakkuk(
         vessel_call_id=call_id,
         gemi_adi=gemi_adi,
         sefer_no=sefer_no,
-        gemi_gelis=call.actual_arrival or call.eta,
-        gemi_gidis=call.actual_departure or call.etd,
+        # NOT: VesselCall'da actual_arrival/departure yok — ata/atd kullanilir
+        gemi_gelis=call.ata or call.eta,
+        gemi_gidis=call.atd or call.etd,
         aciklama=payload.aciklama or f"Tahakkuk — {gemi_adi or ''} sefer #{call_id}",
         durum="taslak",
         kdv_pct=payload.kdv_pct,

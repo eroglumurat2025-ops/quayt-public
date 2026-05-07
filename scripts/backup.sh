@@ -48,7 +48,31 @@ fi
 
 # Insan dostu boyut
 SIZE_HUMAN=$(du -h "${BACKUP_FILE}" | cut -f1)
-echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Backup tamamlandi: ${SIZE_HUMAN}"
+echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Backup yazildi: ${SIZE_HUMAN}"
+
+# === Verification (Faz 15.4) ===
+# 1. Gzip integrity (CRC checksum dogrulama)
+if ! gzip -t "${BACKUP_FILE}" 2>/dev/null; then
+    echo "ERROR: Backup gzip bozulmus — dosya silindi"
+    rm -f "${BACKUP_FILE}"
+    exit 2
+fi
+
+# 2. SQL header sanity check (ilk satir pg_dump output mu?)
+HEADER=$(gunzip -c "${BACKUP_FILE}" | head -3 | grep -c "PostgreSQL database dump" || true)
+if [ "${HEADER}" -lt 1 ]; then
+    echo "ERROR: Backup pg_dump headeri yok — bozuk olabilir"
+    exit 3
+fi
+
+# 3. Tablo sayisi sanity check
+TABLE_COUNT=$(gunzip -c "${BACKUP_FILE}" | grep -c "^CREATE TABLE " || true)
+if [ "${TABLE_COUNT}" -lt 30 ]; then
+    echo "ERROR: Backup'ta sadece ${TABLE_COUNT} tablo bulundu (en az 30 olmali)"
+    exit 4
+fi
+
+echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Verification OK: ${TABLE_COUNT} tablo, gzip saglikli"
 
 # === Eski backup'lari sil (lokal retention) ===
 find "${BACKUP_DIR}" -name "quayt_*.sql.gz" -mtime +${RETENTION_DAYS} -delete
@@ -75,3 +99,8 @@ fi
 # === Saglik ozeti ===
 LOCAL_COUNT=$(find "${BACKUP_DIR}" -name "quayt_*.sql.gz" | wc -l)
 echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] OK — toplam ${LOCAL_COUNT} lokal backup mevcut"
+
+# === Status file (monitoring icin) ===
+# Son basarili backup zamani — health endpoint okuyabilir
+STATUS_FILE="${BACKUP_DIR}/.last_success"
+echo "$(date -u +"%Y-%m-%dT%H:%M:%SZ") ${BACKUP_FILE} ${SIZE_HUMAN}" > "${STATUS_FILE}"
