@@ -116,6 +116,7 @@ def is_path_excluded(path: str) -> bool:
     """Belirli endpoint'ler bakim modunda da erisilebilir kalir:
       - /health* — load balancer + monitoring
       - /static/* — bakim sayfasinin css/js'i
+      - /login + /api/auth/* — admin'in bakimi kapatabilmesi icin login lazim
       - /api/admin/system-update/* — admin'in bakimi yonetebilmesi icin
       - /admin/system-update — admin UI sayfasi
     """
@@ -123,10 +124,18 @@ def is_path_excluded(path: str) -> bool:
         return True
     if path.startswith("/static/"):
         return True
+    if path == "/login":
+        return True
+    if path.startswith("/api/auth/"):
+        return True
     if path.startswith("/api/admin/system-update"):
         return True
     if path == "/admin/system-update":
         return True
     if path == "/maintenance":  # bakim sayfasinin kendisi
+        return True
+    if path == "/sw.js":  # service worker
+        return True
+    if path == "/favicon.ico":
         return True
     return False
