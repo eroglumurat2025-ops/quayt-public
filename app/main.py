@@ -136,6 +136,7 @@ from app.routes import container_interchange as interchange_routes
 from app.routes import weighing as weighing_routes
 from app.routes import system_update as system_update_routes
 from app.routes import compliance as compliance_routes
+from app.routes import outbox as outbox_routes
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -515,6 +516,7 @@ app.include_router(interchange_routes.router)
 app.include_router(weighing_routes.router)
 app.include_router(system_update_routes.router)
 app.include_router(compliance_routes.router)
+app.include_router(outbox_routes.router)
 
 
 @app.get("/health")

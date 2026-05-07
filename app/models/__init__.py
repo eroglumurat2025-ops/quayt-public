@@ -44,6 +44,7 @@ from app.models.work_order import WorkOrder, WORK_ORDER_DURUMLARI
 from app.models.master_data import YukCinsi, PaketlemeTipi
 from app.models.posta_bekleme import PostaBekleme
 from app.models.load_list import LoadList
+from app.models.outbox import OutboxMessage
 
 __all__ = [
     # Vessels
@@ -109,4 +110,6 @@ __all__ = [
     "PostaBekleme",
     # Sprint 16 Faz V — Load List (yuklenecek konteyner listesi, plan'dan bagimsiz)
     "LoadList",
+    # Faz 18 — EDI/ERP outbox
+    "OutboxMessage",
 ]
