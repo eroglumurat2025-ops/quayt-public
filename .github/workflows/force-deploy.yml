@@ -56,10 +56,15 @@ jobs:
              echo '[force-deploy] State dizini hazirligi...' && \
              mkdir -p /var/lib/quayt && chmod 0755 /var/lib/quayt && \
              mkdir -p /opt/quayt/backups && chmod 0750 /opt/quayt/backups && \
+             echo '[force-deploy] Stuck state file temizlik (Faz 16 mekanizma reset)...' && \
+             rm -f /var/lib/quayt/APPLY_STATUS.json && \
+             rm -f /var/lib/quayt/APPLY_TRIGGER && \
+             rm -f /var/lib/quayt/UPDATE_PENDING.json && \
+             rm -f /var/lib/quayt/MAINTENANCE && \
              echo '[force-deploy] Container build...' && \
              docker compose build app && \
-             echo '[force-deploy] Container up...' && \
-             docker compose up -d app && \
+             echo '[force-deploy] Container up (recreate icin --force-recreate)...' && \
+             docker compose up -d --force-recreate app && \
              sleep 12 && \
              echo '[force-deploy] Alembic migration uygulaniyor...' && \
              docker compose exec -T app python -m app.cli alembic_upgrade && \
