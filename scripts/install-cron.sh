@@ -23,6 +23,9 @@ log() { echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] $*"; }
 chmod +x "${SCRIPTS_DIR}/backup.sh"
 chmod +x "${SCRIPTS_DIR}/restore.sh"
 chmod +x "${SCRIPTS_DIR}/restore_test.sh"
+chmod +x "${SCRIPTS_DIR}/apply-watcher.sh" 2>/dev/null || true
+chmod +x "${SCRIPTS_DIR}/apply-update.sh" 2>/dev/null || true
+chmod +x "${SCRIPTS_DIR}/stage-update.sh" 2>/dev/null || true
 log "Script'ler executable olarak isaretlendi"
 
 # === 2. Cron config'i yerlestir ===

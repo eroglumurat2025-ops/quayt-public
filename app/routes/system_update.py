@@ -29,7 +29,6 @@ Endpoints (admin only):
 import json
 import os
 import subprocess
-import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -56,9 +55,13 @@ APPLY_STATUS_FILE = os.environ.get(
     "QUAYT_APPLY_STATUS_FILE",
     "/var/lib/quayt/APPLY_STATUS.json",
 )
-APPLY_SCRIPT = os.environ.get(
-    "QUAYT_APPLY_SCRIPT",
-    "/opt/quayt/scripts/apply-update.sh",
+# Faz 16 — Apply trigger dosyasi
+# Backend script'i direkt calistiramaz (container icinde docker compose yok).
+# Trigger dosyasi yazar; host'taki apply-watcher.sh (cron) bunu izleyip
+# apply-update.sh'i host tarafinda calistirir.
+APPLY_TRIGGER_FILE = os.environ.get(
+    "QUAYT_APPLY_TRIGGER_FILE",
+    "/var/lib/quayt/APPLY_TRIGGER",
 )
 
 
@@ -144,13 +147,17 @@ def get_apply_status(current_user: User = Depends(require_admin)):
 
 @router.post("/apply")
 def apply_update(current_user: User = Depends(require_admin)):
-    """Bekleyen guncellemeyi uygula. Background process tetikler.
+    """Bekleyen guncellemeyi uygula.
 
     Akis:
       1. UPDATE_PENDING.json var mi kontrol
-      2. apply-update.sh background subprocess olarak baslat
+      2. APPLY_TRIGGER dosyasi yaz (host'taki cron watcher izler)
       3. Admin "uygulamaya baslandi" cevabi alir
       4. UI status polling ile takip eder
+
+    NOT: Container icinde docker compose yok, host'taki apply-update.sh'i
+    direkt calistiramayiz. Bu yuzden trigger dosyasi yazip host'ta
+    apply-watcher.sh cron job'u bunu izlemesini sagliyoruz.
     """
     pending = _read_pending()
     if not pending:
@@ -166,12 +173,6 @@ def apply_update(current_user: User = Depends(require_admin)):
             detail="Apply zaten calisyor",
         )
 
-    if not os.path.isfile(APPLY_SCRIPT):
-        raise HTTPException(
-            status_code=500,
-            detail=f"Apply script bulunamadi: {APPLY_SCRIPT}",
-        )
-
     # Status: starting
     _write_apply_status(
         "starting",
@@ -179,23 +180,25 @@ def apply_update(current_user: User = Depends(require_admin)):
         triggered_by=current_user.kullanici_adi,
     )
 
-    # Background subprocess ile baslat — backend'in kendisi de restart olabilir
-    def _run_apply():
-        try:
-            subprocess.Popen(
-                ["/bin/bash", APPLY_SCRIPT],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                close_fds=True,
-            )
-        except Exception as e:
-            _write_apply_status("failed", message=f"Apply baslatilamadi: {e}")
-
-    threading.Thread(target=_run_apply, daemon=True).start()
+    # Trigger dosyasi yaz — host'taki apply-watcher.sh bunu izler
+    try:
+        Path(APPLY_TRIGGER_FILE).parent.mkdir(parents=True, exist_ok=True)
+        with open(APPLY_TRIGGER_FILE, "w", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "triggered_by": current_user.kullanici_adi,
+                "triggered_at": datetime.now(timezone.utc).isoformat(),
+                "target_commit": pending.get("commit_sha"),
+            }))
+    except Exception as e:
+        _write_apply_status("failed", message=f"Trigger dosyasi yazilamadi: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Trigger dosyasi yazilamadi: {e}",
+        )
 
     return {
         "started": True,
-        "message": "Apply baslatildi — bakim modu aciliyor",
+        "message": "Apply baslatildi — bakim modu yakinda aciliyor (max 30sn icinde host watcher tetiklenir)",
         "triggered_by": current_user.kullanici_adi,
     }
 

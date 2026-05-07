@@ -15,5 +15,9 @@ SHELL=/bin/bash
 # === Restore Drill — Pazar 04:00 UTC (haftada bir test) ===
 0 4 * * 0 root /opt/quayt/scripts/restore_test.sh >> /var/log/quayt-restore-test.log 2>&1
 
+# === Apply Watcher — her dakika (Faz 16 kontrollu deploy) ===
+# Backend container'dan trigger dosyasi yazinca, host'tan apply tetikler.
+* * * * * root /opt/quayt/scripts/apply-watcher.sh >> /var/log/quayt-apply-watcher.log 2>&1
+
 # === Log rotation — Pazartesi 02:00 UTC (eski log temizligi) ===
 0 2 * * 1 root find /var/log -name "quayt-*.log" -size +100M -exec truncate -s 0 {} \;
