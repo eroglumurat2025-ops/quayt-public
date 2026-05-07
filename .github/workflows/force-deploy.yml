@@ -1,0 +1,92 @@
+# Quayt - Force Production Deploy
+#
+# Acil durumda kullanilir — kontrollu deploy mekanizmasini bypass edip
+# production'a direkt deploy yapar (eski stil: git pull + up -d).
+#
+# Manuel tetikleme:
+#   GitHub -> Actions -> Force Production Deploy -> Run workflow
+#
+# Kullanim senaryolari:
+#   - Kontrollu deploy mekanizmasi bozuk ve bypass gerekiyor
+#   - Ilk kurulum / migration sonrasi sync gerekiyor
+#   - Test / hata kurtarma
+#
+# Secrets: SSH_HOST, SSH_USER, SSH_KEY (ci.yml ile ayni)
+
+name: Force Production Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Onay: production'a direkt deploy yapacagim, kullanici kesintisi olabilir. Onayliyorum yazin."
+        required: true
+        type: string
+
+jobs:
+  force-deploy:
+    name: Force deploy production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Onay kontrol
+        if: github.event.inputs.confirm != 'Onayliyorum'
+        run: |
+          echo "::error::Onay metni 'Onayliyorum' degil. Iptal edildi."
+          exit 1
+
+      - name: Show what we will deploy
+        run: |
+          echo "=== Production'a deploy edilecek commit ==="
+          echo "SHA: ${{ github.sha }}"
+          echo "Triggered by: ${{ github.actor }}"
+          echo "Time: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+      - name: Force deploy via SSH
+        run: |
+          if [ -z "${{ secrets.SSH_HOST }}" ]; then
+            echo "::error::SSH secrets ayarlanmamis."
+            exit 1
+          fi
+
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+          # Direct deploy — old-style, kontrollu mekanizmayi bypass et
+          ssh -o StrictHostKeyChecking=no \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "set -e && \
+             cd /opt/quayt && \
+             echo '[force-deploy] git fetch + reset...' && \
+             git fetch origin main && \
+             git reset --hard origin/main && \
+             echo '[force-deploy] State dizini hazirligi...' && \
+             mkdir -p /var/lib/quayt && chmod 0755 /var/lib/quayt && \
+             mkdir -p /opt/quayt/backups && chmod 0750 /opt/quayt/backups && \
+             echo '[force-deploy] Container build...' && \
+             docker compose build app && \
+             echo '[force-deploy] Container up...' && \
+             docker compose up -d app && \
+             sleep 12 && \
+             echo '[force-deploy] Alembic migration uygulaniyor...' && \
+             docker compose exec -T app python -m app.cli alembic_upgrade && \
+             echo '[force-deploy] Caddy reload (yeni container IP icin)...' && \
+             docker compose restart caddy 2>/dev/null || true && \
+             sleep 3 && \
+             echo '[force-deploy] Cron job kurulumu...' && \
+             if [ -x scripts/install-cron.sh ]; then bash scripts/install-cron.sh 2>&1 | tail -10; fi && \
+             echo '[force-deploy] Smoke test...' && \
+             docker compose exec -T app python -c \"import urllib.request, sys; r = urllib.request.urlopen('http://localhost:8000/health', timeout=5); sys.exit(0 if r.status == 200 else 1)\" && \
+             echo '[force-deploy] Yeni endpoint testi...' && \
+             docker compose exec -T app python -c \"import urllib.request; r = urllib.request.urlopen('http://localhost:8000/static/manifest.json', timeout=5); print('manifest.json OK:', r.status)\" && \
+             echo '[force-deploy] DEPLOY OK'"
+
+          echo "============================================="
+          echo "FORCE DEPLOY TAMAMLANDI"
+          echo "Test:"
+          echo "  https://tos.quayt.io/static/manifest.json"
+          echo "  https://tos.quayt.io/api/saas/plans"
+          echo "============================================="
