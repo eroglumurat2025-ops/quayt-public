@@ -153,7 +153,7 @@ class InvoiceItem(Base):
 
     # Reference to original calculation item (audit only — invoice doesn't depend on it)
     calculation_item_id: Mapped[Optional[int]] = mapped_column(
-        ForeignKey("calculation_items.id"), nullable=True
+        ForeignKey("calculation_items.id"), nullable=True, index=True,
     )
 
     sira: Mapped[int] = mapped_column(Integer, default=1, nullable=False)

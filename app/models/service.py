@@ -68,7 +68,7 @@ class Service(Base):
     aciklama = Column(Text)
     
     # Category
-    category_id = Column(Integer, ForeignKey("service_categories.id"), nullable=False)
+    category_id = Column(Integer, ForeignKey("service_categories.id"), nullable=False, index=True)
     category = relationship("ServiceCategory", back_populates="services")
     
     # Measurement
@@ -135,7 +135,7 @@ class ServiceRate(Base):
     __tablename__ = "service_rates"
     
     id = Column(Integer, primary_key=True)
-    service_id = Column(Integer, ForeignKey("services.id", ondelete="CASCADE"), nullable=False)
+    service_id = Column(Integer, ForeignKey("services.id", ondelete="CASCADE"), nullable=False, index=True)
     service = relationship("Service", back_populates="rates")
     
     # Year / validity
@@ -194,8 +194,8 @@ class ServiceChangeLog(Base):
     __tablename__ = "service_change_logs"
     
     id = Column(Integer, primary_key=True)
-    service_id = Column(Integer, ForeignKey("services.id"))
-    rate_id = Column(Integer, ForeignKey("service_rates.id"))
+    service_id = Column(Integer, ForeignKey("services.id"), index=True)
+    rate_id = Column(Integer, ForeignKey("service_rates.id"), index=True)
     
     degisiklik_tipi = Column(String(30))  # "created", "updated", "deactivated", "rate_changed"
     aciklama = Column(Text)

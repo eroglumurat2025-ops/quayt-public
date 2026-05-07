@@ -53,13 +53,13 @@ class PostaBekleme(Base):
     )
     cfs_container_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("cfs_containers.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     # Puantor (kayit eden)
     puantor_user_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     # Vardiya snapshot (talepten kopyalanan: '1' veya '2')

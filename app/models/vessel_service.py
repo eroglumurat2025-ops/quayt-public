@@ -94,7 +94,7 @@ class VesselService(Base):
     fatura_no: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     invoice_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("invoices.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -103,7 +103,8 @@ class VesselService(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, onupdate=now_utc)
     created_by_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     __table_args__ = (

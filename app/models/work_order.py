@@ -128,7 +128,7 @@ class WorkOrder(Base):
     onaylandi_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     onaylayan_user_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
     iptal_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     iptal_sebebi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -174,7 +174,7 @@ class WorkOrder(Base):
     )
     created_by_user_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     __table_args__ = (

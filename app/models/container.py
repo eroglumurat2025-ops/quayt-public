@@ -161,7 +161,7 @@ class Container(Base):
     sinif = Column(String(10), default="gp")  # gp, hc, rf, oog, tk, fr, ot, bd
     
     # Status
-    durum = Column(String(10), nullable=False)  # dolu, bos
+    durum = Column(String(10), nullable=False, index=True)  # dolu, bos
     rejim = Column(String(20), nullable=True)  # ithal, ihrac, transit, vagon
     
     # Physical
@@ -227,7 +227,7 @@ class ContainerEvent(Base):
     #        WASH, SEAL_CHECK, WEIGHING, CUSTOMS_HOLD, CUSTOMS_RELEASE
     
     # When & Where
-    zaman = Column(DateTime(timezone=True), nullable=False)
+    zaman = Column(DateTime(timezone=True), nullable=False, index=True)
     konum = Column(String(100), nullable=True)  # Yard position, gate, berth
     
     # Who
@@ -235,7 +235,7 @@ class ContainerEvent(Base):
     sirket = Column(String(100), nullable=True)  # TIR company, stevedore
     
     # Reference
-    hesap_id = Column(Integer, ForeignKey("calculations.id"), nullable=True)  # If linked to a calc
+    hesap_id = Column(Integer, ForeignKey("calculations.id"), nullable=True, index=True)  # If linked to a calc
     tir_plaka = Column(String(20), nullable=True)
     soforler = Column(String(200), nullable=True)
     

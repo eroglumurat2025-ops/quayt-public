@@ -144,7 +144,7 @@ class CfsContainer(Base):
     # Yard'da var olan konteynere link (3.sahis secili konteynerleri)
     container_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("containers.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
     sira_no: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 

@@ -209,8 +209,8 @@ class CalculationItem(Base):
     # 'service' -> VesselService'den turedi (kaynak_id = vessel_services.id)
     # 'manuel'  -> kullanici elle ekledi
     # null      -> Faz 7 oncesi eski kayitlar
-    kaynak_tip: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
-    kaynak_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    kaynak_tip: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, index=True)
+    kaynak_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False

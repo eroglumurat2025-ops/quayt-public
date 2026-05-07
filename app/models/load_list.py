@@ -71,7 +71,7 @@ class LoadList(Base):
     )
     atandigi_slot_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("stowage_slots.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(

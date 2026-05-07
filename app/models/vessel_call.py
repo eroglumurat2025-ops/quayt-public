@@ -114,7 +114,8 @@ class VesselCall(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc, onupdate=now_utc)
     created_by: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     # ============ Relationships ============
@@ -188,13 +189,14 @@ class VesselCallEvent(Base):
 
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     # Bagli olabilen FK'ler — opsiyonel (event'in ilgili oldugu kayit)
     berth_allocation_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("berth_allocations.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     vessel_call: Mapped["VesselCall"] = relationship("VesselCall", back_populates="events")
@@ -231,7 +233,8 @@ class NoticeOfReadiness(Base):
     # Accepted/Rejected
     accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     accepted_by_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
     rejected_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     reject_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -269,7 +272,8 @@ class StatementOfFacts(Base):
         DateTime, default=now_utc, nullable=False,
     )
     hazirlayan_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     # JSON timeline — VesselCallEvent'lerden snapshot

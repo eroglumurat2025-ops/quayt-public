@@ -94,7 +94,8 @@ class BaplieFile(Base):
 
     # Audit
     yukleyen_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=now_utc, nullable=False,
@@ -130,11 +131,11 @@ class StowagePlan(Base):
     # Kaynak BAPLIE (varsa)
     kaynak_baplie_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("baplie_files.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     # Aktif mi (current snapshot — sadece bir tane "current" olur sefer basina)
-    aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
 
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
@@ -250,7 +251,7 @@ class ContainerMove(Base):
     konteyner_no: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
     container_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("containers.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     # Hareket
@@ -263,7 +264,7 @@ class ContainerMove(Base):
     slot_kodu: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     stowage_slot_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("stowage_slots.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     # Vinc + vardiya
@@ -272,13 +273,14 @@ class ContainerMove(Base):
         nullable=True, index=True,
     )
     operator_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     # Yard tarafi (varsa)
     yard_slot_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("yard_slots.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=True, index=True,
     )
 
     # KPI alanlari
@@ -347,7 +349,8 @@ class VardiyaPostasi(Base):
     posta: Mapped[str] = mapped_column(String(10), nullable=False)  # 00-08, 08-16, 16-24
 
     vardiya_amiri_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     notlar: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

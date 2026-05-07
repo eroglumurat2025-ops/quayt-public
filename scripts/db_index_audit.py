@@ -47,11 +47,13 @@ HOT_FILTER_COLUMNS: Dict[str, Set[str]] = {
     "container_moves": {"vessel_call_id", "konteyner_no", "stowage_slot_id", "timestamp"},
     # Sefer + manifest
     "vessel_calls": {"vessel_id", "durum", "tenant_id"},
-    "manifestos": {"vessel_id", "tenant_id"},
+    # NOT: manifestos.vessel_id yerine vessel_call_id (audit hint guncellendi)
+    "manifestos": {"vessel_call_id", "tenant_id"},
     "bls": {"manifesto_id", "tenant_id"},
     # Tahakkuk + fatura
     "calculations": {"customer_id", "vessel_call_id", "durum", "tenant_id"},
-    "calculation_items": {"calculation_id", "kaynak_tip", "kaynak_id", "konteyner_no"},
+    # NOT: konteyner_no calculation_items'ta yok — kaldirildi
+    "calculation_items": {"calculation_id", "kaynak_tip", "kaynak_id"},
     "invoices": {"calculation_id", "musteri_id", "durum", "acente_onay_durumu"},
     # WO
     "work_orders": {"vessel_call_id", "atanan_user_id", "durum", "service_request_id"},
@@ -59,7 +61,8 @@ HOT_FILTER_COLUMNS: Dict[str, Set[str]] = {
     "yard_slots": {"block_id", "kod"},
     # Audit
     "event_logs": {"entity_tipi", "entity_id", "zaman", "tip"},
-    "page_visits": {"user_id", "zaman", "path"},
+    # NOT: page_visits.kullanici (string), user_id yok — kaldirildi
+    "page_visits": {"zaman", "path"},
 }
 
 
@@ -185,9 +188,9 @@ def main():
         print(f"\n{tname}:")
         print(f"  Mevcut indexler: {info['index_sayisi']}")
         if info["fk_index_eksigi"]:
-            print(f"  ⚠ FK indexsiz:    {info['fk_index_eksigi']}")
+            print(f"  [!] FK indexsiz:    {info['fk_index_eksigi']}")
         if info["hot_filter_eksigi"]:
-            print(f"  ⚠ Hot filter:     {info['hot_filter_eksigi']}")
+            print(f"  [!] Hot filter:     {info['hot_filter_eksigi']}")
 
     print()
     print("=" * 70)

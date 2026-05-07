@@ -56,7 +56,8 @@ class YukCinsi(Base):
         DateTime, default=now_utc, nullable=False,
     )
     created_by_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     __table_args__ = (
@@ -91,7 +92,8 @@ class PaketlemeTipi(Base):
         DateTime, default=now_utc, nullable=False,
     )
     created_by_user_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        Integer, ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
     )
 
     __table_args__ = (
