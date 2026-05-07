@@ -41,7 +41,9 @@ def upgrade():
         sa.Column("next_attempt_at", sa.DateTime, nullable=True),
         sa.Column("last_error", sa.Text, nullable=True),
         sa.Column("response_data", sa.JSON, nullable=True),
-        sa.Column("idempotency_key", sa.String(100), nullable=True, unique=True),
+        # NOT: unique kisitlamasi index uzerinden saglanir (asagida unique=True)
+        # Model ile birebir uyum icin sa.Column'da unique=True KOYMUYORUZ.
+        sa.Column("idempotency_key", sa.String(100), nullable=True),
         sa.Column("created_at", sa.DateTime, nullable=False),
         sa.Column("sent_at", sa.DateTime, nullable=True),
         sa.Column("created_by_user_id", sa.Integer,
@@ -55,7 +57,7 @@ def upgrade():
     op.create_index("ix_outbox_messages_message_type", "outbox_messages", ["message_type"])
     op.create_index("ix_outbox_messages_status", "outbox_messages", ["status"])
     op.create_index("ix_outbox_messages_next_attempt_at", "outbox_messages", ["next_attempt_at"])
-    op.create_index("ix_outbox_messages_idempotency_key", "outbox_messages", ["idempotency_key"])
+    op.create_index("ix_outbox_messages_idempotency_key", "outbox_messages", ["idempotency_key"], unique=True)
     op.create_index("ix_outbox_messages_created_by_user_id", "outbox_messages", ["created_by_user_id"])
     op.create_index("ix_outbox_status_next", "outbox_messages", ["status", "next_attempt_at"])
     op.create_index("ix_outbox_target_type", "outbox_messages", ["target", "message_type"])
