@@ -61,6 +61,11 @@ chmod 0644 /var/log/quayt-*.log
 mkdir -p /opt/quayt/backups
 chmod 0750 /opt/quayt/backups
 
+# === 6. Faz 16 — State dizini (UPDATE_PENDING + APPLY_STATUS + MAINTENANCE) ===
+# Host ile container ortak yer (docker-compose.yml bind mount).
+mkdir -p /var/lib/quayt
+chmod 0755 /var/lib/quayt
+
 log "OK — Cron setup tamamlandi"
 log "Aktif kurallar:"
 grep -v "^#" "${CRON_DST}" | grep -v "^$" | sed 's/^/  /'

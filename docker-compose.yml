@@ -47,6 +47,13 @@ services:
     volumes:
       # Saha hasar fotolari — container restart'ta kaybolmasin
       - quayt_uploads:/var/lib/quayt/uploads
+      # Faz 16 — Kontrollu Deploy: stage-update.sh host'ta /var/lib/quayt/'a
+      # UPDATE_PENDING.json yazar, app container'i bunu okur. Bind mount ile
+      # ortak dizin saglanir.
+      - /var/lib/quayt:/var/lib/quayt:rw
+      # Faz 15.4 — Backup: backup script /opt/quayt/backups'a yazar,
+      # /health/backup endpoint'i bu dizini okur (.last_success dosyasi)
+      - /opt/quayt/backups:/opt/quayt/backups:ro
     expose:
       - "8000"
     # ÖNEMLİ: ports kaldırıldı, sadece expose var.
