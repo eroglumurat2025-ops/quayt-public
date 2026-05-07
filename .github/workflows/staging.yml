@@ -1,0 +1,93 @@
+# Quayt - Staging Deploy (Faz 15.5)
+#
+# Manuel tetiklenir (workflow_dispatch). Production'i etkilemez.
+# 'staging' branch'i veya bu workflow'u manuel calistirarak staging'e deploy.
+#
+# Secrets gerekiyor:
+#   - STAGING_SSH_HOST
+#   - STAGING_SSH_USER
+#   - STAGING_SSH_KEY
+#
+# Eksikse: Repository -> Settings -> Secrets -> "New repository secret"
+
+name: Deploy Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed_demo:
+        description: "Demo veri yukle (staging temiz baslatilacaksa)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "true"
+          - "false"
+  push:
+    branches: [staging]
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        run: |
+          if [ -z "${{ secrets.STAGING_SSH_HOST }}" ]; then
+            echo "::warning::STAGING_SSH secrets ayarlanmamis. Manuel deploy gerekli."
+            echo "  Repository -> Settings -> Secrets:"
+            echo "    STAGING_SSH_HOST"
+            echo "    STAGING_SSH_USER"
+            echo "    STAGING_SSH_KEY"
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H ${{ secrets.STAGING_SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+          SEED_FLAG="${{ github.event.inputs.seed_demo }}"
+
+          ssh -o StrictHostKeyChecking=no \
+            ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }} \
+            "set -e && \
+             cd /opt/quayt-staging && \
+             git fetch --all && \
+             git checkout ${{ github.ref_name }} && \
+             git pull && \
+             docker compose -f docker-compose.staging.yml build app-staging && \
+             docker compose -f docker-compose.staging.yml up -d && \
+             sleep 10 && \
+             echo '[staging] Alembic migration uygulaniyor...' && \
+             docker compose -f docker-compose.staging.yml exec -T app-staging python -m app.cli alembic_upgrade && \
+             if [ '${SEED_FLAG}' = 'true' ]; then \
+                 echo '[staging] Demo veri yukleniyor...' && \
+                 docker compose -f docker-compose.staging.yml exec -T app-staging python -m app.cli seed_demo; \
+             fi && \
+             echo '[staging] Smoke test...' && \
+             docker compose -f docker-compose.staging.yml exec -T app-staging python -c \"import urllib.request, sys; r = urllib.request.urlopen('http://localhost:8000/health', timeout=5); sys.exit(0 if r.status == 200 else 1)\""
+
+          echo "STAGING DEPLOY OK"
+
+      - name: Smoke test (k6)
+        if: success()
+        continue-on-error: true
+        run: |
+          # k6 yuklu mu? CI runner'da default yok
+          if ! command -v k6 >/dev/null 2>&1; then
+            echo "k6 yuklu degil — smoke test atlandi"
+            exit 0
+          fi
+          k6 run \
+            -e BASE_URL=https://staging.tos.quayt.io \
+            scripts/load_test/smoke.js

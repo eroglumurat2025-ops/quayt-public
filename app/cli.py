@@ -286,6 +286,113 @@ def alembic_current():
     return 0
 
 
+def seed_demo():
+    """Faz 15.5 — Staging icin demo veri. Production'da CALISTIRMA."""
+    import os
+    env = os.environ.get("ENVIRONMENT", "").lower()
+    if env == "production":
+        print("HATA: seed_demo production'da calistirilamaz.")
+        print("ENVIRONMENT=staging veya development olmali.")
+        return 1
+
+    print("=" * 50)
+    print("Quayt — Staging Demo Veri (Faz 15.5)")
+    print("=" * 50)
+
+    _ensure_tables()
+    db = SessionLocal()
+    try:
+        from app.models import Customer, Vessel, Berth
+        from datetime import datetime
+
+        # 1. Demo admin (parola: demo1234)
+        existing = db.query(User).filter(
+            User.tenant_id == 1, User.kullanici_adi == "demo_admin"
+        ).first()
+        if not existing:
+            user = User(
+                tenant_id=1, kullanici_adi="demo_admin",
+                ad_soyad="Demo Admin", eposta="demo@quayt.local",
+                rol="admin", parola_hash=hash_password("demo1234"), aktif=True,
+            )
+            db.add(user)
+            print("  + demo_admin (parola: demo1234)")
+
+        # 2. Demo operator
+        existing = db.query(User).filter(
+            User.tenant_id == 1, User.kullanici_adi == "demo_op"
+        ).first()
+        if not existing:
+            user = User(
+                tenant_id=1, kullanici_adi="demo_op",
+                ad_soyad="Demo Operator", eposta="op@quayt.local",
+                rol="operator", parola_hash=hash_password("demo1234"), aktif=True,
+            )
+            db.add(user)
+            print("  + demo_op (parola: demo1234)")
+
+        # 3. Demo customers
+        for unvan, tip, vergi_no in [
+            ("Demo Acente A.S.", "acente", "1234567890"),
+            ("Demo Tasimacilik Ltd.", "1_sahis", "9876543210"),
+            ("Demo Ihracatci Ltd.", "3_sahis", "5555555555"),
+        ]:
+            existing = db.query(Customer).filter(
+                Customer.tenant_id == 1, Customer.vergi_no == vergi_no
+            ).first()
+            if not existing:
+                c = Customer(
+                    tenant_id=1, unvan=unvan, tip=tip, vergi_no=vergi_no,
+                    eposta=f"{vergi_no}@demo.local", aktif=True,
+                )
+                db.add(c)
+                print(f"  + Customer: {unvan}")
+
+        # 4. Demo vessels
+        for ad, imo, mmsi in [
+            ("DEMO STAR", "9876543", "271234567"),
+            ("DEMO PEARL", "9876544", "271234568"),
+            ("DEMO HORIZON", "9876545", "271234569"),
+        ]:
+            existing = db.query(Vessel).filter(Vessel.imo == imo).first()
+            if not existing:
+                v = Vessel(
+                    ad=ad, imo=imo, mmsi=mmsi, gemi_tipi="container",
+                    bayrak="TR", uzunluk_m=200.0, genislik_m=32.2,
+                )
+                db.add(v)
+                print(f"  + Vessel: {ad}")
+
+        # 5. Demo berths
+        for kod, ad, uzunluk in [("R1", "Rihtim 1", 250), ("R2", "Rihtim 2", 200)]:
+            existing = db.query(Berth).filter(
+                Berth.tenant_id == 1, Berth.kod == kod,
+            ).first()
+            if not existing:
+                b = Berth(
+                    tenant_id=1, kod=kod, ad=ad,
+                    uzunluk_m=uzunluk, derinlik_m=12.0, aktif=True,
+                )
+                db.add(b)
+                print(f"  + Berth: {kod} - {ad}")
+
+        db.commit()
+        print()
+        print("BASARILI: Demo veri yuklendi")
+        print()
+        print("Login: demo_admin / demo1234 (admin)")
+        print("Login: demo_op / demo1234 (operator)")
+        return 0
+    except Exception as e:
+        db.rollback()
+        print(f"HATA: {e}")
+        import traceback
+        traceback.print_exc()
+        return 1
+    finally:
+        db.close()
+
+
 COMMANDS = {
     "create_admin": create_admin,
     "list_users": list_users,
@@ -297,6 +404,8 @@ COMMANDS = {
     "alembic_upgrade": alembic_upgrade,
     "alembic_stamp_head": alembic_stamp_head,
     "alembic_current": alembic_current,
+    # Faz 15.5 — Staging seed
+    "seed_demo": seed_demo,
 }
 
 

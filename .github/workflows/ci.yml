@@ -154,6 +154,8 @@ jobs:
              echo "[deploy] Caddy reverse proxy reload (yeni app container IP)..." && \
              docker compose restart caddy 2>/dev/null || true && \
              sleep 3 && \
+             echo "[deploy] Cron job kurulumu (Faz 15.4 — backup + drill)..." && \
+             bash /opt/quayt/scripts/install-cron.sh 2>&1 | tail -10 || echo "[deploy] WARN: install-cron.sh failed, manuel kurulum gerekli" && \
              echo "[deploy] Smoke test (container icinden)..." && \
              docker compose ps app && \
              docker compose exec -T app python -c "import urllib.request, sys; r = urllib.request.urlopen(\"http://localhost:8000/health\", timeout=5); sys.exit(0 if r.status == 200 else 1)"'

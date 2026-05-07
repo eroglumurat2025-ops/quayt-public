@@ -22,13 +22,15 @@
 
 #### 🟦 Asama 1 — Production hardening (SIRADAKI)
 
-**Faz 15 — Performance + DR**
-- [ ] 15.1: Yuk testi (k6/Locust — 1000 escan, 10K konteyner)
-- [ ] 15.2: DB index audit + query optimization
-        (audit script hazir: scripts/db_index_audit.py — 28 FK + 8 hot filter eksik)
-- [ ] 15.3: Redis cache layer (hot path: dashboard, AIS son pozisyon)
-- [ ] 15.4: Backup otomasyonu + restore test
-- [ ] 15.5: Staging environment kur
+**Faz 15 — Performance + DR**  ✅ TAMAMLANDI (2026-05-08)
+- [x] 15.1: Yuk testi — k6 scripts (smoke/dashboard/stress) + bench.sh wrapper
+- [x] 15.2: DB index audit + 33 yeni index (28 FK + 5 hot filter; 3 stale temizlendi)
+- [x] 15.3: In-process cache layer (Redis-ready abstraction; dashboard 3 endpoint cache)
+- [x] 15.4: Backup verification + haftalik restore drill + cron auto-install + /health/backup
+- [x] 15.5: Staging environment + deploy workflow + .env.staging.example + seed_demo CLI
+
+**Bonus** (2026-05-08):
+- [x] Faz 7 tahakkuk pre-existing test failure fix (actual_arrival -> ata)
 
 **Faz 16 — Compliance**
 - [ ] 16.1: KVKK uyumluluk (data retention, anonimlestirme)

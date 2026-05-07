@@ -226,6 +226,89 @@ docker exec quayt_postgres psql -U quayt_user -d quayt -c "SELECT count(*) FROM 
 
 ---
 
+## 🏎 Performans / Yük Testi (Faz 15.1)
+
+### k6 ile yük testi
+3 senaryo `scripts/load_test/`:
+
+| Senaryo | Süre | VU | Amaç |
+|---|---|---|---|
+| `smoke.js` | 30 sn | 5 | Sanity — sistem ayakta mı? |
+| `dashboard.js` | 2 dk | 50 | Wallboard polling — cache hit + KPI latency |
+| `stress.js` | 7 dk | 10 → 500 | Kırılma noktası — kaca dayanır? |
+
+```bash
+# Lokal
+./scripts/load_test/bench.sh smoke
+
+# Staging (önerilen)
+./scripts/load_test/bench.sh dashboard https://staging.tos.quayt.io
+./scripts/load_test/bench.sh stress https://staging.tos.quayt.io --user admin --pass <staging-pass>
+```
+
+### Hedef SLO'lar
+- p(95) < 800ms (dashboard)
+- p(99) < 1500ms
+- error rate < %1
+- cache hit_rate > 0.8 (1 dk sonrası)
+
+### Sonuç yorumlama
+- **errors > %2**: Sentry + app log → root cause
+- **p(95) > hedef**: cache hit_rate düşük olabilir, DB index audit (`scripts/db_index_audit.py`)
+- **stress 200+ VU'da kırılma**: multi-worker veya horizontal scale gerekiyor (Faz 22.9)
+
+**ÖNEMLİ:** Stress test'i production'a değil, **staging'e** yap. Production kullanıcı tepkisini bozar.
+
+---
+
+## 🧪 Staging Environment (Faz 15.5)
+
+`docker-compose.staging.yml` — production'ın birebir kopyası:
+- Ayrı DB: `quayt_staging` (port 5433)
+- Ayrı uploads volume
+- Ayrı Caddy (port 8080/8443)
+- `SENTRY_ENVIRONMENT=staging` (production hatalarıyla karışmaz)
+- `OPENAPI_PUBLIC=true` (Swagger açık)
+
+### Staging kurulum (yeni sunucu / aynı sunucu farklı port)
+```bash
+ssh root@<staging-host>
+git clone https://github.com/eroglumurat2025-ops/quayt /opt/quayt-staging
+cd /opt/quayt-staging
+cp .env.example .env.staging
+nano .env.staging  # secrets, DOMAIN=staging.tos.quayt.io
+
+# Caddyfile.staging düzenle (tos.quayt.io yerine staging.tos.quayt.io)
+
+# Başlat
+docker compose -f docker-compose.staging.yml up -d --build
+
+# Migration
+docker compose -f docker-compose.staging.yml exec app-staging \
+    python -m app.cli alembic_upgrade
+
+# Seed data (demo verisi)
+docker compose -f docker-compose.staging.yml exec app-staging \
+    python -m app.cli seed_demo
+```
+
+### Staging deploy (CI ile)
+`main` branch'e push → production'a otomatik. **Staging için ayrı branch** veya manuel:
+```bash
+ssh root@<staging-host>
+cd /opt/quayt-staging && git pull
+docker compose -f docker-compose.staging.yml up -d --build
+```
+
+### Staging reset
+```bash
+docker compose -f docker-compose.staging.yml down -v   # data sil
+docker compose -f docker-compose.staging.yml up -d --build
+# migration + seed yeniden
+```
+
+---
+
 ## 📅 Bakım Pencereleri
 
 ### Önerilen
