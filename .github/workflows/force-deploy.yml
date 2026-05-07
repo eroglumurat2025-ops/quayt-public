@@ -17,11 +17,7 @@ name: Force Production Deploy
 
 on:
   workflow_dispatch:
-    inputs:
-      confirm:
-        description: "Onay: production'a direkt deploy yapacagim, kullanici kesintisi olabilir. Onayliyorum yazin."
-        required: true
-        type: string
+    # Manuel tetikleme — ekstra onay alanı yok. Run workflow tıklamak yeterli.
 
 jobs:
   force-deploy:
@@ -30,12 +26,6 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Onay kontrol
-        if: github.event.inputs.confirm != 'Onayliyorum'
-        run: |
-          echo "::error::Onay metni 'Onayliyorum' degil. Iptal edildi."
-          exit 1
-
       - name: Show what we will deploy
         run: |
           echo "=== Production'a deploy edilecek commit ==="
