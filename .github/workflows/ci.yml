@@ -19,10 +19,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Push'larda her run tamamlansin (queue olur), PR'larda yeni push eskisini iptal etsin
+# En son commit kazansin — eski queued run'lari iptal et.
+# Boylece "Canceling since a higher priority waiting request exists" mesaji
+# olmaz; sadece son commit'in run'u tam calisir.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
