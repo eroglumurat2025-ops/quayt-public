@@ -28,6 +28,20 @@ def test_health_backup_endpoint(client):
     assert "age_hours" in data
 
 
+def test_health_cache_endpoint(client):
+    """Cache health endpoint (Faz 15.3) — cache stats donmeli."""
+    response = client.get("/health/cache")
+    assert response.status_code == 200
+    data = response.json()
+    assert "backend" in data
+    assert "size" in data
+    assert "hits" in data
+    assert "misses" in data
+    assert "hit_rate" in data
+    # Test ortami: backend "in-process"
+    assert data["backend"] == "in-process"
+
+
 def test_login_page_public(client):
     """Login sayfası login olmadan açılabilmeli."""
     response = client.get("/login")

@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services.cache import cached, cache as _cache
 from app.models import (
     Calculation, Customer, Payment, Invoice,
     YardBlock, YardSlot, ContainerSlotAssignment,
@@ -28,10 +29,14 @@ router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 
 @router.get("/kpis")
+@cached(ttl=15, key_prefix="dashboard.kpis")
 def kpis(db: Session = Depends(get_db)) -> dict[str, Any]:
     """
     Wallboard ve dashboard icin KPI seti.
     Tek istekte hepsi (~20 sayim) — postgres icin sub-second.
+
+    Cache: 15 saniye TTL (Faz 15.3). Wallboard 5sn'de bir poll eder ama
+    KPI'lar saniyelik degisim gerektirmiyor — DB yukunu ~2/3 azaltir.
     """
     today = now_utc().date()
     today_start = datetime.combine(today, datetime.min.time())
@@ -173,8 +178,9 @@ def timeline(limit: int = 12, db: Session = Depends(get_db)):
 
 
 @router.get("/active-vessels")
+@cached(ttl=20, key_prefix="dashboard.active_vessels")
 def active_vessels(db: Session = Depends(get_db)):
-    """Aktif yanasma listesi."""
+    """Aktif yanasma listesi. Cache: 20s (Faz 15.3)."""
     rows = (
         db.query(BerthAllocation, Berth)
         .join(Berth, BerthAllocation.berth_id == Berth.id)
@@ -200,7 +206,9 @@ def active_vessels(db: Session = Depends(get_db)):
 
 
 @router.get("/incoming-vessels")
+@cached(ttl=30, key_prefix="dashboard.incoming_vessels")
 def incoming_vessels(db: Session = Depends(get_db), limit: int = 15):
+    # Cache: 30s — AIS pozisyonlari saniye saniye degismez, 30s yeterli
     """
     AIS takibinde olan, limana yaklasan gemiler.
     Operasyon paneli widget'i — yaklasma + demir + yanasma durumlarini

@@ -161,6 +161,7 @@ PUBLIC_PATHS = {
     "/health",
     "/health/ready",
     "/health/backup",              # Faz 15.4 — backup health check
+    "/health/cache",               # Faz 15.3 — cache stats
     "/favicon.ico",
 }
 PUBLIC_PREFIXES = (
@@ -513,6 +514,19 @@ def health_ready():
         )
     finally:
         db.close()
+
+
+@app.get("/health/cache")
+def health_cache():
+    """Cache saglik kontrolu (Faz 15.3) — hit rate, boyut, istatistikler.
+
+    Hit rate dusukse:
+      - TTL kisa olabilir (kullanici cache'le DB arasinda zigzag)
+      - Cache key'leri dogru olmayabilir (her istek farkli key)
+      - Cache invalidation cok agresif olabilir
+    """
+    from app.services.cache import cache as _c
+    return _c.stats()
 
 
 @app.get("/health/backup")
