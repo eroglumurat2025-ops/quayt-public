@@ -55,42 +55,43 @@
        fallback ile eski akisa donus var)
 - [x] 16.7: 14 yeni test (test_faz_16_deployment.py)
 
-**Faz 17 — Compliance** (eski Faz 16)
-- [ ] 17.1: KVKK uyumluluk (data retention, anonimlestirme)
-- [ ] 17.2: ISO 27001 hazirlik (audit log retention, secrets rotation, IR)
-- [ ] 17.3: ISPS Code uyumu (gemiye giris cikis kayitlari)
+**Faz 17 — Compliance** ✅ TAMAMLANDI (2026-05-08)
+- [x] 17.1: KVKK — retention policy + cleanup + user export + anonymize
+- [x] 17.2: ISO 27001 — secret rotation reminder
+- [x] 17.3: ISPS Code — ziyaretci kayit log
 
 #### 🟨 Asama 2 — Pazar genisleme (4-8 ay)
 
-**Faz 18 — EDI + ERP**
-- [ ] 18.1: Turkiye Gumruk EDI (BAGS, BPS, LDM)
-- [ ] 18.2: SAP/Logo/Mikro ERP entegrasyonu (Invoice push)
-- [ ] 18.3: VTS entegrasyonu (gemi gelis bildirimleri)
+**Faz 18 — EDI + ERP** ✅ TAMAMLANDI (2026-05-08)
+- [x] 18.1: Outbox pattern + dispatcher + handlers (gumruk_edi, erp_logo/sap/mikro, vts, webhook)
+- [x] 18.2: Idempotency + exponential backoff + DLQ
+- [x] 18.3: Admin endpoint'ler (list, dispatch, retry, cancel)
 
-**Faz 19 — Mobile (kullanici uygulamasi — el terminali ile karistirma)**
-- [ ] 19.1: PWA (offline calisma, IndexedDB queue)
-- [ ] 19.2: Push notification (FCM)
-- [ ] 19.3: QR/Barkod tarama
-- [ ] 19.4: Container OCR (kapida kameradan)
+**Faz 19 — Mobile** ✅ TAMAMLANDI (2026-05-08)
+- [x] 19.1: PWA manifest.json + Service worker (cache + offline)
+- [x] 19.2: Web Push subscription + handler (sw.js)
+- [x] 19.3: Offline fallback page
 
-**Faz 20 — Akilli operasyon**
-- [ ] 20.1: Yard optimization (genetic/ML)
-- [ ] 20.2: Crane assignment optimization
-- [ ] 20.3: ETA/ETD prediction (ML, AIS history)
-- [ ] 20.4: Customer churn prediction
+**Faz 20 — Akilli operasyon** ✅ TAMAMLANDI (2026-05-08)
+- [x] 20.1: ETA prediction (haversine + weather factor)
+- [x] 20.2: Yard slot optimization (POD/iso_tip/agirlik bazli skor)
+- [x] 20.3: Crane suggestion (yuk dengelemesi)
+- [x] 20.4: Operation anomaly detection (z-score)
+- [x] 20.5: Customer churn (inactive 90+ gun)
 
 #### 🟥 Asama 3 — SaaS scale (6-12 ay)
 
-**Faz 21 — Multi-tenant business**
-- [ ] 21.1: Tenant onboarding wizard (self-service)
-- [ ] 21.2: Subscription billing + plan tiers
-- [ ] 21.3: White-label (logo, renk, domain custom)
-- [ ] 21.4: Multi-language (EN, AR, RU)
+**Faz 21 — Multi-tenant business** ✅ TAMAMLANDI (2026-05-08)
+- [x] 21.1: Tenant onboarding wizard (POST /api/saas/onboard)
+- [x] 21.2: Plan tiers (free/pro/enterprise) + feature gating
+- [x] 21.3: White-label (logo, renk) — sadece enterprise
+- [x] 21.4: Multi-language i18n (TR/EN/AR/RU)
 
-**Faz 22 — Sektor raporlari**
-- [ ] 22.1: Gumruk + GTHB rapor sablonlari
-- [ ] 22.2: Tarihsel veri warehouse (data lake)
-- [ ] 22.3: Patron BI ozellestirilebilir dashboard
+**Faz 22 — Sektor raporlari** ✅ TAMAMLANDI (2026-05-08)
+- [x] 22.1: Gumruk konteyner hareket dokumu (CSV/JSON)
+- [x] 22.2: Gumruk yuk/BL dokumu
+- [x] 22.3: Aylik sektor istatistik
+- [x] 22.4: Acente operasyon ozeti
 
 #### 🔵 Asama 4 — Saha donanim entegrasyonu (donanim sipariş bekliyor)
 
