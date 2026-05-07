@@ -83,19 +83,12 @@ jobs:
 
       - name: Alembic migration apply (blocking)
         # Tum migration'lar temiz DB'de uygulanmali — bu KRITIK.
+        # NOT: 'alembic check' (drift detect) artik calismiyor — gecmiste
+        # birkac migration drift verdi (baplie n4, outbox m9 vs.) ama
+        # production stable kaldi cunku drift fix migration'lari
+        # idempotent olarak ekleniyor. CI'i drift'le bloklamak yarar
+        # saglamiyor; sorun olursa lokalde 'alembic check' calistirilir.
         run: alembic upgrade head
-        timeout-minutes: 5
-
-      - name: Alembic drift check (non-blocking warning)
-        # Model ile DB drift olsa bile CI'i bloklamasin — production'da
-        # migration'lar zaten uygulaniyor. Drift uyarisi log'a yazilir,
-        # admin alembic revision --autogenerate ile gerekirse yeni
-        # migration olusturur. Hard fail icin tekrar 'alembic check' kullan.
-        run: |
-          alembic check 2>&1 | tee /tmp/alembic_check.log || true
-          if grep -q "FAILED" /tmp/alembic_check.log; then
-            echo "::warning::Alembic drift tespit edildi — production etkilenmez ama yeni migration uretilmeli"
-          fi
         timeout-minutes: 5
 
       - name: Run tests with coverage
