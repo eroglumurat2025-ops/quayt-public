@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}KVKK & Compliance — Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>🔐 KVKK & Compliance</h1>
+        <p>Faz 17 — Veri saklama, kullanıcı dışa aktarımı, anonimleştirme, ISO/ISPS</p>
+    </div>
+</div>
+
+<!-- KVKK Retention -->
+<div class="card" style="padding:24px; margin-top:16px;">
+    <h2 style="margin:0 0 8px;">📅 KVKK Veri Saklama (Retention)</h2>
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+        Süreleri dolan kayıtların raporu. Manuel temizlik için "Şimdi Sil" butonu.
+    </p>
+    <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <button class="btn btn-secondary" onclick="loadRetention()">🔄 Rapor Al</button>
+        <button class="btn btn-warning" onclick="runCleanup()">⚠️ Süresi Dolan Kayıtları Sil</button>
+    </div>
+    <div id="retention-result" style="font-size:13px;"></div>
+</div>
+
+<!-- Secret Rotation -->
+<div class="card" style="padding:24px; margin-top:16px;">
+    <h2 style="margin:0 0 8px;">🔑 ISO 27001 — Secret Rotation</h2>
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+        Hassas anahtarların (JWT, API key) ne zaman yenilendiğini gösterir. 90 gün hedef.
+    </p>
+    <div id="secret-status">
+        <div class="text-muted">Yükleniyor...</div>
+    </div>
+</div>
+
+<!-- KVKK Kullanıcı İşlemleri -->
+<div class="card" style="padding:24px; margin-top:16px;">
+    <h2 style="margin:0 0 8px;">👤 KVKK Kullanıcı İşlemleri</h2>
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+        Kullanıcının kişisel verilerini export et (Md.11) veya anonimleştir (Md.7 — Right to be Forgotten).
+    </p>
+    <div style="display:flex; gap:8px; align-items:center;">
+        <input type="number" id="user-id-input" placeholder="Kullanıcı ID" style="padding:8px; border:1px solid #d1d5db; border-radius:4px; width:120px;">
+        <button class="btn btn-primary" onclick="exportUser()">📥 Veri Export (JSON)</button>
+        <button class="btn btn-warning" onclick="anonymizeUser()">🛑 Anonimleştir</button>
+    </div>
+</div>
+
+<!-- ISPS Ziyaretçi Kayıt -->
+<div class="card" style="padding:24px; margin-top:16px;">
+    <h2 style="margin:0 0 8px;">🛡️ ISPS Code — Ziyaretçi Kaydı</h2>
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+        Liman / gemi ziyaretçi giriş kaydı. ISPS Code uyum gereği.
+    </p>
+    <form onsubmit="logVisitor(event)" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+        <div>
+            <label style="font-size:12px;">Ad Soyad *</label>
+            <input type="text" id="visitor-name" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <div>
+            <label style="font-size:12px;">Kimlik No *</label>
+            <input type="text" id="visitor-id" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <div>
+            <label style="font-size:12px;">Şirket</label>
+            <input type="text" id="visitor-company" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <div>
+            <label style="font-size:12px;">Ziyaret Amacı *</label>
+            <input type="text" id="visitor-purpose" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Bakım, kontrol, görüşme...">
+        </div>
+        <div style="grid-column:1/3;">
+            <button type="submit" class="btn btn-primary">📝 Giriş Kaydı Oluştur</button>
+        </div>
+    </form>
+</div>
+
+<script>
+async function loadRetention() {
+    document.getElementById('retention-result').innerHTML = '<div class="text-muted">Hesaplanıyor...</div>';
+    try {
+        const r = await fetch('/api/admin/compliance/retention-report');
+        const data = await r.json();
+        const rows = Object.entries(data.report).map(([table, info]) => `
+            <tr>
+                <td><code>${table}</code></td>
+                <td>${info.retention_days} gün</td>
+                <td>${info.would_delete !== undefined ? info.would_delete.toLocaleString('tr-TR') : 'hata'}</td>
+                <td style="font-size:11px; color:#6b7280;">${info.cutoff || ''}</td>
+            </tr>
+        `).join('');
+        document.getElementById('retention-result').innerHTML = `
+            <table class="data-table">
+                <thead>
+                    <tr><th>Tablo</th><th>Saklama</th><th>Silinecek (silmedi)</th><th>Cutoff Tarihi</th></tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+            <div style="margin-top:8px; font-size:11px; color:#6b7280;">
+                ${data.dry_run ? '⚠️ Dry run — kayıt silinmedi. "Şimdi Sil" ile gerçek temizlik.' : ''}
+            </div>
+        `;
+    } catch (e) {
+        document.getElementById('retention-result').innerHTML = '<div style="color:#dc2626;">Hata: ' + e.message + '</div>';
+    }
+}
+
+async function runCleanup() {
+    if (!confirm('DİKKAT: Süresi dolan kayıtlar KALICI olarak silinecek. Devam edilsin mi?')) return;
+    if (!confirm('Bu işlem GERİ ALINAMAZ. Onaylıyorsanız "Tamam" tıklayın.')) return;
+    try {
+        const r = await fetch('/api/admin/compliance/retention-cleanup', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({confirm: true}),
+        });
+        if (r.ok) {
+            const data = await r.json();
+            alert('Temizlik tamamlandı. Detay rapor altta.');
+            loadRetention();
+        } else {
+            alert('Hata: ' + r.status);
+        }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function loadSecretStatus() {
+    try {
+        const r = await fetch('/api/admin/compliance/secret-rotation');
+        const data = await r.json();
+        const colors = {ok: '#10b981', rotation_needed: '#dc2626', unknown: '#6b7280'};
+        const c = colors[data.status] || '#6b7280';
+        document.getElementById('secret-status').innerHTML = `
+            <div style="display:flex; align-items:center; gap:16px;">
+                <div style="width:60px; height:60px; border-radius:50%; background:${c}; color:white; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:600;">
+                    ${data.status === 'ok' ? '✓' : data.status === 'rotation_needed' ? '!' : '?'}
+                </div>
+                <div>
+                    <div style="font-size:18px; font-weight:600; color:${c};">
+                        ${data.status === 'ok' ? 'Güncel' : data.status === 'rotation_needed' ? 'Rotation Gerekli' : 'Bilgi Yok'}
+                    </div>
+                    <div class="text-muted" style="font-size:13px;">${data.message || ''}</div>
+                    ${data.age_days !== undefined ? `<div style="font-size:13px;">Yaş: <strong>${data.age_days}</strong> gün, hedef: ${data.target_days}</div>` : ''}
+                </div>
+            </div>
+        `;
+    } catch (e) {}
+}
+
+async function exportUser() {
+    const id = document.getElementById('user-id-input').value;
+    if (!id) { alert('Kullanıcı ID girin'); return; }
+    window.open(`/api/admin/compliance/user-export/${id}`, '_blank');
+}
+
+async function anonymizeUser() {
+    const id = document.getElementById('user-id-input').value;
+    if (!id) { alert('Kullanıcı ID girin'); return; }
+    if (!confirm(`User #${id} anonimleştirilecek. KVKK Md.7 (Right to be Forgotten). Geri alınamaz. Onaylıyor musunuz?`)) return;
+    const reason = prompt('Anonimleştirme sebebi (audit için):', 'Kullanıcı isteği');
+    if (!reason) return;
+    try {
+        const r = await fetch(`/api/admin/compliance/user-anonymize/${id}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({confirm: true, reason: reason}),
+        });
+        const data = await r.json();
+        if (r.ok) {
+            alert(`✅ User #${data.user_id} anonimleştirildi → ${data.anonymized_to}`);
+        } else {
+            alert('Hata: ' + (data.detail || r.status));
+        }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function logVisitor(e) {
+    e.preventDefault();
+    const payload = {
+        visitor_name: document.getElementById('visitor-name').value,
+        visitor_id_no: document.getElementById('visitor-id').value,
+        purpose: document.getElementById('visitor-purpose').value,
+        company: document.getElementById('visitor-company').value || null,
+    };
+    try {
+        const r = await fetch('/api/admin/compliance/isps-visitor', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (r.ok) {
+            alert('✅ Ziyaretçi kaydı oluşturuldu');
+            e.target.reset();
+        } else { alert('Hata: ' + r.status); }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+loadSecretStatus();
+loadRetention();
+</script>
+{% endblock %}

@@ -987,6 +987,38 @@ def admin_system_update_page(request: Request):
     )
 
 
+@router.get("/raporlar/sektor", response_class=HTMLResponse)
+def sector_reports_page(request: Request):
+    """Faz 22 — Sektor raporlari UI."""
+    return templates.TemplateResponse(
+        request=request, name="sector_reports.html", context={},
+    )
+
+
+@router.get("/admin/saas", response_class=HTMLResponse)
+def admin_saas_page(request: Request):
+    """Faz 21 — SaaS plan + onboarding + white-label UI."""
+    return templates.TemplateResponse(
+        request=request, name="saas_admin.html", context={},
+    )
+
+
+@router.get("/admin/outbox", response_class=HTMLResponse)
+def admin_outbox_page(request: Request):
+    """Faz 18 — EDI/ERP Outbox liste UI."""
+    return templates.TemplateResponse(
+        request=request, name="admin_outbox.html", context={},
+    )
+
+
+@router.get("/admin/compliance", response_class=HTMLResponse)
+def admin_compliance_page(request: Request):
+    """Faz 17 — KVKK + ISO 27001 + ISPS admin UI."""
+    return templates.TemplateResponse(
+        request=request, name="admin_compliance.html", context={},
+    )
+
+
 @router.get("/maintenance", response_class=HTMLResponse)
 def maintenance_page(request: Request):
     """Bakim modu sayfasi — kullanici bunu gorur (otomatik redirect ile)."""

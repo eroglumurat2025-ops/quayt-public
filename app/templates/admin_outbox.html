@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Dış Sistem Mesajları (Outbox) — Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>📤 Dış Sistem Mesajları (Outbox)</h1>
+        <p>Faz 18 — EDI / ERP / VTS / Webhook gönderim kuyruğu</p>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button class="btn btn-secondary" onclick="loadStats()">🔄 Yenile</button>
+        <button class="btn btn-primary" onclick="triggerDispatch()">⚡ Manuel Çalıştır</button>
+    </div>
+</div>
+
+<!-- İstatistik kartları -->
+<div id="stats-grid" style="display:grid; grid-template-columns: repeat(5, 1fr); gap:12px; margin-top:16px;"></div>
+
+<!-- Filtre bar -->
+<div class="card" style="padding:16px; margin-top:24px;">
+    <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <label style="font-size:13px;">Durum:</label>
+        <select id="filter-status" onchange="loadMessages()" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <option value="">Hepsi</option>
+            <option value="pending">Bekliyor</option>
+            <option value="sending">Gönderiliyor</option>
+            <option value="sent">Gönderildi</option>
+            <option value="failed">Başarısız</option>
+            <option value="cancelled">İptal</option>
+        </select>
+        <label style="font-size:13px;">Hedef:</label>
+        <select id="filter-target" onchange="loadMessages()" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <option value="">Hepsi</option>
+            <option value="gumruk_edi">Gümrük EDI</option>
+            <option value="erp_logo">ERP Logo</option>
+            <option value="erp_sap">ERP SAP</option>
+            <option value="erp_mikro">ERP Mikro</option>
+            <option value="vts">VTS</option>
+            <option value="webhook">Webhook</option>
+        </select>
+    </div>
+</div>
+
+<!-- Mesaj listesi -->
+<div class="card" style="margin-top:16px; padding:0; overflow-x:auto;">
+    <table class="data-table" style="margin:0;">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Hedef</th>
+                <th>Tip</th>
+                <th>Durum</th>
+                <th>Retry</th>
+                <th>Tarih</th>
+                <th>Hata</th>
+                <th>Aksiyon</th>
+            </tr>
+        </thead>
+        <tbody id="msg-tbody">
+            <tr><td colspan="8" style="text-align:center; padding:32px; color:#6b7280;">Yükleniyor...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+const TARGET_LABELS = {
+    gumruk_edi: '🇹🇷 Gümrük EDI',
+    erp_logo: '📊 Logo',
+    erp_sap: '📊 SAP',
+    erp_mikro: '📊 Mikro',
+    vts: '🚢 VTS',
+    webhook: '🔗 Webhook',
+};
+const STATUS_LABELS = {
+    pending: '<span style="color:#f59e0b;">⏳ Bekliyor</span>',
+    sending: '<span style="color:#3b82f6;">📤 Gönderiliyor</span>',
+    sent: '<span style="color:#10b981;">✅ Gönderildi</span>',
+    failed: '<span style="color:#dc2626;">❌ Başarısız</span>',
+    cancelled: '<span style="color:#6b7280;">⛔ İptal</span>',
+};
+
+async function loadStats() {
+    try {
+        const r = await fetch('/api/admin/outbox/stats');
+        if (!r.ok) return;
+        const data = await r.json();
+        const grid = document.getElementById('stats-grid');
+        const counts = data.by_status || {};
+        const statuses = ['pending', 'sending', 'sent', 'failed', 'cancelled'];
+        grid.innerHTML = statuses.map(s => `
+            <div style="background:white; border:1px solid #e5e7eb; border-radius:8px; padding:16px; text-align:center;">
+                <div style="font-size:24px; font-weight:600;">${counts[s] || 0}</div>
+                <div style="font-size:12px; color:#6b7280; text-transform:uppercase;">${s}</div>
+            </div>
+        `).join('');
+    } catch (e) {}
+    loadMessages();
+}
+
+async function loadMessages() {
+    const status = document.getElementById('filter-status').value;
+    const target = document.getElementById('filter-target').value;
+    let url = '/api/admin/outbox?limit=50';
+    if (status) url += `&status=${status}`;
+    if (target) url += `&target=${target}`;
+    try {
+        const r = await fetch(url);
+        const rows = await r.json();
+        const tbody = document.getElementById('msg-tbody');
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:#6b7280;">Mesaj bulunamadı</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(m => `
+            <tr>
+                <td>#${m.id}</td>
+                <td>${TARGET_LABELS[m.target] || m.target}</td>
+                <td><code style="font-size:11px;">${m.message_type}</code></td>
+                <td>${STATUS_LABELS[m.status] || m.status}</td>
+                <td>${m.retry_count}/${m.max_retries}</td>
+                <td style="font-size:12px;">${m.created_at ? new Date(m.created_at).toLocaleString('tr-TR') : '-'}</td>
+                <td style="font-size:11px; max-width:200px; color:#dc2626; overflow:hidden; text-overflow:ellipsis;" title="${m.last_error || ''}">${m.last_error ? m.last_error.slice(0, 40) + '...' : '-'}</td>
+                <td>
+                    ${m.status === 'failed' ? `<button class="btn btn-sm" onclick="retryMsg(${m.id})">🔄 Retry</button>` : ''}
+                    ${m.status === 'pending' || m.status === 'failed' ? `<button class="btn btn-sm" onclick="cancelMsg(${m.id})">⛔</button>` : ''}
+                </td>
+            </tr>
+        `).join('');
+    } catch (e) {
+        document.getElementById('msg-tbody').innerHTML =
+            '<tr><td colspan="8" style="text-align:center; color:#dc2626;">Hata: ' + e.message + '</td></tr>';
+    }
+}
+
+async function retryMsg(id) {
+    if (!confirm('Mesaj #' + id + ' yeniden kuyruğa alınsın mı?')) return;
+    try {
+        const r = await fetch(`/api/admin/outbox/${id}/retry`, {method: 'POST'});
+        if (r.ok) loadStats(); else alert('Hata: ' + r.status);
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function cancelMsg(id) {
+    if (!confirm('Mesaj #' + id + ' iptal edilsin mi?')) return;
+    try {
+        const r = await fetch(`/api/admin/outbox/${id}/cancel`, {method: 'POST'});
+        if (r.ok) loadStats(); else alert('Hata: ' + r.status);
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function triggerDispatch() {
+    if (!confirm('Bekleyen mesajları şimdi gönder?')) return;
+    try {
+        const r = await fetch('/api/admin/outbox/dispatch', {method: 'POST'});
+        if (r.ok) {
+            const data = await r.json();
+            alert(`Dispatch tamam:\n• Seçilen: ${data.selected}\n• Gönderildi: ${data.sent}\n• Tekrar denenecek: ${data.retried}\n• Başarısız: ${data.failed}`);
+            loadStats();
+        }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+loadStats();
+setInterval(loadStats, 30000);  // 30sn'de bir yenile
+</script>
+{% endblock %}

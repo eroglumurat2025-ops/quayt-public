@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Sektör Raporları — Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>📊 Sektör Raporları</h1>
+        <p>Gümrük, sektör istatistik, acente özet — Faz 22</p>
+    </div>
+</div>
+
+<!-- Hazır şablonlar grid -->
+<div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap:16px; margin-top:16px;">
+
+    <!-- Gümrük Konteyner Hareket -->
+    <div class="card" style="padding:20px;">
+        <div style="font-size:32px; margin-bottom:8px;">📋</div>
+        <h3 style="margin:0 0 4px;">Gümrük — Konteyner Hareket</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+            Tarih aralığında gate-in / gate-out kayıtları + konteyner detay
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px;">
+            <input type="date" id="gk-baslangic" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <span>→</span>
+            <input type="date" id="gk-bitis" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="btn btn-secondary" onclick="downloadReport('gumruk-konteyner', 'gk', 'json')">JSON</button>
+            <button class="btn btn-primary" onclick="downloadReport('gumruk-konteyner', 'gk', 'csv')">📥 CSV</button>
+        </div>
+    </div>
+
+    <!-- Gümrük Yük/BL -->
+    <div class="card" style="padding:20px;">
+        <div style="font-size:32px; margin-bottom:8px;">📦</div>
+        <h3 style="margin:0 0 4px;">Gümrük — Yük / BL Dökümü</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+            BL bazlı yük + manifesto + yükleyici/alıcı
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px;">
+            <input type="date" id="gy-baslangic" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <span>→</span>
+            <input type="date" id="gy-bitis" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="btn btn-secondary" onclick="downloadReport('gumruk-yuk', 'gy', 'json')">JSON</button>
+            <button class="btn btn-primary" onclick="downloadReport('gumruk-yuk', 'gy', 'csv')">📥 CSV</button>
+        </div>
+    </div>
+
+    <!-- Aylık Sektör İstatistik -->
+    <div class="card" style="padding:20px;">
+        <div style="font-size:32px; margin-bottom:8px;">📈</div>
+        <h3 style="margin:0 0 4px;">Sektör — Aylık İstatistik</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+            Sefer + gate + tahakkuk aylık sayım
+        </p>
+        <div style="display:flex; gap:8px; align-items:center; font-size:13px;">
+            <select id="sa-yil" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;"></select>
+            <select id="sa-ay" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+                <option value="1">Ocak</option><option value="2">Şubat</option>
+                <option value="3">Mart</option><option value="4">Nisan</option>
+                <option value="5">Mayıs</option><option value="6">Haziran</option>
+                <option value="7">Temmuz</option><option value="8">Ağustos</option>
+                <option value="9">Eylül</option><option value="10">Ekim</option>
+                <option value="11">Kasım</option><option value="12">Aralık</option>
+            </select>
+        </div>
+        <div style="margin-top:12px;">
+            <button class="btn btn-primary" onclick="loadAylikIstatistik()">📊 Hesapla</button>
+        </div>
+        <div id="aylik-result" style="margin-top:16px; font-size:13px;"></div>
+    </div>
+
+    <!-- Acente Özet -->
+    <div class="card" style="padding:20px;">
+        <div style="font-size:32px; margin-bottom:8px;">🏢</div>
+        <h3 style="margin:0 0 4px;">Acente — Operasyon Özeti</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+            Acente bazlı tahakkuk + fatura sayım
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px;">
+            <input type="date" id="ac-baslangic" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <span>→</span>
+            <input type="date" id="ac-bitis" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+            <button class="btn btn-secondary" onclick="downloadReport('acente-summary', 'ac', 'json')">JSON</button>
+            <button class="btn btn-primary" onclick="downloadReport('acente-summary', 'ac', 'csv')">📥 CSV</button>
+        </div>
+    </div>
+</div>
+
+<!-- Aylık istatistik tablosu (dinamik) -->
+<div id="aylik-detay-card" class="card" style="margin-top:24px; padding:24px; display:none;">
+    <h3 id="aylik-detay-title" style="margin:0 0 16px;">Aylık İstatistik</h3>
+    <table class="data-table">
+        <tbody id="aylik-detay-body"></tbody>
+    </table>
+</div>
+
+<script>
+// Default tarih: bu ay
+(function initDates() {
+    const now = new Date();
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    const fmt = d => d.toISOString().slice(0, 10);
+    ['gk', 'gy', 'ac'].forEach(prefix => {
+        document.getElementById(`${prefix}-baslangic`).value = fmt(firstDay);
+        document.getElementById(`${prefix}-bitis`).value = fmt(lastDay);
+    });
+
+    // Yıl seçici
+    const yilSelect = document.getElementById('sa-yil');
+    const currentYear = now.getFullYear();
+    for (let y = currentYear; y >= currentYear - 4; y--) {
+        const opt = document.createElement('option');
+        opt.value = y; opt.textContent = y;
+        if (y === currentYear) opt.selected = true;
+        yilSelect.appendChild(opt);
+    }
+    document.getElementById('sa-ay').value = now.getMonth() + 1;
+})();
+
+async function downloadReport(template, prefix, format) {
+    const baslangic = document.getElementById(`${prefix}-baslangic`).value;
+    const bitis = document.getElementById(`${prefix}-bitis`).value;
+    if (!baslangic || !bitis) {
+        alert('Tarih aralığı seçin');
+        return;
+    }
+    const url = `/api/sector-reports/${template}?baslangic=${baslangic}&bitis=${bitis}&format=${format}`;
+    if (format === 'csv') {
+        // Direct download
+        window.location.href = url;
+    } else {
+        // JSON view in new tab
+        window.open(url, '_blank');
+    }
+}
+
+async function loadAylikIstatistik() {
+    const yil = document.getElementById('sa-yil').value;
+    const ay = document.getElementById('sa-ay').value;
+    try {
+        const r = await fetch(`/api/sector-reports/sektor-aylik?yil=${yil}&ay=${ay}`);
+        if (!r.ok) {
+            alert('Hata: ' + r.status);
+            return;
+        }
+        const data = await r.json();
+        renderAylik(data);
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
+
+function renderAylik(data) {
+    const card = document.getElementById('aylik-detay-card');
+    card.style.display = 'block';
+    document.getElementById('aylik-detay-title').textContent =
+        `📈 Aylık İstatistik — ${data.donem.yil}/${String(data.donem.ay).padStart(2, '0')}`;
+
+    const body = document.getElementById('aylik-detay-body');
+    const fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
+    body.innerHTML = `
+        <tr><th style="width:300px;">Sefer Sayısı</th><td>${fmt(data.sefer_sayisi)}</td></tr>
+        <tr><th>Konteyner Hareket Sayısı</th><td>${fmt(data.konteyner_hareket_sayisi)}</td></tr>
+        <tr><th>Gate-In Sayısı</th><td>${fmt(data.gate_in_sayisi)}</td></tr>
+        <tr><th>Gate-Out Sayısı</th><td>${fmt(data.gate_out_sayisi)}</td></tr>
+        <tr><th>Toplam Tahakkuk (USD)</th><td>$${fmt(data.toplam_tahakkuk_usd.toFixed(2))}</td></tr>
+    `;
+    card.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+</script>
+{% endblock %}

@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Plan & Tenant — Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>💼 Plan & Tenant Yönetimi</h1>
+        <p>Faz 21 — Plan tier, white-label, onboarding, dil ayarları</p>
+    </div>
+</div>
+
+<!-- Mevcut Plan -->
+<div class="card" style="padding:24px; margin-top:16px;">
+    <h2 style="margin:0 0 16px;">📦 Mevcut Plan</h2>
+    <div id="my-plan-content">
+        <div class="text-muted">Yükleniyor...</div>
+    </div>
+</div>
+
+<!-- Tüm Planlar (Pricing) -->
+<div class="card" style="padding:24px; margin-top:24px;">
+    <h2 style="margin:0 0 16px;">💵 Plan Karşılaştırma</h2>
+    <div id="plans-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:16px;"></div>
+</div>
+
+<!-- White-label (sadece enterprise) -->
+<div class="card" style="padding:24px; margin-top:24px;" id="white-label-card">
+    <h2 style="margin:0 0 8px;">🎨 White-Label (Enterprise)</h2>
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+        Logo + ana renk özelleştir. Sadece enterprise plan'da aktif.
+    </p>
+    <div id="wl-form-area"></div>
+</div>
+
+<!-- Yeni Tenant Onboarding -->
+<div class="card" style="padding:24px; margin-top:24px;">
+    <h2 style="margin:0 0 8px;">➕ Yeni Tenant Ekle (Onboarding Wizard)</h2>
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+        Yeni liman/firma için tenant + admin kullanıcı tek formda oluştur.
+    </p>
+    <button class="btn btn-primary" onclick="openOnboarding()">+ Yeni Tenant Oluştur</button>
+</div>
+
+<!-- Onboarding Modal -->
+<div id="onboarding-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; padding:32px;">
+    <div style="max-width:600px; margin:0 auto; background:white; border-radius:8px; padding:32px;">
+        <h3 style="margin:0 0 16px;">Yeni Tenant Oluştur</h3>
+        <form id="onboarding-form" onsubmit="submitOnboarding(event)">
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:13px; margin-bottom:4px;">Tenant Slug (URL'de — sadece harf/rakam/tire)</label>
+                <input type="text" id="ob-slug" pattern="[a-z0-9-]+" minlength="3" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="ornek-liman">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:13px; margin-bottom:4px;">Tenant Adı (görünür)</label>
+                <input type="text" id="ob-ad" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Örnek Limanı A.Ş.">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:13px; margin-bottom:4px;">Plan</label>
+                <select id="ob-plan" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+                    <option value="free">Free (30 gün trial)</option>
+                    <option value="pro">Pro (4.900 TL/ay)</option>
+                    <option value="enterprise">Enterprise (özel teklif)</option>
+                </select>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:13px; margin-bottom:4px;">İletişim E-posta</label>
+                <input type="email" id="ob-eposta" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+            </div>
+            <hr style="margin:20px 0;">
+            <h4>İlk Admin Kullanıcı</h4>
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:13px; margin-bottom:4px;">Kullanıcı Adı</label>
+                <input type="text" id="ob-user" required minlength="3" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:13px; margin-bottom:4px;">Parola (en az 8 karakter)</label>
+                <input type="password" id="ob-pass" required minlength="8" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="display:block; font-size:13px; margin-bottom:4px;">Ad Soyad (opsiyonel)</label>
+                <input type="text" id="ob-adsoyad" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeOnboarding()">İptal</button>
+                <button type="submit" class="btn btn-primary">Oluştur</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let myPlan = null;
+
+async function loadMyPlan() {
+    try {
+        const r = await fetch('/api/saas/my-plan');
+        if (!r.ok) {
+            document.getElementById('my-plan-content').innerHTML =
+                '<div style="color:#dc2626;">Plan bilgisi alınamadı: ' + r.status + '</div>';
+            return;
+        }
+        const data = await r.json();
+        myPlan = data;
+        renderMyPlan(data);
+        renderWhiteLabel(data);
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function renderMyPlan(data) {
+    const planEmoji = {free: '🆓', pro: '⚡', enterprise: '🏆'};
+    const f = data.features || {};
+    const fmtUnlim = (v) => v === -1 ? '∞' : v;
+
+    document.getElementById('my-plan-content').innerHTML = `
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:16px;">
+            <div style="font-size:48px;">${planEmoji[data.plan] || '📦'}</div>
+            <div>
+                <div style="font-size:24px; font-weight:600;">${data.plan_name}</div>
+                <div class="text-muted">${data.tenant_name} (#${data.tenant_id})</div>
+                ${data.trial_bitis ? `<div style="font-size:12px; color:#f59e0b;">Trial bitiş: ${new Date(data.trial_bitis).toLocaleDateString('tr-TR')}</div>` : ''}
+            </div>
+        </div>
+        <table class="data-table" style="font-size:13px;">
+            <tbody>
+                <tr><th>Maks Kullanıcı</th><td>${fmtUnlim(f.max_users)}</td></tr>
+                <tr><th>Maks Kayıt</th><td>${fmtUnlim(f.max_records)}</td></tr>
+                <tr><th>AI Önerileri</th><td>${f.ai_predictions ? '✅' : '❌'}</td></tr>
+                <tr><th>EDI / ERP Outbox</th><td>${f.edi_erp_outbox ? '✅' : '❌'}</td></tr>
+                <tr><th>Gelişmiş Raporlar</th><td>${f.advanced_reports ? '✅' : '❌'}</td></tr>
+                <tr><th>White-Label</th><td>${f.white_label ? '✅' : '❌'}</td></tr>
+                <tr><th>Push Bildirim</th><td>${f.push_notifications ? '✅' : '❌'}</td></tr>
+                <tr><th>API Erişim</th><td>${f.api_access ? '✅' : '❌'}</td></tr>
+                <tr><th>Destek</th><td>${f.support}</td></tr>
+            </tbody>
+        </table>
+    `;
+}
+
+function renderWhiteLabel(myData) {
+    const enterprise = myData.features && myData.features.white_label;
+    const area = document.getElementById('wl-form-area');
+    if (!enterprise) {
+        area.innerHTML = `
+            <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:6px; padding:12px; font-size:13px;">
+                ⚠️ White-label sadece <strong>Enterprise</strong> plan'da kullanılabilir. Pro plan'a geç ya da enterprise teklifi al.
+            </div>
+        `;
+        return;
+    }
+    const branding = myData.branding || {};
+    area.innerHTML = `
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:13px; margin-bottom:4px;">Logo URL</label>
+            <input type="url" id="wl-logo" value="${branding.logo_url || ''}" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="https://...">
+        </div>
+        <div style="margin-bottom:12px;">
+            <label style="display:block; font-size:13px; margin-bottom:4px;">Ana Renk (#hex)</label>
+            <input type="color" id="wl-color" value="${branding.primary_color || '#1e40af'}" style="width:120px; height:40px; padding:4px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <button class="btn btn-primary" onclick="saveWhiteLabel()">Kaydet</button>
+    `;
+}
+
+async function saveWhiteLabel() {
+    const logo = document.getElementById('wl-logo').value;
+    const color = document.getElementById('wl-color').value;
+    try {
+        const r = await fetch(`/api/saas/tenants/${myPlan.tenant_id}/white-label`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({logo_url: logo || null, primary_color: color}),
+        });
+        if (r.ok) {
+            alert('Kaydedildi');
+            loadMyPlan();
+        } else {
+            const err = await r.json();
+            alert('Hata: ' + (err.detail || r.status));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
+
+async function loadAllPlans() {
+    try {
+        const r = await fetch('/api/saas/plans');
+        const data = await r.json();
+        const grid = document.getElementById('plans-grid');
+        const planEmoji = {free: '🆓', pro: '⚡', enterprise: '🏆'};
+        const planColor = {free: '#6b7280', pro: '#1e40af', enterprise: '#7c3aed'};
+
+        grid.innerHTML = Object.entries(data).map(([planKey, info]) => {
+            const f = info.features;
+            const p = info.pricing;
+            const fiyat = p.monthly_try === 0 ? 'Ücretsiz' :
+                          p.monthly_try === null ? 'Özel teklif' :
+                          `${p.monthly_try.toLocaleString('tr-TR')} TL/ay`;
+            const features = [
+                `${f.max_users === -1 ? '∞' : f.max_users} kullanıcı`,
+                `${f.max_records === -1 ? 'Sınırsız' : f.max_records.toLocaleString('tr-TR')} kayıt`,
+                f.ai_predictions ? '✅ AI' : '❌ AI',
+                f.edi_erp_outbox ? '✅ EDI/ERP' : '❌ EDI/ERP',
+                f.white_label ? '✅ White-label' : '❌ White-label',
+                f.push_notifications ? '✅ Push' : '❌ Push',
+                f.api_access ? '✅ API' : '❌ API',
+                `Destek: ${f.support}`,
+            ];
+            const isCurrent = myPlan && myPlan.plan === planKey;
+            return `
+                <div style="border:2px solid ${isCurrent ? planColor[planKey] : '#e5e7eb'}; border-radius:8px; padding:20px; ${isCurrent ? 'background:#f9fafb;' : ''}">
+                    ${isCurrent ? '<div style="display:inline-block; background:'+planColor[planKey]+'; color:white; font-size:11px; padding:2px 8px; border-radius:10px; margin-bottom:8px;">MEVCUT</div>' : ''}
+                    <div style="font-size:32px; margin-bottom:4px;">${planEmoji[planKey]}</div>
+                    <h3 style="margin:0 0 8px; text-transform:uppercase;">${planKey}</h3>
+                    <div style="font-size:24px; font-weight:600; color:${planColor[planKey]}; margin-bottom:16px;">${fiyat}</div>
+                    <ul style="font-size:13px; padding:0; list-style:none; margin:0;">
+                        ${features.map(f => `<li style="padding:4px 0; border-bottom:1px solid #f3f4f6;">${f}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }).join('');
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function openOnboarding() {
+    document.getElementById('onboarding-modal').style.display = 'block';
+}
+function closeOnboarding() {
+    document.getElementById('onboarding-modal').style.display = 'none';
+}
+
+async function submitOnboarding(e) {
+    e.preventDefault();
+    const payload = {
+        tenant_slug: document.getElementById('ob-slug').value,
+        tenant_ad: document.getElementById('ob-ad').value,
+        plan: document.getElementById('ob-plan').value,
+        iletisim_eposta: document.getElementById('ob-eposta').value,
+        admin_kullanici_adi: document.getElementById('ob-user').value,
+        admin_parola: document.getElementById('ob-pass').value,
+        admin_ad_soyad: document.getElementById('ob-adsoyad').value || null,
+    };
+    try {
+        const r = await fetch('/api/saas/onboard', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (r.ok) {
+            const data = await r.json();
+            alert(`✅ Tenant oluşturuldu!\n\nID: ${data.tenant_id}\nSlug: ${data.tenant_slug}\nAdmin: ${data.admin_kullanici_adi}`);
+            closeOnboarding();
+            document.getElementById('onboarding-form').reset();
+        } else {
+            const err = await r.json();
+            alert('Hata: ' + (err.detail || r.status));
+        }
+    } catch (e) {
+        alert('Hata: ' + e.message);
+    }
+}
+
+loadMyPlan();
+loadAllPlans();
+</script>
+{% endblock %}
