@@ -45,6 +45,7 @@ from app.models.master_data import YukCinsi, PaketlemeTipi
 from app.models.posta_bekleme import PostaBekleme
 from app.models.load_list import LoadList
 from app.models.outbox import OutboxMessage
+from app.models.push_subscription import PushSubscription
 
 __all__ = [
     # Vessels
@@ -112,4 +113,6 @@ __all__ = [
     "LoadList",
     # Faz 18 — EDI/ERP outbox
     "OutboxMessage",
+    # Faz 19 — PWA Web Push
+    "PushSubscription",
 ]

@@ -1,0 +1,45 @@
+{
+    "name": "Quayt — Liman Operasyon Yonetimi",
+    "short_name": "Quayt",
+    "description": "Liman terminali operasyonel yonetim sistemi (TOS)",
+    "lang": "tr",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#1e3a8a",
+    "theme_color": "#1e40af",
+    "icons": [
+        {
+            "src": "/static/img/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/img/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": ["business", "productivity", "utilities"],
+    "shortcuts": [
+        {
+            "name": "Dashboard",
+            "url": "/dashboard",
+            "icons": [{"src": "/static/img/icon-192.png", "sizes": "192x192"}]
+        },
+        {
+            "name": "El Terminali",
+            "url": "/el-terminali",
+            "icons": [{"src": "/static/img/icon-192.png", "sizes": "192x192"}]
+        },
+        {
+            "name": "Gate",
+            "url": "/gate",
+            "icons": [{"src": "/static/img/icon-192.png", "sizes": "192x192"}]
+        }
+    ],
+    "prefer_related_applications": false
+}

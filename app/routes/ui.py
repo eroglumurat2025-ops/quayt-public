@@ -952,6 +952,32 @@ def vardiya_yonetimi_page(request: Request):
     return templates.TemplateResponse(request=request, name="puantor.html", context={})
 
 
+# Faz 19 — PWA service worker (root scope icin /sw.js'ten serve)
+@router.get("/sw.js")
+def service_worker():
+    """Service worker — root scope icin / yolundan serve edilir."""
+    from fastapi.responses import FileResponse
+    import os
+    sw_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "static", "sw.js",
+    )
+    return FileResponse(
+        sw_path,
+        media_type="application/javascript",
+        headers={
+            "Cache-Control": "no-cache, must-revalidate",
+            "Service-Worker-Allowed": "/",
+        },
+    )
+
+
+@router.get("/offline", response_class=HTMLResponse)
+def offline_page(request: Request):
+    """PWA offline fallback sayfasi."""
+    return templates.TemplateResponse(request=request, name="offline.html", context={})
+
+
 # Faz 16 — Kontrollu Deploy
 @router.get("/admin/system-update", response_class=HTMLResponse)
 def admin_system_update_page(request: Request):
