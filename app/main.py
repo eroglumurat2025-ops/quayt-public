@@ -139,6 +139,7 @@ from app.routes import compliance as compliance_routes
 from app.routes import outbox as outbox_routes
 from app.routes import push as push_routes
 from app.routes import ai_predictions as ai_predictions_routes
+from app.routes import saas_admin as saas_admin_routes
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -524,6 +525,7 @@ app.include_router(compliance_routes.router)
 app.include_router(outbox_routes.router)
 app.include_router(push_routes.router)
 app.include_router(ai_predictions_routes.router)
+app.include_router(saas_admin_routes.router)
 
 
 @app.get("/health")
