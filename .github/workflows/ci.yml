@@ -55,6 +55,15 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      - name: Show commit info
+        # Hangi commit'in CI run'u oldugu log'da gozuksun (debug)
+        run: |
+          echo "=== CI run for commit: ${{ github.sha }} ==="
+          git log -1 --pretty=format:"%h %s%n%b" || true
+          echo ""
+          echo "=== Migration head ==="
+          ls alembic/versions/ | tail -5
+
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
