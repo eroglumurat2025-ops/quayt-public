@@ -118,20 +118,28 @@ jobs:
           retention-days: 14
 
 
-  # Production'a otomatik deploy (main'e push'larda)
+  # Production'a STAGE — Faz 16 Kontrollu Deploy
+  #
+  # ESKI AKIS: push -> test -> auto deploy + restart (kullanici kesinti yasar)
+  # YENI AKIS: push -> test -> stage (sadece git fetch + UPDATE_PENDING.json)
+  #            -> Admin UI bildirim -> Admin onayi -> apply (kontrollu kisa bakim)
+  #
+  # Stage adimi PRODUCTION'I CALISTIRMAZ — sadece yeni surumu hazirlar.
+  # Admin /admin/system-update sayfasindan onaylayinca apply tetiklenir.
+  #
   # SSH_HOST, SSH_USER, SSH_KEY secrets ayarlanmali.
-  deploy:
-    name: Deploy production
+  stage:
+    name: Stage update (production)
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
 
     steps:
-      - name: Deploy via SSH
+      - name: Stage via SSH (Faz 16)
         run: |
           if [ -z "${{ secrets.SSH_HOST }}" ]; then
-            echo "::warning::SSH secrets ayarlanmamis. Manuel deploy gerekli."
+            echo "::warning::SSH secrets ayarlanmamis. Manuel stage gerekli."
             echo "Repository -> Settings -> Secrets -> SSH_HOST, SSH_USER, SSH_KEY ekleyin."
             exit 0
           fi
@@ -141,23 +149,27 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
 
+          # SSH'da sadece STAGE — apply admin UI'dan tetiklenecek.
+          # NOT: Repo'da scripts/stage-update.sh degisikligi varsa, eski versiyon
+          # calismaya devam eder. Yeni stage-update.sh ilk apply'dan sonra aktif olur.
+          # Bu ilk gecis icin: ilk deploy normal SSH push (eski akis) ile yapildi,
+          # bundan sonra her stage apply oncesi git fetch yapacak.
           ssh -o StrictHostKeyChecking=no \
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
             'set -e && \
              cd /opt/quayt && \
-             git pull origin main && \
-             docker compose build app && \
-             docker compose up -d app && \
-             sleep 8 && \
-             echo "[deploy] Alembic migration uygulaniyor..." && \
-             docker compose exec -T app python -m app.cli alembic_upgrade && \
-             echo "[deploy] Caddy reverse proxy reload (yeni app container IP)..." && \
-             docker compose restart caddy 2>/dev/null || true && \
-             sleep 3 && \
-             echo "[deploy] Cron job kurulumu (Faz 15.4 — backup + drill)..." && \
-             bash /opt/quayt/scripts/install-cron.sh 2>&1 | tail -10 || echo "[deploy] WARN: install-cron.sh failed, manuel kurulum gerekli" && \
-             echo "[deploy] Smoke test (container icinden)..." && \
-             docker compose ps app && \
-             docker compose exec -T app python -c "import urllib.request, sys; r = urllib.request.urlopen(\"http://localhost:8000/health\", timeout=5); sys.exit(0 if r.status == 200 else 1)"'
+             if [ -f scripts/stage-update.sh ]; then \
+                 echo "[CI] stage-update.sh calistiriliyor..."; \
+                 bash scripts/stage-update.sh; \
+             else \
+                 echo "[CI] stage-update.sh henuz yok — ilk deploy old-style yapiliyor..."; \
+                 git pull origin main && \
+                 docker compose build app && \
+                 docker compose up -d app && \
+                 sleep 8 && \
+                 docker compose exec -T app python -m app.cli alembic_upgrade && \
+                 docker compose restart caddy 2>/dev/null || true && \
+                 if [ -x scripts/install-cron.sh ]; then bash scripts/install-cron.sh 2>&1 | tail -5; fi; \
+             fi'
 
-          echo "DEPLOY OK"
+          echo "STAGE OK — Admin /admin/system-update sayfasinda bildirim gorulecek"

@@ -952,6 +952,29 @@ def vardiya_yonetimi_page(request: Request):
     return templates.TemplateResponse(request=request, name="puantor.html", context={})
 
 
+# Faz 16 — Kontrollu Deploy
+@router.get("/admin/system-update", response_class=HTMLResponse)
+def admin_system_update_page(request: Request):
+    """Admin: bekleyen sistem guncellemesi + apply UI."""
+    return templates.TemplateResponse(
+        request=request, name="admin_system_update.html", context={},
+    )
+
+
+@router.get("/maintenance", response_class=HTMLResponse)
+def maintenance_page(request: Request):
+    """Bakim modu sayfasi — kullanici bunu gorur (otomatik redirect ile)."""
+    from app.services.maintenance import get_maintenance_info
+    info = get_maintenance_info() or {}
+    return templates.TemplateResponse(
+        request=request, name="maintenance.html",
+        context={
+            "reason": info.get("reason", "Sistem guncellemesi yapiliyor"),
+            "eta_seconds": int(info.get("remaining_seconds", info.get("eta_seconds", 30))),
+        },
+    )
+
+
 # Sprint 16 Faz IV — Konteyner sorgu + raporlar
 @router.get("/konteyner-sorgu", response_class=HTMLResponse)
 def konteyner_sorgu_page(request: Request):

@@ -2,24 +2,51 @@
 
 > Operasyon ekibi için: deployment, backup, restore, incident response.
 
-## 🚀 Deployment
+## 🚀 Deployment — Kontrollü Deploy (Faz 16)
 
-### Otomatik (GitHub Actions)
-`main` branch'e push → CI test geçer → SSH ile production'a auto-deploy.
+### Yeni akış (admin onayı gerektirir)
+```
+push -> CI test -> CI stage (sadece git fetch + UPDATE_PENDING.json yazar)
+                -> Admin sisteme login -> 🔄 Güncelleme var bildirimi
+                -> /admin/system-update sayfasında onay
+                -> Apply (15-45 sn bakım)
+                -> Sistem yeni sürümle açılır
+```
 
-**Secrets**: Repository Settings → Secrets:
+**Avantaj:** Kullanıcılar üzerine düşünülmüş kısa duruş yaşar (15-45 sn), beklenmedik kesinti yok.
+
+**Secrets** (CI için):
 - `SSH_HOST=206.81.27.66`
 - `SSH_USER=root`
 - `SSH_KEY=<private SSH key>`
 
-### Manuel
+### Stage (CI tetikler — manuel de yapılabilir)
 ```bash
 ssh root@206.81.27.66
-cd /opt/quayt
-git pull origin main
-docker compose build app
-docker compose up -d app
-docker compose logs app --tail=30
+/opt/quayt/scripts/stage-update.sh
+# Bu sadece git fetch + UPDATE_PENDING.json oluşturur, sistem normal çalışır.
+```
+
+### Apply (admin onayıyla, kısa bakım)
+1. Admin login → header'da 🔄 "Güncelleme var" badge
+2. `/admin/system-update` sayfasında detay (commit msg, dosya, migration var mı, tahmini süre)
+3. **"Şimdi uygula"** butonu
+4. Bakım modu otomatik açılır → docker compose up -d → migration → bakım kapanır
+5. Kullanıcılar 15-45 sn `/maintenance` sayfası görür, sonra normal devam
+
+### Manuel apply (admin UI olmadan)
+```bash
+ssh root@206.81.27.66
+sudo /opt/quayt/scripts/apply-update.sh
+# Stdout: /var/log/quayt-apply.log
+```
+
+### Eski (acil durum) — direkt deploy
+```bash
+ssh root@206.81.27.66
+cd /opt/quayt && git pull && docker compose up -d --build app
+docker compose exec app python -m app.cli alembic_upgrade
+# DİKKAT: bu yöntem kullanıcılara önceden uyarı vermeden kesinti yapar.
 ```
 
 ### Schema değişikliği (Alembic)

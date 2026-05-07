@@ -32,46 +32,69 @@
 **Bonus** (2026-05-08):
 - [x] Faz 7 tahakkuk pre-existing test failure fix (actual_arrival -> ata)
 
-**Faz 16 — Compliance**
-- [ ] 16.1: KVKK uyumluluk (data retention, anonimlestirme)
-- [ ] 16.2: ISO 27001 hazirlik (audit log retention, secrets rotation, incident response)
-- [ ] 16.3: ISPS Code uyumu (gemiye giris cikis kayitlari)
+**Faz 16 — Kontrollu Deploy** ✅ TAMAMLANDI (2026-05-08)
+> Eski Compliance icerigi Faz 17'ye tasindi. Kullanici geri bildirimi:
+> "Guncelleme yapinca program duruyor. Onayli kontrollu deploy yapalim."
+
+- [x] 16.1: Maintenance mode altyapisi (file-based + middleware)
+       /var/lib/quayt/MAINTENANCE dosyasi, /maintenance HTML sayfasi,
+       countdown UI, otomatik redirect-on-recovery
+- [x] 16.2: Pending update mekanizmasi (UPDATE_PENDING.json)
+       scripts/stage-update.sh — git fetch + commit metadata yazar
+- [x] 16.3: Admin UI bildirim + apply sayfasi
+       Header badge (sadece admin), /admin/system-update sayfasi
+       commit detay + apply buton + status polling
+- [x] 16.4: Apply mekanizmasi (kontrollu kisa bakim)
+       scripts/apply-update.sh — maintenance ac, checkout, build,
+       migration, health, maintenance kapa, status update
+- [x] 16.5: Public maintenance polling endpoint
+       /api/admin/system-update/maintenance-status — auth gerekmez
+       /maintenance sayfasi sistem geri gelinecek polling yapar
+- [x] 16.6: CI workflow degisikligi
+       deploy step -> stage step (sadece stage-update.sh calistirir,
+       fallback ile eski akisa donus var)
+- [x] 16.7: 14 yeni test (test_faz_16_deployment.py)
+
+**Faz 17 — Compliance** (eski Faz 16)
+- [ ] 17.1: KVKK uyumluluk (data retention, anonimlestirme)
+- [ ] 17.2: ISO 27001 hazirlik (audit log retention, secrets rotation, IR)
+- [ ] 17.3: ISPS Code uyumu (gemiye giris cikis kayitlari)
 
 #### 🟨 Asama 2 — Pazar genisleme (4-8 ay)
 
-**Faz 17 — EDI + ERP**
-- [ ] 17.1: Turkiye Gumruk EDI (BAGS, BPS, LDM)
-- [ ] 17.2: SAP/Logo/Mikro ERP entegrasyonu (Invoice push)
-- [ ] 17.3: VTS entegrasyonu (gemi gelis bildirimleri)
+**Faz 18 — EDI + ERP**
+- [ ] 18.1: Turkiye Gumruk EDI (BAGS, BPS, LDM)
+- [ ] 18.2: SAP/Logo/Mikro ERP entegrasyonu (Invoice push)
+- [ ] 18.3: VTS entegrasyonu (gemi gelis bildirimleri)
 
-**Faz 18 — Mobile**
-- [ ] 18.1: PWA (offline calisma, IndexedDB queue)
-- [ ] 18.2: Push notification (FCM)
-- [ ] 18.3: QR/Barkod tarama
-- [ ] 18.4: Container OCR (kapida kameradan)
+**Faz 19 — Mobile (kullanici uygulamasi — el terminali ile karistirma)**
+- [ ] 19.1: PWA (offline calisma, IndexedDB queue)
+- [ ] 19.2: Push notification (FCM)
+- [ ] 19.3: QR/Barkod tarama
+- [ ] 19.4: Container OCR (kapida kameradan)
 
-**Faz 19 — Akilli operasyon**
-- [ ] 19.1: Yard optimization (genetic/ML)
-- [ ] 19.2: Crane assignment optimization
-- [ ] 19.3: ETA/ETD prediction (ML, AIS history)
-- [ ] 19.4: Customer churn prediction
+**Faz 20 — Akilli operasyon**
+- [ ] 20.1: Yard optimization (genetic/ML)
+- [ ] 20.2: Crane assignment optimization
+- [ ] 20.3: ETA/ETD prediction (ML, AIS history)
+- [ ] 20.4: Customer churn prediction
 
 #### 🟥 Asama 3 — SaaS scale (6-12 ay)
 
-**Faz 20 — Multi-tenant business**
-- [ ] 20.1: Tenant onboarding wizard (self-service)
-- [ ] 20.2: Subscription billing + plan tiers
-- [ ] 20.3: White-label (logo, renk, domain custom)
-- [ ] 20.4: Multi-language (EN, AR, RU)
+**Faz 21 — Multi-tenant business**
+- [ ] 21.1: Tenant onboarding wizard (self-service)
+- [ ] 21.2: Subscription billing + plan tiers
+- [ ] 21.3: White-label (logo, renk, domain custom)
+- [ ] 21.4: Multi-language (EN, AR, RU)
 
-**Faz 21 — Sektor raporlari**
-- [ ] 21.1: Gumruk + GTHB rapor sablonlari
-- [ ] 21.2: Tarihsel veri warehouse (data lake)
-- [ ] 21.3: Patron BI ozellestirilebilir dashboard
+**Faz 22 — Sektor raporlari**
+- [ ] 22.1: Gumruk + GTHB rapor sablonlari
+- [ ] 22.2: Tarihsel veri warehouse (data lake)
+- [ ] 22.3: Patron BI ozellestirilebilir dashboard
 
 #### 🔵 Asama 4 — Saha donanim entegrasyonu (donanim sipariş bekliyor)
 
-**Faz 22 — Endustriyel El Terminali (mukemmel kurgu)**
+**Faz 23 — Endustriyel El Terminali (mukemmel kurgu)**
 
 > **DURUM:** ⏸ BEKLEMEDE — kullanici cihaz siparisi verince haber verecek,
 > o zaman gelistirme baslar. Plan tum detayiyla hazir.
@@ -81,20 +104,20 @@
 > modu (sadece Quayt acilir) + MDM uzak yonetim. Tum saha aksiyonlari el
 > cihazi uzerinden yapilir; ofis ekranlari sadece izleme.
 
-- [ ] **22.0: Cihaz secimi (donanim — kullanici karari)**
+- [ ] **23.0: Cihaz secimi (donanim — kullanici karari)**
       - Marka/model: oneri Zebra TC52x (~1500$/cihaz)
       - Adet: vardiya puantor sayisi × 1.3 (yedek payi)
       - Aksesuar: askı, dock sarj, kilif, ek pil
       - MDM: StageNow (giris) / SOTI / Intune (gelismis)
       - Teslimat: 2-4 hafta (yazilim paralel ilerler)
 
-- [ ] **22.1: Telsiz altyapisi — anlik guncelleme (1-2 gun)**
+- [ ] **23.1: Telsiz altyapisi — anlik guncelleme (1-2 gun)**
       Tum sayfalar SSE/WebSocket ile santrale bagli olsun. Sefer detay
       disinda Vardiya Yonetimi, IE, CFS, dashboard, el cihazi da anlik
       guncellensin. Bir tarafta olay → ilgili tum ekranlar 2 sn icinde
       yenilensin.
 
-- [ ] **22.2: 8 yeni saha ekrani el cihazina (3-5 gun)**
+- [ ] **23.2: 8 yeni saha ekrani el cihazina (3-5 gun)**
       1. Konteyner tartim (barkod + kg + foto)
       2. Muhur kontrolu (bagimsiz ekran)
       3. Yard'da konteyner tasima
@@ -104,45 +127,45 @@
       7. Pilot / romorkor saatleri
       8. Vinc degisimi
 
-- [ ] **22.3: Saha-dostu arayuz (2-3 gun)**
+- [ ] **23.3: Saha-dostu arayuz (2-3 gun)**
       - Buton min 60×60 px (eldiven dostu)
       - Yuksek kontrast (gunes okunabilir)
       - Tek parmak akis (Basla → Tamamla)
       - Renk kodu (kirmizi/sari/yesil = bekliyor/calisiyor/bitti)
       - PIN login (4 hane) — kullanici/parola yok
 
-- [ ] **22.4: Hardware barkod tetigi (1-2 gun)**
+- [ ] **23.4: Hardware barkod tetigi (1-2 gun)**
       Cihazin fiziksel tetiginden gelen barcode key event input'a injekte
       olsun. Konteyner no, muhur, IMO, plaka — hepsi tetikle okunsun.
       Yedek: kamera tarama (cihaz tetigi bozulursa).
 
-- [ ] **22.5: PWA — kurulu uygulama gibi (1-2 gun)**
+- [ ] **23.5: PWA — kurulu uygulama gibi (1-2 gun)**
       manifest.json + service worker. Cihaza ikon kurulur, tam ekran acilir,
       Chrome cubugu gizli. Kiosk modunun on sarti.
 
-- [ ] **22.6: Offline calisma (2-3 gun)**
+- [ ] **23.6: Offline calisma (2-3 gun)**
       IndexedDB kuyruk: sinyal yokken aksiyonlar cihazda birikir, sinyal
       gelince otomatik senkron. Ekranda baglanti durumu rozeti
       (yesil/sari/kirmizi).
 
-- [ ] **22.7: Push bildirim — telefon cingirak (1-2 gun)**
+- [ ] **23.7: Push bildirim — telefon cingirak (1-2 gun)**
       Web Push API + service worker. Cihaz kilitli olsa bile yeni atama,
       acil is, vinc beklemesi, hasar tespit, mola/vardiya bildirimi
       ses+titresim+ekran uyandirir.
 
-- [ ] **22.8: Kiosk + MDM teslim (1 gun + IT)**
+- [ ] **23.8: Kiosk + MDM teslim (1 gun + IT)**
       Quayt kiosk uyumlu (back tusu, exit kontrolu, otomatik logout).
       IT ekibi MDM ile cihazi tek-uygulama kilitler, uzak yonetir.
       Yeni gelistirme cikinca tum cihazlara otomatik push.
 
-- [ ] **22.9: Cogul sunucu (sonra — Faz 15.3 ile birlikte)**
+- [ ] **23.9: Cogul sunucu (sonra — Faz 15.3 ile birlikte)**
       In-memory event_manager → Redis pub/sub. Multi-worker scale icin.
       Tek liman + 30 puantore kadar gerek yok.
 
 **Toplam tahmini sure:** 13-20 is gunu (3-4 hafta), donanim teslimati ile
 paralel ilerletilebilir.
 
-**Onerilen sira:** 22.1 → 22.2 → 22.3 → 22.4 → 22.5 → 22.6 → 22.7 → 22.8.
+**Onerilen sira:** 23.1 → 23.2 → 23.3 → 23.4 → 23.5 → 23.6 → 23.7 → 23.8.
 Sira degisken — kullanici cihaz teslim alindiginda baslangic adimini secer.
 
 **Hatirlatma — bu session bitti dakika:**

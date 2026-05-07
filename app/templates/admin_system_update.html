@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}Sistem Güncellemesi — Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>🔄 Sistem Güncellemesi</h1>
+        <p>Bekleyen yazılım güncellemesi — admin onayı gerekiyor.</p>
+    </div>
+</div>
+
+<!-- Durum: Pending yok -->
+<div id="state-no-pending" class="card" style="display:none;">
+    <div style="text-align:center; padding:48px 24px;">
+        <div style="font-size:48px;">✅</div>
+        <h2 style="margin:16px 0 8px;">Sistem güncel</h2>
+        <p class="text-muted">Bekleyen güncelleme yok. CI yeni commit hazırladığında burada görünecek.</p>
+        <p class="text-muted" style="font-size:13px;margin-top:16px;">
+            Mevcut sürüm: <code id="current-commit">—</code>
+        </p>
+    </div>
+</div>
+
+<!-- Durum: Apply çalışıyor -->
+<div id="state-applying" class="card" style="display:none;">
+    <div style="text-align:center; padding:48px 24px;">
+        <div style="font-size:48px;animation: spin 1.5s linear infinite;">⚙️</div>
+        <h2 style="margin:16px 0 8px;">Güncelleme uygulanıyor...</h2>
+        <p id="apply-message" class="text-muted">Lütfen bekleyiniz</p>
+        <div style="margin-top:24px;">
+            <div style="width:100%;max-width:400px;height:6px;background:#e5e7eb;border-radius:3px;margin:0 auto;overflow:hidden;">
+                <div id="apply-progress" style="height:100%;background:linear-gradient(90deg,#10b981,#34d399);width:0%;transition:width 0.5s;"></div>
+            </div>
+        </div>
+        <p class="text-muted" style="font-size:13px;margin-top:24px;">
+            Sistem birkaç saniye için bakım moduna girecek. Bittiğinde sayfa otomatik yenilenir.
+        </p>
+    </div>
+</div>
+
+<!-- Durum: Pending var -->
+<div id="state-pending" class="card" style="display:none;">
+    <div style="padding:24px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+            <div style="font-size:32px;">🔔</div>
+            <div>
+                <h2 style="margin:0;">Yeni sürüm hazır</h2>
+                <p class="text-muted" style="margin:4px 0 0;font-size:14px;">
+                    CI testten geçti ve sunucuda hazır. Onayınız bekleniyor.
+                </p>
+            </div>
+        </div>
+
+        <table class="data-table" style="margin-bottom:24px;">
+            <tbody>
+                <tr><th style="width:200px;">Mevcut sürüm</th><td><code id="info-current">—</code></td></tr>
+                <tr><th>Yeni sürüm</th><td><code id="info-new">—</code> <small id="info-commits-ahead" class="text-muted"></small></td></tr>
+                <tr><th>Yapan</th><td id="info-author">—</td></tr>
+                <tr><th>Mesaj</th><td id="info-message">—</td></tr>
+                <tr><th>Tarih</th><td id="info-date">—</td></tr>
+                <tr><th>Değişen dosya</th><td id="info-files">—</td></tr>
+                <tr><th>Veritabanı değişikliği</th><td id="info-migration">—</td></tr>
+                <tr><th>Bağımlılık değişikliği</th><td id="info-reqs">—</td></tr>
+                <tr><th>Tahmini bakım süresi</th><td id="info-eta">—</td></tr>
+            </tbody>
+        </table>
+
+        <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:16px;margin-bottom:24px;">
+            <strong>⚠️ Uygulama sırasında ne olur:</strong>
+            <ul style="margin:8px 0 0 20px;">
+                <li>Tüm kullanıcılar 15-45 saniye boyunca bakım sayfası görür</li>
+                <li>Aktif istekler tamamlanmaya çalışılır, sonra kesilir</li>
+                <li>Form doldurulanlar varsa veri kaybı olabilir</li>
+                <li>Sistem otomatik açılır, kullanıcılar kaldıkları yerden devam eder</li>
+            </ul>
+        </div>
+
+        <div style="display:flex;gap:12px;">
+            <button id="btn-apply" class="btn btn-primary" onclick="applyUpdate()">
+                ✓ Şimdi uygula
+            </button>
+            <button class="btn btn-secondary" onclick="loadStatus()">
+                Yenile
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Durum: Failed -->
+<div id="state-failed" class="card" style="display:none;border:2px solid #ef4444;">
+    <div style="padding:24px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="font-size:32px;">❌</div>
+            <h2 style="margin:0;color:#dc2626;">Güncelleme başarısız</h2>
+        </div>
+        <p id="failed-message" class="text-muted"></p>
+        <p style="font-size:13px;color:#6b7280;margin-top:16px;">
+            Detay için sunucu log'una bakınız: <code>/var/log/quayt-apply.log</code>
+        </p>
+        <div style="display:flex;gap:12px;margin-top:16px;">
+            <button class="btn btn-secondary" onclick="manualMaintenanceOff()">Bakım modunu kapat</button>
+            <button class="btn btn-secondary" onclick="loadStatus()">Yenile</button>
+        </div>
+    </div>
+</div>
+
+<!-- Manuel bakım kontrol -->
+<div class="card" style="margin-top:24px;">
+    <div style="padding:16px 24px;">
+        <h3 style="margin:0 0 12px;">Manuel Bakım Modu</h3>
+        <p class="text-muted" style="font-size:14px;margin-bottom:12px;">
+            Acil durumlarda güncelleme olmadan da bakım moduna alabilirsiniz.
+        </p>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-warning" onclick="manualMaintenanceOn()">Bakım modunu aç</button>
+            <button class="btn btn-secondary" onclick="manualMaintenanceOff()">Kapat</button>
+            <span id="maintenance-status" class="text-muted" style="margin-left:12px;font-size:13px;"></span>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+</style>
+
+<script>
+let pollInterval = null;
+let applyStartTime = null;
+let applyEtaSeconds = 30;
+
+async function loadStatus() {
+    try {
+        const r = await fetch('/api/admin/system-update');
+        const data = await r.json();
+
+        document.getElementById('current-commit').textContent = (data.current_commit || '?').slice(0, 8);
+
+        // Apply çalışıyor mu?
+        if (data.applying) {
+            showApplying();
+            startPolling();
+            return;
+        }
+
+        // Pending var mi?
+        if (data.available && data.pending) {
+            showPending(data);
+            stopPolling();
+        } else {
+            showNoPending();
+            stopPolling();
+        }
+
+        // Maintenance status (opsiyonel)
+        const m = await fetch('/api/admin/system-update/maintenance-status');
+        const mdata = await m.json();
+        const mStatus = document.getElementById('maintenance-status');
+        if (mdata.active) {
+            mStatus.innerHTML = '🟡 Bakım modu aktif';
+            mStatus.style.color = '#f59e0b';
+        } else {
+            mStatus.innerHTML = '🟢 Sistem normal modda';
+            mStatus.style.color = '#10b981';
+        }
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+function showNoPending() {
+    document.getElementById('state-no-pending').style.display = 'block';
+    document.getElementById('state-pending').style.display = 'none';
+    document.getElementById('state-applying').style.display = 'none';
+    document.getElementById('state-failed').style.display = 'none';
+}
+
+function showPending(data) {
+    const p = data.pending;
+    document.getElementById('state-no-pending').style.display = 'none';
+    document.getElementById('state-pending').style.display = 'block';
+    document.getElementById('state-applying').style.display = 'none';
+    document.getElementById('state-failed').style.display = 'none';
+
+    document.getElementById('info-current').textContent = (p.current_sha || data.current_commit || '?').slice(0, 8);
+    document.getElementById('info-new').textContent = (p.commit_sha || '?').slice(0, 8);
+    document.getElementById('info-commits-ahead').textContent = p.commits_ahead ? `(${p.commits_ahead} commit ileride)` : '';
+    document.getElementById('info-author').textContent = p.commit_author || '?';
+    document.getElementById('info-message').textContent = p.commit_message || '?';
+    document.getElementById('info-date').textContent = p.commit_date ? new Date(p.commit_date).toLocaleString('tr-TR') : '?';
+    document.getElementById('info-files').textContent = p.files_changed + ' dosya';
+    document.getElementById('info-migration').innerHTML = p.has_migration
+        ? '<span style="color:#dc2626;">Var ⚠</span> (DB schema değişiyor)'
+        : '<span style="color:#10b981;">Yok</span>';
+    document.getElementById('info-reqs').innerHTML = p.has_requirements_change
+        ? '<span style="color:#dc2626;">Var ⚠</span> (kütüphaneler değişiyor)'
+        : '<span style="color:#10b981;">Yok</span>';
+
+    let eta = 15;
+    if (p.has_migration) eta += 10;
+    if (p.has_requirements_change) eta += 20;
+    applyEtaSeconds = eta;
+    document.getElementById('info-eta').textContent = `~${eta} saniye`;
+}
+
+function showApplying() {
+    document.getElementById('state-no-pending').style.display = 'none';
+    document.getElementById('state-pending').style.display = 'none';
+    document.getElementById('state-applying').style.display = 'block';
+    document.getElementById('state-failed').style.display = 'none';
+}
+
+function showFailed(message) {
+    document.getElementById('state-no-pending').style.display = 'none';
+    document.getElementById('state-pending').style.display = 'none';
+    document.getElementById('state-applying').style.display = 'none';
+    document.getElementById('state-failed').style.display = 'block';
+    document.getElementById('failed-message').textContent = message || 'Bilinmeyen hata';
+}
+
+async function applyUpdate() {
+    if (!confirm('Güncelleme başlatılsın mı? Sistem birkaç saniye bakım moduna girecek.')) return;
+    const btn = document.getElementById('btn-apply');
+    btn.disabled = true;
+    btn.textContent = 'Başlatılıyor...';
+
+    try {
+        const r = await fetch('/api/admin/system-update/apply', { method: 'POST' });
+        if (!r.ok) {
+            const err = await r.json();
+            alert('Hata: ' + (err.detail || 'apply başlatılamadı'));
+            btn.disabled = false;
+            btn.textContent = '✓ Şimdi uygula';
+            return;
+        }
+        showApplying();
+        applyStartTime = Date.now();
+        startPolling();
+    } catch (e) {
+        alert('Hata: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = '✓ Şimdi uygula';
+    }
+}
+
+function startPolling() {
+    if (pollInterval) return;
+    pollInterval = setInterval(pollApplyStatus, 1500);
+    pollApplyStatus();
+}
+
+function stopPolling() {
+    if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+}
+
+async function pollApplyStatus() {
+    try {
+        const r = await fetch('/api/admin/system-update/status');
+        const s = await r.json();
+
+        const msgEl = document.getElementById('apply-message');
+        const progressEl = document.getElementById('apply-progress');
+
+        const messages = {
+            'starting': 'Bakım modu açılıyor...',
+            'applying': 'Yeni sürüm yükleniyor...',
+            'migrating': 'Veritabanı güncelleniyor...',
+            'success': '✅ Tamamlandı!',
+            'failed': '❌ Başarısız',
+            'idle': '',
+        };
+
+        if (msgEl) msgEl.textContent = messages[s.status] || s.message || '...';
+
+        // Progress bar (zaman bazlı tahmin)
+        if (applyStartTime && s.status !== 'success' && s.status !== 'failed') {
+            const elapsed = (Date.now() - applyStartTime) / 1000;
+            const pct = Math.min(95, (elapsed / applyEtaSeconds) * 100);
+            if (progressEl) progressEl.style.width = pct + '%';
+        }
+
+        if (s.status === 'success') {
+            if (progressEl) progressEl.style.width = '100%';
+            stopPolling();
+            setTimeout(() => location.reload(), 2000);
+        } else if (s.status === 'failed') {
+            stopPolling();
+            showFailed(s.message);
+        }
+    } catch (e) {
+        // Sistem bakimda olabilir, polling'e devam
+    }
+}
+
+async function manualMaintenanceOn() {
+    const reason = prompt('Bakım nedeni:', 'Manuel bakım');
+    if (!reason) return;
+    const eta = parseInt(prompt('Tahmini süre (saniye):', '60') || '60');
+    await fetch(`/api/admin/system-update/maintenance-on?reason=${encodeURIComponent(reason)}&eta_seconds=${eta}`, { method: 'POST' });
+    loadStatus();
+}
+
+async function manualMaintenanceOff() {
+    if (!confirm('Bakım modu kapatılsın mı?')) return;
+    await fetch('/api/admin/system-update/maintenance-off', { method: 'POST' });
+    loadStatus();
+}
+
+// Sayfa açıldığında ve her 10 saniyede bir kontrol
+loadStatus();
+setInterval(() => { if (!pollInterval) loadStatus(); }, 10000);
+</script>
+{% endblock %}

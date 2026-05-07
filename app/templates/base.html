@@ -184,6 +184,12 @@
         body.nav-init .nav-link[data-perm],
         body.nav-init #sbAll .sb-link,
         body.nav-init #sbAll .sb-section { visibility: hidden; }
+
+        /* Faz 16 — system update badge animation */
+        @keyframes pulse-badge {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+            50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+        }
     </style>
 </head>
 <body>
@@ -255,6 +261,13 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Faz 16 — Sistem guncelleme bildirimi (sadece admin) -->
+                <a id="sysUpdateBadge" href="/admin/system-update"
+                   style="display:none;margin-left:8px;padding:6px 10px;background:#f59e0b;color:#fff;border-radius:6px;font-size:0.8rem;font-weight:600;text-decoration:none;animation:pulse-badge 2s infinite;"
+                   title="Yeni sistem guncellemesi var">
+                    🔄 Güncelleme var
+                </a>
 
                 <!-- Kullanici bilgisi: login gerceklesince doldurulur, ama Cikis her zaman gorunur -->
                 <div class="nav-user" id="navUser">
@@ -351,13 +364,40 @@
                 document.getElementById('navUserInfo').style.display = 'flex';
                 applyMenuPerms(u);
                 initEventBell();
+                // Faz 16 — admin ise pending update kontrol (60sn'de bir)
+                if (u.rol === 'admin') {
+                    initSystemUpdateBadge();
+                }
             } catch (e) { /* sessizce gec */ }
             finally {
-                // Permission filtresi tamamlandi (basarili ya da auth yok) —
-                // gizli link'leri goster.
                 document.body.classList.remove('nav-init');
             }
         })();
+
+        // Faz 16 — Pending update badge (sadece admin)
+        function initSystemUpdateBadge() {
+            const checkUpdate = async () => {
+                try {
+                    const r = await fetch('/api/admin/system-update');
+                    if (!r.ok) return;
+                    const data = await r.json();
+                    const badge = document.getElementById('sysUpdateBadge');
+                    if (badge) {
+                        badge.style.display = data.available ? 'inline-block' : 'none';
+                        if (data.applying) {
+                            badge.textContent = '⚙️ Uygulanıyor...';
+                            badge.style.display = 'inline-block';
+                            badge.style.background = '#3b82f6';
+                        } else if (data.available) {
+                            badge.textContent = '🔄 Güncelleme var';
+                            badge.style.background = '#f59e0b';
+                        }
+                    }
+                } catch (e) { /* sessizce gec */ }
+            };
+            checkUpdate();
+            setInterval(checkUpdate, 60000);  // 1 dakikada bir
+        }
 
         // Menu yetkilerine gore sidebar/nav ogelerini goster/gizle.
         // - Admin: her sey gorunur (yetki listesi yoksayilir).

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bakım Modu — Quayt</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            color: #fff;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .maintenance-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 48px;
+            text-align: center;
+            max-width: 480px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.85; }
+        }
+        h1 {
+            font-size: 28px;
+            margin: 0 0 8px;
+            font-weight: 600;
+        }
+        .reason {
+            font-size: 16px;
+            opacity: 0.8;
+            margin-bottom: 24px;
+        }
+        .countdown {
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 8px;
+        }
+        .countdown-label {
+            font-size: 13px;
+            opacity: 0.6;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .progress {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 32px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            transition: width 1s linear;
+            border-radius: 2px;
+        }
+        .footer-text {
+            margin-top: 24px;
+            font-size: 12px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="maintenance-card">
+        <div class="icon">🔧</div>
+        <h1>Sistem Güncellemesi</h1>
+        <p class="reason" id="reason">{{ reason }}</p>
+
+        <div class="countdown" id="countdown">{{ eta_seconds }}</div>
+        <div class="countdown-label">saniye kaldı</div>
+
+        <div class="progress">
+            <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+        </div>
+
+        <p class="footer-text">Quayt — sayfa otomatik yenilenecek</p>
+    </div>
+
+    <script>
+        const totalSeconds = {{ eta_seconds }};
+        let remaining = {{ eta_seconds }};
+        const countdownEl = document.getElementById('countdown');
+        const progressBar = document.getElementById('progress-bar');
+
+        function tick() {
+            remaining = Math.max(0, remaining - 1);
+            countdownEl.textContent = remaining;
+            const pct = ((totalSeconds - remaining) / totalSeconds) * 100;
+            progressBar.style.width = pct + '%';
+
+            if (remaining <= 0) {
+                // Sayim bittiyse health check yap, hazirsa redirect
+                fetch('/health', { cache: 'no-store' })
+                    .then(r => {
+                        if (r.ok) {
+                            // Sistem ayakta, anasayfaya don
+                            countdownEl.textContent = '✓';
+                            setTimeout(() => location.href = '/', 800);
+                        } else {
+                            // Hala bakimda, polling devam
+                            setTimeout(checkAndRedirect, 2000);
+                        }
+                    })
+                    .catch(() => setTimeout(checkAndRedirect, 2000));
+            } else {
+                setTimeout(tick, 1000);
+            }
+        }
+
+        function checkAndRedirect() {
+            fetch('/api/admin/system-update/maintenance-status', { cache: 'no-store' })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.active) {
+                        location.href = '/';
+                    } else {
+                        setTimeout(checkAndRedirect, 2000);
+                    }
+                })
+                .catch(() => setTimeout(checkAndRedirect, 2000));
+        }
+
+        tick();
+    </script>
+</body>
+</html>

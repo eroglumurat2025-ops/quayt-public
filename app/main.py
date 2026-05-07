@@ -134,6 +134,7 @@ from app.routes import public_track
 from app.routes import anchor_zones as anchor_zones_routes
 from app.routes import container_interchange as interchange_routes
 from app.routes import weighing as weighing_routes
+from app.routes import system_update as system_update_routes
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -162,6 +163,8 @@ PUBLIC_PATHS = {
     "/health/ready",
     "/health/backup",              # Faz 15.4 — backup health check
     "/health/cache",               # Faz 15.3 — cache stats
+    "/maintenance",                # Faz 16 — bakim sayfasi (public)
+    "/api/admin/system-update/maintenance-status",  # Faz 16 — bakim polling (public)
     "/favicon.ico",
 }
 PUBLIC_PREFIXES = (
@@ -407,6 +410,34 @@ async def require_auth_middleware(request: Request, call_next):
         current_tenant_id.reset(token_ctx)
 
 
+# --- Maintenance mode middleware (Faz 16) ---
+# Bakim modu aktifse trafigi /maintenance sayfasina yonlendir veya 503 don.
+# NOT: En son kayitlanir, request akisinda EN BASTA calisir (auth'tan once).
+# /health, /static, /api/admin/system-update, /maintenance istisnadir.
+@app.middleware("http")
+async def maintenance_middleware(request: Request, call_next):
+    from app.services.maintenance import (
+        is_maintenance_active, is_path_excluded, get_maintenance_info,
+    )
+    path = request.url.path
+    if not is_maintenance_active() or is_path_excluded(path):
+        return await call_next(request)
+
+    info = get_maintenance_info() or {}
+    # API istekleri 503 + Retry-After + JSON
+    if path.startswith("/api/"):
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": "Sistem bakimda — kisa surede tamamlanacak",
+                "maintenance": info,
+            },
+            headers={"Retry-After": str(info.get("eta_seconds", 30))},
+        )
+    # Page istekleri /maintenance sayfasina yonlendir
+    return RedirectResponse(url="/maintenance", status_code=302)
+
+
 # CORS
 app.add_middleware(
     CORSMiddleware,
@@ -481,6 +512,7 @@ app.include_router(public_track.router)
 app.include_router(anchor_zones_routes.router)
 app.include_router(interchange_routes.router)
 app.include_router(weighing_routes.router)
+app.include_router(system_update_routes.router)
 
 
 @app.get("/health")
