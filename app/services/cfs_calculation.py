@@ -83,19 +83,44 @@ def _find_service_by_kod(
 def _service_rate_for(
     db: Session, service: Service, kont_tip: Optional[str] = None
 ) -> Optional[ServiceRate]:
-    """ServiceRate — yil + opsiyonel kont_tip'e gore."""
-    yil = datetime.utcnow().year
-    q = (
+    """ServiceRate — gecerlilik araligi + opsiyonel kont_tip'e gore.
+
+    Mantik:
+      1. Once gecerlilik tarihinde olanlari ara (today >= gecerlilik_basla
+         AND (gecerlilik_bitti IS NULL OR today <= gecerlilik_bitti))
+      2. Yoksa fallback: en son yil
+    """
+    from datetime import date as _date
+    today = _date.today()
+    base_q = (
         db.query(ServiceRate)
         .filter(ServiceRate.service_id == service.id)
-        .filter(ServiceRate.yil == yil)
         .filter(ServiceRate.aktif == True)  # noqa: E712
     )
+
+    # 1) Gecerlilik araligina giren rate'ler
+    valid_q = base_q.filter(
+        ServiceRate.gecerlilik_basla <= today,
+    ).filter(
+        (ServiceRate.gecerlilik_bitti.is_(None)) |
+        (ServiceRate.gecerlilik_bitti >= today)
+    )
+
     if kont_tip:
-        match = q.filter(ServiceRate.kont_tip == kont_tip).first()
+        match = valid_q.filter(ServiceRate.kont_tip == kont_tip).first()
         if match:
             return match
-    return q.filter(ServiceRate.kont_tip.is_(None)).first()
+    valid_match = valid_q.filter(ServiceRate.kont_tip.is_(None)).first()
+    if valid_match:
+        return valid_match
+
+    # 2) Fallback: en son yil (en yakin yil)
+    fallback_q = base_q.order_by(ServiceRate.yil.desc())
+    if kont_tip:
+        match = fallback_q.filter(ServiceRate.kont_tip == kont_tip).first()
+        if match:
+            return match
+    return fallback_q.filter(ServiceRate.kont_tip.is_(None)).first()
 
 
 def check_already_paid(

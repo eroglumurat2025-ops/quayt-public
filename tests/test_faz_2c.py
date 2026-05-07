@@ -22,10 +22,11 @@ def make_user(db):
 @pytest.fixture
 def login(client, make_user):
     def _login(rol="admin"):
-        make_user(rol=rol)
+        u = make_user(rol=rol)
         client.post("/api/auth/login", json={
             "kullanici_adi": "testadmin", "parola": "test1234",
         })
+        return u  # Caller user.id'yi alabilsin (FK referans icin)
     return _login
 
 
@@ -436,7 +437,13 @@ def test_cfs_container_auto_expand_from_secili_konteynerler(client, login, db):
     from app.models import ServiceRequest, Container, BL, Manifesto
 
     # Once manifesto + BL + 2 container olustur
-    m = Manifesto(tenant_id=1, manifesto_no="MAN-T-1", gemi_adi="TEST", sefer_no="V1", tarih=datetime(2026,5,4))
+    # NOT: Manifesto.tarih artik yok, gemi_gelis kullaniliyor
+    m = Manifesto(
+        tenant_id=1, manifesto_no="MAN-T-1", gemi_adi="TEST",
+        sefer_no="V1", gemi_gelis=datetime(2026, 5, 4).date(),
+        dosya_adi="test.csv", dosya_hash="testhash-2c-expand",
+        dosya_format="csv",
+    )
     db.add(m); db.flush()
     bl = BL(tenant_id=1, bl_no="BL-T-1", manifesto_id=m.id)
     db.add(bl); db.flush()
@@ -551,7 +558,7 @@ def test_posta_bekleme_cfs_must_be_operasyonda(client, login):
 
 def test_posta_bekleme_list_ozet_saat_yukari_yuvarlama(client, login, db):
     """Toplam dakika -> ceil(/60) saat hesabi."""
-    login()
+    user = login()  # User obj — user.id FK icin
     cfs = _create_cfs(client)
     _bring_cfs_to_operasyonda(client, cfs["id"])
 
@@ -563,7 +570,7 @@ def test_posta_bekleme_list_ozet_saat_yukari_yuvarlama(client, login, db):
     for i, dk in enumerate([15, 30, 20]):  # toplam 65 dk -> ceil = 2 saat
         p = PostaBekleme(
             tenant_id=1, cfs_request_id=cfs["id"],
-            puantor_user_id=1, sebep=f"sebep {i+1}",
+            puantor_user_id=user.id, sebep=f"sebep {i+1}",
             baslangic_at=base + timedelta(minutes=i*100),
             bitis_at=base + timedelta(minutes=i*100 + dk),
             dakika=dk, durum="tamamlandi",
@@ -616,7 +623,7 @@ def test_posta_bekleme_sebep_min_length(client, login):
 
 def test_cfs_complete_includes_posta_bekleme_in_calc(client, login, db):
     """CFS complete -> CalculationItem'lara POSTA_BEKLEME satiri eklenir."""
-    login()
+    user = login()
     from app.models import (
         Customer, ServiceCategory, Service, ServiceRate,
         CalculationItem, Calculation,
@@ -661,7 +668,7 @@ def test_cfs_complete_includes_posta_bekleme_in_calc(client, login, db):
     from datetime import timedelta
     base = now_utc()
     p = PostaBekleme(
-        tenant_id=1, cfs_request_id=cid, puantor_user_id=1,
+        tenant_id=1, cfs_request_id=cid, puantor_user_id=user.id,
         sebep="Forklift arızası", baslangic_at=base - timedelta(minutes=90),
         bitis_at=base, dakika=90, durum="tamamlandi",
     )
