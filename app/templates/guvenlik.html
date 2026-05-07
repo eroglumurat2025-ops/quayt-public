@@ -72,6 +72,33 @@
     </div>
 </div>
 
+<!-- Faz 19 — Push Notification (Web Push) -->
+<div class="card" style="padding:24px; margin-top:24px;">
+    <h2 style="margin:0 0 8px;">🔔 Bildirim Aboneliği</h2>
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+        Bu cihaza yeni iş atandığında, acil olay olduğunda push bildirim al. WhatsApp gibi — tarayıcı kapalı olsa bile çalışır.
+    </p>
+
+    <div id="push-status" style="padding:16px; border-radius:8px; background:#f9fafb; margin-bottom:16px;">
+        <div class="text-muted">Yükleniyor...</div>
+    </div>
+
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button id="btn-push-subscribe" class="btn btn-primary" onclick="subscribePush()" style="display:none;">
+            🔔 Bu cihazda bildirim aç
+        </button>
+        <button id="btn-push-unsubscribe" class="btn btn-secondary" onclick="unsubscribePush()" style="display:none;">
+            🔕 Bu cihazdan kapat
+        </button>
+        <input type="text" id="device-name" placeholder="Cihaz adı (örn: Murat-iPhone)" style="padding:8px; border:1px solid #d1d5db; border-radius:4px; width:200px; display:none;">
+    </div>
+
+    <h3 style="margin:24px 0 8px; font-size:16px;">Kayıtlı Cihazlarım</h3>
+    <div id="my-devices" style="font-size:13px;">
+        <div class="text-muted">Yükleniyor...</div>
+    </div>
+</div>
+
 <script>
 function showAlert(msg, type='success') {
     const el = document.getElementById('alertBox');
@@ -188,5 +215,187 @@ async function disable2fa() {
 }
 
 load2faStatus();
+
+// ============ Faz 19 — Push Notification ============
+
+let _vapidPublicKey = null;
+let _swRegistration = null;
+let _existingSubscription = null;
+
+async function loadPushStatus() {
+    const statusEl = document.getElementById('push-status');
+    const btnSub = document.getElementById('btn-push-subscribe');
+    const btnUnsub = document.getElementById('btn-push-unsubscribe');
+    const deviceInput = document.getElementById('device-name');
+
+    // Tarayici destegi kontrol
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">❌ Bu tarayıcı bildirim desteklemiyor (Chrome/Firefox/Edge önerilir).</span>';
+        return;
+    }
+
+    // VAPID key
+    try {
+        const r = await fetch('/api/push/vapid-public-key');
+        const d = await r.json();
+        if (!d.configured) {
+            statusEl.innerHTML = '<span style="color:#f59e0b;">⚠️ Sistemde VAPID key kurulmamış. Sunucuya VAPID_PUBLIC_KEY env eklenmesi gerekiyor.</span>';
+            return;
+        }
+        _vapidPublicKey = d.public_key;
+    } catch (e) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">VAPID key alınamadı: ' + e.message + '</span>';
+        return;
+    }
+
+    // Service worker
+    try {
+        _swRegistration = await navigator.serviceWorker.ready;
+    } catch (e) {
+        statusEl.innerHTML = '<span style="color:#dc2626;">Service worker hazır değil. Sayfayı yenile.</span>';
+        return;
+    }
+
+    // Mevcut subscription
+    _existingSubscription = await _swRegistration.pushManager.getSubscription();
+    const perm = Notification.permission;
+
+    if (_existingSubscription) {
+        statusEl.innerHTML = `
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div style="width:40px; height:40px; border-radius:50%; background:#10b981; color:white; display:flex; align-items:center; justify-content:center; font-size:20px;">✓</div>
+                <div>
+                    <div style="font-weight:600; color:#059669;">Bildirimler aktif</div>
+                    <div class="text-muted" style="font-size:12px;">Bu cihazda push bildirim çalışıyor.</div>
+                </div>
+            </div>
+        `;
+        btnUnsub.style.display = 'inline-block';
+        btnSub.style.display = 'none';
+        deviceInput.style.display = 'none';
+    } else if (perm === 'denied') {
+        statusEl.innerHTML = `
+            <div style="color:#dc2626;">
+                ❌ Bildirim izni reddedildi. Tarayıcı ayarlarından https://tos.quayt.io için bildirim iznini değiştirip sayfayı yenile.
+            </div>
+        `;
+    } else {
+        statusEl.innerHTML = `
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div style="width:40px; height:40px; border-radius:50%; background:#6b7280; color:white; display:flex; align-items:center; justify-content:center; font-size:20px;">○</div>
+                <div>
+                    <div style="font-weight:600;">Bildirimler kapalı</div>
+                    <div class="text-muted" style="font-size:12px;">Bu cihaz henüz kayıtlı değil. Açmak için aşağıdaki butona bas.</div>
+                </div>
+            </div>
+        `;
+        btnSub.style.display = 'inline-block';
+        btnUnsub.style.display = 'none';
+        deviceInput.style.display = 'inline-block';
+    }
+
+    loadMyDevices();
+}
+
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(base64);
+    return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+
+async function subscribePush() {
+    if (!_vapidPublicKey || !_swRegistration) {
+        showAlert('Sistem hazır değil, sayfayı yenile', 'error');
+        return;
+    }
+
+    const cihaz_ad = document.getElementById('device-name').value || null;
+
+    try {
+        const sub = await _swRegistration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(_vapidPublicKey),
+        });
+
+        // Backend'e gonder
+        const subJson = sub.toJSON();
+        const r = await fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                endpoint: subJson.endpoint,
+                p256dh_key: subJson.keys.p256dh,
+                auth_key: subJson.keys.auth,
+                cihaz_ad: cihaz_ad,
+            }),
+        });
+        if (r.ok) {
+            showAlert('✅ Bildirimler açıldı!', 'success');
+            loadPushStatus();
+        } else {
+            showAlert('Backend kaydı başarısız', 'error');
+        }
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function unsubscribePush() {
+    if (!_existingSubscription) return;
+    if (!confirm('Bu cihazdan bildirimleri kapatmak istediğinden emin misin?')) return;
+
+    try {
+        // Backend'den sil
+        const subs = await fetch('/api/push/subscribers').then(r => r.json());
+        for (const s of subs) {
+            if (s.user_agent && navigator.userAgent.includes(s.user_agent.slice(0, 50))) {
+                await fetch(`/api/push/subscribe/${s.id}`, {method: 'DELETE'});
+            }
+        }
+        // Browser'dan sil
+        await _existingSubscription.unsubscribe();
+
+        showAlert('Bildirimler kapatıldı', 'success');
+        loadPushStatus();
+    } catch (e) {
+        showAlert('Hata: ' + e.message, 'error');
+    }
+}
+
+async function loadMyDevices() {
+    try {
+        const r = await fetch('/api/push/subscribers');
+        const subs = await r.json();
+        const el = document.getElementById('my-devices');
+        if (subs.length === 0) {
+            el.innerHTML = '<div class="text-muted">Henüz kayıtlı cihaz yok.</div>';
+            return;
+        }
+        el.innerHTML = `
+            <table class="data-table" style="font-size:13px;">
+                <thead><tr><th>Cihaz</th><th>Tarayıcı</th><th>Eklendi</th><th>Aksiyon</th></tr></thead>
+                <tbody>
+                    ${subs.map(s => `
+                        <tr>
+                            <td>${s.cihaz_ad || '<i>(adsız)</i>'}</td>
+                            <td style="font-size:11px; color:#6b7280;">${(s.user_agent || '').slice(0, 40)}...</td>
+                            <td style="font-size:11px;">${s.created_at ? new Date(s.created_at).toLocaleString('tr-TR') : '-'}</td>
+                            <td><button class="btn btn-sm" onclick="removeDevice(${s.id})">🗑️</button></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    } catch (e) {}
+}
+
+async function removeDevice(id) {
+    if (!confirm('Bu cihazı listeden kaldır?')) return;
+    await fetch(`/api/push/subscribe/${id}`, {method: 'DELETE'});
+    loadMyDevices();
+}
+
+loadPushStatus();
 </script>
 {% endblock %}

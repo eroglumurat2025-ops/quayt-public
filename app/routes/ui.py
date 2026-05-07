@@ -1019,6 +1019,14 @@ def admin_compliance_page(request: Request):
     )
 
 
+@router.get("/ai-dashboard", response_class=HTMLResponse)
+def ai_dashboard_page(request: Request):
+    """Faz 20 — AI Operasyon Panosu (ETA/yard/crane/anomaly/churn)."""
+    return templates.TemplateResponse(
+        request=request, name="ai_dashboard.html", context={},
+    )
+
+
 @router.get("/maintenance", response_class=HTMLResponse)
 def maintenance_page(request: Request):
     """Bakim modu sayfasi — kullanici bunu gorur (otomatik redirect ile)."""

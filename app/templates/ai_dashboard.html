@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}AI Operasyon Panosu — Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>🤖 AI Operasyon Panosu</h1>
+        <p>Faz 20 — ETA tahmini, yard önerisi, vinç dengeleme, anomali tespiti, müşteri churn</p>
+    </div>
+</div>
+
+<!-- 4 widget grid -->
+<div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:16px; margin-top:16px;">
+
+    <!-- 1) ETA Prediction -->
+    <div class="card" style="padding:20px;">
+        <h3 style="margin:0 0 8px;">🚢 Gemi ETA Tahmini</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+            AIS pozisyon + hız + hava bilgisi ile tahmini varış zamanı (haversine + 1.10x hava factor).
+        </p>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; font-size:13px;">
+            <input type="number" id="eta-vessel" placeholder="Vessel ID" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; width:100px;">
+            <input type="number" step="0.0001" id="eta-lat" placeholder="Hedef Lat" value="40.9667" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; width:120px;">
+            <input type="number" step="0.0001" id="eta-lon" placeholder="Hedef Lon" value="29.0833" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; width:120px;">
+            <button class="btn btn-primary" onclick="predictETA()">Hesapla</button>
+        </div>
+        <div id="eta-result" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- 2) Yard Slot Suggest -->
+    <div class="card" style="padding:20px;">
+        <h3 style="margin:0 0 8px;">📦 Yard Slot Önerisi</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+            Konteyner için optimal slot — POD komşuluğu, boy/tip, ağırlık skoru.
+        </p>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; font-size:13px;">
+            <input type="text" id="ys-no" placeholder="Konteyner No" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <input type="text" id="ys-pod" placeholder="POD (örn: HKHKG)" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <input type="text" id="ys-iso" placeholder="ISO Tip (22G1)" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <input type="number" id="ys-kg" placeholder="Ağırlık (kg)" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+        </div>
+        <button class="btn btn-primary" style="margin-top:8px;" onclick="suggestYard()">Slot Öner</button>
+        <div id="yard-result" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- 3) Crane Suggest -->
+    <div class="card" style="padding:20px;">
+        <h3 style="margin:0 0 8px;">🏗️ Vinç Önerisi</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+            Sefere uygun vinç — son 24 saat operasyon yüküne göre dengeleme.
+        </p>
+        <div style="display:flex; gap:8px; font-size:13px;">
+            <input type="number" id="crane-call" placeholder="Sefer (vessel_call) ID" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; flex:1;">
+            <button class="btn btn-primary" onclick="suggestCrane()">Vinç Öner</button>
+        </div>
+        <div id="crane-result" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- 4) Anomaly Detection -->
+    <div class="card" style="padding:20px;">
+        <h3 style="margin:0 0 8px;">⚠️ Operasyon Anomalisi</h3>
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+            Son 8 saat container_moves z-score analizi (ortalama hızdan sapma).
+        </p>
+        <div style="display:flex; gap:8px; font-size:13px;">
+            <input type="number" id="anomaly-call" placeholder="Sefer (vessel_call) ID" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; flex:1;">
+            <button class="btn btn-primary" onclick="checkAnomaly()">Tespit Et</button>
+        </div>
+        <div id="anomaly-result" style="margin-top:12px;"></div>
+    </div>
+</div>
+
+<!-- Inactive Customers (admin) -->
+<div class="card" style="padding:20px; margin-top:16px;">
+    <h3 style="margin:0 0 8px;">👋 Müşteri Aktif Olmama Tespiti (Churn)</h3>
+    <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+        Son N gündür hareket etmemiş müşteriler — pazarlama / iletişim için early warning.
+    </p>
+    <div style="display:flex; gap:8px; align-items:center; font-size:13px;">
+        <label>Eşik:</label>
+        <select id="churn-days" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <option value="30">30 gün</option>
+            <option value="60">60 gün</option>
+            <option value="90" selected>90 gün</option>
+            <option value="180">180 gün</option>
+        </select>
+        <button class="btn btn-primary" onclick="loadInactiveCustomers()">Hesapla</button>
+    </div>
+    <div id="churn-result" style="margin-top:12px;"></div>
+</div>
+
+<script>
+function fmt(v, suffix = '') {
+    if (v === null || v === undefined) return '-';
+    return v + suffix;
+}
+
+async function predictETA() {
+    const vid = document.getElementById('eta-vessel').value;
+    const lat = document.getElementById('eta-lat').value;
+    const lon = document.getElementById('eta-lon').value;
+    if (!vid || !lat || !lon) { alert('Tüm alanları doldur'); return; }
+    try {
+        const r = await fetch(`/api/ai/eta/${vid}?target_lat=${lat}&target_lon=${lon}`);
+        const d = await r.json();
+        if (d.error) {
+            document.getElementById('eta-result').innerHTML = `<div style="color:#dc2626;">${d.error}</div>`;
+            return;
+        }
+        const conf = {high: '🟢', medium: '🟡', low: '🔴'}[d.confidence] || '⚪';
+        document.getElementById('eta-result').innerHTML = `
+            <table class="data-table" style="font-size:13px;">
+                <tbody>
+                    <tr><th>Mesafe</th><td>${fmt(d.distance_nm)} NM</td></tr>
+                    <tr><th>Mevcut Hız</th><td>${fmt(d.current_speed_kn)} knot</td></tr>
+                    <tr><th>Tahmini Süre</th><td>${fmt(d.estimated_hours)} saat</td></tr>
+                    <tr><th>ETA</th><td><strong>${d.eta ? new Date(d.eta).toLocaleString('tr-TR') : '-'}</strong></td></tr>
+                    <tr><th>Güvenilirlik</th><td>${conf} ${d.confidence || '-'}</td></tr>
+                </tbody>
+            </table>
+        `;
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function suggestYard() {
+    const payload = {
+        konteyner_no: document.getElementById('ys-no').value,
+        pod: document.getElementById('ys-pod').value || null,
+        iso_tip: document.getElementById('ys-iso').value || null,
+        agirlik_kg: parseFloat(document.getElementById('ys-kg').value) || null,
+    };
+    if (!payload.konteyner_no) { alert('Konteyner no gerekli'); return; }
+    try {
+        const r = await fetch('/api/ai/yard-suggest', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        const div = document.getElementById('yard-result');
+        if (d.suggestions.length === 0) {
+            div.innerHTML = `<div style="color:#f59e0b;">${d.note || 'Boş slot bulunamadı.'}</div>`;
+            return;
+        }
+        div.innerHTML = `
+            <div style="font-size:12px; color:#6b7280; margin-bottom:4px;">İlk 3 öneri:</div>
+            ${d.suggestions.slice(0, 3).map(s => `
+                <div style="padding:8px; background:#f9fafb; border-radius:4px; margin-bottom:4px;">
+                    <strong>Slot #${s.slot_id}</strong> ${s.slot_kod || ''} — Skor: ${s.score}
+                    <div style="font-size:11px; color:#6b7280;">${s.reasons.join(' · ')}</div>
+                </div>
+            `).join('')}
+        `;
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function suggestCrane() {
+    const cid = document.getElementById('crane-call').value;
+    if (!cid) { alert('Sefer ID gerekli'); return; }
+    try {
+        const r = await fetch(`/api/ai/crane-suggest/${cid}`);
+        const d = await r.json();
+        const div = document.getElementById('crane-result');
+        if (!d.suggestions || d.suggestions.length === 0) {
+            div.innerHTML = `<div style="color:#f59e0b;">${d.note || 'Aktif vinç yok.'}</div>`;
+            return;
+        }
+        div.innerHTML = `
+            <table class="data-table" style="font-size:13px;">
+                <thead><tr><th>Vinç</th><th>Son 24h</th><th>Skor</th></tr></thead>
+                <tbody>
+                    ${d.suggestions.map(s => `
+                        <tr><td><strong>${s.crane_kod}</strong></td><td>${s.recent_moves_24h} hareket</td><td>${s.score}</td></tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function checkAnomaly() {
+    const cid = document.getElementById('anomaly-call').value;
+    if (!cid) { alert('Sefer ID gerekli'); return; }
+    try {
+        const r = await fetch(`/api/ai/anomalies/${cid}`);
+        const d = await r.json();
+        const div = document.getElementById('anomaly-result');
+        if (d.anomalies && d.anomalies.length > 0) {
+            div.innerHTML = d.anomalies.map(a => `
+                <div style="padding:8px; background:${a.severity === 'high' ? '#fee2e2' : '#fef3c7'}; border-radius:4px; margin-bottom:4px;">
+                    <strong>⚠️ ${a.severity.toUpperCase()}</strong> · ${a.message}
+                </div>
+            `).join('');
+        } else {
+            div.innerHTML = `
+                <div style="padding:8px; background:#f0fdf4; border-radius:4px; color:#059669;">
+                    ✅ Anomali yok (son 1 saat: ${d.last_hour_count}, ortalama: ${d.mean_per_hour}/saat)
+                </div>
+                ${d.note ? `<div class="text-muted" style="font-size:11px; margin-top:4px;">${d.note}</div>` : ''}
+            `;
+        }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function loadInactiveCustomers() {
+    const days = document.getElementById('churn-days').value;
+    try {
+        const r = await fetch(`/api/ai/inactive-customers?days=${days}`);
+        const d = await r.json();
+        const div = document.getElementById('churn-result');
+        if (d.count === 0) {
+            div.innerHTML = '<div style="color:#059669;">✅ Tüm müşteriler aktif.</div>';
+            return;
+        }
+        div.innerHTML = `
+            <div style="margin-bottom:8px;">Toplam: <strong>${d.count}</strong> aktif olmayan müşteri</div>
+            <table class="data-table" style="font-size:13px;">
+                <thead><tr><th>Müşteri</th><th>Tip</th><th>Son Aktivite</th><th>Kaç Gündür</th><th>Önem</th></tr></thead>
+                <tbody>
+                    ${d.inactive_customers.slice(0, 20).map(c => `
+                        <tr>
+                            <td>${c.unvan}</td>
+                            <td>${c.tip}</td>
+                            <td style="font-size:11px;">${c.last_activity ? new Date(c.last_activity).toLocaleDateString('tr-TR') : '<i>hiç</i>'}</td>
+                            <td>${c.days_inactive !== null ? c.days_inactive : '-'}</td>
+                            <td>${c.severity === 'high' ? '🔴' : '🟡'}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+</script>
+{% endblock %}
