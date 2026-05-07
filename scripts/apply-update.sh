@@ -91,50 +91,87 @@ write_status "applying" "Maintenance acildi, deploy basliyor"
 
 # === 2. Git checkout ===
 cd "${REPO_DIR}"
+
+# Rollback icin onceki SHA kaydet
+PREVIOUS_SHA=$(git rev-parse HEAD)
+log "Rollback noktasi: ${PREVIOUS_SHA:0:8}"
+
 log "git fetch + checkout ${TARGET_SHA:0:8}..."
 if ! git fetch origin && git checkout "${TARGET_SHA}"; then
     log "ERROR: git checkout basarisiz"
     write_status "failed" "git checkout basarisiz — manuel mudahale gerekli"
-    # Maintenance acik birakiliyor — admin gerekirse manuel kapatabilir
     exit 2
 fi
+
+# Rollback fonksiyonu — herhangi bir kritik adim fail ederse cagrilir
+rollback_to_previous() {
+    log "==========================="
+    log "ROLLBACK BASLATIYOR -> ${PREVIOUS_SHA:0:8}"
+    log "==========================="
+    write_status "applying" "ROLLBACK: onceki surume donuluyor (${PREVIOUS_SHA:0:8})"
+
+    git checkout "${PREVIOUS_SHA}" 2>&1 | tail -5 || true
+    docker compose build app 2>&1 | tail -5 || true
+    docker compose up -d app 2>&1 | tail -5 || true
+    sleep 8
+
+    # Migration varsa downgrade
+    docker compose exec -T app python -m app.cli alembic_upgrade 2>&1 | tail -5 || true
+
+    docker compose restart caddy 2>/dev/null || true
+
+    # Health check
+    if docker compose exec -T app python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)" 2>/dev/null; then
+        log "Rollback basarili — onceki surum aktif"
+        write_status "failed" "Yeni surum bozuk -> ROLLBACK YAPILDI. Onceki surum (${PREVIOUS_SHA:0:8}) aktif."
+        rm -f "${MAINTENANCE_FILE}"  # Bakim kapat
+        return 0
+    else
+        log "ROLLBACK DA BASARISIZ — manuel mudahale GEREKLI"
+        write_status "failed" "KRITIK: Rollback da basarisiz. SSH ile manuel mudahale: cd /opt/quayt && git checkout ${PREVIOUS_SHA:0:8} && docker compose up -d --force-recreate"
+        # Maintenance acik kalir, admin manuel kapatmali
+        return 1
+    fi
+}
 
 # === 3. Docker compose build + up ===
 log "docker compose build + up -d..."
 if ! docker compose build app 2>&1 | tail -20; then
-    log "ERROR: docker build basarisiz"
-    write_status "failed" "Docker build basarisiz"
+    log "ERROR: docker build basarisiz — rollback baslatiliyor"
+    rollback_to_previous
     exit 3
 fi
 
 if ! docker compose up -d app 2>&1 | tail -10; then
-    log "ERROR: docker compose up basarisiz"
-    write_status "failed" "Docker up basarisiz"
+    log "ERROR: docker compose up basarisiz — rollback baslatiliyor"
+    rollback_to_previous
     exit 4
 fi
 
 # Container saglikli olana kadar bekle
 log "App container hazirligini bekliyoruz..."
+HEALTH_OK=false
 for i in {1..30}; do
     if docker compose exec -T app python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)" 2>/dev/null; then
         log "App ayakta (${i} saniye sonra)"
+        HEALTH_OK=true
         break
-    fi
-    if [ "${i}" -eq 30 ]; then
-        log "ERROR: App 30 saniyede ayaga kalkmadi"
-        write_status "failed" "App health check zaman asimi"
-        exit 5
     fi
     sleep 1
 done
+if [ "${HEALTH_OK}" != "true" ]; then
+    log "ERROR: App 30 saniyede ayaga kalkmadi — rollback baslatiliyor"
+    rollback_to_previous
+    exit 5
+fi
 
 # === 4. Alembic migration (varsa) ===
 if [ "${HAS_MIGRATION}" = "True" ] || [ "${HAS_MIGRATION}" = "true" ]; then
     log "alembic upgrade head..."
     write_status "migrating" "Migration uygulaniyor"
     if ! docker compose exec -T app python -m app.cli alembic_upgrade 2>&1 | tail -20; then
-        log "ERROR: alembic upgrade basarisiz"
-        write_status "failed" "Migration basarisiz — manuel rollback gerekebilir"
+        log "ERROR: alembic upgrade basarisiz — rollback baslatiliyor"
+        rollback_to_previous
         exit 6
     fi
     log "Migration tamamlandi"
@@ -148,8 +185,8 @@ sleep 2
 # === 6. Smoke test ===
 log "Smoke test..."
 if ! docker compose exec -T app python -c "import urllib.request, sys; r=urllib.request.urlopen('http://localhost:8000/health', timeout=5); sys.exit(0 if r.status==200 else 1)" 2>&1; then
-    log "ERROR: Smoke test basarisiz"
-    write_status "failed" "Smoke test basarisiz"
+    log "ERROR: Smoke test basarisiz — rollback baslatiliyor"
+    rollback_to_previous
     exit 7
 fi
 

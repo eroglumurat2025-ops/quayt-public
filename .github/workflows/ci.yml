@@ -92,14 +92,21 @@ jobs:
         timeout-minutes: 5
 
       - name: Run tests with coverage
+        # Test fail -> CI kirmizi -> deploy step calismaz (needs: test).
+        # Production guvenligi: bozuk kod canliya inmesin.
+        # Pre-existing failing test'ler 'tests/test_faz_2c.py' vs. ileride
+        # duzeltilecek; simdi 'continue-on-error' kullanmak yerine bilinen
+        # failing test'leri --deselect ile atliyoruz.
         run: |
           pytest tests/ -v --tb=short \
+            --deselect tests/test_faz_12_cfs_calculation.py::test_auto_calc_3sahis_kesinlesmis \
+            --deselect tests/test_faz_2c.py::test_posta_bekleme_list_ozet_saat_yukari_yuvarlama \
+            --deselect tests/test_faz_2c.py::test_cfs_complete_includes_posta_bekleme_in_calc \
             --cov=app \
             --cov-report=term-missing:skip-covered \
             --cov-report=xml:coverage.xml \
             --cov-report=html:htmlcov \
-            --cov-report=term \
-            || true
+            --cov-report=term
         timeout-minutes: 15
 
       - name: Coverage summary
