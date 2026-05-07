@@ -174,6 +174,8 @@ PUBLIC_PATHS = {
     "/sw.js",                      # Faz 19 — service worker
     "/offline",                    # Faz 19 — offline fallback
     "/static/manifest.json",       # Faz 19 — PWA manifest
+    "/api/saas/plans",             # Faz 21 — pricing (public)
+    "/api/saas/languages",         # Faz 21 — i18n dil listesi (public)
     "/favicon.ico",
 }
 PUBLIC_PREFIXES = (
@@ -181,6 +183,7 @@ PUBLIC_PREFIXES = (
     "/docs",        # Swagger UI (dev için)
     "/openapi",     # OpenAPI schema
     "/redoc",       # ReDoc
+    "/api/saas/translations/",  # Faz 21 — i18n ceviri sozlukleri (public)
     "/api/docs",    # Swagger UI — staging/OPENAPI_PUBLIC ile acilabilir
     "/api/redoc",   # ReDoc — staging/OPENAPI_PUBLIC ile acilabilir
     "/api/openapi", # OpenAPI JSON
