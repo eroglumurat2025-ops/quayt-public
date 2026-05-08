@@ -74,11 +74,25 @@ def log_visit(
     """
     Frontend her sayfa yuklendiginde cagirir.
     Hizli, yan etkisiz (basarisiz olsa bile sayfa cokmesin).
+
+    GUVENLIK: Anonim (login olmamis) kullanicidan gelen visit log'larini
+    sadece public path'ler icin kabul eder. Bu sayede bot/scanner'lar
+    auth-gerektiren path'leri ziyaret etmis gibi log dolduramaz.
     """
     user = get_current_user_optional(request, db)
     p = payload.path.split("?")[0].split("#")[0].strip()
     if not p:
         raise HTTPException(400, "Path bos olamaz")
+
+    # Anonim ise sadece public path'i logla — auth-gerektiren path icin
+    # log atilirsa false-positive 'guvenlik acigi' aliyoruz (gercekte
+    # bot frontend JS'i calistirip log POST etmis olabilir, sayfayi
+    # gormus degil). Backend filter ile dogrulasin.
+    if not user:
+        from app.main import is_public_path
+        if not is_public_path(p):
+            # Sessiz reddet — sayfa render'ini bozma, sadece log yazma
+            return {"ok": False, "reason": "anonymous_non_public"}
 
     # /yard/raporlar gibi yollar pattern eslesmeyebilir; ana modulu cikar
     label = PATH_LABELS.get(p)

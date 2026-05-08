@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}🛡️ Anonim Aktivite Denetimi — Quayt{% endblock %}
+
+{% block content %}
+<style>
+.aa-hero {
+    background:linear-gradient(135deg, #7C2D12 0%, #DC2626 60%, #F59E0B 100%);
+    color:white; padding:1.5rem 2rem; border-radius:12px; margin-bottom:1.25rem;
+    display:flex; gap:1.5rem; align-items:center;
+}
+.aa-hero .icon { font-size:3rem; }
+.aa-hero h1 { margin:0 0 0.3rem; font-size:1.5rem; }
+.aa-hero p { margin:0; opacity:0.92; font-size:0.92rem; }
+
+.aa-stats {
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
+    gap:0.75rem; margin-bottom:1.25rem;
+}
+.aa-stat {
+    background:white; border:1px solid var(--border); border-radius:10px;
+    padding:0.85rem 1rem;
+}
+.aa-stat .l { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--slate); font-weight:600; }
+.aa-stat .v { font-size:1.65rem; font-weight:700; color:var(--ocean); margin:0.2rem 0 0.1rem; line-height:1.1; }
+
+.aa-card {
+    background:white; border:1px solid var(--border); border-radius:10px;
+    padding:1rem 1.25rem; margin-bottom:1rem;
+}
+.aa-card h3 { margin:0 0 0.85rem; font-size:1.05rem; color:var(--ocean); }
+
+.aa-table { width:100%; font-size:0.88rem; border-collapse:collapse; }
+.aa-table th { text-align:left; padding:0.5rem 0.6rem; background:#F8FAFC; color:var(--slate); font-weight:600; font-size:0.74rem; text-transform:uppercase; border-bottom:1px solid var(--border); }
+.aa-table td { padding:0.55rem 0.6rem; border-bottom:1px solid var(--border); vertical-align:top; }
+.aa-table tr:hover td { background:#F8FAFC; }
+
+.aa-pill {
+    padding:0.15rem 0.55rem; border-radius:4px; font-size:0.72rem; font-weight:600;
+    display:inline-block;
+}
+.aa-pill.public { background:#D1FAE5; color:#065F46; }     /* yesil — public, OK */
+.aa-pill.danger { background:#FEE2E2; color:#991B1B; }     /* kirmizi — auth gereken, anonim gormus */
+.aa-pill.unknown { background:#FEF3C7; color:#92400E; }    /* sari — incele */
+
+.aa-empty { padding:2rem; text-align:center; color:var(--slate); font-size:0.88rem; }
+
+code.aa-path { font-family:monospace; background:#F1F5F9; padding:0.15rem 0.4rem; border-radius:3px; font-size:0.85rem; }
+</style>
+
+<div class="aa-hero">
+    <div class="icon">🛡️</div>
+    <div>
+        <h1>Anonim Aktivite Denetimi</h1>
+        <p>Login olmamış / oturumu geçersiz kullanıcıların ziyaret ettiği sayfalar. Yeşil = public, kırmızı = güvenlik açığı şüphesi.</p>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="aa-stats">
+    <div class="aa-stat"><div class="l">Toplam Anonim Ziyaret</div><div class="v" id="aaTotal">—</div></div>
+    <div class="aa-stat"><div class="l">Farklı Path</div><div class="v" id="aaDistinct">—</div></div>
+    <div class="aa-stat"><div class="l">🔴 Şüpheli Path</div><div class="v" id="aaDanger" style="color:#DC2626;">—</div></div>
+    <div class="aa-stat"><div class="l">İlk Ziyaret</div><div class="v" id="aaFirst" style="font-size:0.95rem;">—</div></div>
+</div>
+
+<!-- Path detay -->
+<div class="aa-card">
+    <h3>📋 Anonim Ziyaret Edilen Path'ler (son 30 gün)</h3>
+    <div id="aaTableBody">
+        <div class="aa-empty">⏳ Yükleniyor...</div>
+    </div>
+</div>
+
+<!-- Açıklama -->
+<div class="aa-card">
+    <h3>ℹ️ Renk Kodları</h3>
+    <ul style="margin:0; padding-left:1.5rem; line-height:1.8; font-size:0.88rem;">
+        <li><span class="aa-pill public">PUBLIC</span> — Bu path login gerektirmez (landing, pricing, yardim, /sorgu vb). <strong>Sıkıntı yok.</strong></li>
+        <li><span class="aa-pill unknown">İNCELE</span> — Public listesinde değil ama auth-bypass mantığında olabilir. Manuel incele.</li>
+        <li><span class="aa-pill danger">ŞÜPHELİ</span> — <strong>Auth gerektiren bir sayfa, anonim olarak loglandı.</strong> Bot/scanner veya gerçek bir güvenlik açığı. Acil müdahale.</li>
+    </ul>
+    <div style="margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border); font-size:0.85rem; color:var(--slate);">
+        💡 Şüpheli path varsa: rate limit (mevcut), User-Agent filtresi (önerilebilir), veya anonim erişim engelleme middleware'i ekleyebiliriz.
+    </div>
+</div>
+
+<script>
+// Public path'ler — backend ile aynı liste (UI tarafında renklendirme için)
+const PUBLIC_PATHS = new Set([
+    '/', '/login', '/logout', '/landing', '/about', '/demo', '/sorgu',
+    '/maintenance', '/sw.js', '/offline', '/talep', '/pricing', '/favicon.ico',
+    '/health', '/health/ready', '/health/backup', '/health/cache',
+]);
+const PUBLIC_PREFIXES = ['/static/', '/api/auth/', '/api/saas/', '/api/public/', '/docs', '/openapi', '/redoc'];
+
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+function classify(path) {
+    if (PUBLIC_PATHS.has(path)) return 'public';
+    if (PUBLIC_PREFIXES.some(p => path.startsWith(p))) return 'public';
+    // Bilinmeyen ama UI'da görünmüyor olabilir
+    if (path.startsWith('/api/')) return 'unknown';
+    // Auth gerekenler:
+    const authReq = ['/dashboard', '/yard', '/cfs', '/work-orders', '/admin', '/portal',
+        '/manifests', '/calculations', '/customers', '/services', '/vezne', '/cari',
+        '/integrations', '/raporlar', '/reports', '/ai', '/ai-dashboard', '/wallboard',
+        '/bi', '/berth', '/arrival', '/equipment', '/liquid', '/vessels', '/gate',
+        '/tartim', '/containers', '/manifests', '/el-terminali', '/puantor',
+        '/vardiya-yonetimi', '/depolar', '/tarife', '/talepler', '/demir-yolu',
+        '/guvenlik', '/yardim',
+    ];
+    for (const p of authReq) {
+        if (path === p || path.startsWith(p + '/')) return 'danger';
+    }
+    return 'unknown';
+}
+
+async function load() {
+    try {
+        const r = await fetch('/api/usage/path-detay?days=30');
+        if (!r.ok) {
+            document.getElementById('aaTableBody').innerHTML =
+                '<div class="aa-empty" style="color:#DC2626;">Hata: HTTP '+r.status+'</div>';
+            return;
+        }
+        const d = await r.json();
+
+        document.getElementById('aaTotal').textContent = d.toplam_ziyaret.toLocaleString('tr-TR');
+        document.getElementById('aaDistinct').textContent = d.toplam_path;
+
+        if (!d.paths.length) {
+            document.getElementById('aaTableBody').innerHTML =
+                '<div class="aa-empty" style="color:#10B981;">✅ Anonim ziyaret yok. Sistem temiz.</div>';
+            document.getElementById('aaDanger').textContent = '0';
+            return;
+        }
+
+        // Sınıflandır
+        let dangerCount = 0;
+        let firstZ = null;
+        const rows = d.paths.map(p => {
+            const cls = classify(p.path);
+            if (cls === 'danger') dangerCount++;
+            if (!firstZ || (p.ilk && new Date(p.ilk) < new Date(firstZ))) firstZ = p.ilk;
+
+            const ilk = p.ilk ? new Date(p.ilk).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '—';
+            const son = p.son ? new Date(p.son).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '—';
+            const pillLabel = cls === 'public' ? 'PUBLIC' : (cls === 'danger' ? '🚨 ŞÜPHELİ' : 'İNCELE');
+
+            return `<tr>
+                <td><span class="aa-pill ${cls}">${pillLabel}</span></td>
+                <td><code class="aa-path">${escapeHtml(p.path)}</code></td>
+                <td>${escapeHtml(p.modul_ad || '—')}</td>
+                <td style="text-align:right; font-weight:600;">${p.sayac}</td>
+                <td style="font-size:0.78rem; color:var(--slate);">${ilk}</td>
+                <td style="font-size:0.78rem; color:var(--slate);">${son}</td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('aaDanger').textContent = dangerCount;
+        document.getElementById('aaFirst').textContent =
+            firstZ ? new Date(firstZ).toLocaleDateString('tr-TR') : '—';
+
+        document.getElementById('aaTableBody').innerHTML =
+            '<table class="aa-table"><thead><tr>' +
+            '<th>Sınıf</th><th>Path</th><th>Modül</th><th style="text-align:right;">Sayaç</th><th>İlk</th><th>Son</th>' +
+            '</tr></thead><tbody>' + rows + '</tbody></table>';
+
+        // Şüpheli varsa hero'yu kırmızıya çevir
+        if (dangerCount > 0) {
+            const hero = document.querySelector('.aa-hero');
+            hero.style.background = 'linear-gradient(135deg, #7C2D12 0%, #DC2626 100%)';
+            hero.querySelector('h1').textContent = '⚠️ ŞÜPHELİ ANONİM AKTİVİTE TESPİT EDİLDİ';
+        }
+    } catch (e) {
+        document.getElementById('aaTableBody').innerHTML =
+            '<div class="aa-empty" style="color:#DC2626;">Hata: '+escapeHtml(e.message)+'</div>';
+    }
+}
+
+load();
+</script>
+{% endblock %}

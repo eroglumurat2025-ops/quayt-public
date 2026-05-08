@@ -1090,6 +1090,23 @@ def acente_fatura_page(request: Request):
     return templates.TemplateResponse(request=request, name="acente_fatura.html", context={})
 
 
+@router.get("/admin/anonim-aktivite", response_class=HTMLResponse)
+def anonim_aktivite_page(request: Request, db: Session = Depends(get_db)):
+    """Admin — Anonim ziyaret detaylarini incele (guvenlik denetimi)."""
+    from app.auth import get_current_user_optional
+    user = get_current_user_optional(request, db)
+    if not user or user.rol != "admin":
+        return HTMLResponse(
+            "<h1>Yetki yok</h1><p>Sadece admin gorebilir.</p>",
+            status_code=403,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_anonim_aktivite.html",
+        context={},
+    )
+
+
 @router.get("/demir-yolu", response_class=HTMLResponse)
 def rail_gate_page(request: Request, db: Session = Depends(get_db)):
     """Demir Yolu Giris/Cikis — vagon odakli gate operasyonu."""
