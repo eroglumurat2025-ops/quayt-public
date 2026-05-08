@@ -947,7 +947,21 @@ async function loadPayments() {
 // ============= YENI: Gemilerim =============
 async function loadVessels() {
     try {
-        const list = await (await fetch('/api/portal/my-vessels')).json();
+        const r = await fetch('/api/portal/my-vessels');
+        if (!r.ok) {
+            // Backend'in dondugu detail mesajini goster
+            let msg = `HTTP ${r.status}`;
+            try {
+                const err = await r.json();
+                msg = err.detail || err.message || JSON.stringify(err);
+            } catch {
+                try { msg = await r.text(); } catch {}
+            }
+            document.getElementById('vesselsBody').innerHTML =
+                '<div class="empty-state" style="color:#DC2626;">⚠ Sunucu hatasi:<br><code style="font-size:0.78rem;">'+escapeHtml(msg)+'</code></div>';
+            return;
+        }
+        const list = await r.json();
         if (!list.length) {
             document.getElementById('vesselsBody').innerHTML = '<div class="empty-state">Henuz size atanmis konteyner / gemi yok.</div>';
             return;
@@ -992,9 +1006,22 @@ async function loadVessels() {
 // ============= YENI: Canli Operasyon =============
 async function loadOps() {
     try {
-        const list = await (await fetch('/api/portal/my-operations')).json();
+        const r = await fetch('/api/portal/my-operations');
         document.getElementById('opsLastUpdate').textContent =
             'Son güncelleme: ' + new Date().toLocaleTimeString('tr-TR');
+        if (!r.ok) {
+            let msg = `HTTP ${r.status}`;
+            try {
+                const err = await r.json();
+                msg = err.detail || err.message || JSON.stringify(err);
+            } catch {
+                try { msg = await r.text(); } catch {}
+            }
+            document.getElementById('opsBody').innerHTML =
+                '<div class="empty-state" style="color:#DC2626;">⚠ Sunucu hatasi:<br><code style="font-size:0.78rem;">'+escapeHtml(msg)+'</code></div>';
+            return;
+        }
+        const list = await r.json();
         if (!list.length) {
             document.getElementById('opsBody').innerHTML = '<div class="empty-state">Şu an aktif operasyon yok.</div>';
             return;

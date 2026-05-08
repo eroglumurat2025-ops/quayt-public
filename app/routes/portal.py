@@ -578,80 +578,86 @@ def my_operations(
     Yanasma durumu: 'planlanmis' | 'yanasti' | 'cikti' | 'iptal' | 'demir'
     Aktif olanlar: 'yanasti' veya 'demir' veya bugun-yarin 'planlanmis'.
     """
-    cid = _resolve_customer_id(current_user, db)
+    try:
+        cid = _resolve_customer_id(current_user, db)
 
-    # Musterinin konteynerlerinin oldugu manifestolar (= gemiler) — gemi_adi
-    # bazli (Manifesto'da imo_no yok; ileride eklendiginde IMO ile esleme yapilir)
-    musteri_gemi_adlari = (
-        db.query(distinct(Manifesto.gemi_adi))
-        .join(BL, BL.manifesto_id == Manifesto.id)
-        .join(Container, Container.bl_id == BL.id)
-        .filter(Container.musteri_id == cid, Manifesto.gemi_adi.isnot(None))
-        .all()
-    )
-    gemi_adlari = [r[0] for r in musteri_gemi_adlari if r[0]]
-
-    if not gemi_adlari:
-        return []
-
-    # Bu gemilere ait aktif berth allocation'lar (vessel_name ile match)
-    allocs = (
-        db.query(BerthAllocation, Vessel)
-        .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
-        .filter(
-            or_(*[BerthAllocation.vessel_name.ilike(f"%{ad}%") for ad in gemi_adlari])
+        # Musterinin konteynerlerinin oldugu manifestolar (= gemiler) — gemi_adi
+        musteri_gemi_adlari = (
+            db.query(distinct(Manifesto.gemi_adi))
+            .join(BL, BL.manifesto_id == Manifesto.id)
+            .join(Container, Container.bl_id == BL.id)
+            .filter(Container.musteri_id == cid, Manifesto.gemi_adi.isnot(None))
+            .all()
         )
-        .filter(BerthAllocation.durum.in_(["yanasti", "demir", "planlanmis"]))
-        .order_by(desc(BerthAllocation.basla))
-        .all()
-    )
+        gemi_adlari = [r[0] for r in musteri_gemi_adlari if r[0]]
 
-    out = []
-    for alloc, vessel in allocs:
-        # Konteyner istatistikleri — gemi_adi ile manifesto bul
-        manifesto = (
-            db.query(Manifesto)
-            .filter(Manifesto.gemi_adi == alloc.vessel_name)
-            .order_by(desc(Manifesto.gemi_gelis))
-            .first()
-        )
+        if not gemi_adlari:
+            return []
 
-        toplam_kont = 0
-        kalan_kont = 0  # hala saha'da olan
-        if manifesto:
-            kont_q = (
-                db.query(Container)
-                .join(BL, Container.bl_id == BL.id)
-                .filter(BL.manifesto_id == manifesto.id, Container.musteri_id == cid)
+        # Bu gemilere ait aktif berth allocation'lar (vessel_name ile match)
+        allocs = (
+            db.query(BerthAllocation, Vessel)
+            .join(Vessel, BerthAllocation.vessel_id == Vessel.id, isouter=True)
+            .filter(
+                or_(*[BerthAllocation.vessel_name.ilike(f"%{ad}%") for ad in gemi_adlari])
             )
-            toplam_kont = kont_q.count()
-            kalan_kont = (
-                kont_q.join(
-                    ContainerSlotAssignment,
-                    ContainerSlotAssignment.container_id == Container.id,
+            .filter(BerthAllocation.durum.in_(["yanasti", "demir", "planlanmis"]))
+            .order_by(desc(BerthAllocation.basla))
+            .all()
+        )
+
+        out = []
+        for alloc, vessel in allocs:
+            manifesto = (
+                db.query(Manifesto)
+                .filter(Manifesto.gemi_adi == alloc.vessel_name)
+                .order_by(desc(Manifesto.gemi_gelis))
+                .first()
+            )
+
+            toplam_kont = 0
+            kalan_kont = 0
+            if manifesto:
+                kont_q = (
+                    db.query(Container)
+                    .join(BL, Container.bl_id == BL.id)
+                    .filter(BL.manifesto_id == manifesto.id, Container.musteri_id == cid)
                 )
-                .filter(ContainerSlotAssignment.gate_out_tarihi.is_(None))
-                .count()
-            )
+                toplam_kont = kont_q.count()
+                kalan_kont = (
+                    kont_q.join(
+                        ContainerSlotAssignment,
+                        ContainerSlotAssignment.container_id == Container.id,
+                    )
+                    .filter(ContainerSlotAssignment.gate_out_tarihi.is_(None))
+                    .count()
+                )
 
-        ilerleme = 0
-        if toplam_kont > 0:
-            cikan = toplam_kont - kalan_kont
-            ilerleme = round((cikan / toplam_kont) * 100)
+            ilerleme = 0
+            if toplam_kont > 0:
+                cikan = toplam_kont - kalan_kont
+                ilerleme = round((cikan / toplam_kont) * 100)
 
-        out.append({
-            "alloc_id": alloc.id,
-            "gemi_adi": alloc.vessel_name,
-            "imo_no": vessel.imo if vessel else None,  # Vessel.imo (Integer)
-            "berth_id": alloc.berth_id,
-            "durum": alloc.durum,
-            "basla": alloc.basla.isoformat() if alloc.basla else None,
-            "bitis": alloc.bitis.isoformat() if alloc.bitis else None,
-            "konteyner_toplam": toplam_kont,
-            "konteyner_kalan": kalan_kont,
-            "ilerleme_yuzde": ilerleme,
-        })
-    return out
+            out.append({
+                "alloc_id": alloc.id,
+                "gemi_adi": alloc.vessel_name,
+                "imo_no": vessel.imo if vessel else None,
+                "berth_id": alloc.berth_id,
+                "durum": alloc.durum,
+                "basla": alloc.basla.isoformat() if alloc.basla else None,
+                "bitis": alloc.bitis.isoformat() if alloc.bitis else None,
+                "konteyner_toplam": toplam_kont,
+                "konteyner_kalan": kalan_kont,
+                "ilerleme_yuzde": ilerleme,
+            })
+        return out
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"my-operations patladi: {type(e).__name__}: {e}",
+        )
 
 
 # ============================================================
