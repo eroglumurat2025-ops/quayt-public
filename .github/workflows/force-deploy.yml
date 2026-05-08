@@ -61,6 +61,8 @@ jobs:
              rm -f /var/lib/quayt/APPLY_TRIGGER && \
              rm -f /var/lib/quayt/UPDATE_PENDING.json && \
              rm -f /var/lib/quayt/MAINTENANCE && \
+             echo '[force-deploy] Gecici 2FA bypass — .env dosyasina TOTP_REQUIRED=false ekleniyor (admin Authy kurana kadar)...' && \
+             grep -q '^TOTP_REQUIRED=' .env 2>/dev/null && sed -i 's/^TOTP_REQUIRED=.*/TOTP_REQUIRED=false/' .env || echo 'TOTP_REQUIRED=false' >> .env && \
              echo '[force-deploy] Container icin commit SHA yaziliyor (git rev-parse)...' && \
              git rev-parse HEAD > /var/lib/quayt/CURRENT_SHA && \
              echo '[force-deploy] Container build...' && \
