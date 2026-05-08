@@ -853,10 +853,16 @@ async function loadPosta() {
         const list = await r.json();
         document.getElementById('cnt_posta').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Posta talebi yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Operasyon</th><th>Tahliye/Yükleme</th><th>Vinç</th><th>Vardiya</th><th>Tarih Aralığı</th><th>Atanan</th><th>Durum</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Operasyon</th><th>Tahliye/Yükleme</th><th>Vardiya × Vinç</th><th>Tarih Aralığı</th><th>Atanan</th><th>Durum</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
-            const vard = (eh.vardiyalar || []).map(v => v + '.').join(' ');
+            // Vardiya × vinc detayi (yeni format) varsa onu kullan, yoksa eski liste
+            let vardVinc = '—';
+            if (eh.vardiya_detay && eh.vardiya_detay.length) {
+                vardVinc = eh.vardiya_detay.map(d => `${d.vardiya}.×${d.vinc_sayisi}`).join(' · ');
+            } else if (eh.vardiyalar && eh.vardiyalar.length) {
+                vardVinc = eh.vardiyalar.map(v => v + '. vardiya').join(' · ');
+            }
             const trh = r.tarih_basla
                 ? new Date(r.tarih_basla).toLocaleDateString('tr-TR') + ' → ' + (r.tarih_bitis ? new Date(r.tarih_bitis).toLocaleDateString('tr-TR') : '?')
                 : '—';
@@ -867,8 +873,7 @@ async function loadPosta() {
                 <td>${escapeHtml(r.iletisim_adi || '—')}</td>
                 <td>${escapeHtml(r.operasyon_tipi || '—')}</td>
                 <td>${r.tahliye_adet ? 'T:'+r.tahliye_adet : ''} ${r.yukleme_adet ? 'Y:'+r.yukleme_adet : ''}</td>
-                <td>${r.vinc_sayisi || '—'}</td>
-                <td style="font-size:0.78rem;">${vard || '—'}</td>
+                <td style="font-size:0.78rem; font-family:monospace;">${vardVinc}</td>
                 <td style="font-size:0.78rem;">${trh}</td>
                 <td style="font-size:0.78rem;">${atanan}</td>
                 <td><span class="dur-${r.durum}">${escapeHtml(r.durum)}</span></td>

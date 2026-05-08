@@ -262,26 +262,15 @@
                     </select>
                 </div>
 
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-bottom:0.6rem;">
-                    <div>
-                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Operasyon Tipi *</label>
-                        <select id="t_operasyon_tipi" onchange="onOperasyonTipiChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                            <option value="">— Seç —</option>
-                            <option value="tahliye">Sadece Tahliye</option>
-                            <option value="yukleme">Sadece Yükleme</option>
-                            <option value="her_ikisi">Her İkisi (Tahliye + Yükleme)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Vinç Sayısı Talep</label>
-                        <select id="t_vinc_sayisi" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                            <option value="">—</option>
-                            <option value="1">1 vinç</option>
-                            <option value="2">2 vinç</option>
-                            <option value="3">3 vinç</option>
-                            <option value="4">4 vinç</option>
-                        </select>
-                    </div>
+                <div style="margin-bottom:0.6rem;">
+                    <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Operasyon Tipi *</label>
+                    <select id="t_operasyon_tipi" onchange="onOperasyonTipiChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <option value="">— Seç —</option>
+                        <option value="tahliye">Sadece Tahliye</option>
+                        <option value="yukleme">Sadece Yükleme</option>
+                        <option value="her_ikisi">Her İkisi (Tahliye + Yükleme)</option>
+                    </select>
+                    <small style="color:var(--slate); font-size:0.7rem;">Vinç sayısı her vardiya için ayrı ayrı seçilir (aşağıda).</small>
                 </div>
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-bottom:0.6rem;">
@@ -307,19 +296,56 @@
                     </div>
                 </div>
 
-                <!-- Vardiyalar — 3 vardiya checkbox -->
+                <!-- Vardiyalar — 3 vardiya + her biri icin ayri vinc sayisi -->
                 <div>
                     <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;">Vardiyalar (tarih aralığında çalışacak postalar)</div>
+                    <small style="color:var(--slate); font-size:0.7rem; display:block; margin-bottom:0.4rem;">Her vardiya için ayrı talep edilen vinç sayısı seçilebilir.</small>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.4rem; font-size:0.85rem;">
-                        <label style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer;">
-                            <input type="checkbox" id="t_vardiya_1"> 🌅 1. Vardiya<br><small style="color:var(--slate);">08:00 — 16:00</small>
-                        </label>
-                        <label style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer;">
-                            <input type="checkbox" id="t_vardiya_2"> ☀ 2. Vardiya<br><small style="color:var(--slate);">16:00 — 24:00</small>
-                        </label>
-                        <label style="display:flex; align-items:center; gap:0.4rem; padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer;">
-                            <input type="checkbox" id="t_vardiya_3"> 🌙 3. Vardiya<br><small style="color:var(--slate);">24:00 — 08:00</small>
-                        </label>
+                        <div style="padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px;">
+                            <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                                <input type="checkbox" id="t_vardiya_1" onchange="onVardiyaToggle(1)"> 🌅 1. Vardiya
+                            </label>
+                            <small style="color:var(--slate); display:block;">08:00 — 16:00</small>
+                            <div id="t_vardiya_1_vinc_box" style="display:none; margin-top:0.4rem;">
+                                <label style="font-size:0.75rem; color:var(--slate);">Vinç sayısı:</label>
+                                <select id="t_vardiya_1_vinc" style="width:100%; padding:0.3rem; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
+                                    <option value="1">1 vinç</option>
+                                    <option value="2">2 vinç</option>
+                                    <option value="3">3 vinç</option>
+                                    <option value="4">4 vinç</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px;">
+                            <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                                <input type="checkbox" id="t_vardiya_2" onchange="onVardiyaToggle(2)"> ☀ 2. Vardiya
+                            </label>
+                            <small style="color:var(--slate); display:block;">16:00 — 24:00</small>
+                            <div id="t_vardiya_2_vinc_box" style="display:none; margin-top:0.4rem;">
+                                <label style="font-size:0.75rem; color:var(--slate);">Vinç sayısı:</label>
+                                <select id="t_vardiya_2_vinc" style="width:100%; padding:0.3rem; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
+                                    <option value="1">1 vinç</option>
+                                    <option value="2">2 vinç</option>
+                                    <option value="3">3 vinç</option>
+                                    <option value="4">4 vinç</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px;">
+                            <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+                                <input type="checkbox" id="t_vardiya_3" onchange="onVardiyaToggle(3)"> 🌙 3. Vardiya
+                            </label>
+                            <small style="color:var(--slate); display:block;">24:00 — 08:00</small>
+                            <div id="t_vardiya_3_vinc_box" style="display:none; margin-top:0.4rem;">
+                                <label style="font-size:0.75rem; color:var(--slate);">Vinç sayısı:</label>
+                                <select id="t_vardiya_3_vinc" style="width:100%; padding:0.3rem; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
+                                    <option value="1">1 vinç</option>
+                                    <option value="2">2 vinç</option>
+                                    <option value="3">3 vinç</option>
+                                    <option value="4">4 vinç</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1041,6 +1067,13 @@ function onOperasyonTipiChange() {
     if (yuk) yuk.style.display = (tip === 'yukleme' || tip === 'her_ikisi') ? '' : 'none';
 }
 
+function onVardiyaToggle(v) {
+    // Vardiya checkbox'i isaretliyse vinc sayisi kutusunu goster
+    const cb = document.getElementById(`t_vardiya_${v}`);
+    const box = document.getElementById(`t_vardiya_${v}_vinc_box`);
+    if (cb && box) box.style.display = cb.checked ? '' : 'none';
+}
+
 let _vesselCallsCache = null;
 async function loadVesselCallsForTalep() {
     if (_vesselCallsCache) {
@@ -1352,17 +1385,25 @@ async function submitTalep() {
         const ya = parseInt(document.getElementById('t_yukleme_adet').value);
         payload.tahliye_adet = !isNaN(ta) ? ta : null;
         payload.yukleme_adet = !isNaN(ya) ? ya : null;
-        const vs = parseInt(document.getElementById('t_vinc_sayisi').value);
-        payload.vinc_sayisi = !isNaN(vs) ? vs : null;
         // Tarih araligi
         payload.tarih_basla = document.getElementById('t_tarih_basla').value || null;
         payload.tarih_bitis = document.getElementById('t_tarih_bitis').value || null;
-        // Vardiyalar (3 checkbox -> liste)
-        const vardiyalar = [];
-        if (document.getElementById('t_vardiya_1').checked) vardiyalar.push(1);
-        if (document.getElementById('t_vardiya_2').checked) vardiyalar.push(2);
-        if (document.getElementById('t_vardiya_3').checked) vardiyalar.push(3);
-        payload.ek_hizmetler = {vardiyalar};
+        // Vardiyalar — her vardiya icin ayri vinc sayisi
+        // ek_hizmetler.vardiya_detay = [{vardiya: 1, vinc_sayisi: 2}, ...]
+        const vardiya_detay = [];
+        const vardiyalar = [];  // backward compat
+        for (const v of [1, 2, 3]) {
+            if (document.getElementById(`t_vardiya_${v}`).checked) {
+                const vinc = parseInt(document.getElementById(`t_vardiya_${v}_vinc`).value) || 1;
+                vardiya_detay.push({vardiya: v, vinc_sayisi: vinc});
+                vardiyalar.push(v);
+            }
+        }
+        payload.ek_hizmetler = {vardiyalar, vardiya_detay};
+        // Toplam vinc sayisi (tum vardiyalardan en yuksegi — talep ozeti icin)
+        payload.vinc_sayisi = vardiya_detay.length
+            ? Math.max(...vardiya_detay.map(d => d.vinc_sayisi))
+            : null;
     }
     const btn = document.getElementById('talepSaveBtn');
     btn.disabled = true; btn.textContent = 'Gönderiliyor...';
