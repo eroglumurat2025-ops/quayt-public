@@ -1035,6 +1035,14 @@ def warehouses_page(request: Request):
     )
 
 
+@router.get("/el-terminali-v2", response_class=HTMLResponse)
+def el_terminali_v2_page(request: Request):
+    """Faz 23 prep — PWA + barkod + offline el terminali prototipi."""
+    return templates.TemplateResponse(
+        request=request, name="el_terminali_v2.html", context={},
+    )
+
+
 @router.get("/maintenance", response_class=HTMLResponse)
 def maintenance_page(request: Request):
     """Bakim modu sayfasi — kullanici bunu gorur (otomatik redirect ile)."""

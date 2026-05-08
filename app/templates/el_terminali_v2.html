@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}El Terminali v2 (PWA) — Quayt{% endblock %}
+
+{% block content %}
+<style>
+    /* Saha-dostu UI: buyuk butonlar, yuksek kontrast, eldiven uyumu */
+    .et-card {
+        background: white; border-radius: 12px; padding: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 12px;
+    }
+    .et-btn {
+        min-height: 60px; min-width: 80px;
+        font-size: 16px; font-weight: 600;
+        border-radius: 8px; border: none;
+        cursor: pointer; transition: all 0.15s;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .et-btn-lg { min-height: 80px; font-size: 18px; padding: 0 24px; }
+    .et-btn-primary { background: #1e40af; color: white; }
+    .et-btn-success { background: #10b981; color: white; }
+    .et-btn-warning { background: #f59e0b; color: white; }
+    .et-btn-danger  { background: #dc2626; color: white; }
+    .et-btn:active { transform: scale(0.97); }
+
+    .et-status-bar {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 16px; border-radius: 6px;
+        font-size: 13px; font-weight: 600; margin-bottom: 16px;
+    }
+    .et-online  { background: #d1fae5; color: #065f46; }
+    .et-offline { background: #fee2e2; color: #991b1b; }
+
+    .et-queue-badge {
+        background: #fbbf24; color: #78350f;
+        padding: 2px 8px; border-radius: 12px;
+        font-size: 12px; font-weight: 700;
+    }
+
+    #scannerVideo {
+        width: 100%; max-width: 480px; border-radius: 8px;
+        background: black; display: block; margin: 0 auto;
+    }
+    .scanner-overlay {
+        position: relative; max-width: 480px; margin: 0 auto;
+    }
+    .scanner-frame {
+        position: absolute; top: 30%; left: 10%; right: 10%; bottom: 30%;
+        border: 3px solid #10b981; border-radius: 8px;
+        pointer-events: none;
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>📱 El Terminali v2 — Faz 23 Prototipi</h1>
+        <p>PWA + barkod kamera + offline kuyruk · Endüstriyel cihaz hazırlığı</p>
+    </div>
+</div>
+
+<!-- Online/Offline durumu -->
+<div id="et-status" class="et-status-bar et-online">
+    <span id="et-status-icon">🟢</span>
+    <span id="et-status-text">Bağlı (Çevrim İçi)</span>
+    <span id="et-queue" style="margin-left:auto;"></span>
+</div>
+
+<!-- Test özellikleri (saha personeli için ana akışta benzer butonlar olur) -->
+<div class="et-card">
+    <h3>📷 Barkod / QR Tarama</h3>
+    <p style="color:#6b7280; font-size:13px;">Konteyner numarası / mühür / IMO kodu okuma — kamera + hardware scanner</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="et-btn et-btn-primary" onclick="startScanner()">📷 Kamera Aç</button>
+        <button class="et-btn et-btn-secondary" onclick="stopScanner()">✕ Kapat</button>
+    </div>
+    <div class="scanner-overlay" style="margin-top:12px;">
+        <video id="scannerVideo" playsinline muted style="display:none;"></video>
+        <div class="scanner-frame" id="scannerFrame" style="display:none;"></div>
+    </div>
+    <div id="scannerResult" style="margin-top:12px; font-family:monospace; font-size:18px; padding:12px; background:#f3f4f6; border-radius:6px; min-height:40px;">
+        <span style="color:#6b7280;">Henüz okuma yok…</span>
+    </div>
+    <div style="margin-top:8px; font-size:12px; color:#6b7280;">
+        Hardware scanner (Zebra TC22 vs.) ayrıca dinleniyor — tetiğe basıp barkodu okutun.
+    </div>
+</div>
+
+<!-- Offline kuyruk testi -->
+<div class="et-card">
+    <h3>📥 Offline Kuyruk Testi</h3>
+    <p style="color:#6b7280; font-size:13px;">Sinyal yokken test aksiyonu kuyruğa eklenir, sinyal gelince otomatik gönderilir.</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="et-btn et-btn-success" onclick="addTestQueue()">📤 Test Kayıt Ekle</button>
+        <button class="et-btn et-btn-primary" onclick="syncQueue()">🔄 Şimdi Sync</button>
+        <button class="et-btn et-btn-warning" onclick="showQueue()">📋 Kuyruk Göster</button>
+    </div>
+    <div id="queueDetail" style="margin-top:12px; font-size:13px;"></div>
+</div>
+
+<!-- PWA Install -->
+<div class="et-card">
+    <h3>📲 Telefona Yükle (PWA)</h3>
+    <p style="color:#6b7280; font-size:13px;">Quayt'ı uygulama gibi telefona kur — Chrome menüsünden "Ana ekrana ekle".</p>
+    <button id="btn-install" class="et-btn et-btn-success" style="display:none;" onclick="installPWA()">📲 Yükle</button>
+    <span id="installHint" style="color:#6b7280; font-size:13px;">Chrome > ⋮ menü > "Uygulamayı yükle" / "Ana ekrana ekle"</span>
+</div>
+
+<!-- Faz 23 detay -->
+<div class="et-card">
+    <h3>ℹ Bu prototipin özeti</h3>
+    <table class="data-table" style="font-size:13px;">
+        <tbody>
+            <tr><th style="width:200px;">Service Worker</th><td>✅ Kayıtlı (cache + offline)</td></tr>
+            <tr><th>BarcodeDetector API</th><td id="bd-support">⏳</td></tr>
+            <tr><th>Hardware Scanner</th><td>✅ Klavye eventleri dinleniyor</td></tr>
+            <tr><th>IndexedDB Queue</th><td>✅ ElTerminaliQueue API</td></tr>
+            <tr><th>PWA Manifest</th><td>✅ /static/manifest.json</td></tr>
+            <tr><th>Push Notification</th><td>✅ /guvenlik sayfasında</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script src="/static/barcode_scanner.js"></script>
+<script src="/static/el_terminali_offline.js"></script>
+<script>
+// ============== Online/Offline durumu ==============
+function updateStatus() {
+    const div = document.getElementById('et-status');
+    const icon = document.getElementById('et-status-icon');
+    const text = document.getElementById('et-status-text');
+    if (navigator.onLine) {
+        div.className = 'et-status-bar et-online';
+        icon.textContent = '🟢'; text.textContent = 'Bağlı (Çevrim İçi)';
+    } else {
+        div.className = 'et-status-bar et-offline';
+        icon.textContent = '🔴'; text.textContent = 'Bağlantı Yok (Çevrim Dışı) — kayıtlar kuyruğa alınıyor';
+    }
+}
+window.addEventListener('online', updateStatus);
+window.addEventListener('offline', updateStatus);
+updateStatus();
+
+// Kuyruk badge guncelle
+async function updateQueueBadge() {
+    const c = await ElTerminaliQueue.count();
+    const el = document.getElementById('et-queue');
+    el.innerHTML = c > 0 ? `<span class="et-queue-badge">📥 ${c} bekleyen</span>` : '';
+}
+setInterval(updateQueueBadge, 3000);
+updateQueueBadge();
+
+// ============== Barkod Tarama ==============
+function startScanner() {
+    if (!BarcodeScanner.isSupported()) {
+        Quayt.toast.error('Bu tarayıcı barkod taramayı desteklemiyor (Chrome Android önerilir)', 'Desteklenmiyor');
+        return;
+    }
+    document.getElementById('scannerVideo').style.display = 'block';
+    document.getElementById('scannerFrame').style.display = 'block';
+    BarcodeScanner.start(
+        document.getElementById('scannerVideo'),
+        (code, detail) => {
+            document.getElementById('scannerResult').innerHTML =
+                `<strong>${escapeHtml(code)}</strong> <small style="color:#6b7280;">(${detail.format})</small>`;
+            // Bip ses (vibration api)
+            if (navigator.vibrate) navigator.vibrate(50);
+            Quayt.toast.success('Okundu: ' + code, 'Barkod');
+        },
+    ).catch(e => Quayt.toast.error(e.message, 'Kamera'));
+}
+
+function stopScanner() {
+    BarcodeScanner.stop();
+    document.getElementById('scannerVideo').style.display = 'none';
+    document.getElementById('scannerFrame').style.display = 'none';
+}
+
+// Hardware scanner dinle
+BarcodeScanner.listenHardware((code) => {
+    document.getElementById('scannerResult').innerHTML =
+        `<strong>${escapeHtml(code)}</strong> <small style="color:#6b7280;">(hardware)</small>`;
+    if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+    Quayt.toast.success('Hardware: ' + code, 'Barkod');
+});
+
+// ============== Offline Queue ==============
+async function addTestQueue() {
+    const id = await ElTerminaliQueue.add({
+        type: 'test',
+        url: '/api/el-terminali/me',
+        method: 'GET',
+        payload: {test: true, timestamp: Date.now()},
+    });
+    Quayt.toast.success(`Kuyruğa eklendi (#${id})`, 'Offline');
+    updateQueueBadge();
+}
+
+async function syncQueue() {
+    if (!navigator.onLine) {
+        Quayt.toast.warning('Çevrim dışısın — sinyal gelince otomatik sync olacak', 'Offline');
+        return;
+    }
+    const result = await ElTerminaliQueue.syncNow();
+    Quayt.toast.info(`Sync: ✓ ${result.success} | ✕ ${result.failed}`, 'Sonuç');
+    updateQueueBadge();
+}
+
+async function showQueue() {
+    const items = await ElTerminaliQueue.getPending();
+    const div = document.getElementById('queueDetail');
+    if (items.length === 0) {
+        div.innerHTML = '<span style="color:#6b7280;">Kuyruk boş.</span>';
+        return;
+    }
+    div.innerHTML = `
+        <table class="data-table" style="font-size:12px;">
+            <thead><tr><th>ID</th><th>Tip</th><th>URL</th><th>Yaş</th><th>Retry</th></tr></thead>
+            <tbody>
+                ${items.map(i => `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${escapeHtml(i.type || '-')}</td>
+                        <td style="font-family:monospace; font-size:11px;">${escapeHtml(i.url)}</td>
+                        <td>${Math.round((Date.now() - i.created_at) / 1000)}s</td>
+                        <td>${i.retry_count || 0}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+}
+
+// Auto-sync başlat
+ElTerminaliQueue.startSync();
+
+// BarcodeDetector destek kontrolü
+(async function() {
+    const td = document.getElementById('bd-support');
+    if (BarcodeScanner.isSupported()) {
+        const formats = await BarcodeScanner.getFormats();
+        td.innerHTML = '✅ ' + formats.length + ' format (' + formats.slice(0,3).join(', ') + '…)';
+    } else {
+        td.innerHTML = '❌ Bu tarayıcı desteklemiyor';
+    }
+})();
+
+// PWA install prompt
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('btn-install').style.display = '';
+});
+async function installPWA() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const result = await deferredPrompt.userChoice;
+    if (result.outcome === 'accepted') {
+        Quayt.toast.success('PWA yüklendi', 'Quayt');
+        document.getElementById('btn-install').style.display = 'none';
+    }
+}
+
+function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = String(s);
+    return d.innerHTML;
+}
+</script>
+{% endblock %}
