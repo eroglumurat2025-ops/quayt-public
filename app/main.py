@@ -141,6 +141,7 @@ from app.routes import push as push_routes
 from app.routes import ai_predictions as ai_predictions_routes
 from app.routes import saas_admin as saas_admin_routes
 from app.routes import sector_reports as sector_reports_routes
+from app.routes import warehouse as warehouse_routes
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -531,6 +532,7 @@ app.include_router(push_routes.router)
 app.include_router(ai_predictions_routes.router)
 app.include_router(saas_admin_routes.router)
 app.include_router(sector_reports_routes.router)
+app.include_router(warehouse_routes.router)
 
 
 @app.get("/health")

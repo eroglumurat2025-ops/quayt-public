@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}Kapalı Depolar — Quayt{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>🏭 Kapalı Depolar</h1>
+        <p>Bina + m² + kapasite + FIFO lot yönetimi (yard'dan ayrı)</p>
+    </div>
+    <button class="btn btn-primary" onclick="openCreateModal()">+ Yeni Depo</button>
+</div>
+
+<!-- Depo grid -->
+<div id="wh-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:16px; margin-top:16px;">
+    <div class="text-muted">Yükleniyor...</div>
+</div>
+
+<!-- Depo detay modal (lot listesi) -->
+<div id="wh-detail-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; padding:32px; overflow:auto;">
+    <div style="max-width:1000px; margin:0 auto; background:white; border-radius:8px; padding:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h2 id="wh-detail-title" style="margin:0;">Depo Detayı</h2>
+            <button class="btn btn-secondary" onclick="closeDetailModal()">✕ Kapat</button>
+        </div>
+        <div id="wh-detail-info" style="margin-bottom:16px;"></div>
+
+        <div style="display:flex; gap:8px; margin-bottom:16px;">
+            <button class="btn btn-primary" onclick="openLotCreate()">📥 Yeni Yük Girişi (Lot)</button>
+            <button class="btn btn-warning" onclick="openCikisFifo()">📤 Çıkış (FIFO)</button>
+            <button class="btn btn-secondary" onclick="loadArdiye()">📊 Ardiye Raporu</button>
+        </div>
+
+        <h3>📦 Lot Listesi (FIFO sırası)</h3>
+        <div id="wh-lots-table"></div>
+    </div>
+</div>
+
+<!-- Create depo modal -->
+<div id="wh-create-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1100; padding:32px;">
+    <div style="max-width:520px; margin:0 auto; background:white; border-radius:8px; padding:24px;">
+        <h3 style="margin:0 0 16px;">Yeni Kapalı Depo</h3>
+        <form onsubmit="submitCreate(event)">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                <div>
+                    <label style="font-size:13px;">Kod *</label>
+                    <input id="c-kod" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="KD-1">
+                </div>
+                <div>
+                    <label style="font-size:13px;">Tip</label>
+                    <select id="c-tip" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+                        <option value="genel">Genel</option>
+                        <option value="gumrukle_antrepo">Gümrüklü Antrepo</option>
+                        <option value="sogutma">Soğutma</option>
+                        <option value="tehlikeli">Tehlikeli Madde</option>
+                        <option value="gida">Gıda</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="font-size:13px;">Ad *</label>
+                <input id="c-ad" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Kapalı Depo No 1">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
+                <div>
+                    <label style="font-size:13px;">En (m) *</label>
+                    <input id="c-en" type="number" step="0.1" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+                </div>
+                <div>
+                    <label style="font-size:13px;">Boy (m) *</label>
+                    <input id="c-boy" type="number" step="0.1" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+                </div>
+                <div>
+                    <label style="font-size:13px;">Yükseklik (m)</label>
+                    <input id="c-yuk" type="number" step="0.1" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+                </div>
+            </div>
+            <div style="background:#f0fdf4; padding:8px; border-radius:4px; margin-bottom:12px; font-size:13px;">
+                <span style="color:#059669;">📐 Otomatik hesap:</span>
+                <span id="hesap-onizleme" style="font-family:monospace; font-weight:600;"></span>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                <div>
+                    <label style="font-size:13px;">Kapasite (manuel)</label>
+                    <input id="c-kap" type="number" step="0.1" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="örn: 500">
+                </div>
+                <div>
+                    <label style="font-size:13px;">Birim</label>
+                    <select id="c-kap-birim" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
+                        <option value="palet">Palet</option>
+                        <option value="ton">Ton</option>
+                        <option value="koli">Koli</option>
+                        <option value="m3">m³</option>
+                        <option value="kg">kg</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="font-size:13px;">Lokasyon (opsiyonel)</label>
+                <input id="c-lokasyon" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Rıhtım 2 arkası">
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="font-size:13px;">Notlar</label>
+                <textarea id="c-notlar" rows="2" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;"></textarea>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">İptal</button>
+                <button type="submit" class="btn btn-primary">Oluştur</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let currentWh = null;
+
+async function loadWarehouses() {
+    try {
+        const r = await fetch('/api/warehouses');
+        const data = await r.json();
+        const grid = document.getElementById('wh-grid');
+        if (data.length === 0) {
+            grid.innerHTML = '<div class="text-muted" style="grid-column:1/-1; text-align:center; padding:48px;">Henüz kapalı depo yok. Yukarıdan yeni ekleyin.</div>';
+            return;
+        }
+        const tipEmoji = {genel: '🏭', gumrukle_antrepo: '🏢', sogutma: '❄️', tehlikeli: '☢️', gida: '🥫'};
+        const durumColor = {bos: '#10b981', kismen_dolu: '#f59e0b', dolu: '#dc2626', bakim: '#6b7280'};
+        grid.innerHTML = data.map(w => `
+            <div class="card" style="padding:20px; cursor:pointer; border-left:4px solid ${durumColor[w.durum] || '#6b7280'};" onclick="openDetail(${w.id})">
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                    <div style="font-size:24px;">${tipEmoji[w.tip] || '🏭'}</div>
+                    <div>
+                        <div style="font-weight:600; font-size:16px;">${w.kod} — ${w.ad}</div>
+                        <div class="text-muted" style="font-size:12px;">${w.tip} · ${w.alan_m2}m² ${w.hacim_m3 ? '· ' + w.hacim_m3 + 'm³' : ''}</div>
+                    </div>
+                </div>
+                ${w.kapasite ? `
+                    <div style="font-size:13px; margin-bottom:4px;">
+                        Doluluk: <strong>${w.mevcut_yuk || 0}</strong> / ${w.kapasite} ${w.kapasite_birimi || ''}
+                        ${w.doluluk_pct !== null ? `<span style="color:${w.doluluk_pct > 80 ? '#dc2626' : w.doluluk_pct > 50 ? '#f59e0b' : '#10b981'};">(%${w.doluluk_pct})</span>` : ''}
+                    </div>
+                    <div style="background:#e5e7eb; height:6px; border-radius:3px; overflow:hidden;">
+                        <div style="height:100%; background:${w.doluluk_pct > 80 ? '#dc2626' : w.doluluk_pct > 50 ? '#f59e0b' : '#10b981'}; width:${Math.min(w.doluluk_pct || 0, 100)}%;"></div>
+                    </div>
+                ` : '<div class="text-muted" style="font-size:12px;">Kapasite belirtilmemiş</div>'}
+                <div style="margin-top:8px; font-size:11px; color:#6b7280;">${w.lokasyon || ''}</div>
+            </div>
+        `).join('');
+    } catch (e) {
+        document.getElementById('wh-grid').innerHTML = `<div style="color:#dc2626;">Hata: ${e.message}</div>`;
+    }
+}
+
+function openCreateModal() { document.getElementById('wh-create-modal').style.display = 'block'; updateHesapOnizleme(); }
+function closeCreateModal() { document.getElementById('wh-create-modal').style.display = 'none'; }
+
+['c-en', 'c-boy', 'c-yuk'].forEach(id => {
+    document.addEventListener('input', e => {
+        if (e.target && e.target.id === id) updateHesapOnizleme();
+    });
+});
+
+function updateHesapOnizleme() {
+    const en = parseFloat(document.getElementById('c-en')?.value) || 0;
+    const boy = parseFloat(document.getElementById('c-boy')?.value) || 0;
+    const yuk = parseFloat(document.getElementById('c-yuk')?.value) || 0;
+    const m2 = (en * boy).toFixed(2);
+    const m3 = yuk ? (en * boy * yuk).toFixed(2) : null;
+    const el = document.getElementById('hesap-onizleme');
+    if (el) el.textContent = `${m2} m² ${m3 ? '· ' + m3 + ' m³' : ''}`;
+}
+
+async function submitCreate(e) {
+    e.preventDefault();
+    const payload = {
+        kod: document.getElementById('c-kod').value,
+        ad: document.getElementById('c-ad').value,
+        en_m: parseFloat(document.getElementById('c-en').value),
+        boy_m: parseFloat(document.getElementById('c-boy').value),
+        yukseklik_m: parseFloat(document.getElementById('c-yuk').value) || null,
+        kapasite: parseFloat(document.getElementById('c-kap').value) || null,
+        kapasite_birimi: document.getElementById('c-kap-birim').value,
+        tip: document.getElementById('c-tip').value,
+        lokasyon: document.getElementById('c-lokasyon').value || null,
+        notlar: document.getElementById('c-notlar').value || null,
+    };
+    try {
+        const r = await fetch('/api/warehouses', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+        });
+        if (r.ok) {
+            closeCreateModal();
+            e.target.reset();
+            loadWarehouses();
+        } else {
+            const err = await r.json();
+            alert('Hata: ' + (err.detail || r.status));
+        }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function openDetail(whId) {
+    try {
+        const r = await fetch(`/api/warehouses/${whId}`);
+        currentWh = await r.json();
+        document.getElementById('wh-detail-title').textContent = `🏭 ${currentWh.kod} — ${currentWh.ad}`;
+        document.getElementById('wh-detail-info').innerHTML = `
+            <table class="data-table" style="font-size:13px;">
+                <tbody>
+                    <tr><th style="width:200px;">Boyut</th><td>${currentWh.en_m}m × ${currentWh.boy_m}m × ${currentWh.yukseklik_m || '?'}m = <strong>${currentWh.alan_m2} m²</strong></td></tr>
+                    <tr><th>Tip</th><td>${currentWh.tip}</td></tr>
+                    <tr><th>Kapasite</th><td>${currentWh.kapasite || '—'} ${currentWh.kapasite_birimi || ''}</td></tr>
+                    <tr><th>Mevcut Yük</th><td><strong>${currentWh.mevcut_yuk || 0}</strong> ${currentWh.kapasite_birimi || ''} (${currentWh.doluluk_pct !== null ? '%' + currentWh.doluluk_pct : '—'})</td></tr>
+                    <tr><th>Durum</th><td>${currentWh.durum}</td></tr>
+                </tbody>
+            </table>
+        `;
+        await loadLots(whId);
+        document.getElementById('wh-detail-modal').style.display = 'block';
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+function closeDetailModal() { document.getElementById('wh-detail-modal').style.display = 'none'; currentWh = null; }
+
+async function loadLots(whId) {
+    try {
+        const r = await fetch(`/api/warehouses/${whId}/lots`);
+        const lots = await r.json();
+        const div = document.getElementById('wh-lots-table');
+        if (lots.length === 0) {
+            div.innerHTML = '<div class="text-muted">Henüz lot yok.</div>';
+            return;
+        }
+        div.innerHTML = `
+            <table class="data-table" style="font-size:13px;">
+                <thead><tr><th>Lot No</th><th>Yük</th><th>Miktar / Kalan</th><th>Müşteri / BL</th><th>Giriş</th><th>Çıkış</th><th>Yaş</th><th>Durum</th></tr></thead>
+                <tbody>
+                    ${lots.map(l => {
+                        const giris = new Date(l.giris_tarihi);
+                        const bitis = l.cikis_tarihi ? new Date(l.cikis_tarihi) : new Date();
+                        const yas = Math.floor((bitis - giris) / 86400000);
+                        return `
+                        <tr>
+                            <td style="font-family:monospace;">${l.lot_no}</td>
+                            <td>${l.yuk_cinsi}</td>
+                            <td><strong>${l.kalan_miktar || l.miktar}</strong> / ${l.miktar} ${l.miktar_birimi}</td>
+                            <td>${l.customer_id ? '#' + l.customer_id : '—'} ${l.bl_no ? '· ' + l.bl_no : ''}</td>
+                            <td style="font-size:11px;">${giris.toLocaleDateString('tr-TR')}</td>
+                            <td style="font-size:11px;">${l.cikis_tarihi ? new Date(l.cikis_tarihi).toLocaleDateString('tr-TR') : '—'}</td>
+                            <td><strong>${yas}</strong> gün</td>
+                            <td>${l.durum === 'depoda' ? '📦' : l.durum === 'kismen_cikis' ? '⏳' : '✅'} ${l.durum}</td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        `;
+    } catch (e) {}
+}
+
+async function openLotCreate() {
+    if (!currentWh) return;
+    const yuk = prompt('Yük cinsi:', '');
+    if (!yuk) return;
+    const miktar = parseFloat(prompt('Miktar:', '0'));
+    if (!miktar || miktar <= 0) return;
+    const birim = prompt('Birim (palet/ton/koli/kg):', 'palet') || 'palet';
+
+    try {
+        const r = await fetch('/api/warehouses/lots', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                warehouse_id: currentWh.id,
+                yuk_cinsi: yuk, miktar, miktar_birimi: birim,
+            }),
+        });
+        if (r.ok) { openDetail(currentWh.id); }
+        else { const e = await r.json(); alert('Hata: ' + (e.detail || r.status)); }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function openCikisFifo() {
+    if (!currentWh) return;
+    const miktar = parseFloat(prompt(`FIFO çıkış — kaç ${currentWh.kapasite_birimi || 'birim'} çıkacak?`, '0'));
+    if (!miktar || miktar <= 0) return;
+    if (!confirm(`${miktar} ${currentWh.kapasite_birimi || ''} FIFO ile çıkarılacak (en eski lot'tan başlayarak). Onaylıyor musunuz?`)) return;
+    try {
+        const r = await fetch(`/api/warehouses/${currentWh.id}/cikis-fifo`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({miktar}),
+        });
+        const data = await r.json();
+        if (r.ok) {
+            const detay = data.cikislar.map(c => `Lot ${c.lot_no}: ${c.cikis_miktar} (yaş ${c.yas_gun} gün)`).join('\n');
+            alert(`✅ FIFO Çıkış Tamamlandı\n\nToplam: ${data.cikis_miktar_toplam}\nOrtalama yaş: ${data.ortalama_yas_gun} gün\n\n${detay}`);
+            openDetail(currentWh.id);
+        } else {
+            alert('Hata: ' + (data.detail || r.status));
+        }
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+async function loadArdiye() {
+    if (!currentWh) return;
+    try {
+        const r = await fetch(`/api/warehouses/${currentWh.id}/ardiye-raporu`);
+        const data = await r.json();
+        const txt = `📊 ARDİYE RAPORU — ${data.warehouse_kod}\n\n` +
+                    `Toplam Lot: ${data.lot_count}\n` +
+                    `Ortalama Yaş: ${data.ortalama_yas_gun} gün\n\n` +
+                    'Detay tabloda görüntüleniyor (lot listesinde yaş sütunu).';
+        alert(txt);
+    } catch (e) { alert('Hata: ' + e.message); }
+}
+
+loadWarehouses();
+</script>
+{% endblock %}

@@ -46,6 +46,7 @@ from app.models.posta_bekleme import PostaBekleme
 from app.models.load_list import LoadList
 from app.models.outbox import OutboxMessage
 from app.models.push_subscription import PushSubscription
+from app.models.warehouse import ClosedWarehouse, WarehouseLot
 
 __all__ = [
     # Vessels
@@ -115,4 +116,6 @@ __all__ = [
     "OutboxMessage",
     # Faz 19 — PWA Web Push
     "PushSubscription",
+    # Yarinki — Kapali Depo (closed warehouse + FIFO lot)
+    "ClosedWarehouse", "WarehouseLot",
 ]

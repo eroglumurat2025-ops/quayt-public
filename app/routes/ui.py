@@ -1027,6 +1027,14 @@ def ai_dashboard_page(request: Request):
     )
 
 
+@router.get("/depolar", response_class=HTMLResponse)
+def warehouses_page(request: Request):
+    """Kapali depo yonetim sayfasi."""
+    return templates.TemplateResponse(
+        request=request, name="warehouses.html", context={},
+    )
+
+
 @router.get("/maintenance", response_class=HTMLResponse)
 def maintenance_page(request: Request):
     """Bakim modu sayfasi — kullanici bunu gorur (otomatik redirect ile)."""
