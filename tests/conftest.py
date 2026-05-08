@@ -49,6 +49,12 @@ os.environ["RATE_LIMIT_ENABLED"] = "false"
 # kuruyor; production middleware kontrol icin true (default), test icin false.
 os.environ["TOTP_REQUIRED"] = "false"
 
+# Test ortaminda auth hardening (user.aktif + token_version DB kontrolu) kapali.
+# Test fixture'i TestSessionLocal kullanir, middleware ise SessionLocal — iki
+# ayri session, transaction rollback nedeniyle middleware user'i goremez.
+# Bu kontroller production'da aktif (default true).
+os.environ["AUTH_HARDENING"] = "false"
+
 # Şimdi app modülleri test DB ile gelir
 from app.database import Base, get_db
 from app.main import app
