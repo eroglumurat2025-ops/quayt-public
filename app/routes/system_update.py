@@ -229,12 +229,30 @@ def manual_maintenance_off(current_user: User = Depends(require_admin)):
 
 
 def _get_current_commit() -> Optional[str]:
-    """Production'da calisan commit SHA'sini dondur (varsa)."""
-    # Once env var (CI deploy zamaninda set eder)
+    """Production'da calisan commit SHA'sini dondur (varsa).
+
+    Sira:
+      1. Env var (GITHUB_SHA / QUAYT_COMMIT_SHA)
+      2. /var/lib/quayt/CURRENT_SHA (apply-update.sh / force-deploy yazar)
+      3. git rev-parse HEAD (container'da git varsa)
+    """
+    # 1. Env var
     sha = os.environ.get("GITHUB_SHA") or os.environ.get("QUAYT_COMMIT_SHA")
     if sha:
         return sha
-    # Fallback: git rev-parse HEAD
+    # 2. Bind-mount edilen dosya (container'da git binary'si yok)
+    try:
+        sha_file = os.environ.get(
+            "QUAYT_CURRENT_SHA_FILE",
+            "/var/lib/quayt/CURRENT_SHA",
+        )
+        with open(sha_file, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+            if content:
+                return content
+    except (FileNotFoundError, OSError):
+        pass
+    # 3. Fallback: git rev-parse HEAD
     try:
         result = subprocess.run(
             ["git", "rev-parse", "HEAD"],

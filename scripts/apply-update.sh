@@ -103,6 +103,12 @@ if ! git fetch origin && git checkout "${TARGET_SHA}"; then
     exit 2
 fi
 
+# Container'in commit SHA'sini gormesi icin bind-mount edilen dizine yaz
+# (container'da git binary'si yok, _get_current_commit() bu dosyayi okur)
+mkdir -p /var/lib/quayt
+echo "${TARGET_SHA}" > /var/lib/quayt/CURRENT_SHA
+log "CURRENT_SHA dosyasi guncellendi: ${TARGET_SHA:0:8}"
+
 # Rollback fonksiyonu — herhangi bir kritik adim fail ederse cagrilir
 rollback_to_previous() {
     log "==========================="

@@ -61,6 +61,8 @@ jobs:
              rm -f /var/lib/quayt/APPLY_TRIGGER && \
              rm -f /var/lib/quayt/UPDATE_PENDING.json && \
              rm -f /var/lib/quayt/MAINTENANCE && \
+             echo '[force-deploy] Container icin commit SHA yaziliyor (git rev-parse)...' && \
+             git rev-parse HEAD > /var/lib/quayt/CURRENT_SHA && \
              echo '[force-deploy] Container build...' && \
              docker compose build app && \
              echo '[force-deploy] Container up (recreate icin --force-recreate)...' && \
