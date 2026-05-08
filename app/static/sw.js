@@ -14,7 +14,7 @@
  *  - fetch: route bazli strateji
  */
 
-const CACHE_VERSION = "quayt-v1";
+const CACHE_VERSION = "quayt-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -23,8 +23,7 @@ const PRECACHE_URLS = [
     "/offline",
     "/static/style.css",
     "/static/manifest.json",
-    "/static/img/icon-192.png",
-    "/static/img/icon-512.png",
+    "/static/img/icon.svg",
 ];
 
 // Install — onceki cache'leri temizleyip yenilerini kur
@@ -139,8 +138,8 @@ self.addEventListener("push", (event) => {
 
     const options = {
         body: data.body || "",
-        icon: data.icon || "/static/img/icon-192.png",
-        badge: data.badge || "/static/img/icon-192.png",
+        icon: data.icon || "/static/img/icon.svg",
+        badge: data.badge || "/static/img/icon.svg",
         tag: data.tag,
         data: { url: data.url || "/" },
         vibrate: data.vibrate || [200, 100, 200],
