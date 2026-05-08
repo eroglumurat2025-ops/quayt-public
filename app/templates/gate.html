@@ -236,6 +236,28 @@
                 </div>
             </div>
 
+            <div class="form-row">
+                <div class="field">
+                    <label>Taşıma Modu</label>
+                    <select id="inTransportMode" onchange="onInTransportModeChange()">
+                        <option value="kara_yolu">🚚 Kara Yolu (TIR)</option>
+                        <option value="demir_yolu">🚂 Demir Yolu (Vagon)</option>
+                        <option value="deniz_yolu">🚢 Deniz Yolu</option>
+                    </select>
+                </div>
+                <div class="field" id="inVagonField" style="display:none;">
+                    <label>Vagon No</label>
+                    <input type="text" id="inVagonNo" placeholder="Vagon numarası">
+                </div>
+            </div>
+
+            <div class="form-row" id="inTrenRow" style="display:none;">
+                <div class="field">
+                    <label>Tren No</label>
+                    <input type="text" id="inTrenNo" placeholder="Tren / sefer no">
+                </div>
+            </div>
+
             <div class="field">
                 <label>Açıklama (ops.)</label>
                 <textarea id="inAciklama" rows="1"></textarea>
@@ -283,6 +305,28 @@
                 </div>
             </div>
 
+            <div class="form-row">
+                <div class="field">
+                    <label>Taşıma Modu</label>
+                    <select id="outTransportMode" onchange="onOutTransportModeChange()">
+                        <option value="kara_yolu">🚚 Kara Yolu (TIR)</option>
+                        <option value="demir_yolu">🚂 Demir Yolu (Vagon)</option>
+                        <option value="deniz_yolu">🚢 Deniz Yolu</option>
+                    </select>
+                </div>
+                <div class="field" id="outVagonField" style="display:none;">
+                    <label>Vagon No</label>
+                    <input type="text" id="outVagonNo" placeholder="Vagon numarası">
+                </div>
+            </div>
+
+            <div class="form-row" id="outTrenRow" style="display:none;">
+                <div class="field">
+                    <label>Tren No</label>
+                    <input type="text" id="outTrenNo" placeholder="Tren / sefer no">
+                </div>
+            </div>
+
             <div class="field" style="display:flex; flex-direction:row; align-items:center; gap:0.5rem;">
                 <input type="checkbox" id="outAutoRelease" checked style="width:18px; height:18px;">
                 <label for="outAutoRelease" style="text-transform:none; font-size:0.85rem; color:var(--ocean); cursor:pointer; letter-spacing:0;">
@@ -327,6 +371,23 @@
 // =============================================================
 // Helpers
 // =============================================================
+
+function onInTransportModeChange() {
+    const m = document.getElementById('inTransportMode').value;
+    const isRail = m === 'demir_yolu';
+    const vf = document.getElementById('inVagonField');
+    const tr = document.getElementById('inTrenRow');
+    if (vf) vf.style.display = isRail ? '' : 'none';
+    if (tr) tr.style.display = isRail ? '' : 'none';
+}
+function onOutTransportModeChange() {
+    const m = document.getElementById('outTransportMode').value;
+    const isRail = m === 'demir_yolu';
+    const vf = document.getElementById('outVagonField');
+    const tr = document.getElementById('outTrenRow');
+    if (vf) vf.style.display = isRail ? '' : 'none';
+    if (tr) tr.style.display = isRail ? '' : 'none';
+}
 
 function showAlert(msg, type) {
     const a = document.getElementById('alertBox');
@@ -474,17 +535,31 @@ function clearGateOut() {
 async function submitGateIn() {
     const cId = parseInt(document.getElementById('inContainerId').value);
     if (!cId) { showAlert('Konteyner seçin', 'error'); return; }
+
+    const transportMode = document.getElementById('inTransportMode').value;
     const plaka = document.getElementById('inPlaka').value.trim().toUpperCase();
-    if (!plaka) { showAlert('Tır plakası gerekli', 'error'); return; }
+    const vagonNo = document.getElementById('inVagonNo')?.value.trim().toUpperCase() || null;
+    const trenNo = document.getElementById('inTrenNo')?.value.trim() || null;
+
+    // Demir yolu icin plaka yerine vagon zorunlu
+    if (transportMode === 'kara_yolu' && !plaka) {
+        showAlert('Tır plakası gerekli', 'error'); return;
+    }
+    if (transportMode === 'demir_yolu' && !vagonNo) {
+        showAlert('Vagon no gerekli (demir yolu)', 'error'); return;
+    }
 
     const payload = {
         container_id: cId,
-        tir_plaka: plaka,
+        tir_plaka: plaka || null,
         surucu_ad: document.getElementById('inSurucu').value.trim() || null,
         surucu_kimlik: document.getElementById('inKimlik').value.trim() || null,
         nakliye_firmasi: document.getElementById('inNakliye').value.trim() || null,
         acente: document.getElementById('inAcente').value.trim() || null,
         kapi_no: document.getElementById('inKapi').value.trim() || 'main',
+        transport_mode: transportMode,
+        vagon_no: vagonNo,
+        tren_no: trenNo,
         aciklama: document.getElementById('inAciklama').value.trim() || null,
     };
 
@@ -618,12 +693,19 @@ async function submitGateOut() {
     const cId = parseInt(document.getElementById('outContainerId').value);
     if (!cId) { showAlert('Konteyner seçin', 'error'); return; }
 
+    const transportMode = document.getElementById('outTransportMode').value;
+    const vagonNo = document.getElementById('outVagonNo')?.value.trim().toUpperCase() || null;
+    const trenNo = document.getElementById('outTrenNo')?.value.trim() || null;
+
     const payload = {
         container_id: cId,
         tir_plaka: document.getElementById('outPlaka').value.trim().toUpperCase() || null,
         surucu_ad: document.getElementById('outSurucu').value.trim() || null,
         nakliye_firmasi: document.getElementById('outNakliye').value.trim() || null,
         kapi_no: document.getElementById('outKapi').value.trim() || 'main',
+        transport_mode: transportMode,
+        vagon_no: vagonNo,
+        tren_no: trenNo,
         auto_release_slot: document.getElementById('outAutoRelease').checked,
         aciklama: document.getElementById('outAciklama').value.trim() || null,
     };

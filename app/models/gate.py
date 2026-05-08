@@ -46,6 +46,16 @@ class GateEvent(Base):
     # Tip: 'gate_in' (giris) | 'gate_out' (cikis) | 'iptal' (yanlis kayit)
     tip: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
 
+    # Tasima modu: 'kara_yolu' (default), 'demir_yolu', 'deniz_yolu'
+    # Demir yolu giris/cikis tirlerden farkli — vagon_no + tren_no kullanir.
+    transport_mode: Mapped[str] = mapped_column(
+        String(20), default="kara_yolu", nullable=False, index=True,
+    )
+
+    # Demir yolu icin ek alanlar (transport_mode='demir_yolu' ise)
+    vagon_no: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, index=True)
+    tren_no: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, index=True)
+
     # Konteyner FK (zorunlu)
     container_id: Mapped[int] = mapped_column(
         ForeignKey("containers.id"), nullable=False, index=True

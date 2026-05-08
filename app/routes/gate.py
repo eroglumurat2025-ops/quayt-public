@@ -45,6 +45,13 @@ class GateInRequest(BaseModel):
     nakliye_firmasi: Optional[str] = Field(default=None, max_length=200)
     acente: Optional[str] = Field(default=None, max_length=200)
     kapi_no: str = Field(default="main", max_length=20)
+    # Tasima modu (default kara_yolu)
+    transport_mode: str = Field(
+        default="kara_yolu", pattern="^(kara_yolu|demir_yolu|deniz_yolu)$",
+    )
+    # Demir yolu icin ek alanlar (transport_mode='demir_yolu' ise)
+    vagon_no: Optional[str] = Field(default=None, max_length=30)
+    tren_no: Optional[str] = Field(default=None, max_length=30)
     # Opsiyonel: gate-in sirasinda direkt slot ata
     slot_id: Optional[int] = None
     aciklama: Optional[str] = None
@@ -58,6 +65,11 @@ class GateOutRequest(BaseModel):
     surucu_kimlik: Optional[str] = Field(default=None, max_length=20)
     nakliye_firmasi: Optional[str] = Field(default=None, max_length=200)
     kapi_no: str = Field(default="main", max_length=20)
+    transport_mode: str = Field(
+        default="kara_yolu", pattern="^(kara_yolu|demir_yolu|deniz_yolu)$",
+    )
+    vagon_no: Optional[str] = Field(default=None, max_length=30)
+    tren_no: Optional[str] = Field(default=None, max_length=30)
     # Yard'daki aktif slot atamasi varsa otomatik tahliye edilir
     auto_release_slot: bool = True
     aciklama: Optional[str] = None
@@ -79,6 +91,9 @@ class GateEventResponse(BaseModel):
     nakliye_firmasi: Optional[str] = None
     acente: Optional[str] = None
     kapi_no: str
+    transport_mode: str = "kara_yolu"
+    vagon_no: Optional[str] = None
+    tren_no: Optional[str] = None
     yard_assignment_id: Optional[int] = None
     yard_slot_kod: Optional[str] = None
     aciklama: Optional[str] = None
@@ -104,6 +119,9 @@ def _resp(ev: GateEvent) -> GateEventResponse:
         nakliye_firmasi=ev.nakliye_firmasi,
         acente=ev.acente,
         kapi_no=ev.kapi_no,
+        transport_mode=getattr(ev, "transport_mode", None) or "kara_yolu",
+        vagon_no=getattr(ev, "vagon_no", None),
+        tren_no=getattr(ev, "tren_no", None),
         yard_assignment_id=ev.yard_assignment_id,
         yard_slot_kod=(
             ev.yard_assignment.slot.kod
@@ -215,6 +233,9 @@ def gate_in(
         nakliye_firmasi=data.nakliye_firmasi,
         acente=data.acente,
         kapi_no=data.kapi_no,
+        transport_mode=data.transport_mode,
+        vagon_no=data.vagon_no,
+        tren_no=data.tren_no,
         yard_assignment_id=yard_assignment_id,
         aciklama=data.aciklama,
         zaman=data.zaman or now_utc(),
@@ -222,13 +243,20 @@ def gate_in(
     )
     db.add(ev)
     db.flush()
+    # Demir yolu icin mesaja vagon_no ekle
+    mode_label = {"kara_yolu": "TIR", "demir_yolu": "VAGON", "deniz_yolu": "GEMI"}.get(data.transport_mode, "TIR")
+    refer = data.tir_plaka or data.vagon_no or "?"
     record_event(
         db,
         tip="gate.gate_in",
-        mesaj=f"GATE-IN: {container.konteyner_no} ({data.tir_plaka or '?'})",
+        mesaj=f"GATE-IN ({mode_label}): {container.konteyner_no} ({refer})",
         entity_tipi="container", entity_id=container.id,
         kullanici=current_user.kullanici_adi, seviye="success",
-        detaylar={"plaka": data.tir_plaka, "container_no": container.konteyner_no},
+        detaylar={
+            "plaka": data.tir_plaka, "container_no": container.konteyner_no,
+            "transport_mode": data.transport_mode,
+            "vagon_no": data.vagon_no, "tren_no": data.tren_no,
+        },
     )
     db.commit()
     db.refresh(ev)
@@ -285,6 +313,9 @@ def gate_out(
         surucu_kimlik=data.surucu_kimlik,
         nakliye_firmasi=data.nakliye_firmasi,
         kapi_no=data.kapi_no,
+        transport_mode=data.transport_mode,
+        vagon_no=data.vagon_no,
+        tren_no=data.tren_no,
         yard_assignment_id=yard_assignment_id,
         aciklama=data.aciklama,
         zaman=zaman,
@@ -292,10 +323,12 @@ def gate_out(
     )
     db.add(ev)
     db.flush()
+    mode_label = {"kara_yolu": "TIR", "demir_yolu": "VAGON", "deniz_yolu": "GEMI"}.get(data.transport_mode, "TIR")
+    refer = data.tir_plaka or data.vagon_no or "?"
     record_event(
         db,
         tip="gate.gate_out",
-        mesaj=f"GATE-OUT: {container.konteyner_no} ({data.tir_plaka or '?'})",
+        mesaj=f"GATE-OUT ({mode_label}): {container.konteyner_no} ({refer})",
         entity_tipi="container", entity_id=container.id,
         kullanici=current_user.kullanici_adi, seviye="info",
         detaylar={"plaka": data.tir_plaka, "auto_release": data.auto_release_slot},
