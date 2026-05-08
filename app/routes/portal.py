@@ -501,58 +501,66 @@ def my_vessels(
     Musterinin konteynerlerinin oldugu gemilerin listesi.
     Vessel detayi: ad, IMO, ETA/ETD, kac konteyneri var, yanasma durumu.
     """
-    cid = _resolve_customer_id(current_user, db)
+    try:
+        cid = _resolve_customer_id(current_user, db)
 
-    # Musterinin konteynerlerinin baglandigi unique gemiler (manifest > BL > container)
-    # NOT: Manifesto modelinde imo_no field'i yok (gerekiyor); ileride Vessel
-    # join'i ile gemi_adi uzerinden IMO cekilebilir.
-    vessel_rows = (
-        db.query(
-            Manifesto.id,
-            Manifesto.gemi_adi,
-            Manifesto.sefer_no,
-            Manifesto.gemi_gelis,
-            Manifesto.gemi_gidis,
-            func.count(distinct(Container.id)).label("konteyner_sayisi"),
+        # Musterinin konteynerlerinin baglandigi unique gemiler (manifest > BL > container)
+        vessel_rows = (
+            db.query(
+                Manifesto.id,
+                Manifesto.gemi_adi,
+                Manifesto.sefer_no,
+                Manifesto.gemi_gelis,
+                Manifesto.gemi_gidis,
+                func.count(distinct(Container.id)).label("konteyner_sayisi"),
+            )
+            .join(BL, BL.manifesto_id == Manifesto.id)
+            .join(Container, Container.bl_id == BL.id)
+            .filter(Container.musteri_id == cid)
+            .group_by(
+                Manifesto.id, Manifesto.gemi_adi,
+                Manifesto.sefer_no, Manifesto.gemi_gelis, Manifesto.gemi_gidis,
+            )
+            .order_by(desc(Manifesto.gemi_gelis))
+            .all()
         )
-        .join(BL, BL.manifesto_id == Manifesto.id)
-        .join(Container, Container.bl_id == BL.id)
-        .filter(Container.musteri_id == cid)
-        .group_by(
-            Manifesto.id, Manifesto.gemi_adi,
-            Manifesto.sefer_no, Manifesto.gemi_gelis, Manifesto.gemi_gidis,
+
+        # Her gemi icin son berth allocation (yanasma durumu)
+        out = []
+        for v in vessel_rows:
+            alloc = (
+                db.query(BerthAllocation)
+                .filter(BerthAllocation.vessel_name.ilike(f"%{v.gemi_adi}%"))
+                .order_by(desc(BerthAllocation.basla))
+                .first()
+            ) if v.gemi_adi else None
+
+            out.append({
+                "manifesto_id": v.id,
+                "gemi_adi": v.gemi_adi,
+                "imo_no": None,
+                "sefer_no": v.sefer_no,
+                "gelis_tarihi": v.gemi_gelis.isoformat() if v.gemi_gelis else None,
+                "cikis_tarihi": v.gemi_gidis.isoformat() if v.gemi_gidis else None,
+                "konteyner_sayisi": v.konteyner_sayisi,
+                "yanasma": ({
+                    "berth_id": alloc.berth_id,
+                    "basla": alloc.basla.isoformat() if alloc.basla else None,
+                    "bitis": alloc.bitis.isoformat() if alloc.bitis else None,
+                    "durum": alloc.durum,
+                } if alloc else None),
+            })
+        return out
+    except HTTPException:
+        raise
+    except Exception as e:
+        # Frontend "Internal S..." JSON parse hatasi yerine asil hatayi gor
+        import traceback
+        tb = traceback.format_exc()
+        raise HTTPException(
+            status_code=500,
+            detail=f"my-vessels patladi: {type(e).__name__}: {e}",
         )
-        .order_by(desc(Manifesto.gemi_gelis))
-        .all()
-    )
-
-    # Her gemi icin son berth allocation (yanasma durumu)
-    out = []
-    for v in vessel_rows:
-        # vessel_name match (Manifesto'da IMO yok — sadece gemi_adi ile fallback)
-        alloc = (
-            db.query(BerthAllocation)
-            .filter(BerthAllocation.vessel_name.ilike(f"%{v.gemi_adi}%"))
-            .order_by(desc(BerthAllocation.basla))
-            .first()
-        ) if v.gemi_adi else None
-
-        out.append({
-            "manifesto_id": v.id,
-            "gemi_adi": v.gemi_adi,
-            "imo_no": None,  # Manifesto modeline imo_no eklenince doldurulur
-            "sefer_no": v.sefer_no,
-            "gelis_tarihi": v.gemi_gelis.isoformat() if v.gemi_gelis else None,
-            "cikis_tarihi": v.gemi_gidis.isoformat() if v.gemi_gidis else None,
-            "konteyner_sayisi": v.konteyner_sayisi,
-            "yanasma": ({
-                "berth_id": alloc.berth_id,
-                "basla": alloc.basla.isoformat() if alloc.basla else None,
-                "bitis": alloc.bitis.isoformat() if alloc.bitis else None,
-                "durum": alloc.durum,
-            } if alloc else None),
-        })
-    return out
 
 
 # ============================================================
