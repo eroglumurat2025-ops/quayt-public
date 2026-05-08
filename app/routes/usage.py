@@ -156,6 +156,35 @@ def most_used(
     ]
 
 
+@router.post("/admin/clear-anonymous")
+def clear_anonymous_visits(
+    request: Request,
+    days: int = 30,
+    db: Session = Depends(get_db),
+):
+    """Anonim ziyaret kayitlarini sil — guvenlik denetimi sonrasi temizlik.
+
+    Sadece admin. Default: son 30 gun. days=0 -> hepsi.
+    Sebep: c74eb22 oncesi auth-gerekli path'lere de anonim log atilabiliyordu
+    (false-positive). Filter aktif olduktan sonra eski kayitlari silebiliriz.
+    """
+    user = get_current_user_optional(request, db)
+    if not user or user.rol != "admin":
+        raise HTTPException(403, "Admin'e ozel.")
+
+    q = db.query(PageVisit).filter(
+        (PageVisit.kullanici.is_(None)) | (PageVisit.kullanici == "")
+    )
+    if days > 0:
+        since = now_utc() - timedelta(days=days)
+        q = q.filter(PageVisit.zaman >= since)
+
+    count = q.count()
+    q.delete(synchronize_session=False)
+    db.commit()
+    return {"silinen_kayit": count, "days_filter": days}
+
+
 @router.get("/path-detay")
 def path_detay(
     request: Request,

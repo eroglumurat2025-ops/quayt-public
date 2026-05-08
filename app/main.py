@@ -397,21 +397,51 @@ async def require_auth_middleware(request: Request, call_next):
         except Exception:
             pass
 
-    # Menu yetki kontrolu — UI gizliyor ama URL elle yazilabilir.
-    # Sadece admin disi roller icin DB'ye git, menu_yetkileri'ni cek.
-    if payload["rol"] != "admin":
-        from app.database import SessionLocal
-        from app.models import User
-        from app.tenant_context import current_tenant_id as _ctx
-        # DB query icin tenant context gerekli (RLS + filter listener)
-        _tok = _ctx.set(payload["tenant_id"])
-        try:
-            with SessionLocal() as _db:
-                user = _db.query(User).filter(User.id == payload["user_id"]).first()
-                menu_yetkileri = user.menu_yetkileri if user else None
-        finally:
-            _ctx.reset(_tok)
+    # Token version kontrolu (revocation) + Menu yetki kontrolu beraber:
+    # User'i DB'den cek, token_version match etmiyorsa logout zorla. Yoksa
+    # admin sifre degistirse / kullanici disable etse bile eski token'lar
+    # gecerli kalir (guvenlik acigi).
+    from app.database import SessionLocal
+    from app.models import User
+    from app.tenant_context import current_tenant_id as _ctx
+    _tok = _ctx.set(payload["tenant_id"])
+    try:
+        with SessionLocal() as _db:
+            user = _db.query(User).filter(User.id == payload["user_id"]).first()
+    finally:
+        _ctx.reset(_tok)
 
+    # 1) User silindi/disable edildi mi?
+    if not user or not user.aktif:
+        # Cookie'yi temizleyip 401 don
+        if path.startswith("/api/"):
+            resp = JSONResponse(
+                status_code=401,
+                content={"detail": "Hesabiniz pasif veya silinmis. Tekrar giris yapin."},
+            )
+        else:
+            resp = RedirectResponse(url="/login", status_code=302)
+        resp.delete_cookie(COOKIE_NAME, path="/")
+        return resp
+
+    # 2) Token version mismatch (admin password reset, force logout vb)
+    token_tv = payload.get("tv", 1)
+    user_tv = getattr(user, "token_version", 1) or 1
+    if token_tv != user_tv:
+        if path.startswith("/api/"):
+            resp = JSONResponse(
+                status_code=401,
+                content={"detail": "Oturumunuz sonlandirildi. Tekrar giris yapin."},
+            )
+        else:
+            resp = RedirectResponse(url="/login", status_code=302)
+        resp.delete_cookie(COOKIE_NAME, path="/")
+        return resp
+
+    # Menu yetki kontrolu — UI gizliyor ama URL elle yazilabilir.
+    # Sadece admin disi roller icin menu_yetkileri kontrolu.
+    if payload["rol"] != "admin":
+        menu_yetkileri = user.menu_yetkileri if user else None
         if not check_menu_permission(payload["rol"], menu_yetkileri, path):
             # Yetki yok
             if path.startswith("/api/"):

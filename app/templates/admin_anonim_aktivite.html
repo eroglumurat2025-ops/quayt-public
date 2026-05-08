@@ -72,6 +72,25 @@ code.aa-path { font-family:monospace; background:#F1F5F9; padding:0.15rem 0.4rem
     </div>
 </div>
 
+<!-- Aksiyon -->
+<div class="aa-card" style="border:1px solid #F59E0B; background:#FEF3C7;">
+    <h3 style="color:#92400E;">🧹 Temizlik Aksiyonu</h3>
+    <p style="margin:0 0 0.85rem; font-size:0.88rem; color:#78350F;">
+        Şüpheli görünen kayıtların büyük kısmı, sürüm <code>c74eb22</code> öncesi backend filtre yokken oluştu.
+        <strong>Auth middleware bu sayfaları zaten 302/401 ile koruyor</strong> — anonim kullanıcı bu sayfaları görmedi,
+        sadece <code>/api/usage/visit</code> POST'unda token expired/silinmiş user nedeniyle "anonim" loglandı.
+    </p>
+    <p style="margin:0 0 0.85rem; font-size:0.88rem; color:#78350F;">
+        c74eb22 sonrası filtre çalışıyor — yeni anonim log auth-path için kabul edilmiyor.
+        İstersen eski kayıtları silebilirsin (geri alınamaz):
+    </p>
+    <div style="display:flex; gap:0.5rem;">
+        <button class="btn btn-secondary" onclick="clearAnonymous(30)">Son 30 günü temizle</button>
+        <button class="btn btn-secondary" onclick="clearAnonymous(0)" style="background:#FEE2E2; color:#991B1B; border-color:#FCA5A5;">Tüm anonim kayıtları sil</button>
+    </div>
+    <div id="cleanResult" style="margin-top:0.6rem; font-size:0.85rem; color:#92400E;"></div>
+</div>
+
 <!-- Açıklama -->
 <div class="aa-card">
     <h3>ℹ️ Renk Kodları</h3>
@@ -184,5 +203,26 @@ async function load() {
 }
 
 load();
+
+async function clearAnonymous(days) {
+    const label = days === 0 ? 'TÜM anonim kayıtları' : `son ${days} günün anonim kayıtlarını`;
+    if (!confirm(`${label} silmek üzeresiniz. Bu işlem geri alınamaz. Emin misiniz?`)) return;
+    const res = document.getElementById('cleanResult');
+    res.textContent = '⏳ Siliniyor...';
+    try {
+        const r = await fetch('/api/usage/admin/clear-anonymous?days=' + days, { method: 'POST' });
+        if (!r.ok) {
+            const err = await r.json().catch(()=>({}));
+            res.textContent = '❌ Hata: ' + (err.detail || ('HTTP '+r.status));
+            return;
+        }
+        const d = await r.json();
+        res.innerHTML = `✅ <strong>${d.silinen_kayit}</strong> kayıt silindi. Sayfa yenileniyor...`;
+        Quayt.toast.success(d.silinen_kayit + ' anonim kayıt silindi', 'Temizlik tamam');
+        setTimeout(() => location.reload(), 1500);
+    } catch (e) {
+        res.textContent = '❌ Hata: ' + e.message;
+    }
+}
 </script>
 {% endblock %}
