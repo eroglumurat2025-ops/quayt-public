@@ -12,7 +12,7 @@ Endpoints:
                                             (gate-in var, gate-out yok)
 """
 
-from datetime import datetime, date as date_type
+from datetime import datetime, date as date_type, timedelta
 from app.utils.dt import now_utc
 from typing import Optional
 
@@ -376,6 +376,9 @@ def list_events(
     tip: Optional[str] = None,
     kapi_no: Optional[str] = None,
     tir_plaka: Optional[str] = None,
+    transport_mode: Optional[str] = None,
+    vagon_no: Optional[str] = None,
+    tren_no: Optional[str] = None,
     tarih: Optional[date_type] = None,
     limit: int = 100,
     db: Session = Depends(get_db),
@@ -391,11 +394,58 @@ def list_events(
         q = q.filter(GateEvent.kapi_no == kapi_no)
     if tir_plaka:
         q = q.filter(GateEvent.tir_plaka.ilike(f"%{tir_plaka}%"))
+    if transport_mode:
+        q = q.filter(GateEvent.transport_mode == transport_mode)
+    if vagon_no:
+        q = q.filter(GateEvent.vagon_no.ilike(f"%{vagon_no}%"))
+    if tren_no:
+        q = q.filter(GateEvent.tren_no.ilike(f"%{tren_no}%"))
     if tarih:
         q = q.filter(func.date(GateEvent.zaman) == tarih)
 
     rows = q.order_by(GateEvent.zaman.desc()).limit(limit).all()
     return [_resp(r) for r in rows]
+
+
+@router.get("/rail-summary")
+def rail_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Demir yolu ozeti — bugun/dun/bu hafta vagon hareketleri.
+
+    Demir Yolu sayfasinin ust kismindaki KPI kartlari icin.
+    """
+    today = datetime.utcnow().date()
+    week_start = today - timedelta(days=7)
+
+    rail_q = db.query(GateEvent).filter(GateEvent.transport_mode == "demir_yolu")
+
+    bugun_giris = rail_q.filter(
+        GateEvent.tip == "in",
+        func.date(GateEvent.zaman) == today,
+    ).count()
+    bugun_cikis = rail_q.filter(
+        GateEvent.tip == "out",
+        func.date(GateEvent.zaman) == today,
+    ).count()
+    hafta_toplam = rail_q.filter(
+        func.date(GateEvent.zaman) >= week_start,
+    ).count()
+    aktif_tren = (
+        rail_q.filter(GateEvent.tren_no.isnot(None))
+        .filter(GateEvent.tren_no != "")
+        .filter(func.date(GateEvent.zaman) == today)
+        .with_entities(func.count(func.distinct(GateEvent.tren_no)))
+        .scalar() or 0
+    )
+
+    return {
+        "bugun_giris": bugun_giris,
+        "bugun_cikis": bugun_cikis,
+        "hafta_toplam": hafta_toplam,
+        "bugun_aktif_tren": aktif_tren,
+    }
 
 
 @router.get("/events/{event_id}", response_model=GateEventResponse)

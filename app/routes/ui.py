@@ -1090,6 +1090,23 @@ def acente_fatura_page(request: Request):
     return templates.TemplateResponse(request=request, name="acente_fatura.html", context={})
 
 
+@router.get("/demir-yolu", response_class=HTMLResponse)
+def rail_gate_page(request: Request, db: Session = Depends(get_db)):
+    """Demir Yolu Giris/Cikis — vagon odakli gate operasyonu."""
+    from app.auth import get_current_user_optional
+    user = get_current_user_optional(request, db)
+    if not user or user.rol not in ("admin", "operator", "musteri"):
+        return HTMLResponse(
+            "<h1>Yetki yok</h1><p>Demir yolu sayfasi sadece operator/admin icin.</p>",
+            status_code=403,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="rail_gate.html",
+        context={},
+    )
+
+
 @router.get("/portal", response_class=HTMLResponse)
 def portal_page(request: Request, db: Session = Depends(get_db)):
     from app.auth import get_current_user_optional
