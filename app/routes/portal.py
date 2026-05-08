@@ -516,7 +516,7 @@ def my_vessels(
             )
             .join(BL, BL.manifesto_id == Manifesto.id)
             .join(Container, Container.bl_id == BL.id)
-            .filter(Container.musteri_id == cid)
+            .filter(BL.musteri_id == cid)
             .group_by(
                 Manifesto.id, Manifesto.gemi_adi,
                 Manifesto.sefer_no, Manifesto.gemi_gelis, Manifesto.gemi_gidis,
@@ -586,7 +586,7 @@ def my_operations(
             db.query(distinct(Manifesto.gemi_adi))
             .join(BL, BL.manifesto_id == Manifesto.id)
             .join(Container, Container.bl_id == BL.id)
-            .filter(Container.musteri_id == cid, Manifesto.gemi_adi.isnot(None))
+            .filter(BL.musteri_id == cid, Manifesto.gemi_adi.isnot(None))
             .all()
         )
         gemi_adlari = [r[0] for r in musteri_gemi_adlari if r[0]]
@@ -621,7 +621,7 @@ def my_operations(
                 kont_q = (
                     db.query(Container)
                     .join(BL, Container.bl_id == BL.id)
-                    .filter(BL.manifesto_id == manifesto.id, Container.musteri_id == cid)
+                    .filter(BL.manifesto_id == manifesto.id, BL.musteri_id == cid)
                 )
                 toplam_kont = kont_q.count()
                 kalan_kont = (
@@ -875,7 +875,8 @@ def talep_hizmet_hesabi(
         from app.models import Container
         my_conts = (
             db.query(Container.id)
-            .filter(Container.musteri_id == cid)
+            .join(BL, Container.bl_id == BL.id)
+            .filter(BL.musteri_id == cid)
             .filter(Container.id.in_(secili))
             .all()
         )
@@ -944,10 +945,15 @@ def talep_fiyat_tahmin(
     # Konteyner varsa kont_tip al
     cont = None
     if payload.container_id:
-        cont = db.query(Container).filter(
-            Container.id == payload.container_id,
-            Container.musteri_id == cid,
-        ).first()
+        cont = (
+            db.query(Container)
+            .join(BL, Container.bl_id == BL.id)
+            .filter(
+                Container.id == payload.container_id,
+                BL.musteri_id == cid,
+            )
+            .first()
+        )
 
     rate = _service_rate_for(db, service, cont.tip if cont else None)
     if not rate:
@@ -1013,7 +1019,8 @@ def create_request(
     if payload.container_id:
         cont = (
             db.query(Container)
-            .filter(Container.id == payload.container_id, Container.musteri_id == cid)
+            .join(BL, Container.bl_id == BL.id)
+            .filter(Container.id == payload.container_id, BL.musteri_id == cid)
             .first()
         )
         if not cont:
