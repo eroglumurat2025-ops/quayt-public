@@ -191,9 +191,11 @@ if ! docker compose exec -T app python -c "import urllib.request, sys; r=urllib.
 fi
 
 # === 7. Cron auto-install (yeni script'ler varsa) ===
-if [ -x "${REPO_DIR}/scripts/install-cron.sh" ]; then
+# chmod +x once: Windows'tan push edilmis dosyalarda exec bit yok olabilir
+chmod +x "${REPO_DIR}/scripts/"*.sh 2>/dev/null || true
+if [ -f "${REPO_DIR}/scripts/install-cron.sh" ]; then
     log "install-cron.sh idempotent calistiriliyor..."
-    bash "${REPO_DIR}/scripts/install-cron.sh" 2>&1 | tail -5 || log "WARN: install-cron failed (non-critical)"
+    bash "${REPO_DIR}/scripts/install-cron.sh" 2>&1 | tail -10 || log "WARN: install-cron failed (non-critical)"
 fi
 
 # === 8. Maintenance kapa + pending temizle ===

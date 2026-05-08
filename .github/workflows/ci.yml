@@ -173,18 +173,20 @@ jobs:
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
             'set -e && \
              cd /opt/quayt && \
+             chmod +x scripts/*.sh 2>/dev/null || true && \
              if [ -f scripts/stage-update.sh ]; then \
                  echo "[CI] stage-update.sh calistiriliyor..."; \
                  bash scripts/stage-update.sh; \
              else \
                  echo "[CI] stage-update.sh henuz yok — ilk deploy old-style yapiliyor..."; \
                  git pull origin main && \
+                 chmod +x scripts/*.sh 2>/dev/null || true && \
                  docker compose build app && \
                  docker compose up -d app && \
                  sleep 8 && \
                  docker compose exec -T app python -m app.cli alembic_upgrade && \
                  docker compose restart caddy 2>/dev/null || true && \
-                 if [ -x scripts/install-cron.sh ]; then bash scripts/install-cron.sh 2>&1 | tail -5; fi; \
+                 if [ -f scripts/install-cron.sh ]; then bash scripts/install-cron.sh 2>&1 | tail -10; fi; \
              fi'
 
           echo "STAGE OK — Admin /admin/system-update sayfasinda bildirim gorulecek"
