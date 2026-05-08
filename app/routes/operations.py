@@ -1313,6 +1313,7 @@ class OdemeOnay(BaseModel):
 
 class ServiceRequestAssign(BaseModel):
     atanan_kullanici: str = Field(..., min_length=1, max_length=50)
+    atanan_user_id: Optional[int] = None  # Vardiya Yonetimi FK (opsiyonel)
 
 
 class ServiceRequestResolve(BaseModel):
@@ -1347,6 +1348,7 @@ def _sr_resp(r: ServiceRequest) -> dict:
         "iletisim_telefon": r.iletisim_telefon,
         "iletisim_eposta": r.iletisim_eposta,
         "atanan_kullanici": r.atanan_kullanici,
+        "atanan_user_id": r.atanan_user_id,  # Faz: Vardiya Yonetimi atama uyumu
         "container_id": r.container_id, "calculation_id": r.calculation_id,
         "bl_no": r.bl_no,
         "planlanan_tarih": r.planlanan_tarih.isoformat() if r.planlanan_tarih else None,
@@ -1398,6 +1400,8 @@ def sr_list(
     kategori: Optional[str] = None,
     oncelik: Optional[str] = None,
     atanan: Optional[str] = None,
+    atanan_user_id: Optional[int] = None,  # Faz: Vardiya Yonetimi filter
+    sadece_atanmis: bool = False,           # Faz: atanmis olanlari listele
     limit: int = 100,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -1407,6 +1411,10 @@ def sr_list(
     if kategori: q = q.filter(ServiceRequest.kategori == kategori)
     if oncelik: q = q.filter(ServiceRequest.oncelik == oncelik)
     if atanan: q = q.filter(ServiceRequest.atanan_kullanici == atanan)
+    if atanan_user_id is not None:
+        q = q.filter(ServiceRequest.atanan_user_id == atanan_user_id)
+    if sadece_atanmis:
+        q = q.filter(ServiceRequest.atanan_user_id.isnot(None))
     rows = q.order_by(desc(ServiceRequest.talep_tarihi)).limit(limit).all()
     return [_sr_resp(r) for r in rows]
 
@@ -1421,6 +1429,17 @@ def sr_assign(
     r = db.query(ServiceRequest).filter(ServiceRequest.id == req_id).first()
     if not r: raise HTTPException(404, "Talep bulunamadi")
     r.atanan_kullanici = data.atanan_kullanici
+    # Faz: Vardiya Yonetimi atama uyumu — user_id varsa kaydet, yoksa
+    # username'den lookup yap (eski API uyumu)
+    if data.atanan_user_id is not None:
+        r.atanan_user_id = data.atanan_user_id
+    else:
+        u = db.query(User).filter(
+            User.tenant_id == current_user.tenant_id,
+            User.kullanici_adi == data.atanan_kullanici,
+        ).first()
+        if u:
+            r.atanan_user_id = u.id
     if r.durum == "yeni":
         r.durum = "atandi"
     db.commit(); db.refresh(r)

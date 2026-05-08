@@ -811,7 +811,7 @@ async function loadYanasma() {
         const list = await r.json();
         document.getElementById('cnt_yanasma').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Yanaşma talebi yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Hizmetler</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Hizmetler</th><th>Atanan</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
             const hizmetler = [];
@@ -826,11 +826,13 @@ async function loadYanasma() {
             if (eh.bunker) hizmetler.push('Bunker');
             if (eh.lashing) hizmetler.push('Lashing');
             const tt = new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
+            const atanan = r.atanan_kullanici || (r.atanan_user_id ? '#' + r.atanan_user_id : '<span class="text-muted">— atanmamış</span>');
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
                 <td>${r.vessel_call_id ? '<a href="/vessel-call/'+r.vessel_call_id+'" target="_blank">#'+r.vessel_call_id+'</a>' : '—'}</td>
                 <td>${escapeHtml(r.iletisim_adi || '—')}</td>
                 <td style="font-size:0.78rem;">${hizmetler.join(' · ') || '—'}</td>
+                <td style="font-size:0.78rem;">${atanan}</td>
                 <td><span class="dur-${r.durum}">${escapeHtml(r.durum)}</span></td>
                 <td class="text-muted">${tt}</td>
             </tr>`;
@@ -851,13 +853,14 @@ async function loadPosta() {
         const list = await r.json();
         document.getElementById('cnt_posta').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Posta talebi yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Operasyon</th><th>Tahliye/Yükleme</th><th>Vinç</th><th>Vardiya</th><th>Tarih Aralığı</th><th>Durum</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Talep No</th><th>Sefer</th><th>Acente</th><th>Operasyon</th><th>Tahliye/Yükleme</th><th>Vinç</th><th>Vardiya</th><th>Tarih Aralığı</th><th>Atanan</th><th>Durum</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
             const vard = (eh.vardiyalar || []).map(v => v + '.').join(' ');
             const trh = r.tarih_basla
                 ? new Date(r.tarih_basla).toLocaleDateString('tr-TR') + ' → ' + (r.tarih_bitis ? new Date(r.tarih_bitis).toLocaleDateString('tr-TR') : '?')
                 : '—';
+            const atanan = r.atanan_kullanici || (r.atanan_user_id ? '#' + r.atanan_user_id : '<span class="text-muted">—</span>');
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
                 <td>${r.vessel_call_id ? '<a href="/vessel-call/'+r.vessel_call_id+'" target="_blank">#'+r.vessel_call_id+'</a>' : '—'}</td>
@@ -867,6 +870,7 @@ async function loadPosta() {
                 <td>${r.vinc_sayisi || '—'}</td>
                 <td style="font-size:0.78rem;">${vard || '—'}</td>
                 <td style="font-size:0.78rem;">${trh}</td>
+                <td style="font-size:0.78rem;">${atanan}</td>
                 <td><span class="dur-${r.durum}">${escapeHtml(r.durum)}</span></td>
             </tr>`;
         });

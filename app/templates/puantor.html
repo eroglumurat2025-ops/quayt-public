@@ -59,11 +59,12 @@
         </select>
         <strong style="font-size:0.8rem;color:var(--slate);margin-left:0.6rem;">Tip:</strong>
         <select id="aTip" onchange="loadAtamalar()" style="padding:0.25rem;">
-            <option value="all">WO + CFS</option>
+            <option value="all">Hepsi (WO + CFS + Yanaşma/Posta)</option>
             <option value="wo">Sadece WO (gemi/rıhtım)</option>
             <option value="cfs">Sadece CFS (saha)</option>
+            <option value="sr">Sadece Yanaşma + Posta Talepleri</option>
         </select>
-        <small style="color:var(--slate);font-size:0.75rem;margin-left:auto;">Atanmış olan aktif iş emri (WO) ve CFS taleplerinin tek pencerede görünümü.</small>
+        <small style="color:var(--slate);font-size:0.75rem;margin-left:auto;">Atanmış aktif iş emri (WO), CFS talepleri ve yanaşma/posta taleplerinin tek pencerede görünümü.</small>
     </div>
     <div class="card"><div id="atamalarBody"><em class="text-muted">Yükleniyor...</em></div></div>
 </div>
@@ -698,9 +699,10 @@ async function loadAtamalar(){
 
     let woRows = [];
     let cfsRows = [];
+    let srRows = [];  // ServiceRequest (yanasma + posta talepleri)
 
     // WO — sadece atanmis (atanan_user_id var)
-    if (tip !== 'cfs') {
+    if (tip !== 'cfs' && tip !== 'sr') {
         const params = new URLSearchParams({ limit: '200', durum: 'acik' });
         if (userId) params.set('atanan_user_id', userId);
         try {
@@ -713,7 +715,7 @@ async function loadAtamalar(){
     }
 
     // CFS — sadece atanmis
-    if (tip !== 'wo') {
+    if (tip !== 'wo' && tip !== 'sr') {
         const params = new URLSearchParams({ limit: '200', durum: 'aktif', sadece_atanmis: 'true' });
         if (userId) params.set('atanan_user_id', userId);
         try {
@@ -722,11 +724,28 @@ async function loadAtamalar(){
         } catch {}
     }
 
-    renderAtamalar(woRows, cfsRows);
+    // ServiceRequest — yanasma + posta talepleri (sadece atanmis)
+    if (tip !== 'wo' && tip !== 'cfs') {
+        const params = new URLSearchParams({ limit: '200', sadece_atanmis: 'true' });
+        if (userId) params.set('atanan_user_id', userId);
+        try {
+            const r = await fetch('/api/service-requests/?' + params.toString());
+            if (r.ok) {
+                const all = await r.json();
+                // Sadece yanasma + posta + opsiyonel diger talepler (gerekirse)
+                srRows = all.filter(s =>
+                    ['gemi_yanasma', 'posta_talebi'].includes(s.kategori)
+                );
+            }
+        } catch {}
+    }
+
+    renderAtamalar(woRows, cfsRows, srRows);
 }
 
-function renderAtamalar(wos, cfss){
-    const total = wos.length + cfss.length;
+function renderAtamalar(wos, cfss, srs){
+    srs = srs || [];
+    const total = wos.length + cfss.length + srs.length;
     document.getElementById('cntAtamalar').textContent = total ? `(${total})` : '';
     if (!total) {
         document.getElementById('atamalarBody').innerHTML = '<div style="padding:2rem;text-align:center;color:var(--slate);">Atanmış aktif iş yok.</div>';
@@ -762,6 +781,25 @@ function renderAtamalar(wos, cfss){
             <td>${escapeHtml(c.durum)}</td>
             <td class="text-muted">${tt}</td>
             <td><a href="/cfs?focus=${c.id}" target="_blank" style="font-size:0.78rem;color:#0EA5E9;font-weight:600;">⏸ Detay & Bekleme →</a></td>
+        </tr>`;
+    });
+    // Yanasma + posta talepleri (ServiceRequest)
+    srs.forEach(s => {
+        const u = (_puantorList || []).find(x => x.id === s.atanan_user_id);
+        const atanan = u ? u.kullanici_adi : ('#' + s.atanan_user_id);
+        const tt = s.talep_tarihi ? new Date(s.talep_tarihi).toLocaleDateString('tr-TR') : '—';
+        const tipIcon = s.kategori === 'gemi_yanasma' ? '⚓ Yanaşma' : '👷 Posta';
+        const pillClass = s.kategori === 'gemi_yanasma' ? 'nokta-gemi' : 'nokta-cfs';
+        const detayUrl = s.kategori === 'gemi_yanasma' ? '/cfs#yanasma' : '/cfs#posta';
+        html += `<tr class="assign-row-sr">
+            <td><span class="nokta-pill ${pillClass}">${tipIcon}</span></td>
+            <td><b style="font-family:monospace;">${escapeHtml(s.talep_no)}</b></td>
+            <td>${escapeHtml(s.baslik || '')}</td>
+            <td>${s.vessel_call_id ? '<a href="/vessel-call/'+s.vessel_call_id+'" target="_blank">#'+s.vessel_call_id+'</a>' : '—'}</td>
+            <td><span style="color:#0E7490;font-weight:600;">${escapeHtml(atanan)}</span></td>
+            <td>${escapeHtml(s.durum)}</td>
+            <td class="text-muted">${tt}</td>
+            <td><a href="${detayUrl}" target="_blank" style="font-size:0.78rem;color:#0EA5E9;">Detay →</a></td>
         </tr>`;
     });
     html += '</tbody></table>';

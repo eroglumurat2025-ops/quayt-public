@@ -108,8 +108,14 @@ class ServiceRequest(Base):
     iletisim_telefon: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     iletisim_eposta: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
 
-    # Atanan kullanici (liman tarafi)
+    # Atanan kullanici (liman tarafi) — string (backwards compat)
     atanan_kullanici: Mapped[Optional[str]] = mapped_column(String(50), nullable=True, index=True)
+    # Atanan kullanici FK (Vardiya Yonetimi icin) — yanasma/posta taleplerinin
+    # CFS Request ve WorkOrder ile ayni atama mantigini paylasmasi icin.
+    atanan_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
 
     # Iliskili kayitlar (opsiyonel)
     container_id: Mapped[Optional[int]] = mapped_column(
