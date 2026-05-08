@@ -226,12 +226,57 @@
             <div id="gemiYanasmaFields" style="display:none; padding:0.85rem; background:#DBEAFE; border-radius:6px; border:1px solid #3B82F6;">
                 <div style="font-weight:600; color:#1E40AF; margin-bottom:0.6rem; font-size:0.95rem;">🚢 Gemi Yanaşma Talebi</div>
 
-                <div style="margin-bottom:0.6rem;">
+                <!-- Mod seçimi: mevcut sefer veya yeni manuel gemi -->
+                <div style="margin-bottom:0.7rem; padding:0.5rem; background:white; border-radius:5px;">
+                    <div style="font-size:0.8rem; font-weight:600; color:var(--slate); margin-bottom:0.35rem;">Yanaşma Türü</div>
+                    <div style="display:flex; gap:1rem; font-size:0.85rem;">
+                        <label style="display:flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                            <input type="radio" name="yanasma_mod" value="mevcut" checked onchange="onYanasmaModChange()"> Mevcut sefer
+                        </label>
+                        <label style="display:flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                            <input type="radio" name="yanasma_mod" value="manuel" onchange="onYanasmaModChange()"> 🆕 Yeni gemi (sistemde sefer yok)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Mod 1: Mevcut sefer dropdown -->
+                <div id="yanasma_mod_mevcut" style="margin-bottom:0.6rem;">
                     <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Sefer (Vessel Call) *</label>
                     <select id="t_vessel_call_id_yan" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
                         <option value="">— Yükleniyor —</option>
                     </select>
-                    <small style="color:var(--slate); font-size:0.72rem;">Mevcut sefer kaydı varsa seçin, yoksa önce sefer açılmalı.</small>
+                    <small style="color:var(--slate); font-size:0.72rem;">Liman sisteminde kayıtlı seferler. Yeni gemi için yan tarafa geç.</small>
+                </div>
+
+                <!-- Mod 2: Manuel gemi (yeni) -->
+                <div id="yanasma_mod_manuel" style="display:none; margin-bottom:0.6rem; padding:0.6rem; background:#FEF9C3; border-radius:5px; border:1px dashed #F59E0B;">
+                    <div style="font-size:0.78rem; color:#92400E; margin-bottom:0.5rem;">
+                        ℹ️ Liman bu bilgilerle <strong>sefer kaydı açacak</strong>. Doğru ETA ve IMO girmeniz önemlidir.
+                    </div>
+                    <div style="display:grid; grid-template-columns:2fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--slate);">Gemi Adı *</label>
+                            <input id="t_manuel_gemi_adi" type="text" placeholder="örn: MSC ARIES" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:5px; margin-top:0.2rem; font-size:0.9rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--slate);">IMO No</label>
+                            <input id="t_manuel_imo" type="text" placeholder="9876543" pattern="[0-9]{7}" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:5px; margin-top:0.2rem; font-size:0.9rem; font-family:monospace;">
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--slate);">Sefer No</label>
+                            <input id="t_manuel_sefer_no" type="text" placeholder="örn: 245W" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:5px; margin-top:0.2rem; font-size:0.9rem;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; font-weight:600; color:var(--slate);">Tahmini Varış (ETA)</label>
+                            <input id="t_manuel_eta" type="datetime-local" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:5px; margin-top:0.2rem; font-size:0.9rem;">
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--slate);">Acente</label>
+                        <input id="t_manuel_acente" type="text" placeholder="örn: ARKAS Denizcilik" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:5px; margin-top:0.2rem; font-size:0.9rem;">
+                    </div>
                 </div>
 
                 <div style="margin-bottom:0.4rem;">
@@ -1148,6 +1193,13 @@ function onKategoriChange() {
     if (isGemiYan || isPosta) loadVesselCallsForTalep();
 }
 
+// Yanasma talebi: mevcut sefer / manuel gemi modu
+function onYanasmaModChange() {
+    const mod = document.querySelector('input[name="yanasma_mod"]:checked')?.value || 'mevcut';
+    document.getElementById('yanasma_mod_mevcut').style.display = mod === 'mevcut' ? '' : 'none';
+    document.getElementById('yanasma_mod_manuel').style.display = mod === 'manuel' ? '' : 'none';
+}
+
 function onBosaltmaSekliChange() {
     const radios = document.querySelectorAll('input[name="bosaltma_sekli"]');
     let selected = null;
@@ -1578,7 +1630,23 @@ async function submitTalep() {
 
     // Sprint 16 Faz V — Gemi Yanaşma + Posta Talebi alanlari
     if (kategori === 'gemi_yanasma') {
-        payload.vessel_call_id = parseInt(document.getElementById('t_vessel_call_id_yan').value) || null;
+        const mod = document.querySelector('input[name="yanasma_mod"]:checked')?.value || 'mevcut';
+        if (mod === 'mevcut') {
+            payload.vessel_call_id = parseInt(document.getElementById('t_vessel_call_id_yan').value) || null;
+        } else {
+            // Manuel gemi
+            payload.vessel_call_id = null;
+            payload.manuel_gemi_adi = document.getElementById('t_manuel_gemi_adi').value.trim() || null;
+            payload.manuel_imo = document.getElementById('t_manuel_imo').value.trim() || null;
+            payload.manuel_sefer_no = document.getElementById('t_manuel_sefer_no').value.trim() || null;
+            const etaVal = document.getElementById('t_manuel_eta').value;
+            payload.manuel_eta = etaVal ? new Date(etaVal).toISOString() : null;
+            payload.manuel_acente = document.getElementById('t_manuel_acente').value.trim() || null;
+            if (!payload.manuel_gemi_adi) {
+                Quayt.toast.error('Yeni gemi için "Gemi Adı" zorunlu.', 'Eksik alan');
+                return null;
+            }
+        }
         payload.ek_hizmetler = {
             yanasma_talebi: document.getElementById('t_ek_yanasma').checked,
             kalis_talebi:   document.getElementById('t_ek_kalis').checked,

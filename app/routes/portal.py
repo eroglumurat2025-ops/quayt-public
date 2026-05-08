@@ -702,6 +702,13 @@ class TalepCreate(BaseModel):
     tarih_basla: Optional[str] = None  # ISO datetime
     tarih_bitis: Optional[str] = None
 
+    # Faz 22+ — Manuel gemi yanasma (sefer kaydi henuz yokken)
+    manuel_gemi_adi: Optional[str] = Field(None, max_length=200)
+    manuel_imo: Optional[str] = Field(None, max_length=20)
+    manuel_eta: Optional[str] = None  # ISO datetime
+    manuel_acente: Optional[str] = Field(None, max_length=200)
+    manuel_sefer_no: Optional[str] = Field(None, max_length=50)
+
 
 @router.get("/my-requests")
 def my_requests(
@@ -1040,6 +1047,15 @@ def create_request(
                 f"Acente talebi icin zorunlu alanlar: {', '.join(eksik)}",
             )
 
+    # GEMI YANASMA: ya vessel_call_id (mevcut sefer) ya manuel_gemi_adi
+    # (yeni gemi, sefer kaydi yok) zorunlu
+    if payload.kategori == "gemi_yanasma":
+        if not payload.vessel_call_id and not (payload.manuel_gemi_adi or "").strip():
+            raise HTTPException(
+                400,
+                "Gemi yanasma talebi icin Sefer secimi VEYA Manuel gemi adi zorunlu.",
+            )
+
     # 3. SAHIS: BL no VEYA secili konteyner ZORUNLU (en az biri)
     if cust_tip == "3_sahis" and payload.kategori in OPERASYON_KATEGORILERI:
         has_secili = bool(payload.secili_konteynerler)
@@ -1182,6 +1198,15 @@ def create_request(
             datetime.fromisoformat(payload.tarih_bitis.replace("Z", "+00:00"))
             if payload.tarih_bitis else None
         ),
+        # Faz 22+ — Manuel gemi yanasma alanlari
+        manuel_gemi_adi=payload.manuel_gemi_adi,
+        manuel_imo=payload.manuel_imo,
+        manuel_eta=(
+            datetime.fromisoformat(payload.manuel_eta.replace("Z", "+00:00"))
+            if payload.manuel_eta else None
+        ),
+        manuel_acente=payload.manuel_acente,
+        manuel_sefer_no=payload.manuel_sefer_no,
     )
     db.add(sr)
     db.flush()  # sr.id atansin

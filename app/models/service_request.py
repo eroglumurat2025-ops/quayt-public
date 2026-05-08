@@ -79,6 +79,15 @@ class ServiceRequest(Base):
     tarih_basla: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     tarih_bitis: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
+    # Faz 22+ — Manuel gemi yanasma talebi (musteri sistemde sefer kaydi yokken
+    # yanasma talep edebilsin diye). vessel_call_id YOKKEN doldurulur.
+    # Liman tarafi onayladiginda bu bilgilerle vessel_calls kaydi acar.
+    manuel_gemi_adi: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    manuel_imo: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    manuel_eta: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    manuel_acente: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    manuel_sefer_no: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
     # Odeme durumu — 3. sahis musteriler icin onemli:
     # 'beklemede' (varsayilan, henuz odeme yok) | 'onaylandi' (odeme alindi/anlasmali musteri) | 'iptal'
     # 3. sahis: planlanan_tarih bir gun oncesi 17:00'a kadar onaylanmazsa iptal
