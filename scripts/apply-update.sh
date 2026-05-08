@@ -96,10 +96,29 @@ cd "${REPO_DIR}"
 PREVIOUS_SHA=$(git rev-parse HEAD)
 log "Rollback noktasi: ${PREVIOUS_SHA:0:8}"
 
-log "git fetch + checkout ${TARGET_SHA:0:8}..."
-if ! git fetch origin && git checkout "${TARGET_SHA}"; then
-    log "ERROR: git checkout basarisiz"
+log "git fetch origin..."
+if ! git fetch origin; then
+    log "ERROR: git fetch basarisiz"
+    write_status "failed" "git fetch basarisiz — network/SSH problemi"
+    exit 2
+fi
+
+log "git checkout ${TARGET_SHA:0:8}..."
+# KRITIK: bash precedence bug fix — onceden 'if ! cmd1 && cmd2' yapilmisti,
+# bu '(! cmd1) && cmd2' olarak parse edildigi icin fetch SUCCESS oldugunda
+# checkout HIC CALISMIYORDU (short-circuit). Sonuc: false-positive deploy.
+if ! git checkout "${TARGET_SHA}"; then
+    log "ERROR: git checkout basarisiz — TARGET_SHA=${TARGET_SHA}"
     write_status "failed" "git checkout basarisiz — manuel mudahale gerekli"
+    exit 2
+fi
+
+# Checkout dogrulamasi
+ACTUAL_SHA=$(git rev-parse HEAD)
+log "Checkout sonrasi HEAD: ${ACTUAL_SHA:0:8} (hedef: ${TARGET_SHA:0:8})"
+if [ "${ACTUAL_SHA}" != "${TARGET_SHA}" ]; then
+    log "ERROR: Checkout sonrasi HEAD hedefe esit degil!"
+    write_status "failed" "Checkout sonrasi HEAD mismatch (${ACTUAL_SHA:0:8} != ${TARGET_SHA:0:8})"
     exit 2
 fi
 
