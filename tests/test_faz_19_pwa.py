@@ -18,7 +18,10 @@ def test_manifest_json_served(client):
     assert data["start_url"] == "/"
     assert data["theme_color"]
     assert "icons" in data
-    assert len(data["icons"]) >= 2
+    assert len(data["icons"]) >= 1
+    # En az bir icon kullanilabilir formatta olmali (SVG her boyuta scale eder veya PNG)
+    types = {ic.get("type", "") for ic in data["icons"]}
+    assert types & {"image/svg+xml", "image/png"}
 
 
 def test_service_worker_route(client):
