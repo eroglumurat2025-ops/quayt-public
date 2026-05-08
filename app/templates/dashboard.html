@@ -53,6 +53,31 @@
 
 .dash-doluluk-bar { height:6px; background:var(--mist); border-radius:3px; overflow:hidden; margin-top:0.4rem; }
 .dash-doluluk-bar > div { height:100%; background:linear-gradient(90deg, #10B981, #06B6D4); transition:width 0.3s; }
+
+/* === Pano Görünüm Modal === */
+.dash-modal-bg { position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; display:none; align-items:center; justify-content:center; padding:1rem; }
+.dash-modal-bg.show { display:flex; }
+.dash-modal { background:white; border-radius:12px; max-width:680px; width:100%; max-height:90vh; overflow-y:auto; padding:1.5rem; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+.dash-modal h2 { margin:0 0 0.25rem; color:var(--ocean); }
+.dash-modal .sub { color:var(--slate); font-size:0.85rem; margin-bottom:1.25rem; }
+.preset-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:0.75rem; margin-bottom:1.25rem; }
+@media (max-width:600px) { .preset-grid { grid-template-columns:1fr; } }
+.preset-card { border:2px solid var(--border); border-radius:10px; padding:0.85rem; cursor:pointer; transition:all 0.15s; background:#fafbfc; }
+.preset-card:hover { border-color:var(--teal); }
+.preset-card.active { border-color:var(--teal); background:rgba(0,160,164,0.08); }
+.preset-card .ico { font-size:1.6rem; }
+.preset-card .nm { font-weight:700; color:var(--ocean); margin-top:0.3rem; font-size:0.95rem; }
+.preset-card .desc { font-size:0.72rem; color:var(--slate); margin-top:0.2rem; line-height:1.35; }
+.widget-list { border-top:1px solid var(--border); padding-top:1rem; }
+.widget-list h3 { font-size:0.85rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--slate); margin:0 0 0.6rem; font-weight:600; }
+.widget-checkbox { display:flex; align-items:center; gap:0.5rem; padding:0.4rem 0.5rem; border-radius:6px; font-size:0.88rem; cursor:pointer; }
+.widget-checkbox:hover { background:#f1f5f9; }
+.widget-checkbox input { width:16px; height:16px; cursor:pointer; }
+.widget-grid-cb { display:grid; grid-template-columns:repeat(2, 1fr); gap:0.15rem; }
+@media (max-width:600px) { .widget-grid-cb { grid-template-columns:1fr; } }
+.dash-modal-footer { display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border); }
+.btn-view-toggle { background:var(--white); border:1px solid var(--border); padding:0.5rem 0.85rem; border-radius:8px; cursor:pointer; font-size:0.82rem; color:var(--ocean); display:inline-flex; align-items:center; gap:0.35rem; }
+.btn-view-toggle:hover { border-color:var(--teal); background:rgba(0,160,164,0.05); }
 </style>
 
 <div class="page-header">
@@ -61,6 +86,7 @@
         <p class="page-subtitle" id="dashSubtitle">Liman operasyonları — canli özet panosu</p>
     </div>
     <div class="flex gap-1">
+        <button type="button" class="btn-view-toggle" onclick="DashLayout.openModal()" title="Pano görünüm tercihleri">⚙️ Görünüm</button>
         <a href="/wallboard" class="btn btn-secondary">⛶ Wallboard</a>
         <a href="/bi" class="btn btn-secondary">📊 BI</a>
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
@@ -69,22 +95,22 @@
 </div>
 
 <!-- Faz 10e — Rol bazli widget bar (loaded async) -->
-<div id="roleWidgets" class="dash-kpi-grid" style="display:none;"></div>
+<div id="roleWidgets" class="dash-kpi-grid" style="display:none;" data-widget-id="role-widgets"></div>
 
 <!-- KPI satiri -->
 <div class="dash-kpi-grid">
-    <div class="dash-kpi cyan"><div class="l">Yard Doluluk</div><div class="v" id="dYardPct">—</div><div class="s"><span id="dYardDolu">—</span> / <span id="dYardSlot">—</span> slot</div><div class="dash-doluluk-bar"><div id="dYardBar" style="width:0%"></div></div></div>
-    <div class="dash-kpi green"><div class="l">Bugun Tahsilat</div><div class="v" id="dBugunTahsilat">$ —</div><div class="s">Toplam: <span id="dToplamCiro">$ —</span></div></div>
-    <div class="dash-kpi amber"><div class="l">Gate Bugun</div><div class="v" id="dGateToplam">—</div><div class="s">↓ <span id="dGateIn">—</span> · ↑ <span id="dGateOut">—</span></div></div>
-    <div class="dash-kpi violet"><div class="l">Aktif Yanasma</div><div class="v" id="dBerthAktif">—</div><div class="s">Bekleyen: <span id="dBerthBekleyen">—</span></div></div>
-    <div class="dash-kpi pink"><div class="l">Aktif GYT</div><div class="v" id="dGyt">—</div><div class="s">Yanasma talebi</div></div>
-    <div class="dash-kpi blue"><div class="l">Aktif CFS</div><div class="v" id="dCfs">—</div><div class="s">Stuffing/Stripping</div></div>
-    <div class="dash-kpi red"><div class="l">Acik Talep</div><div class="v" id="dTalep">—</div><div class="s">Tahakkuk bek.: <span id="dPendingInv">—</span></div></div>
-    <div class="dash-kpi cyan"><div class="l">Sivi Tank</div><div class="v" id="dTankPct">—</div><div class="s">Aktif tank: <span id="dTankCount">—</span></div></div>
+    <div class="dash-kpi cyan"      data-widget-id="kpi-yard"><div class="l">Yard Doluluk</div><div class="v" id="dYardPct">—</div><div class="s"><span id="dYardDolu">—</span> / <span id="dYardSlot">—</span> slot</div><div class="dash-doluluk-bar"><div id="dYardBar" style="width:0%"></div></div></div>
+    <div class="dash-kpi green"     data-widget-id="kpi-tahsilat"><div class="l">Bugun Tahsilat</div><div class="v" id="dBugunTahsilat">$ —</div><div class="s">Toplam: <span id="dToplamCiro">$ —</span></div></div>
+    <div class="dash-kpi amber"     data-widget-id="kpi-gate"><div class="l">Gate Bugun</div><div class="v" id="dGateToplam">—</div><div class="s">↓ <span id="dGateIn">—</span> · ↑ <span id="dGateOut">—</span></div></div>
+    <div class="dash-kpi violet"    data-widget-id="kpi-berth"><div class="l">Aktif Yanasma</div><div class="v" id="dBerthAktif">—</div><div class="s">Bekleyen: <span id="dBerthBekleyen">—</span></div></div>
+    <div class="dash-kpi pink"      data-widget-id="kpi-gyt"><div class="l">Aktif GYT</div><div class="v" id="dGyt">—</div><div class="s">Yanasma talebi</div></div>
+    <div class="dash-kpi blue"      data-widget-id="kpi-cfs"><div class="l">Aktif CFS</div><div class="v" id="dCfs">—</div><div class="s">Stuffing/Stripping</div></div>
+    <div class="dash-kpi red"       data-widget-id="kpi-talep"><div class="l">Acik Talep</div><div class="v" id="dTalep">—</div><div class="s">Tahakkuk bek.: <span id="dPendingInv">—</span></div></div>
+    <div class="dash-kpi cyan"      data-widget-id="kpi-sivi"><div class="l">Sivi Tank</div><div class="v" id="dTankPct">—</div><div class="s">Aktif tank: <span id="dTankCount">—</span></div></div>
 </div>
 
 <!-- 🛰 Yaklasan Gemiler (AIS Tracking) -->
-<div class="card" style="margin-bottom:1rem; border-left:4px solid #00A0A4;">
+<div class="card" data-widget-id="ais-incoming" style="margin-bottom:1rem; border-left:4px solid #00A0A4;">
     <div class="card-header">
         <h2 class="card-title">🛰 Yaklaşan Gemiler (AIS Tracking)</h2>
         <span style="font-size:0.75rem; color:var(--slate);" id="dIncomingStatus">—</span>
@@ -95,8 +121,8 @@
 </div>
 
 <!-- Son Hesaplar + Sik kullanilan moduller -->
-<div class="dash-grid-2">
-    <div class="card">
+<div class="dash-grid-2" id="dashRow1">
+    <div class="card" data-widget-id="son-hesaplar">
         <div class="card-header">
             <h2 class="card-title">Son Hesaplar</h2>
             <a href="/calculations" class="btn btn-secondary btn-sm">Tumunu Gor →</a>
@@ -133,7 +159,7 @@
         {% endif %}
     </div>
 
-    <div class="card">
+    <div class="card" data-widget-id="modul-kullanim">
         <div class="card-header">
             <h2 class="card-title">Modul Kullanim (7 gun)</h2>
         </div>
@@ -144,8 +170,8 @@
 </div>
 
 <!-- Canli olaylar + bekleyen tahakkuk vs -->
-<div class="dash-grid-2" style="margin-top:0;">
-    <div class="card">
+<div class="dash-grid-2" id="dashRow2" style="margin-top:0;">
+    <div class="card" data-widget-id="canli-olaylar">
         <div class="card-header">
             <h2 class="card-title">📡 Canli Olaylar</h2>
             <span style="font-size:0.75rem;color:var(--slate);" id="dEventStatus">Yukleniyor...</span>
@@ -154,7 +180,7 @@
             <div style="color:var(--slate);font-size:0.85rem;padding:1rem 0;text-align:center;">—</div>
         </div>
     </div>
-    <div class="card">
+    <div class="card" data-widget-id="aktif-yanasmalar">
         <div class="card-header">
             <h2 class="card-title">⚓ Aktif Yanasmalar</h2>
             <a href="/berth" class="btn btn-secondary btn-sm">Gantt →</a>
@@ -165,7 +191,187 @@
     </div>
 </div>
 
+<!-- === Pano Görünüm Modal === -->
+<div class="dash-modal-bg" id="dashLayoutModal" onclick="if (event.target===this) DashLayout.closeModal()">
+    <div class="dash-modal">
+        <h2>⚙️ Pano Görünüm Tercihleri</h2>
+        <p class="sub">Önce bir hazır şablon seç, sonra istediğin widget'ı kapatıp açabilirsin. Tercih sadece senin tarayıcına kayıt olur.</p>
+
+        <div class="preset-grid">
+            <div class="preset-card" data-preset="operasyon" onclick="DashLayout.applyPreset('operasyon')">
+                <div class="ico">🌊</div>
+                <div class="nm">Operasyon Odaklı</div>
+                <div class="desc">Yard, gate, vinç, gemi büyük; finans gizli.</div>
+            </div>
+            <div class="preset-card" data-preset="finans" onclick="DashLayout.applyPreset('finans')">
+                <div class="ico">💰</div>
+                <div class="nm">Finans Odaklı</div>
+                <div class="desc">Tahsilat, fatura, son hesaplar büyük; operasyon detayı gizli.</div>
+            </div>
+            <div class="preset-card" data-preset="mudur" onclick="DashLayout.applyPreset('mudur')">
+                <div class="ico">🏆</div>
+                <div class="nm">Müdür Genel</div>
+                <div class="desc">Dengeli — tüm KPI ve grafikler açık (varsayılan).</div>
+            </div>
+        </div>
+
+        <div class="widget-list">
+            <h3>KPI Kartları</h3>
+            <div class="widget-grid-cb" id="widgetCbKpi"></div>
+        </div>
+        <div class="widget-list" style="margin-top:0.75rem;">
+            <h3>Büyük Bloklar</h3>
+            <div class="widget-grid-cb" id="widgetCbBlock"></div>
+        </div>
+
+        <div class="dash-modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="DashLayout.resetAll()">↺ Sıfırla</button>
+            <button type="button" class="btn btn-secondary" onclick="DashLayout.closeModal()">Kapat</button>
+            <button type="button" class="btn btn-primary" onclick="DashLayout.saveAndApply()">💾 Uygula</button>
+        </div>
+    </div>
+</div>
+
 <script>
+// === DashLayout: preset + checkbox tabanli widget gizleme/gosterme ===
+const DashLayout = (() => {
+    const STORAGE_KEY = 'quayt.dashLayout.v1';
+    const WIDGETS = {
+        kpi: [
+            {id:'kpi-yard',     name:'Yard Doluluk'},
+            {id:'kpi-tahsilat', name:'Bugün Tahsilat'},
+            {id:'kpi-gate',     name:'Gate Bugün'},
+            {id:'kpi-berth',    name:'Aktif Yanaşma'},
+            {id:'kpi-gyt',      name:'Aktif GYT'},
+            {id:'kpi-cfs',      name:'Aktif CFS'},
+            {id:'kpi-talep',    name:'Açık Talep'},
+            {id:'kpi-sivi',     name:'Sıvı Tank'},
+        ],
+        block: [
+            {id:'role-widgets',     name:'Rol bazlı widget bar'},
+            {id:'ais-incoming',     name:'🛰 Yaklaşan Gemiler (AIS)'},
+            {id:'son-hesaplar',     name:'Son Hesaplar'},
+            {id:'modul-kullanim',   name:'Modül Kullanım'},
+            {id:'canli-olaylar',    name:'📡 Canlı Olaylar'},
+            {id:'aktif-yanasmalar', name:'⚓ Aktif Yanaşmalar'},
+        ],
+    };
+    // Preset → hangi widget'lar varsayilan olarak GIZLI olur
+    const PRESETS = {
+        operasyon: ['kpi-tahsilat', 'kpi-talep', 'son-hesaplar', 'modul-kullanim'],
+        finans:    ['kpi-yard', 'kpi-gate', 'kpi-berth', 'kpi-gyt', 'kpi-cfs', 'kpi-sivi', 'ais-incoming', 'aktif-yanasmalar'],
+        mudur:     [],
+    };
+
+    let state = load();
+
+    function load() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return { preset:'mudur', hidden:[] };
+            const obj = JSON.parse(raw);
+            if (!obj || !Array.isArray(obj.hidden)) return { preset:'mudur', hidden:[] };
+            return { preset: obj.preset || 'mudur', hidden: obj.hidden };
+        } catch { return { preset:'mudur', hidden:[] }; }
+    }
+    function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function apply() {
+        const all = [...WIDGETS.kpi, ...WIDGETS.block];
+        all.forEach(w => {
+            const els = document.querySelectorAll(`[data-widget-id="${w.id}"]`);
+            const isHidden = state.hidden.includes(w.id);
+            els.forEach(el => {
+                if (isHidden) {
+                    el.dataset.userHidden = '1';
+                    el.style.display = 'none';
+                } else if (el.dataset.userHidden === '1') {
+                    delete el.dataset.userHidden;
+                    el.style.display = '';
+                }
+            });
+        });
+        // Eğer her iki yan da gizliyse satırı tamamen kaldır
+        ['dashRow1', 'dashRow2'].forEach(rowId => {
+            const row = document.getElementById(rowId);
+            if (!row) return;
+            const visibleChildren = [...row.children].filter(c => c.style.display !== 'none');
+            row.style.display = visibleChildren.length ? '' : 'none';
+        });
+    }
+
+    function openModal() {
+        renderCheckboxes();
+        markPresetCard(state.preset);
+        document.getElementById('dashLayoutModal').classList.add('show');
+    }
+    function closeModal() {
+        document.getElementById('dashLayoutModal').classList.remove('show');
+    }
+
+    function renderCheckboxes() {
+        ['kpi','block'].forEach(group => {
+            const target = document.getElementById(group === 'kpi' ? 'widgetCbKpi' : 'widgetCbBlock');
+            target.innerHTML = WIDGETS[group].map(w => `
+                <label class="widget-checkbox">
+                    <input type="checkbox" data-wid="${w.id}" ${state.hidden.includes(w.id) ? '' : 'checked'}>
+                    <span>${w.name}</span>
+                </label>
+            `).join('');
+        });
+    }
+
+    function applyPreset(name) {
+        state.preset = name;
+        state.hidden = [...(PRESETS[name] || [])];
+        renderCheckboxes();
+        markPresetCard(name);
+    }
+    function markPresetCard(name) {
+        document.querySelectorAll('.preset-card').forEach(c => {
+            c.classList.toggle('active', c.dataset.preset === name);
+        });
+    }
+
+    function saveAndApply() {
+        // Checkbox'lardan gizli listesini topla
+        const hidden = [];
+        document.querySelectorAll('#dashLayoutModal input[data-wid]').forEach(cb => {
+            if (!cb.checked) hidden.push(cb.dataset.wid);
+        });
+        state.hidden = hidden;
+        // Custom override mı diye preset'i sıfırla (custom etiketi)
+        const matchedPreset = Object.keys(PRESETS).find(p => {
+            const expected = [...PRESETS[p]].sort().join(',');
+            const current = [...hidden].sort().join(',');
+            return expected === current;
+        });
+        state.preset = matchedPreset || 'custom';
+        save();
+        apply();
+        closeModal();
+        if (window.Quayt && Quayt.toast) Quayt.toast.success('Pano görünümü güncellendi.');
+    }
+
+    function resetAll() {
+        state = { preset:'mudur', hidden:[] };
+        save();
+        apply();
+        closeModal();
+        if (window.Quayt && Quayt.toast) Quayt.toast.success('Pano varsayılana sıfırlandı.');
+    }
+
+    // İlk render — DOM hazır olduğunda
+    document.addEventListener('DOMContentLoaded', apply);
+    // Bazı widget'lar async yüklendikten sonra display:'' yapmasınlar diye tekrar uygula
+    setTimeout(apply, 500);
+    setTimeout(apply, 2000);
+
+    return { openModal, closeModal, applyPreset, saveAndApply, resetAll, apply };
+})();
+
 (() => {
     const $ = id => document.getElementById(id);
     const fmt = n => (n||0).toLocaleString('tr-TR');
@@ -262,6 +468,8 @@
             if (items.length) {
                 wEl.innerHTML = items.join('');
                 wEl.style.display = 'grid';
+                // DashLayout tercihiyle override (kullanici gizlemis olabilir)
+                if (window.DashLayout) DashLayout.apply();
             }
         } catch {}
     }
