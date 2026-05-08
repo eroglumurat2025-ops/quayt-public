@@ -142,6 +142,7 @@ from app.routes import ai_predictions as ai_predictions_routes
 from app.routes import saas_admin as saas_admin_routes
 from app.routes import sector_reports as sector_reports_routes
 from app.routes import warehouse as warehouse_routes
+from app.routes import scale_webhook as scale_webhook_routes
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -177,6 +178,7 @@ PUBLIC_PATHS = {
     "/static/manifest.json",       # Faz 19 — PWA manifest
     "/api/saas/plans",             # Faz 21 — pricing (public)
     "/api/saas/languages",         # Faz 21 — i18n dil listesi (public)
+    "/api/scale/webhook",          # Kantar yazilimi POST eder — HMAC korumali
     "/favicon.ico",
 }
 PUBLIC_PREFIXES = (
@@ -533,6 +535,7 @@ app.include_router(ai_predictions_routes.router)
 app.include_router(saas_admin_routes.router)
 app.include_router(sector_reports_routes.router)
 app.include_router(warehouse_routes.router)
+app.include_router(scale_webhook_routes.router)
 
 
 @app.get("/health")
