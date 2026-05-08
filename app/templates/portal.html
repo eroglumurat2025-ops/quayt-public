@@ -439,6 +439,34 @@
                 </div>
             </div>
 
+            <!-- Bosaltma Şekli — sadece stripping/ic_bosaltma icin -->
+            <div id="bosaltmaSekliFields" style="display:none; padding:0.8rem; background:#F0FDF4; border-radius:6px; border:1px solid #86EFAC;">
+                <div style="font-weight:600; color:#166534; margin-bottom:0.5rem; font-size:0.9rem;">🔧 Boşaltma Şekli</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">
+                    <label style="display:flex; align-items:center; gap:0.4rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; font-size:0.9rem;">
+                        <input type="radio" name="bosaltma_sekli" value="insan_gucu" onchange="onBosaltmaSekliChange()"> 👷 İnsan Gücü
+                    </label>
+                    <label style="display:flex; align-items:center; gap:0.4rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; font-size:0.9rem;">
+                        <input type="radio" name="bosaltma_sekli" value="ekipman" onchange="onBosaltmaSekliChange()"> 🏗 Ekipman
+                    </label>
+                </div>
+
+                <!-- Ekipman seçimi (sadece ekipman radyosu seçilince) -->
+                <div id="ekipmanSecimField" style="display:none;">
+                    <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Talep Edilen Ekipman *</label>
+                    <select id="t_ekipman_id" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
+                        <option value="">— Yükleniyor —</option>
+                    </select>
+                    <small style="color:var(--slate); font-size:0.72rem;">Limanın mevcut ekipman listesinden seçin.</small>
+                </div>
+
+                <!-- İnsan gücü seçilince — kişi sayısı -->
+                <div id="insanGucuField" style="display:none;">
+                    <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Talep Edilen Kişi Sayısı</label>
+                    <input id="t_kisi_sayisi" type="number" min="1" max="50" placeholder="örn: 4" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem;">
+                </div>
+            </div>
+
             <!-- Planlanan tarih — 3.sahis icin auto-populated -->
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Planlanan Operasyon Tarihi</label>
@@ -1038,11 +1066,13 @@ function onKategoriChange() {
     const sahisFields = document.getElementById('sahisFields');
     const gemiYanFields = document.getElementById('gemiYanasmaFields');
     const postaFields = document.getElementById('postaTalebiFields');
+    const bosaltmaFields = document.getElementById('bosaltmaSekliFields');
 
     const OPERASYON_KATEGORILERI = ['stuffing','stripping','ic_bosaltma','ic_dolum','dolu_cikis','muayene','tam_tespit','aktarma_kapali_depo','ilaclama','yikama','tamir','numune_alma'];
     const isOps = OPERASYON_KATEGORILERI.includes(kat);
     const isGemiYan = kat === 'gemi_yanasma';
     const isPosta = kat === 'posta_talebi';
+    const isBosaltma = (kat === 'stripping' || kat === 'ic_bosaltma');
 
     blField.style.display = isOps ? '' : 'none';
     blZorunlu.style.display = (CUSTOMER_TIP === 'acente' && isOps) ? '' : 'none';
@@ -1055,8 +1085,54 @@ function onKategoriChange() {
     if (gemiYanFields) gemiYanFields.style.display = isGemiYan ? '' : 'none';
     if (postaFields) postaFields.style.display = isPosta ? '' : 'none';
 
+    // Bosaltma sekli — stripping veya ic_bosaltma kategorilerinde
+    if (bosaltmaFields) {
+        bosaltmaFields.style.display = isBosaltma ? '' : 'none';
+        if (isBosaltma) loadEkipmanList();
+    }
+
     // Sefer dropdown'larını doldur (lazy)
     if (isGemiYan || isPosta) loadVesselCallsForTalep();
+}
+
+function onBosaltmaSekliChange() {
+    const radios = document.querySelectorAll('input[name="bosaltma_sekli"]');
+    let selected = null;
+    for (const r of radios) if (r.checked) selected = r.value;
+    document.getElementById('ekipmanSecimField').style.display = selected === 'ekipman' ? '' : 'none';
+    document.getElementById('insanGucuField').style.display = selected === 'insan_gucu' ? '' : 'none';
+}
+
+let _ekipmanCache = null;
+async function loadEkipmanList() {
+    if (_ekipmanCache) return;
+    try {
+        const r = await fetch('/api/portal/equipment-list');
+        if (!r.ok) return;
+        const eq = await r.json();
+        _ekipmanCache = eq;
+        const sel = document.getElementById('t_ekipman_id');
+        if (!sel) return;
+        // Tip bazli grupla
+        const byTip = {};
+        eq.forEach(e => {
+            const t = e.tip || 'diger';
+            if (!byTip[t]) byTip[t] = [];
+            byTip[t].push(e);
+        });
+        let html = '<option value="">— Seçiniz —</option>';
+        Object.keys(byTip).sort().forEach(tip => {
+            html += `<optgroup label="${tip.toUpperCase()}">`;
+            byTip[tip].forEach(e => {
+                const cap = e.kapasite ? ` · ${e.kapasite} ${e.kapasite_birimi || ''}` : '';
+                html += `<option value="${e.id}">${escapeHtml(e.kod)} — ${escapeHtml(e.ad)}${cap}</option>`;
+            });
+            html += '</optgroup>';
+        });
+        sel.innerHTML = html;
+    } catch (e) {
+        console.error('ekipman load:', e);
+    }
 }
 
 function onOperasyonTipiChange() {
@@ -1362,6 +1438,24 @@ async function submitTalep() {
         // Sprint 16 Faz III — Vardiya
         vardiya: document.getElementById('t_vardiya').value || (document.getElementById('t_vardiya_posta')?.value || null),
     };
+
+    // Bosaltma sekli (stripping/ic_bosaltma) — ek_hizmetler'a koy
+    if (kategori === 'stripping' || kategori === 'ic_bosaltma') {
+        const bsRadios = document.querySelectorAll('input[name="bosaltma_sekli"]');
+        let bs = null;
+        for (const r of bsRadios) if (r.checked) bs = r.value;
+        if (bs) {
+            payload.ek_hizmetler = payload.ek_hizmetler || {};
+            payload.ek_hizmetler.bosaltma_sekli = bs;
+            if (bs === 'ekipman') {
+                const ekId = parseInt(document.getElementById('t_ekipman_id').value);
+                if (ekId) payload.ek_hizmetler.ekipman_id = ekId;
+            } else if (bs === 'insan_gucu') {
+                const ks = parseInt(document.getElementById('t_kisi_sayisi').value);
+                if (ks > 0) payload.ek_hizmetler.kisi_sayisi = ks;
+            }
+        }
+    }
 
     // Sprint 16 Faz V — Gemi Yanaşma + Posta Talebi alanlari
     if (kategori === 'gemi_yanasma') {

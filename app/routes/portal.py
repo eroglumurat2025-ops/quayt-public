@@ -28,6 +28,34 @@ from app.utils.dt import now_utc
 router = APIRouter(prefix="/api/portal", tags=["portal"])
 
 
+@router.get("/equipment-list")
+def portal_equipment_list(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Portal kullanicisi icin ekipman master listesi.
+
+    Talep formunda 'ekipman secimi' gerekli kategoriler (ic_bosaltma vs.)
+    icin liman'in mevcut ekipmanlarini listeler.
+    """
+    from app.models import Equipment
+    rows = (
+        db.query(Equipment)
+        .filter(Equipment.tenant_id == current_user.tenant_id)
+        .filter(Equipment.aktif.is_(True))
+        .order_by(Equipment.tip, Equipment.kod)
+        .all()
+    )
+    return [
+        {
+            "id": e.id, "kod": e.kod, "ad": e.ad, "tip": e.tip,
+            "marka": e.marka, "model": e.model,
+            "kapasite": e.kapasite, "kapasite_birimi": e.kapasite_birimi,
+        }
+        for e in rows
+    ]
+
+
 def _resolve_customer_id(user: User, db: Session, request=None) -> int:
     """Musteri rolu icin user.customer_id zorunlu.
 
