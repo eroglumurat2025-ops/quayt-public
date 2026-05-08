@@ -56,6 +56,50 @@ def portal_equipment_list(
     ]
 
 
+@router.get("/warehouses-list")
+def portal_warehouses_list(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Portal kullanicisi icin kapali depo master listesi (teslim yeri secimi)."""
+    from app.models import ClosedWarehouse
+    rows = (
+        db.query(ClosedWarehouse)
+        .filter(ClosedWarehouse.tenant_id == current_user.tenant_id)
+        .filter(ClosedWarehouse.aktif.is_(True))
+        .order_by(ClosedWarehouse.tip, ClosedWarehouse.kod)
+        .all()
+    )
+    return [
+        {
+            "id": w.id, "kod": w.kod, "ad": w.ad, "tip": w.tip,
+            "alan_m2": w.alan_m2, "kapasite": w.kapasite,
+            "kapasite_birimi": w.kapasite_birimi,
+        }
+        for w in rows
+    ]
+
+
+@router.get("/yard-blocks-list")
+def portal_yard_blocks_list(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Portal kullanicisi icin yard block listesi (acik saha teslim yeri)."""
+    from app.models import YardBlock
+    rows = (
+        db.query(YardBlock)
+        .filter(YardBlock.tenant_id == current_user.tenant_id)
+        .filter(YardBlock.aktif.is_(True))
+        .order_by(YardBlock.kod)
+        .all()
+    )
+    return [
+        {"id": b.id, "kod": b.kod, "ad": b.ad if hasattr(b, "ad") else b.kod}
+        for b in rows
+    ]
+
+
 def _resolve_customer_id(user: User, db: Session, request=None) -> int:
     """Musteri rolu icin user.customer_id zorunlu.
 
