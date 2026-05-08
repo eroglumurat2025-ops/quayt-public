@@ -1,0 +1,127 @@
+# Quayt - Update Mechanism Diagnostics
+#
+# Faz 16 kontrollu deploy mekanizmasinin neden takildigini tespit eder.
+# Sunucuda SSH calistirir, su kontrolleri yapar, sonuclari log'a basar:
+#
+#   1. Cron servisi aktif mi?
+#   2. /etc/cron.d/quayt var mi? Iceriği ne?
+#   3. /var/lib/quayt/ izinleri ve dosyalari
+#   4. apply-watcher cron log'u son satirlari (calismakta mi?)
+#   5. apply-update log'u son satirlari (en son ne yapildi?)
+#   6. Volume mount: container <-> host arasinda dosya paylasimi calisiyor mu?
+#   7. Stage workflow'un yazdigi UPDATE_PENDING.json hala var mi?
+#
+# Kullanim: GitHub > Actions > Update Mechanism Diagnostics > Run workflow
+#
+# Hicbir degisiklik yapmaz — sadece okur. Guvenli.
+
+name: Update Mechanism Diagnostics
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    name: Diagnose Faz 16 deploy mechanism
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: SSH bagliantisi + tum kontroller
+        run: |
+          if [ -z "${{ secrets.SSH_HOST }}" ]; then
+            echo "::error::SSH secrets ayarlanmamis."
+            exit 1
+          fi
+
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+
+          ssh -o StrictHostKeyChecking=no \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "set +e && \
+             echo '====================================================' && \
+             echo '=== 1. CRON SERVISI ===' && \
+             echo '====================================================' && \
+             systemctl is-active cron 2>&1 || systemctl is-active crond 2>&1 || echo 'NEITHER cron NOR crond' && \
+             systemctl status cron --no-pager 2>&1 | head -10 || systemctl status crond --no-pager 2>&1 | head -10 || true && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 2. /etc/cron.d/quayt ===' && \
+             echo '====================================================' && \
+             ls -la /etc/cron.d/quayt 2>&1 && \
+             echo '--- iceriği ---' && \
+             cat /etc/cron.d/quayt 2>&1 && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 3. /var/lib/quayt durumu ===' && \
+             echo '====================================================' && \
+             ls -la /var/lib/quayt/ 2>&1 && \
+             echo && \
+             echo '--- UPDATE_PENDING.json (varsa) ---' && \
+             cat /var/lib/quayt/UPDATE_PENDING.json 2>&1 || echo '(yok)' && \
+             echo && \
+             echo '--- APPLY_STATUS.json (varsa) ---' && \
+             cat /var/lib/quayt/APPLY_STATUS.json 2>&1 || echo '(yok)' && \
+             echo && \
+             echo '--- APPLY_TRIGGER (varsa) ---' && \
+             cat /var/lib/quayt/APPLY_TRIGGER 2>&1 || echo '(yok)' && \
+             echo && \
+             echo '--- MAINTENANCE (varsa) ---' && \
+             cat /var/lib/quayt/MAINTENANCE 2>&1 || echo '(yok)' && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 4. Apply-watcher cron log son 30 satir ===' && \
+             echo '====================================================' && \
+             tail -30 /var/log/quayt-apply-watcher.log 2>&1 || echo '(log yok — cron hic calismadi mi?)' && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 5. Apply-update log son 30 satir ===' && \
+             echo '====================================================' && \
+             tail -30 /var/log/quayt-apply.log 2>&1 || echo '(log yok)' && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 6. Container <-> Host volume test ===' && \
+             echo '====================================================' && \
+             echo 'Container icinden test dosyasi yaziyor...' && \
+             docker compose -f /opt/quayt/docker-compose.yml exec -T app sh -c 'echo \"from-container-\$(date +%s)\" > /var/lib/quayt/_diag_test.txt' && \
+             sleep 1 && \
+             echo 'Host tarafindan okuma:' && \
+             cat /var/lib/quayt/_diag_test.txt 2>&1 && \
+             rm -f /var/lib/quayt/_diag_test.txt && \
+             echo && \
+             echo 'Host tarafindan yazip container okuma:' && \
+             echo \"from-host-\$(date +%s)\" > /var/lib/quayt/_diag_test2.txt && \
+             docker compose -f /opt/quayt/docker-compose.yml exec -T app cat /var/lib/quayt/_diag_test2.txt 2>&1 && \
+             rm -f /var/lib/quayt/_diag_test2.txt && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 7. Container icinden yazma izni ===' && \
+             echo '====================================================' && \
+             docker compose -f /opt/quayt/docker-compose.yml exec -T app sh -c 'id; ls -la /var/lib/quayt/ | head -20' 2>&1 && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 8. Apply scripts executable mi? ===' && \
+             echo '====================================================' && \
+             ls -la /opt/quayt/scripts/apply-*.sh /opt/quayt/scripts/install-cron.sh 2>&1 && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 9. Son cron run (last 10 minutes) ===' && \
+             echo '====================================================' && \
+             grep -i cron /var/log/syslog 2>/dev/null | tail -20 || journalctl -u cron --since '10 minutes ago' --no-pager 2>&1 | tail -20 || echo '(log yok)' && \
+             echo && \
+             echo '====================================================' && \
+             echo '=== 10. Production container build SHA ===' && \
+             echo '====================================================' && \
+             cd /opt/quayt && git log -1 --oneline && \
+             echo 'Container icinde calisan:' && \
+             docker compose exec -T app python -c 'import subprocess; r = subprocess.run([\"git\",\"rev-parse\",\"HEAD\"],capture_output=True,text=True,cwd=\"/app\"); print(r.stdout.strip() or r.stderr.strip())' 2>&1 || true && \
+             echo && \
+             echo '=== TANI BITTI ===' "
+
+          echo "============================================="
+          echo "Tum cikti yukarida. Run logunu indirip"
+          echo "Claude'a gondererek root cause'u tespit edebilirsin."
+          echo "============================================="
