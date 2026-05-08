@@ -33,7 +33,7 @@ class WarehouseCreate(BaseModel):
     yukseklik_m: Optional[float] = Field(None, gt=0)
     kapasite: Optional[float] = Field(None, ge=0)
     kapasite_birimi: Optional[str] = Field(None, max_length=20)
-    tip: str = Field(default="genel", pattern="^(genel|gumrukle_antrepo|sogutma|tehlikeli|gida)$")
+    tip: str = Field(default="genel", pattern="^(genel|gumrukle_antrepo|sogutma|tehlikeli|gida|dokme_acik|dokme_kapali|silaj)$")
     lokasyon: Optional[str] = None
     rıhtım_yakinlik_m: Optional[float] = Field(None, ge=0)
     notlar: Optional[str] = None

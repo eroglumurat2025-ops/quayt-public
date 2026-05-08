@@ -5,10 +5,10 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1>🏭 Kapalı Depolar</h1>
-        <p>Bina + m² + kapasite + FIFO lot yönetimi (yard'dan ayrı)</p>
+        <h1>🏭 Depolama Alanları</h1>
+        <p>Kapalı depo + açık dökme alanları + silo · m² + kapasite + FIFO lot</p>
     </div>
-    <button class="btn btn-primary" onclick="openCreateModal()">+ Yeni Depo</button>
+    <button class="btn btn-primary" onclick="openCreateModal()">+ Yeni Alan</button>
 </div>
 
 <!-- Depo grid -->
@@ -49,11 +49,18 @@
                 <div>
                     <label style="font-size:13px;">Tip</label>
                     <select id="c-tip" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
-                        <option value="genel">Genel</option>
-                        <option value="gumrukle_antrepo">Gümrüklü Antrepo</option>
-                        <option value="sogutma">Soğutma</option>
-                        <option value="tehlikeli">Tehlikeli Madde</option>
-                        <option value="gida">Gıda</option>
+                        <optgroup label="🏭 Kapalı Depolar">
+                            <option value="genel">Genel</option>
+                            <option value="gumrukle_antrepo">Gümrüklü Antrepo</option>
+                            <option value="sogutma">Soğutma</option>
+                            <option value="tehlikeli">Tehlikeli Madde</option>
+                            <option value="gida">Gıda</option>
+                            <option value="dokme_kapali">Dökme Yük (Kapalı)</option>
+                            <option value="silaj">Silaj / Tahıl Silosu</option>
+                        </optgroup>
+                        <optgroup label="🌾 Açık Dökme Alanları">
+                            <option value="dokme_acik">Dökme Yük (Açık Alan)</option>
+                        </optgroup>
                     </select>
                 </div>
             </div>
@@ -123,7 +130,7 @@ async function loadWarehouses() {
             grid.innerHTML = '<div class="text-muted" style="grid-column:1/-1; text-align:center; padding:48px;">Henüz kapalı depo yok. Yukarıdan yeni ekleyin.</div>';
             return;
         }
-        const tipEmoji = {genel: '🏭', gumrukle_antrepo: '🏢', sogutma: '❄️', tehlikeli: '☢️', gida: '🥫'};
+        const tipEmoji = {genel: '🏭', gumrukle_antrepo: '🏢', sogutma: '❄️', tehlikeli: '☢️', gida: '🥫', dokme_acik: '🌾', dokme_kapali: '📦', silaj: '🌽'};
         const durumColor = {bos: '#10b981', kismen_dolu: '#f59e0b', dolu: '#dc2626', bakim: '#6b7280'};
         grid.innerHTML = data.map(w => `
             <div class="card" style="padding:20px; cursor:pointer; border-left:4px solid ${durumColor[w.durum] || '#6b7280'};" onclick="openDetail(${w.id})">
