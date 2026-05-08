@@ -45,6 +45,10 @@ os.environ["DATABASE_URL"] = TEST_DB_URL
 # Test ortaminda rate limit devre disi (testler hizli sira ile request yapiyor)
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
+# Test ortaminda 2FA zorunlulugu kapali — fixture user'lar totp_enabled=False
+# kuruyor; production middleware kontrol icin true (default), test icin false.
+os.environ["TOTP_REQUIRED"] = "false"
+
 # Şimdi app modülleri test DB ile gelir
 from app.database import Base, get_db
 from app.main import app
