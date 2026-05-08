@@ -1090,6 +1090,27 @@ def acente_fatura_page(request: Request):
     return templates.TemplateResponse(request=request, name="acente_fatura.html", context={})
 
 
+@router.get("/2fa-setup", response_class=HTMLResponse)
+def two_fa_setup_page(request: Request, db: Session = Depends(get_db)):
+    """2FA zorunlu kurulum wizard sayfasi.
+
+    Kullanici totp_enabled=False ise auth middleware bu sayfaya redirect eder.
+    Kurulum tamamlanana kadar baska sayfaya erisemez.
+    """
+    from app.auth import get_current_user_optional
+    user = get_current_user_optional(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=302)
+    if user.totp_enabled:
+        # Zaten kurulu — ana sayfaya yonlendir
+        return RedirectResponse(url="/", status_code=302)
+    return templates.TemplateResponse(
+        request=request,
+        name="2fa_setup_required.html",
+        context={"kullanici": user.kullanici_adi, "rol": user.rol},
+    )
+
+
 @router.get("/admin/anonim-aktivite", response_class=HTMLResponse)
 def anonim_aktivite_page(request: Request, db: Session = Depends(get_db)):
     """Admin — Anonim ziyaret detaylarini incele (guvenlik denetimi)."""

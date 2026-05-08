@@ -438,6 +438,40 @@ async def require_auth_middleware(request: Request, call_next):
         resp.delete_cookie(COOKIE_NAME, path="/")
         return resp
 
+    # 3) 2FA ZORUNLU — totp_enabled=False kullanicilar SADECE 2FA setup
+    # path'lerine erisebilir. Diger her seye 302/403 redirect.
+    # ENV ile kapatilabilir: TOTP_REQUIRED=false (dev/test icin).
+    totp_required = os.environ.get("TOTP_REQUIRED", "true").lower() in ("true", "1", "yes")
+    if totp_required and not user.totp_enabled:
+        # 2FA setup icin gereken yollar — bunlara erisim serbest
+        ALLOWED_NO_2FA = {
+            "/2fa-setup",       # zorunlu setup sayfasi
+            "/guvenlik",        # mevcut 2FA ayar sayfasi (setup butonu burada)
+            "/logout",
+            "/api/auth/logout",
+            "/api/auth/me",
+            "/api/auth/2fa/setup",
+            "/api/auth/2fa/qr",
+            "/api/auth/2fa/verify",
+            "/api/auth/2fa/status",
+        }
+        ALLOWED_NO_2FA_PREFIXES = ("/static/", "/sw.js", "/offline")
+        is_allowed = (
+            path in ALLOWED_NO_2FA
+            or any(path.startswith(p) for p in ALLOWED_NO_2FA_PREFIXES)
+        )
+        if not is_allowed:
+            if path.startswith("/api/"):
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "detail": "2FA zorunlu — once /2fa-setup'tan kurulum yapin",
+                        "totp_required": True,
+                    },
+                )
+            else:
+                return RedirectResponse(url="/2fa-setup", status_code=302)
+
     # Menu yetki kontrolu — UI gizliyor ama URL elle yazilabilir.
     # Sadece admin disi roller icin menu_yetkileri kontrolu.
     if payload["rol"] != "admin":

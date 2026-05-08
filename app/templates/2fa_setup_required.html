@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}🔐 2FA Kurulum Zorunlu — Quayt{% endblock %}
+
+{% block content %}
+<style>
+.tfa-wrap { max-width:640px; margin:1.5rem auto; }
+.tfa-hero {
+    background:linear-gradient(135deg, #DC2626 0%, #F59E0B 100%);
+    color:white; padding:1.5rem 2rem; border-radius:12px 12px 0 0;
+    display:flex; gap:1rem; align-items:center;
+}
+.tfa-hero .icon { font-size:2.5rem; }
+.tfa-hero h1 { margin:0 0 0.3rem; font-size:1.4rem; }
+.tfa-hero p { margin:0; font-size:0.9rem; opacity:0.95; }
+.tfa-card { background:white; border:1px solid var(--border); border-top:none; border-radius:0 0 12px 12px; padding:1.5rem 2rem; }
+.tfa-step { display:flex; gap:1rem; padding:1rem 0; border-bottom:1px solid var(--border); }
+.tfa-step:last-of-type { border-bottom:none; }
+.tfa-step .num {
+    width:32px; height:32px; border-radius:50%; background:#1E40AF; color:white;
+    display:flex; align-items:center; justify-content:center; font-weight:700;
+    flex-shrink:0; font-size:0.9rem;
+}
+.tfa-step.done .num { background:#10B981; }
+.tfa-step .body { flex:1; }
+.tfa-step h3 { margin:0 0 0.4rem; font-size:1rem; color:var(--ocean); }
+.tfa-step p { margin:0 0 0.5rem; font-size:0.88rem; color:var(--slate); line-height:1.5; }
+.tfa-qr-box {
+    background:#F8FAFC; border:1px dashed var(--border); border-radius:8px;
+    padding:1rem; text-align:center; margin:0.5rem 0;
+}
+.tfa-qr-box img { max-width:200px; height:auto; }
+.tfa-secret {
+    font-family:monospace; background:#0F172A; color:#67E8F9;
+    padding:0.6rem 0.85rem; border-radius:6px; font-size:1.05rem;
+    text-align:center; letter-spacing:1px; margin:0.4rem 0; word-break:break-all;
+}
+.tfa-input {
+    width:100%; padding:0.7rem; border:2px solid var(--border); border-radius:6px;
+    font-size:1.4rem; text-align:center; letter-spacing:8px; font-family:monospace;
+    box-sizing:border-box;
+}
+.tfa-input:focus { outline:none; border-color:#1E40AF; }
+.tfa-help-link { color:#1E40AF; font-size:0.78rem; text-decoration:underline; cursor:pointer; }
+.tfa-warning {
+    background:#FEF3C7; border:1px solid #F59E0B; border-radius:6px;
+    padding:0.7rem 0.9rem; margin:0.85rem 0; font-size:0.85rem; color:#78350F;
+}
+</style>
+
+<div class="tfa-wrap">
+    <div class="tfa-hero">
+        <div class="icon">🔐</div>
+        <div>
+            <h1>İki Faktörlü Kimlik Doğrulama Zorunlu</h1>
+            <p>Sistemde işlem yapabilmek için 2FA kurulumu gerekli — <strong>{{ kullanici }}</strong> ({{ rol }})</p>
+        </div>
+    </div>
+    <div class="tfa-card">
+        <div class="tfa-warning">
+            ⚠️ <strong>Bu işlem zorunludur.</strong> Hesap güvenliği için tüm kullanıcılar 2FA kurmak zorundadır.
+            Kurulum tamamlanmadan başka sayfalara erişemezsiniz.
+        </div>
+
+        <!-- Adım 1: Authenticator app indir -->
+        <div class="tfa-step" id="step1">
+            <div class="num">1</div>
+            <div class="body">
+                <h3>📱 Authenticator uygulaması indir</h3>
+                <p>Telefonunuza şu uygulamalardan birini yükleyin:</p>
+                <ul style="margin:0.3rem 0; padding-left:1.5rem; font-size:0.85rem;">
+                    <li><strong>Google Authenticator</strong> (App Store / Play Store)</li>
+                    <li><strong>Microsoft Authenticator</strong></li>
+                    <li><strong>Authy</strong> (önerilir — bulut yedekleme var)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Adım 2: QR oluştur -->
+        <div class="tfa-step" id="step2">
+            <div class="num">2</div>
+            <div class="body">
+                <h3>🔑 QR kodunu oluştur ve tara</h3>
+                <p>Aşağıdaki butona tıkla, QR kodu uygulamayla tara.</p>
+                <button id="setupBtn" class="btn btn-primary" onclick="generateSetup()">QR Kodu Oluştur</button>
+                <div id="setupBox" style="display:none;">
+                    <div class="tfa-qr-box">
+                        <img id="qrImg" src="" alt="QR Kodu">
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--slate); margin:0.5rem 0 0.3rem;">
+                        QR taranamıyorsa manuel kod (gizli):
+                    </p>
+                    <div class="tfa-secret" id="secretCode">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Adım 3: Kodu doğrula -->
+        <div class="tfa-step" id="step3">
+            <div class="num">3</div>
+            <div class="body">
+                <h3>✅ Uygulamadaki kodu gir</h3>
+                <p>Authenticator uygulaması 6 haneli bir kod gösterecek (30 saniyede bir değişir). Kodu aşağıya yaz:</p>
+                <input type="text" id="verifyCode" class="tfa-input" placeholder="------" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="off">
+                <button id="verifyBtn" class="btn btn-primary" onclick="verifyCode()" style="width:100%; margin-top:0.6rem;" disabled>Doğrula ve Aktif Et</button>
+                <div id="verifyResult" style="margin-top:0.5rem; font-size:0.88rem;"></div>
+            </div>
+        </div>
+
+        <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border); text-align:center;">
+            <a href="/logout" style="color:var(--slate); text-decoration:none; font-size:0.82rem;">⏏ Çıkış Yap</a>
+        </div>
+    </div>
+</div>
+
+<script>
+let _setupDone = false;
+
+async function generateSetup() {
+    const btn = document.getElementById('setupBtn');
+    Quayt.btn.load(btn, 'Oluşturuluyor...');
+    try {
+        const r = await fetch('/api/auth/2fa/setup', { method: 'POST' });
+        if (!r.ok) {
+            const err = await r.json().catch(()=>({}));
+            Quayt.toast.error(err.detail || ('HTTP '+r.status), 'Hata');
+            return;
+        }
+        const d = await r.json();
+        document.getElementById('qrImg').src = '/api/auth/2fa/qr?_=' + Date.now();
+        document.getElementById('secretCode').textContent = d.secret;
+        document.getElementById('setupBox').style.display = 'block';
+        document.getElementById('step2').classList.add('done');
+        document.getElementById('verifyBtn').disabled = false;
+        _setupDone = true;
+        document.getElementById('verifyCode').focus();
+    } catch (e) {
+        Quayt.toast.error(e.message, 'Hata');
+    } finally {
+        Quayt.btn.unload(btn);
+    }
+}
+
+async function verifyCode() {
+    const code = document.getElementById('verifyCode').value.trim();
+    if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+        Quayt.toast.error('6 haneli sayısal kod girin', 'Geçersiz');
+        return;
+    }
+    const btn = document.getElementById('verifyBtn');
+    Quayt.btn.load(btn, 'Doğrulanıyor...');
+    try {
+        const r = await fetch('/api/auth/2fa/verify', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ code }),
+        });
+        if (!r.ok) {
+            const err = await r.json().catch(()=>({}));
+            document.getElementById('verifyResult').innerHTML =
+                '<span style="color:#DC2626;">❌ '+escapeHtml(err.detail || 'Kod hatalı')+'</span>';
+            Quayt.btn.unload(btn);
+            return;
+        }
+        document.getElementById('step3').classList.add('done');
+        document.getElementById('verifyResult').innerHTML =
+            '<span style="color:#10B981;">✅ 2FA aktif! Yönlendiriliyorsunuz...</span>';
+        Quayt.toast.success('2FA aktif edildi', 'Başarılı');
+        setTimeout(() => window.location.href = '/', 1200);
+    } catch (e) {
+        document.getElementById('verifyResult').innerHTML =
+            '<span style="color:#DC2626;">❌ '+escapeHtml(e.message)+'</span>';
+        Quayt.btn.unload(btn);
+    }
+}
+
+function escapeHtml(s) {
+    return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Enter ile doğrula
+document.getElementById('verifyCode').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') verifyCode();
+});
+// Sadece sayı
+document.getElementById('verifyCode').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+});
+
+// Sayfa açıldığında zaten setup yapılmışsa step2'yi atla
+fetch('/api/auth/2fa/status').then(r=>r.json()).then(d=>{
+    if (d.pending_secret) {
+        document.getElementById('setupBox').style.display = 'block';
+        document.getElementById('qrImg').src = '/api/auth/2fa/qr?_=' + Date.now();
+        // Secret zaten gizli, generateSetup çağrılmadan göstermiyoruz
+        document.getElementById('setupBtn').textContent = 'QR Kodunu Yenile';
+        document.getElementById('verifyBtn').disabled = false;
+        _setupDone = true;
+        document.getElementById('step2').classList.add('done');
+    }
+}).catch(()=>{});
+</script>
+{% endblock %}
