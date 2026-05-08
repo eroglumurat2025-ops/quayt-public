@@ -142,6 +142,66 @@ def most_used(
     ]
 
 
+@router.get("/path-detay")
+def path_detay(
+    request: Request,
+    kullanici: Optional[str] = None,
+    days: int = 30,
+    db: Session = Depends(get_db),
+):
+    """Bir kullanicinin ziyaret ettigi path'leri detayli listele.
+
+    Admin'e ozel — anonim ziyaretleri veya supheli aktiviteyi incelemek icin.
+
+    kullanici=None VEYA bos string -> anonim ziyaretler
+    """
+    user = get_current_user_optional(request, db)
+    if not user or user.rol != "admin":
+        raise HTTPException(403, "Admin'e ozel.")
+
+    since = now_utc() - timedelta(days=days)
+    q = db.query(
+        PageVisit.path,
+        PageVisit.modul_ad,
+        func.count(PageVisit.id).label("sayac"),
+        func.max(PageVisit.zaman).label("son"),
+        func.min(PageVisit.zaman).label("ilk"),
+    ).filter(PageVisit.zaman >= since)
+
+    if kullanici and kullanici.strip():
+        q = q.filter(PageVisit.kullanici == kullanici.strip())
+        kullanici_label = kullanici.strip()
+    else:
+        # Anonim: kullanici NULL veya bos
+        q = q.filter(
+            (PageVisit.kullanici.is_(None)) | (PageVisit.kullanici == "")
+        )
+        kullanici_label = "(anonim)"
+
+    rows = (
+        q.group_by(PageVisit.path, PageVisit.modul_ad)
+        .order_by(desc("sayac"))
+        .all()
+    )
+
+    return {
+        "kullanici": kullanici_label,
+        "gun": days,
+        "toplam_path": len(rows),
+        "toplam_ziyaret": sum(r.sayac for r in rows),
+        "paths": [
+            {
+                "path": r.path,
+                "modul_ad": r.modul_ad,
+                "sayac": r.sayac,
+                "ilk": r.ilk.isoformat() if r.ilk else None,
+                "son": r.son.isoformat() if r.son else None,
+            }
+            for r in rows
+        ],
+    }
+
+
 @router.get("/summary")
 def summary(
     request: Request,
