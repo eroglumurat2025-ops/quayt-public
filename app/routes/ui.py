@@ -1043,6 +1043,14 @@ def el_terminali_v2_page(request: Request):
     )
 
 
+@router.get("/yardim", response_class=HTMLResponse)
+def yardim_page(request: Request):
+    """Kullanici yardim ve kilavuz sayfasi (in-app dokumantasyon)."""
+    return templates.TemplateResponse(
+        request=request, name="yardim.html", context={},
+    )
+
+
 @router.get("/maintenance", response_class=HTMLResponse)
 def maintenance_page(request: Request):
     """Bakim modu sayfasi — kullanici bunu gorur (otomatik redirect ile)."""

@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Yardım & Kılavuz — Quayt{% endblock %}
+
+{% block content %}
+<style>
+    .help-layout { display:grid; grid-template-columns: 240px 1fr; gap:24px; margin-top:16px; }
+    .help-toc {
+        position: sticky; top: 80px; align-self: start;
+        max-height: calc(100vh - 100px); overflow-y: auto;
+        padding: 16px; background: white;
+        border: 1px solid #e5e7eb; border-radius: 8px;
+    }
+    .help-toc h3 { font-size: 14px; margin: 0 0 8px; color: #6b7280; text-transform: uppercase; }
+    .help-toc a {
+        display: block; padding: 6px 8px; color: #1e40af;
+        text-decoration: none; font-size: 13px; border-radius: 4px;
+    }
+    .help-toc a:hover { background: #f3f4f6; }
+    .help-toc .toc-section { margin-top: 12px; }
+
+    .help-content {
+        background: white; padding: 32px; border-radius: 8px;
+        line-height: 1.6;
+    }
+    .help-content h2 {
+        font-size: 24px; margin-top: 32px; padding-top: 16px;
+        border-top: 2px solid #e5e7eb;
+    }
+    .help-content h2:first-child { margin-top: 0; padding-top: 0; border: none; }
+    .help-content h3 { font-size: 18px; margin-top: 24px; color: #1e40af; }
+    .help-content code {
+        background: #f3f4f6; padding: 2px 6px; border-radius: 3px;
+        font-size: 0.88em; color: #be123c;
+    }
+    .help-content pre {
+        background: #1e293b; color: #e2e8f0; padding: 12px;
+        border-radius: 6px; overflow-x: auto; font-size: 13px;
+    }
+    .help-content table {
+        width: 100%; border-collapse: collapse; margin: 12px 0;
+        font-size: 14px;
+    }
+    .help-content th, .help-content td {
+        text-align: left; padding: 8px 12px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    .help-content th { background: #f9fafb; font-weight: 600; }
+    .help-content blockquote {
+        border-left: 4px solid #3b82f6; padding: 8px 16px;
+        background: #eff6ff; margin: 12px 0; color: #1e3a8a;
+    }
+    .help-content ul, .help-content ol { padding-left: 24px; }
+    .help-content .tip {
+        background: #fef3c7; border-left: 4px solid #f59e0b;
+        padding: 12px 16px; border-radius: 4px; margin: 12px 0;
+    }
+    @media (max-width: 800px) {
+        .help-layout { grid-template-columns: 1fr; }
+        .help-toc { position: static; max-height: none; }
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>📖 Yardım & Kullanım Kılavuzu</h1>
+        <p>Modül bazlı kullanım talimatları ve sık sorulan sorular</p>
+    </div>
+</div>
+
+<div class="help-layout">
+    <!-- TOC -->
+    <nav class="help-toc">
+        <h3>İçindekiler</h3>
+        <a href="#basla">🚀 Başlangıç</a>
+
+        <div class="toc-section">
+            <h3>Saha Operasyon</h3>
+            <a href="#cfs">📦 CFS Talepleri</a>
+            <a href="#kapi">🚪 Kapı (Gate)</a>
+            <a href="#tartim">⚖️ Tartım</a>
+            <a href="#yard">🌐 Yard / Saha</a>
+            <a href="#depolar">🏭 Kapalı Depolar</a>
+            <a href="#vardiya">👥 Vardiya Yönetimi</a>
+            <a href="#el-terminali">📱 El Terminali</a>
+        </div>
+
+        <div class="toc-section">
+            <h3>Rıhtım Operasyon</h3>
+            <a href="#sefer">🚢 Sefer Yönetimi</a>
+            <a href="#manifesto">📋 Manifestolar</a>
+            <a href="#yanasma">⚓ GYT (Yanaşma)</a>
+        </div>
+
+        <div class="toc-section">
+            <h3>Tarife & Finans</h3>
+            <a href="#tahakkuk">💰 Tahakkuk</a>
+            <a href="#fatura">🧾 Fatura</a>
+            <a href="#vezne">💳 Vezne</a>
+        </div>
+
+        <div class="toc-section">
+            <h3>Yönetim</h3>
+            <a href="#sistem-update">🔄 Sistem Güncelleme</a>
+            <a href="#compliance">🔐 KVKK & Compliance</a>
+            <a href="#plan">💼 Plan & Tenant</a>
+            <a href="#raporlar">📊 Raporlar</a>
+        </div>
+
+        <div class="toc-section">
+            <h3>SSS</h3>
+            <a href="#sss">❓ Sık Sorulan Sorular</a>
+        </div>
+    </nav>
+
+    <!-- Content -->
+    <article class="help-content">
+        <h2 id="basla">🚀 Başlangıç</h2>
+        <p>Quayt — liman terminali operasyonel yönetim sistemidir (TOS). Sefer yönetiminden faturasına, gate'den yard'a kadar tüm operasyonel akışı tek yerden yönetir.</p>
+        <h3>Hızlı turlar</h3>
+        <ul>
+            <li><strong>Müdür / patron</strong> → Dashboard'dan başla, KPI'ları gör</li>
+            <li><strong>Operasyon</strong> → Sefer Yönetimi + Yard + Kapı</li>
+            <li><strong>Saha personeli</strong> → El Terminali (cep telefonundan)</li>
+            <li><strong>Vardiya amiri</strong> → Vardiya Yönetimi (atamalar)</li>
+            <li><strong>Muhasebe</strong> → Tahakkuk + Fatura + Vezne</li>
+            <li><strong>Acente / 3.şahıs müşteri</strong> → Müşteri Portalı (kendi talepleri)</li>
+        </ul>
+        <div class="tip">💡 <strong>Hızlı erişim:</strong> Sol panelde <em>Sık Kullanılan</em> bölümüne kullandığın 3 modülü ekleyebilirsin (yıldız ikonu).</div>
+
+        <h2 id="cfs">📦 CFS Talepleri</h2>
+        <p>Konteyner içi dolum/boşaltım, aktarma, muayene gibi operasyonel hizmet talepleri.</p>
+        <h3>Talep türleri</h3>
+        <ul>
+            <li><strong>Stuffing</strong> — boş konteyneri yükle (ihracat)</li>
+            <li><strong>Stripping (İç Boşaltma)</strong> — dolu konteyneri boşalt (ithalat)</li>
+            <li><strong>Aktarma kapalı depo</strong> — yükü depo arası taşı</li>
+            <li><strong>Muayene / Tam tespit / İlaclama / Yıkama</strong> — özel hizmetler</li>
+        </ul>
+        <h3>Yeni talep oluşturma</h3>
+        <ol>
+            <li>Müşteri portalından "Yeni Talep" butonu</li>
+            <li>Talep tipi seç (CFS / Gemi Yanaşma / Posta)</li>
+            <li>Acente isen: BL no + yük cinsi + paketleme + kap adedi + tonaj zorunlu</li>
+            <li>3.şahıs isen: BL no <em>veya</em> konteyner seçimi zorunlu</li>
+            <li>Stripping ise: <strong>Boşaltma şekli</strong> (insan/ekipman) + <strong>Teslim yeri</strong> (kamyon/depo/saha) seç</li>
+        </ol>
+
+        <h3>Talep listesi (CFS sayfası)</h3>
+        <p>3 sekme: <strong>CFS / Yanaşma / Posta</strong>. Her sekme kendi kategorisindeki talepleri gösterir. Atanan puantör, durum, vinç sayısı sütunlarda.</p>
+
+        <h2 id="kapi">🚪 Kapı (Gate)</h2>
+        <p>Konteyner giriş/çıkış kayıtları — TIR, vagon (demir yolu), gemi.</p>
+        <h3>Gate-In</h3>
+        <ol>
+            <li>Konteyner numarasını ara (otomatik tamamlama)</li>
+            <li>Taşıma modu seç:
+                <ul>
+                    <li><strong>🚚 Kara Yolu (TIR)</strong> — plaka + sürücü</li>
+                    <li><strong>🚂 Demir Yolu (Vagon)</strong> — vagon no + tren no</li>
+                    <li><strong>🚢 Deniz Yolu</strong> — geminin transferi</li>
+                </ul>
+            </li>
+            <li>Sürücü kimliği (opsiyonel ama ISPS için önerilen)</li>
+            <li>Kaydet → otomatik EIR formu açılır (hasar tespiti)</li>
+        </ol>
+
+        <h3>EIR (Equipment Interchange Receipt)</h3>
+        <p>Gate-in/out sırasında konteyner durumu kontrol formu. Hasar varsa fotoğraf + açıklama.</p>
+
+        <h2 id="tartim">⚖️ Tartım</h2>
+        <p>VGM (Doğrulanmış Brüt Ağırlık) ve genel kantar tartımı.</p>
+        <h3>Otomatik kantar entegrasyonu</h3>
+        <p>Liman kantar yazılımı POST <code>/api/scale/webhook</code> ile tartım sonucunu gönderir. Quayt otomatik olarak <code>WeighingRecord</code> oluşturur, plaka veya konteyner numarası ile eşleştirir.</p>
+        <pre>POST https://tos.quayt.io/api/scale/webhook?provider=webhook
+Headers: X-Quayt-Signature: sha256=&lt;HMAC&gt;
+Body: {
+  "plaka": "34ABC123",
+  "konteyner_no": "MSCU1234567",
+  "brut_kg": 18250,
+  "dara_kg": 6500,
+  "net_kg": 11750
+}</pre>
+        <div class="tip">⚙ <strong>Provider seçimi:</strong> SCALE_PROVIDER env ile (mock | webhook). Yeni kantar yazılımı için adapter yazılabilir.</div>
+
+        <h2 id="yard">🌐 Yard / Saha</h2>
+        <p>Açık konteyner sahası — Block × Slot × Tier yapısı. Drag-drop ile konteyner yerleştirme.</p>
+
+        <h2 id="depolar">🏭 Kapalı Depolar</h2>
+        <p>Bina depolama (kapalı + açık dökme + silaj). m² + kapasite + FIFO lot yönetimi.</p>
+        <h3>Yeni depo</h3>
+        <ol>
+            <li>"+ Yeni Alan" butonu</li>
+            <li>En × Boy × Yükseklik gir → m² + m³ otomatik hesaplanır</li>
+            <li>Kapasite (palet/ton/koli/kg) — manuel</li>
+            <li>Tip (genel/gümrüklü/soğutma/tehlikeli/gıda/dökme/silaj)</li>
+        </ol>
+        <h3>FIFO çıkış</h3>
+        <p>"📤 Çıkış (FIFO)" butonu — talep edilen miktar en eski lot'tan başlayarak tüketilir. Birden fazla lot tüketilebilir. Ardiye için yas_gun raporu döner.</p>
+
+        <h2 id="vardiya">👥 Vardiya Yönetimi</h2>
+        <p>Atama merkezi — Puantör + Makine + El Terminali atamaları + Tespit kayıtları.</p>
+        <p>4 sekme:</p>
+        <ul>
+            <li><strong>👥 Puantör Atamaları</strong> — WO + CFS + Yanaşma/Posta talepleri</li>
+            <li><strong>🚜 Makine Atamaları</strong> — Ekipman dağıtım</li>
+            <li><strong>📲 El Terminali</strong> — Cihaz dağıtım</li>
+            <li><strong>🔍 Tespit Kayıtları</strong> — Olağan dışı durumlar</li>
+        </ul>
+
+        <h2 id="el-terminali">📱 El Terminali</h2>
+        <p>Saha personelinin kullandığı mobil arayüz. Atanan WO + CFS + sefer'ler.</p>
+        <h3>El Terminali v2 (Faz 23 hazırlığı)</h3>
+        <ul>
+            <li>📷 <strong>Barkod kamera tarama</strong> — Chrome Android'de native</li>
+            <li>⚡ <strong>Hardware scanner desteği</strong> (Zebra TC22 vb.)</li>
+            <li>📥 <strong>Offline kuyruk</strong> — sinyal yokken çalışmaya devam, sinyal gelince otomatik sync</li>
+            <li>📲 <strong>PWA</strong> — uygulamayı ana ekrana ekle</li>
+        </ul>
+
+        <h2 id="sefer">🚢 Sefer Yönetimi (Vessel Call)</h2>
+        <p>Gemi seferi yaşam döngüsü: ETA → yanaşma → tahliye/yükleme → kalkış.</p>
+        <ul>
+            <li>BAPLIE/COPRAR import — gelen yükler</li>
+            <li>Stowage Plan — gemi yerleşim grid</li>
+            <li>Vinç (crane) ataması</li>
+            <li>NOR/SOF — Notice of Readiness + Statement of Facts</li>
+        </ul>
+
+        <h2 id="manifesto">📋 Manifestolar</h2>
+        <p>Geminin ilan ettiği yük listesi — manifesto bağlı BL'ler ve konteynerler.</p>
+
+        <h2 id="yanasma">⚓ GYT (Yanaşma Talebi)</h2>
+        <p>Acente sefer için yanaşma talebi açar. Hizmet seçenekleri: Yanaşma, Kalış, Pilot (giriş/çıkış), Tug (giriş/çıkış), Su, MARPOL, Bunker, Lashing.</p>
+
+        <h2 id="tahakkuk">💰 Tahakkuk</h2>
+        <p>Fatura öncesi hesap kaydı. Sefer veya CFS bazlı.</p>
+        <h3>Yaşam döngüsü</h3>
+        <ol>
+            <li><strong>taslak</strong> — operasyon devam ediyor, kalemler eklenir</li>
+            <li><strong>kesinleşmiş</strong> — kalemler kilitli, fatura kesilebilir</li>
+            <li><strong>fatura</strong> — invoice oluşturuldu, ödeme bekleniyor</li>
+            <li><strong>tahsil</strong> — ödeme alındı</li>
+        </ol>
+
+        <h2 id="fatura">🧾 Fatura</h2>
+        <p>e-Fatura (UBL-TR XML) destekli. Acente onay akışı + KDV + döviz kuru otomasyonu.</p>
+
+        <h2 id="vezne">💳 Vezne</h2>
+        <p>Tahsilat kaydı. 3.şahıs talepler için online ödeme (sanal POS) entegre.</p>
+
+        <h2 id="sistem-update">🔄 Sistem Güncelleme</h2>
+        <p>Faz 16 — Kontrollü Deploy mekanizması.</p>
+        <h3>Akış</h3>
+        <ol>
+            <li>Geliştirici kod push'lar → CI test çalışır</li>
+            <li>CI yeşil olursa stage step → production'a UPDATE_PENDING.json yazılır</li>
+            <li>Admin login olunca header'da <strong>🔄 Güncelleme var</strong> badge belirir</li>
+            <li>Admin tıklar → <code>/admin/system-update</code> → "Şimdi uygula"</li>
+            <li>30-60 saniye bakım sayfası → otomatik yeni sürüm</li>
+        </ol>
+        <div class="tip">⚠ <strong>Otomatik rollback:</strong> Apply sırasında smoke test fail olursa otomatik önceki sürüme dönülür.</div>
+
+        <h2 id="compliance">🔐 KVKK & Compliance</h2>
+        <p>Faz 17 — KVKK + ISO 27001 + ISPS Code.</p>
+        <ul>
+            <li><strong>KVKK Md.11</strong> — Kullanıcı kendi verisini export eder</li>
+            <li><strong>KVKK Md.7</strong> — Right to be Forgotten (anonimleştirme)</li>
+            <li><strong>Veri saklama</strong> — Otomatik retention (page_visits 6 ay, mali 10 yıl)</li>
+            <li><strong>ISPS</strong> — Ziyaretçi kayıt</li>
+        </ul>
+
+        <h2 id="plan">💼 Plan & Tenant</h2>
+        <p>3 plan: <strong>Free / Pro / Enterprise</strong>. Free 30 gün trial. Enterprise white-label (kendi logo + renk).</p>
+
+        <h2 id="raporlar">📊 Raporlar</h2>
+        <p>Üç tip rapor:</p>
+        <ul>
+            <li><strong>Toplam Özet</strong> (operasyonel)</li>
+            <li><strong>Raporlar (eski)</strong> — Faz 2E klasik raporlar</li>
+            <li><strong>Sektör Raporları</strong> (Faz 22) — Gümrük + acente + aylık (CSV/JSON)</li>
+        </ul>
+
+        <h2 id="sss">❓ Sık Sorulan Sorular</h2>
+
+        <h3>Şifremi unuttum, ne yapmalıyım?</h3>
+        <p>Admin sana yeni şifre verir. Admin yoksa SSH ile <code>python -m app.cli reset_password</code> komutu çalıştırılır.</p>
+
+        <h3>Bir konteyner yanlış slota düşmüş, nasıl düzeltilir?</h3>
+        <p>Sefer Yönetimi → Sefer detayı → Stowage tabı → ilgili slot'a tıkla → "Konteyneri kaldır" + doğru slota yeniden bırak.</p>
+
+        <h3>Yeni güncelleme yapınca site duruyor, neden?</h3>
+        <p>Faz 16'dan sonra durmaz. Sistem 30-60 saniye bakım sayfası gösterir, sonra otomatik açılır. Admin onaylamazsa hiç güncellenmez (mevcut kullanıcılar etkilenmez).</p>
+
+        <h3>El terminali sinyal yoksa çalışıyor mu?</h3>
+        <p>Faz 23 ile evet — kayıtlar IndexedDB kuyruğuna alınır, sinyal gelince otomatik sync olur. Şu an v2 prototipinde test edilebilir (<code>/el-terminali-v2</code>).</p>
+
+        <h3>Kantar yazılımım Quayt'a nasıl bağlanır?</h3>
+        <p><code>POST /api/scale/webhook?provider=webhook</code> endpoint'ine HMAC-SHA256 imza ile JSON gönderir. Detay yukarıda <em>Tartım</em> bölümünde.</p>
+
+        <h3>Çoklu liman aynı sistemde olabilir mi?</h3>
+        <p>Evet — multi-tenant SaaS yapısı. Her liman ayrı tenant. Plan tier ile özellik kısıtlaması (free/pro/enterprise).</p>
+
+        <h3>Veri yedeklemesi otomatik mi?</h3>
+        <p>Evet — Faz 15.4 ile her gece 03:00'te otomatik yedek + Pazar 04:00'te restore drill. <code>/health/backup</code> endpoint'inden son yedek durumu görülebilir.</p>
+
+        <h3>Hangi tarayıcıyı önerirsiniz?</h3>
+        <p>Chrome / Edge — modern özellikler (PWA, Web Push, BarcodeDetector) tam destek. Safari kısmen, Firefox iyi.</p>
+
+        <hr style="margin:32px 0;">
+        <p style="text-align:center; color:#6b7280; font-size:13px;">
+            Cevabını bulamadığın bir soru varsa: <a href="mailto:destek@quayt.io">destek@quayt.io</a> · Quayt v1.0
+        </p>
+    </article>
+</div>
+
+<script>
+// Smooth scroll
+document.querySelectorAll('.help-toc a').forEach(link => {
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.querySelector(link.getAttribute('href'));
+        if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+});
+</script>
+{% endblock %}
