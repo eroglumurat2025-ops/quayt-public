@@ -203,9 +203,9 @@ async function submitCreate(e) {
             loadWarehouses();
         } else {
             const err = await r.json();
-            alert('Hata: ' + (err.detail || r.status));
+            Quayt.toast.error((err.detail || r.status, "Hata"));
         }
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function openDetail(whId) {
@@ -226,7 +226,7 @@ async function openDetail(whId) {
         `;
         await loadLots(whId);
         document.getElementById('wh-detail-modal').style.display = 'block';
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 function closeDetailModal() { document.getElementById('wh-detail-modal').style.display = 'none'; currentWh = null; }
@@ -284,8 +284,8 @@ async function openLotCreate() {
             }),
         });
         if (r.ok) { openDetail(currentWh.id); }
-        else { const e = await r.json(); alert('Hata: ' + (e.detail || r.status)); }
-    } catch (e) { alert('Hata: ' + e.message); }
+        else { const e = await r.json(); Quayt.toast.error((e.detail || r.status, "Hata")); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function openCikisFifo() {
@@ -305,9 +305,9 @@ async function openCikisFifo() {
             alert(`✅ FIFO Çıkış Tamamlandı\n\nToplam: ${data.cikis_miktar_toplam}\nOrtalama yaş: ${data.ortalama_yas_gun} gün\n\n${detay}`);
             openDetail(currentWh.id);
         } else {
-            alert('Hata: ' + (data.detail || r.status));
+            Quayt.toast.error((data.detail || r.status, "Hata"));
         }
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function loadArdiye() {
@@ -320,7 +320,7 @@ async function loadArdiye() {
                     `Ortalama Yaş: ${data.ortalama_yas_gun} gün\n\n` +
                     'Detay tabloda görüntüleniyor (lot listesinde yaş sütunu).';
         alert(txt);
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 loadWarehouses();

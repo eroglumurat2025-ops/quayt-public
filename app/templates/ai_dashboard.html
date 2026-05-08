@@ -120,7 +120,7 @@ async function predictETA() {
                 </tbody>
             </table>
         `;
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function suggestYard() {
@@ -152,7 +152,7 @@ async function suggestYard() {
                 </div>
             `).join('')}
         `;
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function suggestCrane() {
@@ -176,7 +176,7 @@ async function suggestCrane() {
                 </tbody>
             </table>
         `;
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function checkAnomaly() {
@@ -200,7 +200,7 @@ async function checkAnomaly() {
                 ${d.note ? `<div class="text-muted" style="font-size:11px; margin-top:4px;">${d.note}</div>` : ''}
             `;
         }
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function loadInactiveCustomers() {
@@ -230,7 +230,7 @@ async function loadInactiveCustomers() {
                 </tbody>
             </table>
         `;
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 </script>
 {% endblock %}

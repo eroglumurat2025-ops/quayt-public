@@ -198,6 +198,73 @@
             0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
             50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
         }
+
+        /* ============== Global Toast Component ============== */
+        #toast-container {
+            position: fixed; top: 80px; right: 20px; z-index: 10000;
+            display: flex; flex-direction: column; gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            background: white; border-left: 4px solid #6b7280;
+            border-radius: 6px; padding: 12px 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            min-width: 280px; max-width: 420px;
+            display: flex; align-items: flex-start; gap: 8px;
+            pointer-events: auto;
+            animation: toast-in 0.3s ease-out;
+            font-size: 0.88rem;
+        }
+        .toast.toast-success { border-left-color: #10b981; }
+        .toast.toast-error   { border-left-color: #dc2626; }
+        .toast.toast-warning { border-left-color: #f59e0b; }
+        .toast.toast-info    { border-left-color: #3b82f6; }
+        .toast.toast-out { animation: toast-out 0.3s ease-in forwards; }
+        .toast-icon { font-size: 18px; line-height: 1; }
+        .toast-body { flex: 1; }
+        .toast-title { font-weight: 600; margin-bottom: 2px; }
+        .toast-msg { color: #4b5563; font-size: 0.82rem; }
+        .toast-close {
+            background: none; border: none; cursor: pointer;
+            font-size: 16px; color: #9ca3af; padding: 0; line-height: 1;
+        }
+        @keyframes toast-in {
+            from { transform: translateX(120%); opacity: 0; }
+            to   { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes toast-out {
+            from { transform: translateX(0); opacity: 1; }
+            to   { transform: translateX(120%); opacity: 0; }
+        }
+
+        /* ============== Loading Overlay ============== */
+        .loading-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.7); z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(2px);
+        }
+        .loading-spinner {
+            width: 48px; height: 48px;
+            border: 4px solid #e5e7eb; border-top-color: #1e40af;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Button loading state */
+        .btn-loading { position: relative; pointer-events: none; opacity: 0.7; }
+        .btn-loading::after {
+            content: ''; position: absolute; right: 8px; top: 50%;
+            width: 14px; height: 14px; margin-top: -7px;
+            border: 2px solid currentColor; border-top-color: transparent;
+            border-radius: 50%; animation: spin 0.6s linear infinite;
+        }
+
+        /* Input validation states */
+        .input-error { border-color: #dc2626 !important; background: #fef2f2 !important; }
+        .input-success { border-color: #10b981 !important; }
+        .input-help { font-size: 0.72rem; color: #6b7280; margin-top: 2px; }
+        .input-help.error { color: #dc2626; }
     </style>
 </head>
 <body>
@@ -756,6 +823,123 @@
                 bell.addEventListener('mouseleave', () => bell.style.background = 'transparent');
             }
         });
+    </script>
+
+    <!-- Global Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Global Loading Overlay (controlled via JS) -->
+    <div id="global-loading" class="loading-overlay" style="display:none;">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Global UI helpers -->
+    <script>
+        // ============== Toast API ==============
+        // Quayt.toast.success("Kaydedildi") / .error / .warning / .info
+        window.Quayt = window.Quayt || {};
+        Quayt.toast = (function() {
+            const ICONS = {success: '✓', error: '✕', warning: '⚠', info: 'ℹ'};
+            function show(type, msg, title, opts) {
+                opts = opts || {};
+                const ms = opts.duration || (type === 'error' ? 6000 : 3500);
+                const el = document.createElement('div');
+                el.className = 'toast toast-' + type;
+                el.innerHTML =
+                    '<div class="toast-icon">' + (ICONS[type] || 'ℹ') + '</div>' +
+                    '<div class="toast-body">' +
+                        (title ? '<div class="toast-title">' + escapeText(title) + '</div>' : '') +
+                        '<div class="toast-msg">' + escapeText(msg) + '</div>' +
+                    '</div>' +
+                    '<button class="toast-close" aria-label="Kapat">&times;</button>';
+                const container = document.getElementById('toast-container');
+                container.appendChild(el);
+                const close = () => {
+                    el.classList.add('toast-out');
+                    setTimeout(() => el.remove(), 300);
+                };
+                el.querySelector('.toast-close').onclick = close;
+                if (ms > 0) setTimeout(close, ms);
+                return close;
+            }
+            function escapeText(s) {
+                const div = document.createElement('div');
+                div.textContent = String(s);
+                return div.innerHTML;
+            }
+            return {
+                success: (msg, title, opts) => show('success', msg, title, opts),
+                error:   (msg, title, opts) => show('error', msg, title, opts),
+                warning: (msg, title, opts) => show('warning', msg, title, opts),
+                info:    (msg, title, opts) => show('info', msg, title, opts),
+            };
+        })();
+
+        // ============== Loading API ==============
+        Quayt.loading = {
+            show() { document.getElementById('global-loading').style.display = 'flex'; },
+            hide() { document.getElementById('global-loading').style.display = 'none'; },
+            wrap: async function(promise) {
+                this.show();
+                try { return await promise; }
+                finally { this.hide(); }
+            },
+        };
+
+        // ============== Button Loading State ==============
+        Quayt.btn = {
+            load(btn, label) {
+                if (!btn) return;
+                btn._origText = btn._origText || btn.textContent;
+                btn.classList.add('btn-loading');
+                btn.disabled = true;
+                if (label) btn.textContent = label;
+            },
+            unload(btn) {
+                if (!btn) return;
+                btn.classList.remove('btn-loading');
+                btn.disabled = false;
+                if (btn._origText) btn.textContent = btn._origText;
+            },
+        };
+
+        // ============== Input Validation ==============
+        Quayt.validate = {
+            email(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s||'').trim()); },
+            phone(s) { return /^[+0-9 ()-]{7,}$/.test(String(s||'').trim()); },
+            required(s) { return String(s||'').trim().length > 0; },
+            minLen(s, n) { return String(s||'').trim().length >= n; },
+            number(s, opts) {
+                const n = parseFloat(s);
+                if (isNaN(n)) return false;
+                if (opts && typeof opts.min === 'number' && n < opts.min) return false;
+                if (opts && typeof opts.max === 'number' && n > opts.max) return false;
+                return true;
+            },
+            apply(input, valid, helpText) {
+                if (!input) return;
+                input.classList.toggle('input-error', !valid);
+                input.classList.toggle('input-success', valid);
+                let h = input.parentElement?.querySelector('.input-help');
+                if (helpText && !valid) {
+                    if (!h) {
+                        h = document.createElement('div');
+                        h.className = 'input-help error';
+                        input.parentElement.appendChild(h);
+                    }
+                    h.textContent = helpText;
+                    h.style.display = '';
+                } else if (h) {
+                    h.style.display = 'none';
+                }
+            },
+        };
+
+        // ============== Confirm Replacement (better than confirm()) ==============
+        Quayt.confirm = function(msg, opts) {
+            // For now wraps native confirm; can be styled modal later
+            return Promise.resolve(window.confirm(msg));
+        };
     </script>
 
     <!-- Faz 19 — Service Worker registration (PWA) -->

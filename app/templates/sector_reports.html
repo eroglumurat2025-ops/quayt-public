@@ -148,13 +148,13 @@ async function loadAylikIstatistik() {
     try {
         const r = await fetch(`/api/sector-reports/sektor-aylik?yil=${yil}&ay=${ay}`);
         if (!r.ok) {
-            alert('Hata: ' + r.status);
+            Quayt.toast.error(r.status, "Hata");
             return;
         }
         const data = await r.json();
         renderAylik(data);
     } catch (e) {
-        alert('Hata: ' + e.message);
+        Quayt.toast.error(e.message, "Hata");
     }
 }
 

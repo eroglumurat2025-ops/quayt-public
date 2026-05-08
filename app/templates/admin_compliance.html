@@ -120,9 +120,9 @@ async function runCleanup() {
             alert('Temizlik tamamlandı. Detay rapor altta.');
             loadRetention();
         } else {
-            alert('Hata: ' + r.status);
+            Quayt.toast.error(r.status, "Hata");
         }
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function loadSecretStatus() {
@@ -170,9 +170,9 @@ async function anonymizeUser() {
         if (r.ok) {
             alert(`✅ User #${data.user_id} anonimleştirildi → ${data.anonymized_to}`);
         } else {
-            alert('Hata: ' + (data.detail || r.status));
+            Quayt.toast.error((data.detail || r.status, "Hata"));
         }
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function logVisitor(e) {
@@ -192,8 +192,8 @@ async function logVisitor(e) {
         if (r.ok) {
             alert('✅ Ziyaretçi kaydı oluşturuldu');
             e.target.reset();
-        } else { alert('Hata: ' + r.status); }
-    } catch (e) { alert('Hata: ' + e.message); }
+        } else { Quayt.toast.error(r.status, "Hata"); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 loadSecretStatus();

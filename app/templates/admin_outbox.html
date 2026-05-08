@@ -137,16 +137,16 @@ async function retryMsg(id) {
     if (!confirm('Mesaj #' + id + ' yeniden kuyruğa alınsın mı?')) return;
     try {
         const r = await fetch(`/api/admin/outbox/${id}/retry`, {method: 'POST'});
-        if (r.ok) loadStats(); else alert('Hata: ' + r.status);
-    } catch (e) { alert('Hata: ' + e.message); }
+        if (r.ok) loadStats(); else Quayt.toast.error(r.status, "Hata");
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function cancelMsg(id) {
     if (!confirm('Mesaj #' + id + ' iptal edilsin mi?')) return;
     try {
         const r = await fetch(`/api/admin/outbox/${id}/cancel`, {method: 'POST'});
-        if (r.ok) loadStats(); else alert('Hata: ' + r.status);
-    } catch (e) { alert('Hata: ' + e.message); }
+        if (r.ok) loadStats(); else Quayt.toast.error(r.status, "Hata");
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 async function triggerDispatch() {
@@ -158,7 +158,7 @@ async function triggerDispatch() {
             alert(`Dispatch tamam:\n• Seçilen: ${data.selected}\n• Gönderildi: ${data.sent}\n• Tekrar denenecek: ${data.retried}\n• Başarısız: ${data.failed}`);
             loadStats();
         }
-    } catch (e) { alert('Hata: ' + e.message); }
+    } catch (e) { Quayt.toast.error(e.message, "Hata"); }
 }
 
 loadStats();

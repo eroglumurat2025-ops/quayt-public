@@ -178,10 +178,10 @@ async function saveWhiteLabel() {
             loadMyPlan();
         } else {
             const err = await r.json();
-            alert('Hata: ' + (err.detail || r.status));
+            Quayt.toast.error((err.detail || r.status, "Hata"));
         }
     } catch (e) {
-        alert('Hata: ' + e.message);
+        Quayt.toast.error(e.message, "Hata");
     }
 }
 
@@ -258,10 +258,10 @@ async function submitOnboarding(e) {
             document.getElementById('onboarding-form').reset();
         } else {
             const err = await r.json();
-            alert('Hata: ' + (err.detail || r.status));
+            Quayt.toast.error((err.detail || r.status, "Hata"));
         }
     } catch (e) {
-        alert('Hata: ' + e.message);
+        Quayt.toast.error(e.message, "Hata");
     }
 }
 
