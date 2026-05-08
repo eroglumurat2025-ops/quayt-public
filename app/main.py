@@ -316,6 +316,20 @@ if RATE_LIMIT_ENABLED:
     app.add_middleware(SlowAPIMiddleware)
 
 
+# --- Portal active-customer ContextVar middleware ---
+# /api/portal/* endpoint'leri admin icin ?customer_id=X paramini bekliyor.
+# Her request'in Request objesini contextvar'a koyariz, _resolve_customer_id
+# 50+ endpoint imzasini degistirmeden oradan okur.
+@app.middleware("http")
+async def portal_request_context_middleware(request: Request, call_next):
+    from app.routes.portal import _active_request
+    token = _active_request.set(request)
+    try:
+        return await call_next(request)
+    finally:
+        _active_request.reset(token)
+
+
 # --- Security headers middleware ---
 # Production-grade headers: HSTS, X-Frame-Options, CSP-lite, X-Content-Type-Options.
 @app.middleware("http")

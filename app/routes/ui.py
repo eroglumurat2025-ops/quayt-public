@@ -1100,10 +1100,26 @@ def portal_page(request: Request, db: Session = Depends(get_db)):
             "<p><a href='/'>Ana Menü</a></p>",
             status_code=403,
         )
+
+    # Admin icin: musteri secimi yapilmamissa secim sayfasi goster.
+    # Onceden 'rastgele ilk musteri' goruluyordu, bu guvenlik riskiydi.
+    is_admin = user.rol == "admin"
+    selected_cid = request.query_params.get("customer_id")
+    if is_admin and not selected_cid and not user.customer_id:
+        # Secim sayfasi
+        return templates.TemplateResponse(
+            request=request,
+            name="portal_admin_select.html",
+            context={},
+        )
+
     return templates.TemplateResponse(
         request=request,
         name="portal.html",
-        context={}
+        context={
+            "is_admin_view": is_admin,
+            "selected_customer_id": selected_cid,
+        },
     )
 
 

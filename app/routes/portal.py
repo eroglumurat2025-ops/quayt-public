@@ -6,10 +6,18 @@ Yetki: require_musteri (musteri rolu, customer_id eslestirilmis).
 Admin de portala erisebilir (test amacli).
 """
 
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Optional, List
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+# ContextVar: middleware her istegin Request'ini buraya koyar.
+# _resolve_customer_id() oradan ?customer_id=X parametresini okur.
+# Boylelikle 50+ endpoint imzasini degistirmeye gerek kalmaz.
+_active_request: ContextVar[Optional[Request]] = ContextVar(
+    "_active_request", default=None,
+)
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, distinct, func, or_
@@ -103,40 +111,35 @@ def portal_yard_blocks_list(
 def _resolve_customer_id(user: User, db: Session, request=None) -> int:
     """Musteri rolu icin user.customer_id zorunlu.
 
-    Admin (Sprint 16): tum musteri portallarina erisim:
+    Admin: query string ?customer_id=X ZORUNLU. Aksi halde 400 + frontend'de
+    secim sayfasi gosterilir (rastgele 'ilk musteri' hatasi onceden vardi —
+    yanlislikla baska musterinin verisini gostermek guvenlik riski).
       1. Query string ?customer_id=X -> belirtilen musteri
       2. user.customer_id varsa -> onu kullan (admin'e atanmis demo musteri)
-      3. Default -> ilk acente customer (sistemde aktif)
-      4. Hicbiri yoksa -> hata
+      3. Yoksa -> HTTP 400 (frontend redirect yapar)
     """
     if user.rol == "admin":
-        # 1. Query param oncelik
-        if request is not None:
-            cid_qp = request.query_params.get("customer_id")
+        # 1. Query param oncelik (request -> ContextVar fallback)
+        req = request or _active_request.get()
+        if req is not None:
+            cid_qp = req.query_params.get("customer_id")
             if cid_qp:
                 try:
                     return int(cid_qp)
                 except (ValueError, TypeError):
                     pass
 
-        # 2. user.customer_id (admin'e atanmis musteri varsa)
+        # 2. user.customer_id (admin'e atanmis musteri varsa, opsiyonel)
         if user.customer_id:
             return user.customer_id
 
-        # 3. Default: ilk acente
-        first = (
-            db.query(Customer)
-            .filter(Customer.aktif == True)  # noqa: E712
-            .order_by(Customer.id)
-            .first()
-        )
-        if first:
-            return first.id
-
-        # 4. Sistemde hic musteri yok
+        # 3. Secim yapilmamis — frontend secim sayfasi gostersin
         raise HTTPException(
-            400,
-            "Sistemde musteri kaydi yok. Once /customers'tan ekleyin.",
+            status_code=400,
+            detail={
+                "error": "admin_customer_secim_gerekli",
+                "message": "Admin olarak portal'a girmek icin musteri secimi gerekli.",
+            },
         )
 
     # Normal musteri rolu
@@ -151,6 +154,70 @@ def _resolve_customer_id(user: User, db: Session, request=None) -> int:
 # ============================================================
 # My account / overview
 # ============================================================
+
+
+@router.get("/admin/customers")
+def admin_list_customers(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Admin icin tum aktif musteri listesi (portal'a girmek icin secim).
+
+    Admin disindakiler 403.
+    Sadece basit listeleme — id, unvan, tip, kayit tarihi.
+    """
+    if current_user.rol != "admin":
+        raise HTTPException(403, "Bu endpoint admin'e ozel.")
+
+    rows = (
+        db.query(Customer)
+        .filter(Customer.aktif.is_(True))
+        .order_by(Customer.unvan)
+        .all()
+    )
+    return [
+        {
+            "id": c.id,
+            "unvan": c.unvan,
+            "tip": c.tip,
+            "vergi_no": c.vergi_no,
+            "created_at": c.created_at.isoformat() if c.created_at else None,
+        }
+        for c in rows
+    ]
+
+
+@router.get("/admin/active-customer")
+def admin_active_customer(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_musteri),
+):
+    """Admin icin: su an portal'da aktif olan musterinin ozet bilgisi.
+
+    Frontend banner / dropdown gostermek icin kullanir.
+    """
+    if current_user.rol != "admin":
+        raise HTTPException(403, "Bu endpoint admin'e ozel.")
+    cid_qp = request.query_params.get("customer_id")
+    if not cid_qp:
+        return {"selected": False}
+    try:
+        cid = int(cid_qp)
+    except (ValueError, TypeError):
+        return {"selected": False, "error": "gecersiz customer_id"}
+    cust = db.query(Customer).filter(Customer.id == cid).first()
+    if not cust:
+        return {"selected": False, "error": "musteri bulunamadi"}
+    return {
+        "selected": True,
+        "customer": {
+            "id": cust.id,
+            "unvan": cust.unvan,
+            "tip": cust.tip,
+            "aktif": cust.aktif,
+        },
+    }
 
 
 @router.get("/my-account")

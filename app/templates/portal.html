@@ -47,6 +47,50 @@
 
 <div id="alertBox" class="alert"></div>
 
+{% if is_admin_view %}
+<!-- Admin görünüm bandı: hangi müşterinin portalını incelediğini net gösterir -->
+<div id="adminBanner" style="background:linear-gradient(90deg, #1E40AF, #3B82F6); color:white; border-radius:8px; padding:0.7rem 1rem; margin-bottom:1rem; display:flex; align-items:center; gap:0.85rem; font-size:0.88rem;">
+    <div style="font-size:1.4rem;">⚙️</div>
+    <div style="flex:1;">
+        <strong>Admin görünümü</strong> — şu an
+        <strong id="bannerMusteri" style="color:#FBBF24;">…</strong>
+        portalını izliyorsunuz.
+        Yapacağınız işlemler bu müşteriye yansır.
+    </div>
+    <a href="/portal" style="background:rgba(255,255,255,0.18); color:white; text-decoration:none; padding:0.35rem 0.85rem; border-radius:5px; font-size:0.82rem; font-weight:600; white-space:nowrap;" title="Farklı müşteri seç">🔄 Müşteri Değiştir</a>
+</div>
+<script>
+(function() {
+    // Admin moddaysa: tüm fetch çağrılarına ?customer_id=X otomatik ekle
+    const ADMIN_CID = new URLSearchParams(window.location.search).get('customer_id');
+    if (ADMIN_CID) {
+        const origFetch = window.fetch;
+        window.fetch = function(input, init) {
+            try {
+                let url = (typeof input === 'string') ? input : input.url;
+                if (url && url.startsWith('/api/portal/') && !url.includes('customer_id=')) {
+                    const sep = url.includes('?') ? '&' : '?';
+                    url = url + sep + 'customer_id=' + ADMIN_CID;
+                    if (typeof input === 'string') input = url;
+                    else input = new Request(url, input);
+                }
+            } catch {}
+            return origFetch.call(this, input, init);
+        };
+        // Banner'da müşteri ünvanını göster
+        fetch('/api/portal/admin/active-customer?customer_id=' + ADMIN_CID)
+            .then(r => r.json())
+            .then(d => {
+                if (d.selected) {
+                    document.getElementById('bannerMusteri').textContent =
+                        d.customer.unvan + ' (#' + d.customer.id + ')';
+                }
+            }).catch(()=>{});
+    }
+})();
+</script>
+{% endif %}
+
 <div id="hero" class="portal-hero">
     <h1>Müşteri Portalı</h1>
     <div class="musteri" id="musteriUnvan">Yükleniyor...</div>

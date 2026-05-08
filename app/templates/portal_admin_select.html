@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Müşteri Seç — Admin Portal Görünümü — Quayt{% endblock %}
+
+{% block content %}
+<style>
+.adm-sel-wrap { max-width:760px; margin:2rem auto; }
+.adm-sel-header {
+    background:linear-gradient(135deg, #1E40AF 0%, #00A0A4 100%);
+    color:white; padding:2rem 2.5rem; border-radius:12px 12px 0 0;
+}
+.adm-sel-header h1 { margin:0 0 0.4rem; font-size:1.6rem; }
+.adm-sel-header p { margin:0; opacity:0.92; font-size:0.95rem; }
+.adm-sel-body { background:white; border:1px solid var(--border); border-top:none; border-radius:0 0 12px 12px; padding:1.5rem 2rem; }
+.adm-sel-search { width:100%; padding:0.7rem 0.9rem; border:1px solid var(--border); border-radius:8px; font-size:0.95rem; margin-bottom:1rem; }
+.adm-sel-search:focus { outline:none; border-color:#00A0A4; box-shadow:0 0 0 3px rgba(0,160,164,0.15); }
+.cust-list { display:flex; flex-direction:column; gap:0.4rem; max-height:55vh; overflow-y:auto; padding-right:0.4rem; }
+.cust-row {
+    display:flex; align-items:center; gap:0.85rem;
+    padding:0.75rem 1rem; border:1px solid var(--border); border-radius:8px;
+    cursor:pointer; transition:all 0.12s; background:white;
+    text-decoration:none; color:inherit;
+}
+.cust-row:hover { border-color:#00A0A4; background:rgba(0,160,164,0.04); transform:translateX(2px); }
+.cust-icon {
+    width:38px; height:38px; border-radius:8px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.05rem; font-weight:700; color:white;
+}
+.cust-icon.acente { background:#3B82F6; }
+.cust-icon.tip-3_sahis { background:#10B981; }
+.cust-icon.tip-1_sahis { background:#8B5CF6; }
+.cust-icon.tip-anlasmali { background:#F59E0B; }
+.cust-info { flex:1; min-width:0; }
+.cust-unvan { font-weight:600; color:var(--ocean); font-size:0.95rem; margin:0 0 0.15rem; }
+.cust-meta { font-size:0.78rem; color:var(--slate); }
+.cust-meta code { background:#F1F5F9; padding:0.1rem 0.4rem; border-radius:3px; font-family:monospace; font-size:0.72rem; }
+.cust-arrow { color:#94A3B8; font-size:1.2rem; flex-shrink:0; }
+.cust-row:hover .cust-arrow { color:#00A0A4; }
+.adm-sel-empty { padding:2.5rem; text-align:center; color:var(--slate); }
+.adm-sel-loading { padding:1.5rem; text-align:center; color:var(--slate); font-size:0.9rem; }
+</style>
+
+<div class="adm-sel-wrap">
+    <div class="adm-sel-header">
+        <h1>⚙️ Admin — Müşteri Portal Görünümü</h1>
+        <p>Hangi müşterinin portalını incelemek istiyorsunuz?</p>
+    </div>
+    <div class="adm-sel-body">
+        <input type="text" id="custSearch" class="adm-sel-search" placeholder="🔍 Müşteri ara (ünvan, vergi no, tip)...">
+        <div id="custList" class="cust-list">
+            <div class="adm-sel-loading">⏳ Müşteri listesi yükleniyor...</div>
+        </div>
+        <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border); font-size:0.78rem; color:var(--slate);">
+            💡 <strong>Not:</strong> Müşteri seçildikten sonra portal o müşterinin verisi ile açılır.
+            URL'de <code>?customer_id=X</code> görünür. Farklı müşteri için bu sayfaya geri dönebilirsiniz.
+        </div>
+    </div>
+</div>
+
+<script>
+let _allCustomers = [];
+
+function tipLabel(tip) {
+    return {
+        acente: 'Acente',
+        '1_sahis': '1. Şahıs',
+        '3_sahis': '3. Şahıs',
+        anlasmali: 'Anlaşmalı',
+    }[tip] || tip || 'Bilinmiyor';
+}
+
+function tipClass(tip) {
+    return 'tip-' + (tip || 'unknown').replace(/[^a-z0-9_]/gi, '_');
+}
+
+function unvanInitials(unvan) {
+    if (!unvan) return '?';
+    const parts = unvan.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function escapeHtml(s) {
+    return (s || '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+}
+
+function renderList(items) {
+    const target = document.getElementById('custList');
+    if (!items.length) {
+        target.innerHTML = '<div class="adm-sel-empty">Sonuç bulunamadı.</div>';
+        return;
+    }
+    target.innerHTML = items.map(c => `
+        <a href="/portal?customer_id=${c.id}" class="cust-row">
+            <div class="cust-icon ${escapeHtml(c.tip || 'acente')} ${tipClass(c.tip)}">${escapeHtml(unvanInitials(c.unvan))}</div>
+            <div class="cust-info">
+                <div class="cust-unvan">${escapeHtml(c.unvan)}</div>
+                <div class="cust-meta">
+                    <code>#${c.id}</code> · ${escapeHtml(tipLabel(c.tip))}
+                    ${c.vergi_no ? '· VKN: <code>'+escapeHtml(c.vergi_no)+'</code>' : ''}
+                </div>
+            </div>
+            <div class="cust-arrow">→</div>
+        </a>
+    `).join('');
+}
+
+async function loadCustomers() {
+    try {
+        const r = await fetch('/api/portal/admin/customers');
+        if (!r.ok) {
+            document.getElementById('custList').innerHTML = '<div class="adm-sel-empty" style="color:#DC2626;">Hata: müşteri listesi alınamadı (HTTP '+r.status+')</div>';
+            return;
+        }
+        _allCustomers = await r.json();
+        renderList(_allCustomers);
+    } catch (e) {
+        document.getElementById('custList').innerHTML = '<div class="adm-sel-empty" style="color:#DC2626;">Hata: '+escapeHtml(e.message)+'</div>';
+    }
+}
+
+document.getElementById('custSearch').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    if (!q) { renderList(_allCustomers); return; }
+    const filtered = _allCustomers.filter(c =>
+        (c.unvan || '').toLowerCase().includes(q)
+        || (c.vergi_no || '').toLowerCase().includes(q)
+        || tipLabel(c.tip).toLowerCase().includes(q)
+    );
+    renderList(filtered);
+});
+
+loadCustomers();
+
+// Klavye Esc -> Ana menü
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.location.href = '/';
+});
+</script>
+{% endblock %}
