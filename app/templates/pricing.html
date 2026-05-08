@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiyatlandırma — Quayt | Liman İşletim Sistemi</title>
+    <meta name="description" content="Quayt TOS — Türkiye, Akdeniz ve Karadeniz limanları için modern terminal işletim sistemi. Free / Pro / Enterprise planlar.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+            color: #0f172a;
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+        /* Header */
+        header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 16px 0;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .nav { display: flex; align-items: center; justify-content: space-between; }
+        .logo {
+            font-size: 22px; font-weight: 800; color: #1e40af;
+            text-decoration: none;
+        }
+        .nav-links a {
+            color: #475569; text-decoration: none; margin: 0 12px;
+            font-weight: 500; font-size: 15px;
+        }
+        .nav-links a:hover { color: #1e40af; }
+        .btn {
+            display: inline-block; padding: 10px 20px;
+            background: #1e40af; color: white; border-radius: 6px;
+            text-decoration: none; font-weight: 600; font-size: 14px;
+            border: none; cursor: pointer; transition: all 0.2s;
+        }
+        .btn:hover { background: #1e3a8a; transform: translateY(-1px); }
+        .btn-outline {
+            background: transparent; color: #1e40af;
+            border: 1px solid #1e40af;
+        }
+        .btn-outline:hover { background: #1e40af; color: white; }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 80px 24px 40px;
+            background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+        }
+        .hero h1 {
+            font-size: 44px; font-weight: 800; color: #0f172a;
+            margin-bottom: 16px; line-height: 1.2;
+        }
+        .hero p {
+            font-size: 19px; color: #475569;
+            max-width: 700px; margin: 0 auto 32px;
+        }
+
+        /* Pricing Grid */
+        .pricing {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            padding: 48px 0;
+        }
+        .plan-card {
+            background: white; border-radius: 16px;
+            padding: 32px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .plan-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.1); }
+        .plan-card.featured {
+            border-color: #1e40af;
+            box-shadow: 0 12px 32px rgba(30,64,175,0.15);
+        }
+        .plan-card.featured::before {
+            content: 'EN POPÜLER';
+            position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+            background: #1e40af; color: white;
+            padding: 4px 16px; border-radius: 12px;
+            font-size: 11px; font-weight: 700; letter-spacing: 1px;
+        }
+        .plan-emoji { font-size: 48px; margin-bottom: 12px; }
+        .plan-name {
+            font-size: 14px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 2px;
+            color: #64748b; margin-bottom: 8px;
+        }
+        .plan-price {
+            font-size: 44px; font-weight: 800; color: #0f172a;
+            margin-bottom: 8px;
+        }
+        .plan-price small {
+            font-size: 16px; color: #64748b; font-weight: 500;
+        }
+        .plan-features {
+            list-style: none; margin: 24px 0;
+        }
+        .plan-features li {
+            padding: 8px 0; border-bottom: 1px solid #f1f5f9;
+            font-size: 14px; color: #334155;
+        }
+        .plan-features li.no { color: #94a3b8; text-decoration: line-through; }
+        .plan-features li::before {
+            content: '✓ '; color: #10b981; font-weight: 700;
+        }
+        .plan-features li.no::before { content: '✕ '; color: #cbd5e1; }
+
+        /* Comparison */
+        .comparison {
+            background: white; border-radius: 16px;
+            padding: 48px 32px; margin: 48px 0;
+        }
+        .comparison h2 {
+            font-size: 32px; text-align: center; margin-bottom: 32px;
+        }
+        .comparison table {
+            width: 100%; border-collapse: collapse;
+        }
+        .comparison th, .comparison td {
+            padding: 12px 16px; text-align: center;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .comparison th { background: #f8fafc; font-weight: 700; }
+        .comparison td:first-child { text-align: left; font-weight: 500; }
+
+        /* CTA */
+        .cta {
+            text-align: center;
+            padding: 64px 24px;
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            color: white; border-radius: 16px;
+            margin: 48px 0;
+        }
+        .cta h2 { font-size: 32px; margin-bottom: 16px; }
+        .cta p { font-size: 17px; opacity: 0.9; margin-bottom: 24px; }
+        .cta .btn {
+            background: white; color: #1e40af; padding: 14px 32px;
+            font-size: 16px;
+        }
+
+        /* FAQ */
+        .faq h2 { font-size: 32px; text-align: center; margin: 48px 0 24px; }
+        .faq-item {
+            background: white; border-radius: 8px;
+            padding: 20px 24px; margin-bottom: 12px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .faq-item:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .faq-q { font-weight: 600; display: flex; justify-content: space-between; }
+        .faq-a {
+            margin-top: 12px; color: #475569;
+            display: none; padding-top: 12px; border-top: 1px solid #f1f5f9;
+        }
+        .faq-item.open .faq-a { display: block; }
+        .faq-item.open .faq-q::after { content: '−'; }
+        .faq-q::after { content: '+'; font-size: 24px; color: #1e40af; }
+
+        footer {
+            text-align: center; padding: 32px;
+            color: #64748b; font-size: 14px;
+        }
+
+        @media (max-width: 800px) {
+            .pricing { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 32px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container nav">
+            <a href="/" class="logo">⚓ Quayt</a>
+            <div class="nav-links">
+                <a href="/landing">Anasayfa</a>
+                <a href="/pricing">Fiyatlar</a>
+                <a href="/about">Hakkımızda</a>
+                <a href="/login" class="btn btn-outline">Giriş</a>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <h1>Liman operasyonunuza<br>uygun planı seçin</h1>
+            <p>30 gün ücretsiz deneme · Kredi kartı gerekmez · İstediğin zaman iptal et</p>
+        </div>
+    </section>
+
+    <section class="container">
+        <div class="pricing">
+            <!-- FREE -->
+            <div class="plan-card">
+                <div class="plan-emoji">🆓</div>
+                <div class="plan-name">Free</div>
+                <div class="plan-price">0 ₺</div>
+                <p style="color:#64748b; font-size:14px;">30 gün ücretsiz deneme</p>
+                <ul class="plan-features">
+                    <li>1 kullanıcı</li>
+                    <li>100 kayıt limit</li>
+                    <li>5 gemi</li>
+                    <li>Çekirdek modüller</li>
+                    <li class="no">AI önerileri</li>
+                    <li class="no">EDI / ERP entegrasyon</li>
+                    <li class="no">Push bildirim</li>
+                    <li class="no">Gelişmiş raporlar</li>
+                    <li>Topluluk desteği</li>
+                </ul>
+                <a href="/login?plan=free" class="btn btn-outline" style="width:100%; text-align:center;">Ücretsiz Başla</a>
+            </div>
+
+            <!-- PRO (featured) -->
+            <div class="plan-card featured">
+                <div class="plan-emoji">⚡</div>
+                <div class="plan-name">Pro</div>
+                <div class="plan-price">4.900 ₺ <small>/ ay</small></div>
+                <p style="color:#64748b; font-size:14px;">Orta-büyük limanlar için</p>
+                <ul class="plan-features">
+                    <li>10 kullanıcı</li>
+                    <li>Sınırsız kayıt</li>
+                    <li>Sınırsız gemi</li>
+                    <li>Tüm modüller</li>
+                    <li>✨ AI önerileri</li>
+                    <li>EDI / ERP entegrasyonu</li>
+                    <li>Push bildirim</li>
+                    <li>Gelişmiş raporlar</li>
+                    <li>API erişim</li>
+                    <li>📧 E-mail desteği</li>
+                </ul>
+                <a href="/login?plan=pro" class="btn" style="width:100%; text-align:center;">Pro Ol</a>
+            </div>
+
+            <!-- ENTERPRISE -->
+            <div class="plan-card">
+                <div class="plan-emoji">🏆</div>
+                <div class="plan-name">Enterprise</div>
+                <div class="plan-price">Özel <small>teklif</small></div>
+                <p style="color:#64748b; font-size:14px;">Büyük liman / çoklu tesis</p>
+                <ul class="plan-features">
+                    <li>Sınırsız kullanıcı</li>
+                    <li>Sınırsız her şey</li>
+                    <li>White-label (logo + renk)</li>
+                    <li>Özel domain (yourport.com)</li>
+                    <li>✨ AI önerileri</li>
+                    <li>EDI / ERP entegrasyonu</li>
+                    <li>Push bildirim</li>
+                    <li>SLA garanti %99.9</li>
+                    <li>Özel adapter geliştirme</li>
+                    <li>👨‍💼 Atanmış destek</li>
+                </ul>
+                <a href="mailto:satis@quayt.io?subject=Enterprise%20Teklif" class="btn btn-outline" style="width:100%; text-align:center;">Teklif Al</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Comparison -->
+    <section class="container">
+        <div class="comparison">
+            <h2>📊 Plan Karşılaştırma</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Özellik</th>
+                        <th>Free</th>
+                        <th>Pro</th>
+                        <th>Enterprise</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Maks Kullanıcı</td><td>1</td><td>10</td><td>∞</td></tr>
+                    <tr><td>Maks Kayıt</td><td>100</td><td>∞</td><td>∞</td></tr>
+                    <tr><td>Maks Gemi</td><td>5</td><td>∞</td><td>∞</td></tr>
+                    <tr><td>Çekirdek modüller</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>BAPLIE / COPRAR EDI</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>AIS gemi takibi</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>e-Fatura + Sanal POS</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>AI önerileri</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>El terminali (PWA)</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>EDI / ERP entegrasyon</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>Sektör raporları</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td>Multi-tenant</td><td>—</td><td>—</td><td>✓</td></tr>
+                    <tr><td>White-label (logo+renk)</td><td>—</td><td>—</td><td>✓</td></tr>
+                    <tr><td>Özel domain</td><td>—</td><td>—</td><td>✓</td></tr>
+                    <tr><td>SLA garanti</td><td>—</td><td>%99</td><td>%99.9</td></tr>
+                    <tr><td>Destek</td><td>Topluluk</td><td>E-mail</td><td>Dedike</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="container">
+        <div class="cta">
+            <h2>Limanınız için doğru çözüm</h2>
+            <p>Demoyu görmek için 15 dakikanızı ayırın. Türkçe, web tabanlı, hızlı.</p>
+            <a href="mailto:demo@quayt.io?subject=Quayt%20Demo%20Talep" class="btn">📅 Demo Talep Et</a>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="container faq">
+        <h2>Sık Sorulan Sorular</h2>
+
+        <div class="faq-item" onclick="this.classList.toggle('open')">
+            <div class="faq-q">Quayt'ı kurmak ne kadar sürer?</div>
+            <div class="faq-a">Free trial için: 5 dakika. SaaS modeli — kendi sunucunuza yükleme yok. Demo verisi otomatik kurulur.</div>
+        </div>
+
+        <div class="faq-item" onclick="this.classList.toggle('open')">
+            <div class="faq-q">Verilerim güvende mi?</div>
+            <div class="faq-a">Evet — KVKK uyumlu, ISO 27001 hazırlığı, her gece yedek + haftalık restore drill. Yedek doğrulama otomatik.</div>
+        </div>
+
+        <div class="faq-item" onclick="this.classList.toggle('open')">
+            <div class="faq-q">Kantarımı / ERP'mi nasıl bağlarım?</div>
+            <div class="faq-a">Generic webhook ile (kantar yazılımı POST eder). Tartım Saha, Bilkar, Logo, SAP, Mikro için özel adapter eklenebilir.</div>
+        </div>
+
+        <div class="faq-item" onclick="this.classList.toggle('open')">
+            <div class="faq-q">Mobilde çalışıyor mu?</div>
+            <div class="faq-a">Evet — PWA olarak telefona kurulur. Saha personeli için barkod kamera + offline kuyruk + push bildirim.</div>
+        </div>
+
+        <div class="faq-item" onclick="this.classList.toggle('open')">
+            <div class="faq-q">İstediğim zaman planı iptal edebilir miyim?</div>
+            <div class="faq-a">Evet — aylık abonelik, 30 gün öncesinden bildirim. Veriler 30 gün içinde tamamen size iade edilir (export).</div>
+        </div>
+
+        <div class="faq-item" onclick="this.classList.toggle('open')">
+            <div class="faq-q">Türkçe Gümrük EDI bağlanıyor mu?</div>
+            <div class="faq-a">Evet — BAGS, BPS, LDM webhooks/API üzerinden. Mock-mode ile test edilebilir, production için gerçek bağlantı kurulur.</div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>© 2026 Quayt — Intelligence that moves ports · <a href="mailto:info@quayt.io" style="color:#1e40af;">info@quayt.io</a></p>
+        </div>
+    </footer>
+</body>
+</html>

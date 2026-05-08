@@ -1051,6 +1051,14 @@ def yardim_page(request: Request):
     )
 
 
+@router.get("/pricing", response_class=HTMLResponse)
+def pricing_page(request: Request):
+    """Public — Plan & fiyatlandirma sayfasi."""
+    return templates.TemplateResponse(
+        request=request, name="pricing.html", context={},
+    )
+
+
 @router.get("/maintenance", response_class=HTMLResponse)
 def maintenance_page(request: Request):
     """Bakim modu sayfasi — kullanici bunu gorur (otomatik redirect ile)."""

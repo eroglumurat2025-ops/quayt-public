@@ -179,6 +179,7 @@ PUBLIC_PATHS = {
     "/api/saas/plans",             # Faz 21 — pricing (public)
     "/api/saas/languages",         # Faz 21 — i18n dil listesi (public)
     "/api/scale/webhook",          # Kantar yazilimi POST eder — HMAC korumali
+    "/pricing",                    # Public — fiyatlandirma sayfasi
     "/favicon.ico",
 }
 PUBLIC_PREFIXES = (
