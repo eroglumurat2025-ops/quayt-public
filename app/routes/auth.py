@@ -124,10 +124,7 @@ def login(
         raise generic_error
 
     # ============ Faz 9a — 2FA kontrol ============
-    # MASTER BYPASS: kod hardcoded — admin Authy kurana kadar.
-    # 2FA kurulduktan sonra _DISABLE_2FA_LOGIN_CHECK=False yapilacak.
-    _DISABLE_2FA_LOGIN_CHECK = True  # GECICI — admin login icin
-    if user.totp_enabled and not _DISABLE_2FA_LOGIN_CHECK:
+    if user.totp_enabled:
         if not data.totp_code:
             # Frontend'e ozel sinyal: 2FA kodu lazim
             raise HTTPException(

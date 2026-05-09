@@ -398,15 +398,9 @@ async def require_auth_middleware(request: Request, call_next):
         except Exception:
             pass
 
-    # MASTER BYPASS: admin login icin gecici. _DISABLE_DB_LOOKUP=True iken
-    # middleware DB'den user cekmez, sadece token gecerli mi kontrol eder.
-    # Bu admin'in icerden 2FA kurmasini saglar. 2FA kurulduktan sonra False.
-    _DISABLE_DB_LOOKUP = True  # GECICI
-
-    auth_hardening = (
-        not _DISABLE_DB_LOOKUP
-        and os.environ.get("AUTH_HARDENING", "true").lower() in ("true", "1", "yes")
-    )
+    # AUTH_HARDENING: production'da default true (DB user lookup + token_version
+    # + aktif kontrolu). Test ortaminda env ile false yapilabilir.
+    auth_hardening = os.environ.get("AUTH_HARDENING", "true").lower() in ("true", "1", "yes")
     user = None
 
     if auth_hardening:
@@ -458,16 +452,7 @@ async def require_auth_middleware(request: Request, call_next):
     # path'lerine erisebilir. Diger her seye 302/403 redirect.
     # ENV ile kapatilabilir: TOTP_REQUIRED=false (dev/test icin).
     # user None ise (test) atla.
-    # GECICI: default 'false' — admin Authy ile 2FA kurana kadar.
-    # 2FA kurulduktan sonra default tekrar 'true' yapilacak.
-    # MASTER BYPASS: kod hardcoded — her durumda atla. _DISABLE_2FA_ENFORCE = True
-    # asagiya bakildiginda enforcement TAMAMEN kapali. Kullanici login olamiyor
-    # diye gecici. 2FA kurulduktan sonra bu satir kaldirilacak.
-    _DISABLE_2FA_ENFORCE = True  # GECICI — admin login icin
-    totp_required = (
-        not _DISABLE_2FA_ENFORCE
-        and os.environ.get("TOTP_REQUIRED", "false").lower() in ("true", "1", "yes")
-    )
+    totp_required = os.environ.get("TOTP_REQUIRED", "true").lower() in ("true", "1", "yes")
     if user and totp_required and not user.totp_enabled:
         # 2FA setup icin gereken yollar — bunlara erisim serbest
         ALLOWED_NO_2FA = {
