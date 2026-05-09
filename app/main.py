@@ -452,7 +452,9 @@ async def require_auth_middleware(request: Request, call_next):
     # path'lerine erisebilir. Diger her seye 302/403 redirect.
     # ENV ile kapatilabilir: TOTP_REQUIRED=false (dev/test icin).
     # user None ise (test) atla.
-    totp_required = os.environ.get("TOTP_REQUIRED", "true").lower() in ("true", "1", "yes")
+    # GECICI: default 'false' — admin Authy ile 2FA kurana kadar.
+    # 2FA kurulduktan sonra default tekrar 'true' yapilacak.
+    totp_required = os.environ.get("TOTP_REQUIRED", "false").lower() in ("true", "1", "yes")
     if user and totp_required and not user.totp_enabled:
         # 2FA setup icin gereken yollar — bunlara erisim serbest
         ALLOWED_NO_2FA = {
