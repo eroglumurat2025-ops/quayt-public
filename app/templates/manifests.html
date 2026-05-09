@@ -14,15 +14,15 @@
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-value">{{ manifests|length }}</div>
-        <div class="stat-label">Toplam Manifesto</div>
+        <div class="stat-label" data-i18n="pass5.toplam_manifesto">Toplam Manifesto</div>
     </div>
     <div class="stat-card">
         <div class="stat-value">{{ total_bls }}</div>
-        <div class="stat-label">Toplam BL</div>
+        <div class="stat-label" data-i18n="pass5.toplam_bl">Toplam BL</div>
     </div>
     <div class="stat-card">
         <div class="stat-value">{{ total_containers }}</div>
-        <div class="stat-label">Toplam Konteyner</div>
+        <div class="stat-label" data-i18n="pass5.toplam_konteyner">Toplam Konteyner</div>
     </div>
     <div class="stat-card" style="border-left-color: var(--success);">
         <div class="stat-value">{{ success_count }}</div>
@@ -36,7 +36,7 @@
         <thead>
             <tr>
                 <th data-i18n="auto.manifests.th.manifesto_no">Manifesto No</th>
-                <th>Gemi</th>
+                <th data-i18n="pass5.gemi">Gemi</th>
                 <th data-i18n="wo.col_voyage">Sefer</th>
                 <th data-i18n="auto.manifests.th.gelis_tarihi">Gelis Tarihi</th>
                 <th>Acente</th>

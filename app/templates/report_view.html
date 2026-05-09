@@ -56,7 +56,7 @@
         <h1 class="page-title" id="rvTitle" data-i18n="auto.report_view.h1.rapor">Rapor</h1>
         <p class="page-subtitle" id="rvSubtitle">Yukleniyor...</p>
     </div>
-    <div class="flex gap-1"><a href="/reports" class="btn btn-secondary">← Raporlar</a></div>
+    <div class="flex gap-1" data-i18n-html="auto.report_view.div.raporlar_v4_html"><a href="/reports" class="btn btn-secondary">← Raporlar</a></div>
 </div>
 
 <div class="rv-bar" id="rvBar">
@@ -164,7 +164,7 @@ async function loadReport() {
         }
         // Tablo
         if (!d.rows.length) {
-            tableWrap.innerHTML = '<div style="padding:2rem; text-align:center; color:var(--slate);">Sonuç yok.</div>';
+            tableWrap.innerHTML = '<div style="padding:2rem; text-align:center; color:var(--slate);" data-i18n="pass5.sonuc_yok_2">Sonuç yok.</div>';
             return;
         }
         let h = '<table class="rv-table"><thead><tr>';
@@ -195,7 +195,7 @@ function exportFile(format) {
     const all = await (await fetch('/api/reports')).json();
     META = all.find(r => r.key === REPORT_KEY);
     if (!META) {
-        document.getElementById('rvBar').innerHTML = '<div style="color:#EF4444;padding:1rem;">Rapor bulunamadi.</div>';
+        document.getElementById('rvBar').innerHTML = '<div style="color:#EF4444;padding:1rem;" data-i18n="pass5.rapor_bulunamadi">Rapor bulunamadi.</div>';
         return;
     }
     document.getElementById('rvTitle').textContent = META.ad;

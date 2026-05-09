@@ -111,7 +111,7 @@ function render(d){
     html += `<div style="margin-top:1rem;font-size:0.82rem;color:var(--slate);">
         Dönem: ${d.donem.baslangic || 'başlangıç yok'} — ${d.donem.bitis || 'bitiş yok'}${km}
     </div>`;
-    html += `<div style="margin-top:1rem;">
+    html += `<div style="margin-top:1rem;" data-i18n-html="auto.raporlar.div.konteyner_sorgu_v4_html">
         <a href="/konteyner-sorgu" class="btn btn-primary" style="text-decoration:none;background:#0EA5E9;">🔍 Konteyner Sorgu</a>
     </div>`;
     document.getElementById('result').innerHTML = html;

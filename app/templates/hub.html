@@ -210,7 +210,7 @@
             <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
         </div>
         <div class="hub-tile-title">Hesaplar</div>
-        <div class="hub-tile-desc">Multi-service hesap motoru — kalem ekle, kesinleştir, tahakkuk çıkar.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.multi_service_hesap_motoru_kalem_ekle_ke">Multi-service hesap motoru — kalem ekle, kesinleştir, tahakkuk çıkar.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.calc_count }}</strong>toplam</span>
             {% if stats.draft_count > 0 %}<span class="hub-tile-stat warn"><strong>{{ stats.draft_count }}</strong>taslak</span>{% endif %}
@@ -223,7 +223,7 @@
             <svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 000 7H14a3.5 3.5 0 010 7H6"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.cashier">Vezne</div>
-        <div class="hub-tile-desc">Tahsilat, iade, kasa raporu. USB barkod okuyucu hazır.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.tahsilat_iade_kasa_raporu_usb_barkod_oku">Tahsilat, iade, kasa raporu. USB barkod okuyucu hazır.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat success"><strong>{{ stats.payment_today }}</strong>bugün</span>
         </div>
@@ -235,7 +235,7 @@
             <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="term.accrual">Tahakkuk</div>
-        <div class="hub-tile-desc">Hesaptan tahakkuk çıkar, PDF/Excel bas, ERP'ye gönder.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.hesaptan_tahakkuk_cikar_pdf_excel_bas_er">Hesaptan tahakkuk çıkar, PDF/Excel bas, ERP'ye gönder.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.invoice_count }}</strong>toplam</span>
             {% if stats.invoice_pending_erp > 0 %}<span class="hub-tile-stat warn"><strong>{{ stats.invoice_pending_erp }}</strong>ERP bekliyor</span>{% endif %}
@@ -248,7 +248,7 @@
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.yard">Yard / Saha</div>
-        <div class="hub-tile-desc">Blok ızgaraları, slot atama, doluluk raporu, irregular saha.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.blok_izgaralari_slot_atama_doluluk_rapor">Blok ızgaraları, slot atama, doluluk raporu, irregular saha.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.block_count }}</strong>blok</span>
             <span class="hub-tile-stat success"><strong>{{ stats.yard_active_count }}</strong>aktif</span>
@@ -261,7 +261,7 @@
             <svg viewBox="0 0 24 24"><path d="M3 21h18M3 10l9-7 9 7M5 10v11M19 10v11M9 21v-6h6v6"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="page.gate">Gate / Kapı</div>
-        <div class="hub-tile-desc">Gate-in / gate-out kayıtları. Tır plaka, sürücü, yard otomatik tahliye.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.gate_in_gate_out_kayitlari_tir_plaka_sur">Gate-in / gate-out kayıtları. Tır plaka, sürücü, yard otomatik tahliye.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.gate_today }}</strong>bugün hareket</span>
         </div>
@@ -273,7 +273,7 @@
             <svg viewBox="0 0 24 24"><path d="M9 11H5a2 2 0 00-2 2v7h18v-7a2 2 0 00-2-2h-4M9 11V5l3-2 3 2v6M9 11h6"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.manifests">Manifestolar</div>
-        <div class="hub-tile-desc">Gemi manifest yükleme (Excel/PDF/EDI), BL ve konteyner ayrıştırma.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.gemi_manifest_yukleme_excel_pdf_edi_bl_v">Gemi manifest yükleme (Excel/PDF/EDI), BL ve konteyner ayrıştırma.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.manifest_count }}</strong>manifest</span>
         </div>
@@ -285,7 +285,7 @@
             <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18M3 14h18"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.containers">Konteynerler</div>
-        <div class="hub-tile-desc">Tüm konteyner kayıtları, sicil, hareket geçmişi, yard pozisyonu.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.tum_konteyner_kayitlari_sicil_hareket_ge">Tüm konteyner kayıtları, sicil, hareket geçmişi, yard pozisyonu.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.container_count }}</strong>kayıt</span>
         </div>
@@ -297,7 +297,7 @@
             <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.customers">Müşteriler</div>
-        <div class="hub-tile-desc">Acente / nakliye firmaları, müşteri tarifeleri (imtiyaz).</div>
+        <div class="hub-tile-desc" data-i18n="pass5.acente_nakliye_firmalari_musteri_tarifel">Acente / nakliye firmaları, müşteri tarifeleri (imtiyaz).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.customer_count }}</strong>aktif</span>
         </div>
@@ -309,7 +309,7 @@
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.services">Hizmetler</div>
-        <div class="hub-tile-desc">Hizmet kataloğu, AX kodu, yıl bazlı tarife, müşteri imtiyazları.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.hizmet_katalogu_ax_kodu_yil_bazli_tarife">Hizmet kataloğu, AX kodu, yıl bazlı tarife, müşteri imtiyazları.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.service_count }}</strong>aktif hizmet</span>
         </div>
@@ -320,9 +320,9 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M3 12h6l3-9 3 9h6M3 12l2 8h14l2-8M3 12L1 18M21 12l2 6"/></svg>
         </div>
-        <div class="hub-tile-title">GYT (Yanaşma Talepleri)</div>
-        <div class="hub-tile-desc">Konteyner/RoRo/RoPax/Sıvı/Genel/Tren yanaşma talebi → onay → Berth.</div>
-        <div class="hub-tile-stats">
+        <div class="hub-tile-title" data-i18n="pass5.gyt_yanasma_talepleri">GYT (Yanaşma Talepleri)</div>
+        <div class="hub-tile-desc" data-i18n="pass5.konteyner_roro_ropax_sivi_genel_tren_yan">Konteyner/RoRo/RoPax/Sıvı/Genel/Tren yanaşma talebi → onay → Berth.</div>
+        <div class="hub-tile-stats" data-i18n-html="auto.hub.div.operasyon_baslangic_v4_html">
             <span class="hub-tile-stat">Operasyon başlangıç</span>
         </div>
     </a>
@@ -333,7 +333,7 @@
             <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18"/></svg>
         </div>
         <div class="hub-tile-title">CFS</div>
-        <div class="hub-tile-desc">Stuffing (yük → konteyner), stripping (konteyner → yük), transit.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.stuffing_yuk_konteyner_stripping_konteyn">Stuffing (yük → konteyner), stripping (konteyner → yük), transit.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Container Freight Station</span>
         </div>
@@ -345,7 +345,7 @@
             <svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h10"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.liquid">Sıvı Yük</div>
-        <div class="hub-tile-desc">Tank stoku + tahliye/yükleme operasyonları (petrol, kimyasal, LPG).</div>
+        <div class="hub-tile-desc" data-i18n="pass5.tank_stoku_tahliye_yukleme_operasyonlari">Tank stoku + tahliye/yükleme operasyonları (petrol, kimyasal, LPG).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Tank + Pompa</span>
         </div>
@@ -356,8 +356,8 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
         </div>
-        <div class="hub-tile-title">Talepler</div>
-        <div class="hub-tile-desc">Müşteri/acente operasyon talepleri (ekipman, izin, rapor, özel işlem).</div>
+        <div class="hub-tile-title" data-i18n="pass5.talepler">Talepler</div>
+        <div class="hub-tile-desc" data-i18n="pass5.musteri_acente_operasyon_talepleri_ekipm">Müşteri/acente operasyon talepleri (ekipman, izin, rapor, özel işlem).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Workflow</span>
         </div>
@@ -369,7 +369,7 @@
             <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="auto.cfs.th.puantor">Puantör</div>
-        <div class="hub-tile-desc">Kapı, CFS, yard, gemi, tank kontrol/sayım kayıtları (denetim).</div>
+        <div class="hub-tile-desc" data-i18n="pass5.kapi_cfs_yard_gemi_tank_kontrol_sayim_ka">Kapı, CFS, yard, gemi, tank kontrol/sayım kayıtları (denetim).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Audit</span>
         </div>
@@ -380,9 +380,9 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h2M11 14h2M15 14h2"/></svg>
         </div>
-        <div class="hub-tile-title">Tartım / Kantar</div>
-        <div class="hub-tile-desc">Tır + konteyner kantar tartısı, gross/net/dara, günlük rapor.</div>
-        <div class="hub-tile-stats">
+        <div class="hub-tile-title" data-i18n="pass5.tartim_kantar">Tartım / Kantar</div>
+        <div class="hub-tile-desc" data-i18n="pass5.tir_konteyner_kantar_tartisi_gross_net_d">Tır + konteyner kantar tartısı, gross/net/dara, günlük rapor.</div>
+        <div class="hub-tile-stats" data-i18n-html="auto.hub.div.yeni_v4_html">
             <span class="hub-tile-stat">⚖ Yeni</span>
         </div>
     </a>
@@ -393,8 +393,8 @@
             <svg viewBox="0 0 24 24"><path d="M14 6l-4 4M4 4h6v6H4zM14 14h6v6h-6z"/><circle cx="8" cy="14" r="3"/><circle cx="17" cy="8" r="3"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.equipment">Ekipman</div>
-        <div class="hub-tile-desc">RTG, RMG, forklift, vinç envanteri ve bakım takibi.</div>
-        <div class="hub-tile-stats">
+        <div class="hub-tile-desc" data-i18n="pass5.rtg_rmg_forklift_vinc_envanteri_ve_bakim">RTG, RMG, forklift, vinç envanteri ve bakım takibi.</div>
+        <div class="hub-tile-stats" data-i18n-html="auto.hub.div.yeni_v4_html_2">
             <span class="hub-tile-stat">🔧 Yeni</span>
         </div>
     </a>
@@ -405,7 +405,7 @@
             <svg viewBox="0 0 24 24"><path d="M2 22h20M4 18l8-10 8 10M8 18v-4M12 18v-6M16 18v-3M12 8V3"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.berth">Berth / Rıhtım</div>
-        <div class="hub-tile-desc">Gemi yanaşma planlaması (Gantt) — günlük/haftalık/aylık görünüm.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.gemi_yanasma_planlamasi_gantt_gunluk_haf">Gemi yanaşma planlaması (Gantt) — günlük/haftalık/aylık görünüm.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Pier × Zaman</span>
         </div>
@@ -418,7 +418,7 @@
         </div>
         <div class="hub-tile-title" data-i18n="module.vessel_calls">Sefer Yönetimi</div>
         <div class="hub-tile-desc">Port call (vessel call) — ETA→ETB→Operasyon→ETD yaşam döngüsü, NOR, SOF, manifest bağı.</div>
-        <div class="hub-tile-stats">
+        <div class="hub-tile-stats" data-i18n-html="auto.hub.div.faz_1_cekirdek_v4_html">
             <span class="hub-tile-stat">Faz 1 — çekirdek</span>
         </div>
     </a>
@@ -429,7 +429,7 @@
             <svg viewBox="0 0 24 24"><path d="M2 18h20M4 14l8-9 8 9M7 14V8M17 14V8M11 14V6"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="module.vessels">Gemiler</div>
-        <div class="hub-tile-desc">Gemi sicili, AIS pozisyon, sefer geçmişi.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.gemi_sicili_ais_pozisyon_sefer_gecmisi">Gemi sicili, AIS pozisyon, sefer geçmişi.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-soon">Faz 3'te AIS</span>
         </div>
@@ -441,7 +441,7 @@
             <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg>
         </div>
         <div class="hub-tile-title" data-i18n="sidebar.section.reports">Raporlar</div>
-        <div class="hub-tile-desc">16+ rapor: kasa, tahsilat, tahakkuk, yard, gate, konteyner, GYT/CFS/sıvı, audit.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.16_rapor_kasa_tahsilat_tahakkuk_yard_gat">16+ rapor: kasa, tahsilat, tahakkuk, yard, gate, konteyner, GYT/CFS/sıvı, audit.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Excel/CSV</span>
         </div>
@@ -454,7 +454,7 @@
         </div>
         <div class="hub-tile-title" data-i18n="auto.portal.h1.musteri_portal">Müşteri Portalı</div>
         <div class="hub-tile-desc">Müşteri kendi hesaplarını, tahakkuklarını, konteynerlerini ve yard pozisyonunu görür.</div>
-        <div class="hub-tile-stats">
+        <div class="hub-tile-stats" data-i18n-html="auto.hub.div.musteri_rolu_v4_html">
             <span class="hub-tile-stat">Müşteri rolü</span>
         </div>
     </a>
@@ -465,7 +465,7 @@
             <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 7l3-3a5 5 0 00-7-7M14 11a5 5 0 00-7-7l-3 3a5 5 0 007 7"/></svg>
         </div>
         <div class="hub-tile-title">Entegrasyonlar</div>
-        <div class="hub-tile-desc">Baplie EDI (UN/EDIFACT), BİLGE/GÜMSİS gümrük, vinç (CCS), demo verisi.</div>
+        <div class="hub-tile-desc" data-i18n="pass5.baplie_edi_un_edifact_bi_lge_gumsi_s_gum">Baplie EDI (UN/EDIFACT), BİLGE/GÜMSİS gümrük, vinç (CCS), demo verisi.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">EDI · Customs · CCS</span>
         </div>
@@ -477,7 +477,7 @@
             <svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 00-8 8v4a8 8 0 0016 0v-4a8 8 0 00-8-8z"/><path d="M9 10h.01M15 10h.01M9 16c1 1 2 1.5 3 1.5s2-.5 3-1.5"/></svg>
         </div>
         <div class="hub-tile-title">AI Asistan</div>
-        <div class="hub-tile-desc">LLM Co-Pilot, AIS gemi takibi, predictive ETA, OCR (konteyner/plaka/mühür).</div>
+        <div class="hub-tile-desc" data-i18n="pass5.llm_co_pilot_ais_gemi_takibi_predictive">LLM Co-Pilot, AIS gemi takibi, predictive ETA, OCR (konteyner/plaka/mühür).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Claude · AIS · OCR</span>
         </div>
@@ -485,12 +485,12 @@
 
     <!-- Tanımlamalar (placeholder, locked) -->
     <div class="hub-tile locked">
-        <span class="hub-tile-soon">Yakında</span>
+        <span class="hub-tile-soon" data-i18n="pass5.yakinda">Yakında</span>
         <div class="hub-tile-icon" style="--accent: #64748B; --accent-bg: rgba(100, 116, 139, 0.12);">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg>
         </div>
-        <div class="hub-tile-title">Tanımlamalar</div>
-        <div class="hub-tile-desc">Master data yönetimi: gemi, agent, port, yük tipleri.</div>
+        <div class="hub-tile-title" data-i18n="pass5.tanimlamalar">Tanımlamalar</div>
+        <div class="hub-tile-desc" data-i18n="pass5.master_data_yonetimi_gemi_agent_port_yuk">Master data yönetimi: gemi, agent, port, yük tipleri.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Faz 2D</span>
         </div>

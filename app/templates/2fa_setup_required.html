@@ -99,7 +99,7 @@
         <div class="tfa-step" id="step3">
             <div class="num">3</div>
             <div class="body">
-                <h3>✅ Uygulamadaki kodu gir</h3>
+                <h3 data-i18n="pass5.uygulamadaki_kodu_gir">✅ Uygulamadaki kodu gir</h3>
                 <p data-i18n="auto.2fa_setup_required.p.authenticator_uygulamasi_6_haneli_bir_ko">Authenticator uygulaması 6 haneli bir kod gösterecek (30 saniyede bir değişir). Kodu aşağıya yaz:</p>
                 <input type="text" id="verifyCode" class="tfa-input" placeholder="------" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="off">
                 <button id="verifyBtn" class="btn btn-primary" onclick="verifyCode()" style="width:100%; margin-top:0.6rem;" disabled data-i18n="auto.2fa_setup_required.btn.dogrula_ve_aktif_et">Doğrula ve Aktif Et</button>
@@ -158,13 +158,13 @@ async function verifyCode() {
         if (!r.ok) {
             const err = await r.json().catch(()=>({}));
             document.getElementById('verifyResult').innerHTML =
-                '<span style="color:#DC2626;">❌ '+escapeHtml(err.detail || 'Kod hatalı')+'</span>';
+                '<span style="color:#DC2626;" data-i18n="pass5.escapehtml_err_detail_kod_hatali">❌ '+escapeHtml(err.detail || 'Kod hatalı')+'</span>';
             Quayt.btn.unload(btn);
             return;
         }
         document.getElementById('step3').classList.add('done');
         document.getElementById('verifyResult').innerHTML =
-            '<span style="color:#10B981;">✅ 2FA aktif! Yönlendiriliyorsunuz...</span>';
+            '<span style="color:#10B981;" data-i18n="pass5.2fa_aktif_yonlendiriliyorsunuz">✅ 2FA aktif! Yönlendiriliyorsunuz...</span>';
         Quayt.toast.success('2FA aktif edildi', 'Başarılı');
         setTimeout(() => window.location.href = '/', 1200);
     } catch (e) {

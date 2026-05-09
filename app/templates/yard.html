@@ -418,7 +418,7 @@
         <p class="page-subtitle" data-i18n="page.yard_subtitle">Saha blokları, slot ızgarası ve konteyner pozisyonları</p>
     </div>
     <div class="flex gap-1">
-        <a href="/yard/raporlar" class="btn btn-secondary">📊 Raporlar</a>
+        <a href="/yard/raporlar" class="btn btn-secondary" data-i18n="pass5.raporlar_2">📊 Raporlar</a>
         <button id="expandBtn" class="btn btn-secondary" onclick="toggleExpanded()" title="Buyut/kucult (ESC ile kucult)" data-i18n="auto.yard.btn.buyut">⛶ Büyüt</button>
         <button id="editToggleBtn" class="edit-toggle" onclick="toggleEditMode()" data-i18n="auto.yard.btn.duzen_modu">✏ Düzen Modu</button>
         <button class="btn btn-primary" onclick="openNewBlockModal()" data-i18n="auto.yard.btn.yeni_blok">+ Yeni Blok</button>
@@ -434,7 +434,7 @@
         <li><a href="javascript:renumberAllRows()" style="color:#92400E; text-decoration:underline;" data-i18n="auto.yard.a.tum_blogu_kompakt_yap">📐 Tüm bloğu kompakt yap</a></li>
         <li data-i18n="auto.yard.li.atama_gecmisi_olan_slot_silinemez_kapatm">Atama geçmişi olan slot silinemez (kapatmak için aktif=hayır)</li>
     </ul>
-    <div style="margin-top:0.4rem;">Slot türleri:
+    <div style="margin-top:0.4rem;" data-i18n-html="auto.yard.div.slot_turleri_reefer_imo_oog_bos_park_v4_html">Slot türleri:
         <span style="color:#1E40AF;">■ reefer</span>
         <span style="color:#DC2626;">■ imo</span>
         <span style="color:#D97706;">■ oog</span>
@@ -450,7 +450,7 @@
 <!-- Pre-select banner: ?container_no=XXX ile gelirse gosterilir -->
 <div id="preselectBanner" style="display:none; background:linear-gradient(90deg, #00D4D8, #00A0A4); color:white; padding:0.85rem 1.2rem; border-radius:8px; margin-bottom:1rem; box-shadow:0 4px 12px rgba(0,160,164,0.25);">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-        <div>
+        <div data-i18n-html="auto.yard.div.yerlestirmek_icin_bir_slota_tiklayin_v4_html">
             🎯 <strong id="preselectInfo">—</strong>
             <span style="opacity:0.9; font-size:0.92rem; margin-left:0.5rem;">— yerleştirmek için bir slota tıklayın.</span>
         </div>
@@ -478,7 +478,7 @@
                     <rect x="14" y="14" width="7" height="7"/>
                 </svg>
                 <h3>Bir blok secin</h3>
-                <p>Soldaki listeden bir blok secerek slot izgarasini goruntuleyin.</p>
+                <p data-i18n="pass5.soldaki_listeden_bir_blok_secerek_slot_i">Soldaki listeden bir blok secerek slot izgarasini goruntuleyin.</p>
             </div>
         </div>
     </div>
@@ -514,7 +514,7 @@
             </div>
             <div class="form-grid-3">
                 <div class="form-group">
-                    <label class="form-label">Sira (X)</label>
+                    <label class="form-label" data-i18n="pass5.sira_x">Sira (X)</label>
                     <input type="number" class="form-input" id="nbSira" value="10" min="1">
                 </div>
                 <div class="form-group">
@@ -527,7 +527,7 @@
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">Aciklama (ops.)</label>
+                <label class="form-label" data-i18n="pass5.aciklama_ops">Aciklama (ops.)</label>
                 <textarea class="form-input" id="nbAciklama" rows="2"></textarea>
             </div>
             <div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">
@@ -571,7 +571,7 @@
             <div id="asSelected" style="display:none; background:#D1FAE5; color:#065F46; padding:0.5rem 0.75rem; border-radius:6px; font-size:0.85rem; margin-top:0.4rem;"></div>
 
             <div class="form-group">
-                <label class="form-label">Aciklama (ops.)</label>
+                <label class="form-label" data-i18n="pass5.aciklama_ops">Aciklama (ops.)</label>
                 <textarea class="form-input" id="asAciklama" rows="2" placeholder="orn: Vinc 3 ile yerlestirildi"></textarea>
             </div>
 
@@ -645,7 +645,7 @@
         </div>
         <div style="padding:1rem;">
             <input type="hidden" id="rlAssignmentId">
-            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem;">
+            <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem;" data-i18n-html="auto.yard.div.slot_konteyner_gate_in_v4_html">
                 <strong>Slot:</strong> <span id="rlSlotKod" style="font-family:monospace;">-</span><br>
                 <strong>Konteyner:</strong> <span id="rlContainerNo" style="font-family:monospace;">-</span><br>
                 <strong>Gate-in:</strong> <span id="rlGateIn">-</span>

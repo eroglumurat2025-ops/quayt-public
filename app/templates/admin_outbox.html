@@ -74,10 +74,10 @@ const TARGET_LABELS = {
 };
 const STATUS_LABELS = {
     pending: '<span style="color:#f59e0b;">⏳ Bekliyor</span>',
-    sending: '<span style="color:#3b82f6;">📤 Gönderiliyor</span>',
-    sent: '<span style="color:#10b981;">✅ Gönderildi</span>',
-    failed: '<span style="color:#dc2626;">❌ Başarısız</span>',
-    cancelled: '<span style="color:#6b7280;">⛔ İptal</span>',
+    sending: '<span style="color:#3b82f6;" data-i18n="pass5.gonderiliyor">📤 Gönderiliyor</span>',
+    sent: '<span style="color:#10b981;" data-i18n="pass5.gonderildi">✅ Gönderildi</span>',
+    failed: '<span style="color:#dc2626;" data-i18n="pass5.basarisiz">❌ Başarısız</span>',
+    cancelled: '<span style="color:#6b7280;" data-i18n="pass5.i_ptal">⛔ İptal</span>',
 };
 
 async function loadStats() {
@@ -129,7 +129,7 @@ async function loadMessages() {
         `).join('');
     } catch (e) {
         document.getElementById('msg-tbody').innerHTML =
-            '<tr><td colspan="8" style="text-align:center; color:#dc2626;">Hata: ' + e.message + '</td></tr>';
+            '<tr><td colspan="8" style="text-align:center; color:#dc2626;" data-i18n="pass5.hata_e_message">Hata: ' + e.message + '</td></tr>';
     }
 }
 

@@ -28,7 +28,7 @@
     </div>
     <div class="stat-card">
         <div class="stat-value">{{ c.sinif|upper }}</div>
-        <div class="stat-label">Sinif</div>
+        <div class="stat-label" data-i18n="pass5.sinif">Sinif</div>
     </div>
     <div class="stat-card">
         <div class="stat-value">{{ (c.net_agirlik_kg or 0)|int }} kg</div>
@@ -44,7 +44,7 @@
 <div id="yardWidget" class="card mb-2" style="display:none;">
     <div class="card-header">
         <h2 class="card-title" data-i18n="auto.container_detail.h2.saha_yard_pozisyonu">Saha (Yard) Pozisyonu</h2>
-        <a href="/yard" class="btn btn-sm btn-secondary">Yard sayfasi</a>
+        <a href="/yard" class="btn btn-sm btn-secondary" data-i18n="pass5.yard_sayfasi">Yard sayfasi</a>
     </div>
     <div id="yardWidgetBody" style="padding:0.75rem 1rem;">
         <em class="text-muted">Yukleniyor...</em>
@@ -135,7 +135,7 @@
     </div>
     <table>
         <tr>
-            <td class="text-bold" style="width:180px;">Konteyner No:</td>
+            <td class="text-bold" style="width:180px;" data-i18n="pass5.konteyner_no_2">Konteyner No:</td>
             <td class="text-bold" style="font-family:monospace;">{{ c.konteyner_no }}</td>
             <td class="text-bold" style="width:180px;">ISO Kod:</td>
             <td>{{ c.iso_kod or "—" }}</td>
@@ -143,7 +143,7 @@
         <tr>
             <td class="text-bold">Tip:</td>
             <td>{{ c.tip }}'</td>
-            <td class="text-bold">Sinif:</td>
+            <td class="text-bold" data-i18n="pass5.sinif_2">Sinif:</td>
             <td>{{ c.sinif|upper }}</td>
         </tr>
         <tr>
@@ -178,7 +178,7 @@
         </tr>
         {% if c.imco_class or c.un_no %}
         <tr>
-            <td class="text-bold">IMCO Sinif:</td>
+            <td class="text-bold" data-i18n="pass5.imco_sinif">IMCO Sinif:</td>
             <td>{{ c.imco_class or "—" }}</td>
             <td class="text-bold">UN No:</td>
             <td>{{ c.un_no or "—" }}</td>
@@ -236,7 +236,7 @@
     </div>
     <table>
         <tr>
-            <td class="text-bold" style="width:180px;">Manifesto No:</td>
+            <td class="text-bold" style="width:180px;" data-i18n="pass5.manifesto_no">Manifesto No:</td>
             <td>
                 <a href="/manifests/{{ c.manifesto.id }}" class="text-teal text-bold">
                     {{ c.manifesto.manifesto_no or "—" }}
@@ -244,7 +244,7 @@
             </td>
         </tr>
         <tr>
-            <td class="text-bold">Gemi:</td>
+            <td class="text-bold" data-i18n="pass5.gemi_3">Gemi:</td>
             <td>{{ c.manifesto.gemi_adi or "—" }}</td>
         </tr>
         <tr>
@@ -278,7 +278,7 @@
 {% if c.aciklama %}
 <div class="card mt-2">
     <div class="card-header">
-        <h2 class="card-title">Aciklama</h2>
+        <h2 class="card-title" data-i18n="pass5.aciklama">Aciklama</h2>
     </div>
     <p>{{ c.aciklama }}</p>
 </div>

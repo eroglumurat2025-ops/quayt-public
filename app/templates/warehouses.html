@@ -127,7 +127,7 @@ async function loadWarehouses() {
         const data = await r.json();
         const grid = document.getElementById('wh-grid');
         if (data.length === 0) {
-            grid.innerHTML = '<div class="text-muted" style="grid-column:1/-1; text-align:center; padding:48px;">Henüz kapalı depo yok. Yukarıdan yeni ekleyin.</div>';
+            grid.innerHTML = '<div class="text-muted" style="grid-column:1/-1; text-align:center; padding:48px;" data-i18n="pass5.henuz_kapali_depo_yok_yukaridan_yeni_ekl">Henüz kapalı depo yok. Yukarıdan yeni ekleyin.</div>';
             return;
         }
         const tipEmoji = {genel: '🏭', gumrukle_antrepo: '🏢', sogutma: '❄️', tehlikeli: '☢️', gida: '🥫', dokme_acik: '🌾', dokme_kapali: '📦', silaj: '🌽'};
@@ -149,7 +149,7 @@ async function loadWarehouses() {
                     <div style="background:#e5e7eb; height:6px; border-radius:3px; overflow:hidden;">
                         <div style="height:100%; background:${w.doluluk_pct > 80 ? '#dc2626' : w.doluluk_pct > 50 ? '#f59e0b' : '#10b981'}; width:${Math.min(w.doluluk_pct || 0, 100)}%;"></div>
                     </div>
-                ` : '<div class="text-muted" style="font-size:12px;">Kapasite belirtilmemiş</div>'}
+                ` : '<div class="text-muted" style="font-size:12px;" data-i18n="pass5.kapasite_belirtilmemis">Kapasite belirtilmemiş</div>'}
                 <div style="margin-top:8px; font-size:11px; color:#6b7280;">${w.lokasyon || ''}</div>
             </div>
         `).join('');
@@ -237,7 +237,7 @@ async function loadLots(whId) {
         const lots = await r.json();
         const div = document.getElementById('wh-lots-table');
         if (lots.length === 0) {
-            div.innerHTML = '<div class="text-muted">Henüz lot yok.</div>';
+            div.innerHTML = '<div class="text-muted" data-i18n="pass5.henuz_lot_yok">Henüz lot yok.</div>';
             return;
         }
         div.innerHTML = `

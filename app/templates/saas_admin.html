@@ -97,7 +97,7 @@ async function loadMyPlan() {
         const r = await fetch('/api/saas/my-plan');
         if (!r.ok) {
             document.getElementById('my-plan-content').innerHTML =
-                '<div style="color:#dc2626;">Plan bilgisi alınamadı: ' + r.status + '</div>';
+                '<div style="color:#dc2626;" data-i18n="pass5.plan_bilgisi_alinamadi_r_status">Plan bilgisi alınamadı: ' + r.status + '</div>';
             return;
         }
         const data = await r.json();

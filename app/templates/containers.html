@@ -39,7 +39,7 @@
     </div>
     <div class="form-grid-3 mt-2">
         <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Sinif</label>
+            <label class="form-label" data-i18n="pass5.sinif">Sinif</label>
             <select class="form-select" id="sinifFilter" onchange="doSearch()">
                 <option value="" data-i18n="auto.containers.option.tum_siniflar">Tum Siniflar</option>
                 <option value="gp">GP (Standard)</option>
@@ -152,7 +152,7 @@ function render(data) {
     document.getElementById('bos_count').textContent = bos;
     
     if (data.containers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted" style="padding:3rem;">
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted" style="padding:3rem;" data-i18n-html="auto.containers.td.sonuc_bulunamadi_filtreleri_degistirin_v_v4_html">
             <strong>Sonuc bulunamadi</strong><br>
             <span style="font-size:0.875rem;">Filtreleri degistirin veya aramayi temizleyin.</span>
         </td></tr>`;

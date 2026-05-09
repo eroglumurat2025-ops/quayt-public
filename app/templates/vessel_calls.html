@@ -55,7 +55,7 @@
     </select>
     <select id="fTip" onchange="loadCalls()">
         <option value="" data-i18n="auto.vessel_calls.option.tum_tipler">Tum tipler</option>
-        <option value="container">🟦 Konteyner</option>
+        <option value="container" data-i18n="pass5.konteyner">🟦 Konteyner</option>
         <option value="bulk">🟫 Dokme</option>
         <option value="liquid">🟦 Sivi</option>
         <option value="roro">🟪 RoRo</option>
@@ -82,7 +82,7 @@
         <div style="padding:1rem;">
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Gemi <span style="color:#DC2626;">*</span></label>
+                    <label class="form-label" data-i18n-html="auto.vessel_calls.label.gemi_v4_html">Gemi <span style="color:#DC2626;">*</span></label>
                     <select id="ncVesselId" class="form-select"><option value="" data-i18n="auto.vessel_calls.option.sec">— Sec —</option></select>
                 </div>
                 <div class="form-group">
@@ -138,11 +138,11 @@
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Geldigi Liman</label>
+                    <label class="form-label" data-i18n="pass5.geldigi_liman">Geldigi Liman</label>
                     <input id="ncOrigin" class="form-input" placeholder="TANGER MED">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Hedef Liman</label>
+                    <label class="form-label" data-i18n="pass5.hedef_liman">Hedef Liman</label>
                     <input id="ncDestination" class="form-input" placeholder="MERSIN">
                 </div>
             </div>
@@ -210,7 +210,7 @@ function renderCalls(list) {
         return;
     }
     let html = '<table class="vc-table"><thead><tr>'
-        + '<th>Gemi</th><th data-i18n="auto.vessel_calls.th.sefer_no">Sefer No</th><th data-i18n="auto.vessel_calls.th.tip">Tip</th><th>ETA / ATA</th>'
+        + '<th data-i18n="pass5.gemi">Gemi</th><th data-i18n="auto.vessel_calls.th.sefer_no">Sefer No</th><th data-i18n="auto.vessel_calls.th.tip">Tip</th><th>ETA / ATA</th>'
         + '<th>ETB / ATB</th><th>ETD / ATD</th><th>Durum</th><th>Acente</th>'
         + '</tr></thead><tbody>';
     list.forEach(c => {

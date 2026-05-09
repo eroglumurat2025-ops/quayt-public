@@ -55,10 +55,10 @@
 </div>
 
 <div class="bi-kpi-row" id="biKpis">
-    <div class="bi-kpi"><div class="l">Toplam Tahsilat</div><div class="v" id="kRevTotal">$ —</div><div class="s">son periyod</div></div>
-    <div class="bi-kpi"><div class="l">Günlük Ortalama</div><div class="v" id="kRevAvg">$ —</div><div class="s">tahsilat</div></div>
-    <div class="bi-kpi"><div class="l">Top Müşteri Ciro</div><div class="v" id="kTopRev">$ —</div><div class="s">tüm zaman</div></div>
-    <div class="bi-kpi"><div class="l">Gate Pik Saat</div><div class="v" id="kPeak">—</div><div class="s">son periyod</div></div>
+    <div class="bi-kpi"><div class="l" data-i18n="pass5.toplam_tahsilat">Toplam Tahsilat</div><div class="v" id="kRevTotal">$ —</div><div class="s">son periyod</div></div>
+    <div class="bi-kpi"><div class="l" data-i18n="pass5.gunluk_ortalama">Günlük Ortalama</div><div class="v" id="kRevAvg">$ —</div><div class="s">tahsilat</div></div>
+    <div class="bi-kpi"><div class="l" data-i18n="pass5.top_musteri_ciro">Top Müşteri Ciro</div><div class="v" id="kTopRev">$ —</div><div class="s" data-i18n="pass5.tum_zaman">tüm zaman</div></div>
+    <div class="bi-kpi"><div class="l" data-i18n="pass5.gate_pik_saat">Gate Pik Saat</div><div class="v" id="kPeak">—</div><div class="s">son periyod</div></div>
 </div>
 
 <div class="bi-grid">
@@ -70,7 +70,7 @@
     <div class="bi-card">
         <h3>🚪 Gate Hareket Heatmap</h3>
         <div id="heatmapEl"></div>
-        <div class="bi-meta">Saat × Hafta günü matrisi (toplam hareket)</div>
+        <div class="bi-meta" data-i18n="pass5.saat_hafta_gunu_matrisi_toplam_hareket">Saat × Hafta günü matrisi (toplam hareket)</div>
     </div>
     <div class="bi-card">
         <h3 data-i18n="auto.bi.h3.yard_giris_cks_trendi">📦 Yard Giriş/Çıkış Trendi</h3>
@@ -93,17 +93,17 @@
     <div class="bi-card">
         <h3 data-i18n="auto.bi.h3.vinc_verim_trendi_gmph">⚡ Vinç Verim Trendi (GMpH)</h3>
         <canvas id="chartProductivity" height="160"></canvas>
-        <div class="bi-meta">Sefer başına ortalama Gross Moves per Hour. Trend yüksekse vinç verim iyi.</div>
+        <div class="bi-meta" data-i18n="pass5.sefer_basina_ortalama_gross_moves_per_ho">Sefer başına ortalama Gross Moves per Hour. Trend yüksekse vinç verim iyi.</div>
     </div>
     <div class="bi-card">
         <h3>⏱ Port Stay Trendi</h3>
         <canvas id="chartPortStay" height="160"></canvas>
-        <div class="bi-meta">Gemilerin limanda kalış süresi (saat). Düşük = hızlı operasyon.</div>
+        <div class="bi-meta" data-i18n="pass5.gemilerin_limanda_kalis_suresi_saat_dusu">Gemilerin limanda kalış süresi (saat). Düşük = hızlı operasyon.</div>
     </div>
     <div class="bi-card">
         <h3 data-i18n="auto.bi.h3.hizmet_karsm">🛠 Hizmet Karışımı</h3>
         <canvas id="chartServiceMix" height="160"></canvas>
-        <div class="bi-meta" id="metaServiceMix">Pilot/Tug/Bunker vb. hizmet kalemlerinin payı.</div>
+        <div class="bi-meta" id="metaServiceMix" data-i18n="pass5.pilot_tug_bunker_vb_hizmet_kalemlerinin">Pilot/Tug/Bunker vb. hizmet kalemlerinin payı.</div>
     </div>
     <div class="bi-card">
         <h3 data-i18n="auto.bi.h3.is_emri_ozeti">📋 İş Emri Özeti</h3>
@@ -262,7 +262,7 @@ async function loadProductivityTrend(days) {
         const ctx = document.getElementById('chartProductivity');
         if (!d.labels.length) {
             ctx.parentElement.querySelector('canvas').style.display = 'none';
-            ctx.parentElement.insertAdjacentHTML('beforeend', '<div class="text-muted text-center" style="padding:1rem;">Henüz tamamlanan sefer yok</div>');
+            ctx.parentElement.insertAdjacentHTML('beforeend', '<div class="text-muted text-center" style="padding:1rem;" data-i18n="pass5.henuz_tamamlanan_sefer_yok">Henüz tamamlanan sefer yok</div>');
             return;
         }
         charts.productivity = new Chart(ctx, {

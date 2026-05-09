@@ -80,7 +80,7 @@
         <p class="page-subtitle">Saha doluluk ve blok bazinda durum ozeti</p>
     </div>
     <div class="flex gap-1">
-        <a href="/yard" class="btn btn-secondary">Yard'a don</a>
+        <a href="/yard" class="btn btn-secondary" data-i18n="pass5.yard_a_don">Yard'a don</a>
         <button class="btn btn-primary" onclick="loadReport()">Yenile</button>
     </div>
 </div>
@@ -96,7 +96,7 @@ async function loadReport() {
     try {
         const res = await fetch('/api/yard/report/occupancy');
         if (!res.ok) {
-            root.innerHTML = '<div class="empty-state">Rapor yuklenemedi.</div>';
+            root.innerHTML = '<div class="empty-state" data-i18n="pass5.rapor_yuklenemedi">Rapor yuklenemedi.</div>';
             return;
         }
         const r = await res.json();
@@ -125,7 +125,7 @@ function renderReport(r) {
             <div class="sub">tanimli</div>
         </div>
         <div class="occ-card">
-            <div class="lbl">Toplam Slot</div>
+            <div class="lbl" data-i18n="pass5.toplam_slot">Toplam Slot</div>
             <div class="val">${o.toplam_tanimli_slot}</div>
             <div class="sub">aktif kapasite</div>
         </div>
@@ -169,7 +169,7 @@ function renderReport(r) {
     // Blok bazinda detay
     html += '<div class="card mb-2"><div class="card-header"><h2 class="card-title">Blok Detayi</h2></div>';
     if (r.bloklar.length === 0) {
-        html += '<div class="empty-state">Henuz tanimli blok yok. <a href="/yard">Yard sayfasindan</a> blok olusturun.</div>';
+        html += '<div class="empty-state" data-i18n-html="auto.yard_reports.div.henuz_tanimli_blok_yok_yard_sayfasindan_v4_html">Henuz tanimli blok yok. <a href="/yard">Yard sayfasindan</a> blok olusturun.</div>';
     } else {
         html += '<table style="width:100%;"><thead><tr>'
             + '<th>Kod</th><th>Ad</th><th data-i18n="auto.yard_reports.th.tip">Tip</th>'

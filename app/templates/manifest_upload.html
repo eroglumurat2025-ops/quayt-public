@@ -8,7 +8,7 @@
         <h1 class="page-title" data-i18n="auto.manifest_upload.h1.manifesto_yukle">Manifesto Yukle</h1>
         <p class="page-subtitle">EDIFACT formatinda TXT dosyasi yukleyin</p>
     </div>
-    <a href="/manifests" class="btn btn-secondary">← Manifestolar</a>
+    <a href="/manifests" class="btn btn-secondary" data-i18n="pass5.manifestolar">← Manifestolar</a>
 </div>
 
 <div class="card">
@@ -97,17 +97,17 @@ function showSuccess(data) {
     const body = document.getElementById('resultBody');
     
     body.innerHTML = `
-        <div class="alert alert-success">
+        <div class="alert alert-success" data-i18n-html="auto.manifest_upload.div.basarili_manifesto_yuklendi_ve_parse_edi_v4_html">
             <strong>✅ Basarili!</strong> Manifesto yuklendi ve parse edildi.
         </div>
         <table>
             <tr><td class="text-bold">ID:</td><td>${data.id}</td></tr>
-            <tr><td class="text-bold">Manifesto No:</td><td>${data.manifesto_no || '—'}</td></tr>
-            <tr><td class="text-bold">Gemi:</td><td>${data.gemi_adi || '—'}</td></tr>
+            <tr><td class="text-bold" data-i18n="pass5.manifesto_no">Manifesto No:</td><td>${data.manifesto_no || '—'}</td></tr>
+            <tr><td class="text-bold" data-i18n="pass5.gemi_3">Gemi:</td><td>${data.gemi_adi || '—'}</td></tr>
             <tr><td class="text-bold" data-i18n="auto.acente_fatura.lbl.sefer">Sefer:</td><td>${data.sefer_no || '—'}</td></tr>
             <tr><td class="text-bold">Acente:</td><td>${data.acente || '—'}</td></tr>
             <tr><td class="text-bold">BL Sayisi:</td><td>${data.bl_sayisi}</td></tr>
-            <tr><td class="text-bold">Konteyner Sayisi:</td><td><strong class="text-teal">${data.konteyner_sayisi}</strong></td></tr>
+            <tr><td class="text-bold" data-i18n="pass5.konteyner_sayisi_2">Konteyner Sayisi:</td><td><strong class="text-teal">${data.konteyner_sayisi}</strong></td></tr>
         </table>
         <div class="flex gap-1 mt-2">
             <a href="/manifests/${data.id}" class="btn btn-primary">📋 Detayi Gor</a>

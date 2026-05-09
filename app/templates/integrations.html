@@ -121,7 +121,7 @@ async function loadSample() {
     const r = await fetch('/api/integrations/baplie/sample');
     const text = await r.text();
     document.getElementById('baplieResult').innerHTML = `
-        <div style="font-size:0.78rem; color:var(--slate); margin-bottom:0.4rem;">Örnek Baplie içeriği (5 konteyner):</div>
+        <div style="font-size:0.78rem; color:var(--slate); margin-bottom:0.4rem;" data-i18n="pass5.ornek_baplie_icerigi_5_konteyner">Örnek Baplie içeriği (5 konteyner):</div>
         <pre class="edi-box">${escapeHtml(text)}</pre>
         <button class="btn btn-sm btn-secondary" onclick="importSample(\`${text.replace(/\\/g,'\\\\').replace(/`/g,'\\`')}\`)" style="margin-top:0.4rem;" data-i18n="auto.integrations.btn.bu_icerigi_quayt_a_ice_aktar">Bu içeriği Quayt'a İçe Aktar</button>
     `;

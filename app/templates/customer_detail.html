@@ -20,11 +20,11 @@
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-value">{{ active_tariffs|length }}</div>
-        <div class="stat-label">Aktif Ozel Tarife</div>
+        <div class="stat-label" data-i18n="pass5.aktif_ozel_tarife">Aktif Ozel Tarife</div>
     </div>
     <div class="stat-card" style="border-left-color: var(--warning);">
         <div class="stat-value">{{ cancelled_tariffs|length }}</div>
-        <div class="stat-label">Iptal Edilmis</div>
+        <div class="stat-label" data-i18n="pass5.iptal_edilmis">Iptal Edilmis</div>
     </div>
     <div class="stat-card">
         <div class="stat-value" style="font-size:1rem;">{{ customer.telefon or '-' }}</div>
@@ -39,7 +39,7 @@
 <!-- Customer info card -->
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Musteri Bilgileri</h2>
+        <h2 class="card-title" data-i18n="pass5.musteri_bilgileri">Musteri Bilgileri</h2>
     </div>
     <div style="padding:1rem; display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
         <div>
@@ -75,7 +75,7 @@
                     <th data-i18n="auto.customer_detail.th.hizmet_kodu">Hizmet Kodu</th>
                     <th data-i18n="auto.customer_detail.th.tip">Tip</th>
                     <th class="text-right">Deger</th>
-                    <th>Aciklama</th>
+                    <th data-i18n="pass5.aciklama">Aciklama</th>
                     <th>Olusturma</th>
                     <th>Islem</th>
                 </tr>
@@ -129,7 +129,7 @@
                     <th data-i18n="auto.customer_detail.th.hizmet_kodu_1">Hizmet Kodu</th>
                     <th data-i18n="auto.customer_detail.th.tip">Tip</th>
                     <th class="text-right">Deger</th>
-                    <th>Aciklama</th>
+                    <th data-i18n="pass5.aciklama">Aciklama</th>
                     <th data-i18n="auto.customer_detail.th.iptal_tarihi">Iptal Tarihi</th>
                 </tr>
             </thead>
@@ -159,7 +159,7 @@
         </div>
         <div style="padding:1rem;">
             <div class="form-group">
-                <label>Hizmet</label>
+                <label data-i18n="pass5.hizmet">Hizmet</label>
                 <input type="text" id="newTariffSearch" class="form-input" placeholder="Hızlı ara: kod, ad, kategori..." data-i18n-attr="placeholder:auto.customer_detail.ph.hzl_ara_kod_ad_kategori" style="margin-bottom:0.4rem;" oninput="filterServiceList()">
                 <select class="form-select" id="newTariffHizmet" size="10" style="height:auto; min-height:200px;">
                     <option value="" data-i18n="auto.customer_detail.option.hizmet_sec">-- Hizmet Sec --</option>
@@ -179,7 +179,7 @@
                 <small style="color:var(--text-muted); font-size:0.85rem;" id="newTariffDegerHint">Standart fiyat uzerinden uygulanacak yuzde indirim (orn: 20 = %20 indirim)</small>
             </div>
             <div class="form-group">
-                <label>Aciklama (opsiyonel)</label>
+                <label data-i18n="pass5.aciklama_opsiyonel">Aciklama (opsiyonel)</label>
                 <input type="text" class="form-control" id="newTariffAciklama" placeholder="Sozlesme detayi, gecerlilik notu, vb.">
             </div>
             <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1rem;">

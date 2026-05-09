@@ -78,7 +78,7 @@
 
 <script>
 async function loadRetention() {
-    document.getElementById('retention-result').innerHTML = '<div class="text-muted">Hesaplanıyor...</div>';
+    document.getElementById('retention-result').innerHTML = '<div class="text-muted" data-i18n="pass5.hesaplaniyor">Hesaplanıyor...</div>';
     try {
         const r = await fetch('/api/admin/compliance/retention-report');
         const data = await r.json();
@@ -102,7 +102,7 @@ async function loadRetention() {
             </div>
         `;
     } catch (e) {
-        document.getElementById('retention-result').innerHTML = '<div style="color:#dc2626;">Hata: ' + e.message + '</div>';
+        document.getElementById('retention-result').innerHTML = '<div style="color:#dc2626;" data-i18n="pass5.hata_e_message">Hata: ' + e.message + '</div>';
     }
 }
 

@@ -110,7 +110,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
 </style>
 
 <div class="wb-bar" id="wbBar">
-    <h1>🌊 Quayt Wallboard — Liman Operasyon Panosu</h1>
+    <h1 data-i18n="pass5.quayt_wallboard_liman_operasyon_panosu">🌊 Quayt Wallboard — Liman Operasyon Panosu</h1>
     <div class="live"><span class="wb-dot"></span><span id="wbStatus">Canli</span><span style="margin-left:1rem;" id="wbClock">--:--:--</span></div>
     <div class="wb-actions">
         <button class="wb-btn" id="wbFs">⛶ Tam Ekran</button>
@@ -129,7 +129,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
     <div class="wb-kpi green">
         <div class="label">Bugun Tahsilat</div>
         <div class="value" id="kBugunTahsilat">$ —</div>
-        <div class="sub">Toplam ciro: <span id="kToplamCiro">$ —</span></div>
+        <div class="sub" data-i18n-html="auto.wallboard.div.toplam_ciro_v4_html">Toplam ciro: <span id="kToplamCiro">$ —</span></div>
     </div>
     <div class="wb-kpi amber">
         <div class="label">Gate Bugun</div>
@@ -137,7 +137,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
         <div class="sub">↓ Giris <span id="kGateIn">—</span> · ↑ Cikis <span id="kGateOut">—</span></div>
     </div>
     <div class="wb-kpi violet">
-        <div class="label">Aktif Yanasma</div>
+        <div class="label" data-i18n="pass5.aktif_yanasma">Aktif Yanasma</div>
         <div class="value" id="kBerthAktif">—</div>
         <div class="sub">Bekleyen: <span id="kBerthBekleyen">—</span></div>
     </div>
@@ -148,7 +148,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
     <div class="wb-kpi pink">
         <div class="label" data-i18n="kpi.active_arrival">Aktif GYT</div>
         <div class="value" id="kGyt">—</div>
-        <div class="sub">Yanasma talepleri</div>
+        <div class="sub" data-i18n="pass5.yanasma_talepleri">Yanasma talepleri</div>
     </div>
     <div class="wb-kpi blue">
         <div class="label" data-i18n="kpi.active_cfs">Aktif CFS</div>
@@ -156,32 +156,32 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
         <div class="sub">Stuffing / Stripping</div>
     </div>
     <div class="wb-kpi red">
-        <div class="label">Acik Talep</div>
+        <div class="label" data-i18n="pass5.acik_talep">Acik Talep</div>
         <div class="value" id="kTalep">—</div>
         <div class="sub">Bekleyen tahakkuk: <span id="kPendingInv">—</span></div>
     </div>
     <div class="wb-kpi cyan">
         <div class="label">Sivi Tank Doluluk</div>
         <div class="value" id="kTankPct">—</div>
-        <div class="sub">Aktif tank: <span id="kTankCount">—</span></div>
+        <div class="sub" data-i18n-html="auto.wallboard.div.aktif_tank_v4_html">Aktif tank: <span id="kTankCount">—</span></div>
     </div>
     <div class="wb-kpi blue">
         <div class="label" data-i18n="kpi.open_wo">Açık İş Emri</div>
         <div class="value" id="kAcikWo">—</div>
-        <div class="sub">Onay bekleyen: <span id="kOnayWo">—</span></div>
+        <div class="sub" data-i18n-html="auto.wallboard.div.onay_bekleyen_v4_html">Onay bekleyen: <span id="kOnayWo">—</span></div>
     </div>
 </div>
 
 <!-- İş emri panel — Faz 10f -->
 <div class="wb-panel" style="margin-top:0.75rem;">
-    <div class="wb-panel-title">📋 Açık İş Emirleri <span style="margin-left:auto;color:rgba(255,255,255,0.4);" id="wbWoCount">—</span></div>
+    <div class="wb-panel-title" data-i18n-html="auto.wallboard.div.acik_i_s_emirleri_v4_html">📋 Açık İş Emirleri <span style="margin-left:auto;color:rgba(255,255,255,0.4);" id="wbWoCount">—</span></div>
     <div id="wbWoList" style="max-height:240px; overflow-y:auto;"><div style="padding:0.5rem; color:rgba(255,255,255,0.4);" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Alt iki sutun: Aktif gemiler + Olaylar -->
 <div class="wb-row">
     <div class="wb-panel">
-        <div class="wb-panel-title">⚓ Aktif &amp; Bekleyen Yanasmalar <span style="margin-left:auto;color:rgba(255,255,255,0.4);">(en yakin 10)</span></div>
+        <div class="wb-panel-title" data-i18n-html="auto.wallboard.div.aktif_amp_bekleyen_yanasmalar_en_yakin_1_v4_html">⚓ Aktif &amp; Bekleyen Yanasmalar <span style="margin-left:auto;color:rgba(255,255,255,0.4);">(en yakin 10)</span></div>
         <div id="wbVessels"><div style="padding:1rem;color:rgba(255,255,255,0.4);">Yukleniyor...</div></div>
     </div>
     <div class="wb-panel">
@@ -255,7 +255,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
             $('wbWoCount').textContent = data.total + ' açık';
             const items = data.items || [];
             if (!items.length) {
-                $('wbWoList').innerHTML = '<div style="padding:0.7rem; color:rgba(255,255,255,0.4);">Açık iş emri yok 🎉</div>';
+                $('wbWoList').innerHTML = '<div style="padding:0.7rem; color:rgba(255,255,255,0.4);" data-i18n="pass5.acik_is_emri_yok">Açık iş emri yok 🎉</div>';
                 return;
             }
             const dur = (d) => ({
@@ -276,7 +276,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
         try {
             const list = await (await fetch('/api/dashboard/active-vessels')).json();
             if (!list.length) {
-                $('wbVessels').innerHTML = '<div style="padding:1rem;color:rgba(255,255,255,0.4);">Aktif yanasma yok.</div>';
+                $('wbVessels').innerHTML = '<div style="padding:1rem;color:rgba(255,255,255,0.4);" data-i18n="pass5.aktif_yanasma_yok">Aktif yanasma yok.</div>';
                 return;
             }
             $('wbVessels').innerHTML = list.map(v => {

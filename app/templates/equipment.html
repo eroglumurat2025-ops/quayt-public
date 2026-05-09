@@ -86,7 +86,7 @@
             <option value="cekici" data-i18n="auto.equipment.option.cekici">Çekici</option>
             <option value="vinc" data-i18n="auto.equipment.option.vinc">Vinç</option>
             <option value="kepce" data-i18n="auto.equipment.option.kepce">Kepçe</option>
-            <option value="kantar">Kantar</option>
+            <option value="kantar" data-i18n="pass5.kantar">Kantar</option>
             <option value="diger" data-i18n="auto.equipment.option.diger">Diğer</option>
         </select>
     </label>
@@ -126,7 +126,7 @@
                         <option value="cekici" data-i18n="auto.equipment.option.cekici">Çekici</option>
                         <option value="vinc" data-i18n="auto.equipment.option.vinc">Vinç</option>
                         <option value="kepce" data-i18n="auto.equipment.option.kepce">Kepçe</option>
-                        <option value="kantar">Kantar</option>
+                        <option value="kantar" data-i18n="pass5.kantar">Kantar</option>
                         <option value="diger" data-i18n="auto.equipment.option.diger">Diğer</option>
                     </select>
                 </div>
@@ -187,7 +187,7 @@ async function loadEquipment() {
         }
         const list = await res.json();
         if (!list.length) {
-            root.innerHTML = '<div class="empty-state"><h3>Ekipman yok</h3><p data-i18n="auto.equipment.p.yeni_ekipman_ile_baslayin">"+ Yeni Ekipman" ile başlayın.</p></div>';
+            root.innerHTML = '<div class="empty-state"><h3 data-i18n="pass5.ekipman_yok">Ekipman yok</h3><p data-i18n="auto.equipment.p.yeni_ekipman_ile_baslayin">"+ Yeni Ekipman" ile başlayın.</p></div>';
             return;
         }
         root.innerHTML = list.map(e => {

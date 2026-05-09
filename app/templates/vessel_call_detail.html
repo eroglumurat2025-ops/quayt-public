@@ -50,13 +50,13 @@
 <div id="alertBox" style="padding:0.6rem 1rem; border-radius:6px; margin-bottom:0.75rem; font-size:0.875rem; display:none;"></div>
 
 <div class="vc-tab-bar">
-    <button class="vc-tab active" data-pane="genel">Genel Bilgi</button>
+    <button class="vc-tab active" data-pane="genel" data-i18n="pass5.genel_bilgi">Genel Bilgi</button>
     <button class="vc-tab" data-pane="stowage">📦 Stowage <span id="stowCount"></span></button>
     <button class="vc-tab" data-pane="ops">⚓ Operasyon <span id="opsCount"></span></button>
     <button class="vc-tab" data-pane="events">Olay Akisi <span id="evCount"></span></button>
     <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
-    <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
-    <button class="vc-tab" data-pane="services">🛠 Hizmetler <span id="svcCount"></span></button>
+    <button class="vc-tab" data-pane="manifests" data-i18n-html="auto.vessel_call_detail.button.manifestolar_v4_html">Manifestolar <span id="mfCount"></span></button>
+    <button class="vc-tab" data-pane="services" data-i18n-html="auto.vessel_call_detail.button.hizmetler_v4_html">🛠 Hizmetler <span id="svcCount"></span></button>
     <button class="vc-tab" data-pane="work-orders" data-i18n-html="auto.vessel_call_detail.button.i_s_emirleri_html">📋 İş Emirleri <span id="woCount"></span></button>
     <button class="vc-tab" data-pane="kpi">📊 KPI</button>
     <!-- Sprint 16 Faz V — Tahakkuk + Acente Fatura tab'lari Tarife > Acente Fatura sayfasina tasindi (operasyonel ekranda parasal yok) -->
@@ -342,12 +342,12 @@
         <div style="display:flex; justify-content:space-between; font-size:0.78rem;">
             <div>
                 <div><strong>Stowage Plan</strong> — <span id="phVesselName">—</span></div>
-                <div>Voyage: <span id="phVoyage">—</span> · Sefer No: <span id="phSeferNo">—</span></div>
+                <div data-i18n-html="auto.vessel_call_detail.div.voyage_sefer_no_v4_html">Voyage: <span id="phVoyage">—</span> · Sefer No: <span id="phSeferNo">—</span></div>
                 <div>Plan: <span id="phPlanInfo">—</span></div>
             </div>
             <div style="text-align:right;">
                 <div>Print: <span id="phPrintDate">—</span></div>
-                <div>POD Filter: <span id="phPodFilter">Tumu</span></div>
+                <div data-i18n-html="auto.vessel_call_detail.div.pod_filter_tumu_v4_html">POD Filter: <span id="phPodFilter">Tumu</span></div>
                 <div>Quayt — <em>Intelligence that moves ports</em></div>
             </div>
         </div>
@@ -367,15 +367,15 @@
         <span class="stow-dd" style="position:relative; display:inline-block;">
             <button class="btn btn-secondary btn-sm" onclick="toggleStowDd('plan')" id="stowDdPlanBtn" data-i18n="auto.vessel_call_detail.btn.plan_islemleri">📋 Plan İşlemleri ▾</button>
             <div id="stowDdPlan" class="stow-dd-menu" style="display:none; position:absolute; top:100%; left:0; z-index:50; background:white; border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.12); min-width:240px; padding:0.3rem 0;">
-                <div class="stow-dd-item" onclick="cloneInboundToOutbound(true); toggleStowDd('plan');" title="Inbound grid yapisi kopyalanir, slotlar bos">📋 Boş Klonla (drag-drop için)</div>
+                <div class="stow-dd-item" onclick="cloneInboundToOutbound(true); toggleStowDd('plan');" title="Inbound grid yapisi kopyalanir, slotlar bos" data-i18n="pass5.bos_klonla_drag_drop_icin">📋 Boş Klonla (drag-drop için)</div>
                 <div class="stow-dd-item" onclick="cloneInboundToOutbound(false); toggleStowDd('plan');" title="Inbound'u oldugu gibi outbound'a kopyala">📋 Tam Klonla</div>
-                <div class="stow-dd-item" onclick="openVesselTemplateModal(); toggleStowDd('plan');" title="Geminin gecmis seferlerinden plan yukle">📥 Önceki Seferden Yükle</div>
-                <div class="stow-dd-item" onclick="autoFillGrid(); toggleStowDd('plan');" title="Hold/deck eksik bos slotlari otomatik olustur (drop target icin)" style="color:#0EA5E9;">🔲 Grid Tamamla (hold/deck boş slotları)</div>
+                <div class="stow-dd-item" onclick="openVesselTemplateModal(); toggleStowDd('plan');" title="Geminin gecmis seferlerinden plan yukle" data-i18n="pass5.onceki_seferden_yukle">📥 Önceki Seferden Yükle</div>
+                <div class="stow-dd-item" onclick="autoFillGrid(); toggleStowDd('plan');" title="Hold/deck eksik bos slotlari otomatik olustur (drop target icin)" style="color:#0EA5E9;" data-i18n="pass5.grid_tamamla_hold_deck_bos_slotlari">🔲 Grid Tamamla (hold/deck boş slotları)</div>
                 <hr style="border:0; border-top:1px solid var(--border); margin:0.25rem 0;">
-                <div class="stow-dd-item" onclick="teyitStowagePlan(); toggleStowDd('plan');" style="color:#065F46;">✓ Plan Teyit Et / İptal</div>
-                <div class="stow-dd-item" onclick="bosaltOutboundPlan(); toggleStowDd('plan');" style="color:#991B1B;">🗑 Outbound Boşalt</div>
+                <div class="stow-dd-item" onclick="teyitStowagePlan(); toggleStowDd('plan');" style="color:#065F46;" data-i18n="pass5.plan_teyit_et_i_ptal">✓ Plan Teyit Et / İptal</div>
+                <div class="stow-dd-item" onclick="bosaltOutboundPlan(); toggleStowDd('plan');" style="color:#991B1B;" data-i18n="pass5.outbound_bosalt">🗑 Outbound Boşalt</div>
                 <hr style="border:0; border-top:1px solid var(--border); margin:0.25rem 0;">
-                <div class="stow-dd-item" onclick="resetVesselCallStowage(); toggleStowDd('plan');" style="color:#991B1B; font-weight:600;">⚠ Sefer Plan Reset (HEPSİNİ SİL)</div>
+                <div class="stow-dd-item" onclick="resetVesselCallStowage(); toggleStowDd('plan');" style="color:#991B1B; font-weight:600;" data-i18n="pass5.sefer_plan_reset_hepsi_ni_si_l">⚠ Sefer Plan Reset (HEPSİNİ SİL)</div>
             </div>
         </span>
 
@@ -386,9 +386,9 @@
         <span class="stow-dd" style="position:relative; display:inline-block;">
             <button class="btn btn-secondary btn-sm" onclick="toggleStowDd('exp')" id="stowDdExpBtn">⬇ Export ▾</button>
             <div id="stowDdExp" class="stow-dd-menu" style="display:none; position:absolute; top:100%; left:0; z-index:50; background:white; border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.12); min-width:200px; padding:0.3rem 0;">
-                <div class="stow-dd-item" onclick="exportBaplie(true); toggleStowDd('exp');">⬇ BAPLIE İndir</div>
-                <div class="stow-dd-item" onclick="exportBaplie(false); toggleStowDd('exp');">👁 BAPLIE Önizle</div>
-                <div class="stow-dd-item" onclick="exportCoarri(true); toggleStowDd('exp');">⬇ COARRI İndir</div>
+                <div class="stow-dd-item" onclick="exportBaplie(true); toggleStowDd('exp');" data-i18n="pass5.baplie_i_ndir">⬇ BAPLIE İndir</div>
+                <div class="stow-dd-item" onclick="exportBaplie(false); toggleStowDd('exp');" data-i18n="pass5.baplie_onizle">👁 BAPLIE Önizle</div>
+                <div class="stow-dd-item" onclick="exportCoarri(true); toggleStowDd('exp');" data-i18n="pass5.coarri_i_ndir">⬇ COARRI İndir</div>
                 <div class="stow-dd-item" onclick="prepPrint(); toggleStowDd('exp');" data-i18n="auto.bi.btn.yazdr">🖨 Yazdır</div>
             </div>
         </span>
@@ -397,9 +397,9 @@
         <span class="stow-dd" style="position:relative; display:inline-block;">
             <button class="btn btn-secondary btn-sm" onclick="toggleStowDd('an')" id="stowDdAnBtn">📊 Analiz ▾</button>
             <div id="stowDdAn" class="stow-dd-menu" style="display:none; position:absolute; top:100%; left:0; z-index:50; background:white; border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.12); min-width:220px; padding:0.3rem 0;">
-                <div class="stow-dd-item" onclick="openDischargeSequence(); toggleStowDd('an');">📋 Tahliye Sırası</div>
+                <div class="stow-dd-item" onclick="openDischargeSequence(); toggleStowDd('an');" data-i18n="pass5.tahliye_sirasi">📋 Tahliye Sırası</div>
                 <div class="stow-dd-item" onclick="openStabilityModal(); toggleStowDd('an');">📊 Stabilite</div>
-                <div class="stow-dd-item" onclick="openPlanDiff(); toggleStowDd('an');">🔀 Plan Karşılaştır</div>
+                <div class="stow-dd-item" onclick="openPlanDiff(); toggleStowDd('an');" data-i18n="pass5.plan_karsilastir">🔀 Plan Karşılaştır</div>
                 <div class="stow-dd-item" onclick="openMismatches(); toggleStowDd('an');">⚠ Mismatch</div>
             </div>
         </span>
@@ -419,18 +419,18 @@
             <button class="btn btn-sm btn-secondary" onclick="setStowZoom('lg')" data-zoom="lg" title="Büyük">⬛</button>
         </span>
         <span class="text-muted" id="stowPlanInfo">—</span>
-        <span id="dragHint" style="display:none; font-size:0.78rem; color:#0F766E; padding:0.2rem 0.5rem; background:#CCFBF1; border-radius:6px;">✋ Surukle-bırak aktif — outbound plan</span>
+        <span id="dragHint" style="display:none; font-size:0.78rem; color:#0F766E; padding:0.2rem 0.5rem; background:#CCFBF1; border-radius:6px;" data-i18n="pass5.surukle_birak_aktif_outbound_plan">✋ Surukle-bırak aktif — outbound plan</span>
     </div>
 
     <div id="baplieFilesList" style="margin-bottom:0.85rem; padding:0.6rem 1rem; background:white; border:1px solid var(--border); border-radius:8px; font-size:0.85rem; display:none;">
-        <strong style="display:block; margin-bottom:0.4rem;">📁 Yuklu BAPLIE/COARRI Dosyalari:</strong>
+        <strong style="display:block; margin-bottom:0.4rem;" data-i18n="pass5.yuklu_baplie_coarri_dosyalari">📁 Yuklu BAPLIE/COARRI Dosyalari:</strong>
         <div id="baplieFilesBody">—</div>
     </div>
 
     <div class="stow-summary" id="stowSummary">
-        <span>Toplam: <strong id="sToplam">0</strong></span>
-        <span>Dolu: <strong id="sDolu">0</strong></span>
-        <span>Bos: <strong id="sBos">0</strong></span>
+        <span data-i18n-html="auto.vessel_call_detail.span.toplam_0_v4_html">Toplam: <strong id="sToplam">0</strong></span>
+        <span data-i18n-html="auto.vessel_call_detail.span.dolu_0_v4_html">Dolu: <strong id="sDolu">0</strong></span>
+        <span data-i18n-html="auto.vessel_call_detail.span.bos_0_v4_html">Bos: <strong id="sBos">0</strong></span>
         <span>Bosaltilacak: <strong id="sDisch">0</strong></span>
         <span>Yuklenecek: <strong id="sLoad">0</strong></span>
         <span>DG: <strong id="sDg">0</strong></span>
@@ -470,7 +470,7 @@
                 <h3 style="margin:0;" data-i18n="auto.vessel_call_detail.h3.onceki_seferden_stowage_yukle">📥 Önceki Seferden Stowage Yükle</h3>
                 <button class="btn btn-sm btn-secondary" onclick="document.getElementById('vtMgrModal').style.display='none'">X</button>
             </div>
-            <div style="padding:1rem;" id="vtMgrBody">
+            <div style="padding:1rem;" id="vtMgrBody" data-i18n-html="auto.vessel_call_detail.div.yukleniyor_v4_html">
                 <em>Yükleniyor...</em>
             </div>
         </div>
@@ -537,7 +537,7 @@
     <div id="dgConflictModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.6); z-index:300; padding:1rem;">
         <div class="card" style="max-width:900px; width:100%; max-height:88vh; margin:auto; display:flex; flex-direction:column;">
             <div class="card-header" style="background:#FEE2E2;">
-                <h3 class="card-title" style="color:#991B1B;">🔥 IMDG Segregation Uyumsuzluklari</h3>
+                <h3 class="card-title" style="color:#991B1B;" data-i18n="pass5.imdg_segregation_uyumsuzluklari">🔥 IMDG Segregation Uyumsuzluklari</h3>
                 <button class="btn btn-sm btn-secondary" onclick="closeDgConflicts()">X</button>
             </div>
             <div id="dgConflictBody" style="overflow:auto; padding:1rem; font-size:0.88rem;">—</div>
@@ -576,7 +576,7 @@
             <aside class="bdm-pod-panel" style="background:white; border-left:1px solid var(--border); overflow-y:auto; padding:0.6rem; display:flex; flex-direction:column;">
                 <div style="background:#FEF3C7; padding:0.6rem 0.7rem; border-radius:6px; margin-bottom:0.5rem; border:1px solid #F59E0B;">
                     <strong style="color:#92400E; font-size:0.88rem;" data-i18n-html="auto.vessel_call_detail.strong.yuklenecek_konteynerler_0_html">📋 Yüklenecek Konteynerler <span id="bdmPodCount" style="background:#92400E; color:white; padding:0.05rem 0.4rem; border-radius:8px; font-size:0.7rem;">0</span></strong>
-                    <div style="font-size:0.72rem; color:#9A3412; margin-top:0.2rem;">🖱 Satırı orta gridteki boş slot'a sürükle</div>
+                    <div style="font-size:0.72rem; color:#9A3412; margin-top:0.2rem;" data-i18n="pass5.satiri_orta_gridteki_bos_slot_a_surukle">🖱 Satırı orta gridteki boş slot'a sürükle</div>
                 </div>
                 <div id="bdmPodBody" style="flex:1; overflow-y:auto;"></div>
             </aside>
@@ -584,7 +584,7 @@
     </div>
 
     <div class="stow-legend">
-        <div class="stow-legend-item"><span class="stow-legend-box stow-cell-empty"></span> Bos</div>
+        <div class="stow-legend-item" data-i18n-html="auto.vessel_call_detail.div.bos_v4_html"><span class="stow-legend-box stow-cell-empty"></span> Bos</div>
         <div class="stow-legend-item"><span class="stow-legend-box stow-cell-discharge"></span> Bosaltilacak</div>
         <div class="stow-legend-item"><span class="stow-legend-box stow-cell-load"></span> Yuklenecek</div>
         <div class="stow-legend-item"><span class="stow-legend-box stow-cell-transit"></span> Transit (kalir)</div>
@@ -598,7 +598,7 @@
     <!-- Print-only legend -->
     <div class="stow-print-legend" style="margin-top: 10px; padding-top: 6px; border-top: 1px solid black; font-size: 0.7rem;">
         <strong>Legend:</strong>
-        <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:white; vertical-align:middle;"></span> Bos</span>
+        <span style="margin-left:8px;" data-i18n-html="auto.vessel_call_detail.span.bos_v4_html"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:white; vertical-align:middle;"></span> Bos</span>
         <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#ddd; vertical-align:middle;"></span> Bosaltilacak</span>
         <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#999; vertical-align:middle;"></span> Yuklenecek</span>
         <span style="margin-left:8px;"><span style="display:inline-block; width:12px; height:12px; border:0.5px solid black; background:#bbb; vertical-align:middle;"></span> Transit</span>
@@ -665,7 +665,7 @@
             <div class="card-body">
                 <div id="qlSlotInfo" style="background:#F8FAFC; padding:0.6rem 0.85rem; border-radius:6px; margin-bottom:0.85rem; font-size:0.9rem;">—</div>
                 <div class="form-group">
-                    <label class="form-label">Konteyner No <span style="color:#DC2626;">*</span></label>
+                    <label class="form-label" data-i18n-html="auto.vessel_call_detail.label.konteyner_no_v4_html">Konteyner No <span style="color:#DC2626;">*</span></label>
                     <input id="qlCnInput" class="form-input" style="text-transform:uppercase; font-family:monospace; font-size:1.1rem; padding:0.85rem; min-height:54px;" placeholder="TCLU1234567" autocomplete="off">
                 </div>
                 <button class="btn btn-primary" onclick="qlSave()" id="qlSaveBtn" style="width:100%; padding:0.85rem; min-height:54px; font-size:1.05rem; background:#10B981;">✓ YUKLEME ONAYLA</button>
@@ -735,11 +735,11 @@
             <div class="ops-card" style="margin-bottom:0.85rem;">
                 <h3 style="margin:0 0 0.5rem; font-size:0.95rem;">📊 Productivity KPI</h3>
                 <div class="ops-kpi-row">
-                    <div class="ops-kpi"><div class="ops-kpi-label">Toplam Move</div><div class="ops-kpi-value" id="kpiTotal">0</div></div>
+                    <div class="ops-kpi"><div class="ops-kpi-label" data-i18n="pass5.toplam_move">Toplam Move</div><div class="ops-kpi-value" id="kpiTotal">0</div></div>
                     <div class="ops-kpi"><div class="ops-kpi-label">Discharge</div><div class="ops-kpi-value" id="kpiDisch">0</div></div>
                     <div class="ops-kpi"><div class="ops-kpi-label">Load</div><div class="ops-kpi-value" id="kpiLoad">0</div></div>
                     <div class="ops-kpi"><div class="ops-kpi-label">Restow</div><div class="ops-kpi-value" id="kpiRestow">0</div></div>
-                    <div class="ops-kpi"><div class="ops-kpi-label">Ort. Moves/Saat</div><div class="ops-kpi-value" id="kpiMph">—</div></div>
+                    <div class="ops-kpi"><div class="ops-kpi-label" data-i18n="pass5.ort_moves_saat">Ort. Moves/Saat</div><div class="ops-kpi-value" id="kpiMph">—</div></div>
                 </div>
                 <div id="kpiCranes" style="margin-top:0.7rem; font-size:0.85rem;"></div>
             </div>
@@ -808,7 +808,7 @@
                     <input id="vrTarih" type="date" class="form-input">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Posta <span style="color:#DC2626;">*</span></label>
+                    <label class="form-label" data-i18n-html="auto.vessel_call_detail.label.posta_v4_html">Posta <span style="color:#DC2626;">*</span></label>
                     <select id="vrPosta" class="form-select">
                         <option value="00-08">00-08 (gece)</option>
                         <option value="08-16">08-16 (sabah)</option>
@@ -849,7 +849,7 @@
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">BAPLIE / EDIFACT metni <small style="color:var(--slate);">(yukaridaki dosyadan otomatik dolar veya manuel yapistir)</small></label>
+                <label class="form-label" data-i18n-html="auto.vessel_call_detail.label.baplie_edifact_metni_yukaridaki_dosyadan_v4_html">BAPLIE / EDIFACT metni <small style="color:var(--slate);">(yukaridaki dosyadan otomatik dolar veya manuel yapistir)</small></label>
                 <textarea id="bpText" class="form-input" rows="10" placeholder="UNB+UNOA:1+SENDER+RECEIVER+DATE:TIME+REF'..." style="font-family:monospace; font-size:0.78rem;"></textarea>
             </div>
             <div id="bpResult" style="display:none; padding:0.6rem 0.85rem; border-radius:6px; margin-top:0.6rem; font-size:0.85rem;"></div>
@@ -895,7 +895,7 @@
         <div class="card-body">
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Hizmet Tipi <span style="color:#DC2626;">*</span></label>
+                    <label class="form-label" data-i18n-html="auto.vessel_call_detail.label.hizmet_tipi_v4_html">Hizmet Tipi <span style="color:#DC2626;">*</span></label>
                     <select id="svcTipi" class="form-select" onchange="onServiceTypeChange()">
                         <option value="pilot">🧭 Pilot (kilavuz)</option>
                         <option value="tug">🚤 Tug (romorkor)</option>
@@ -1031,14 +1031,14 @@
     </div>
 
     <div class="card" style="margin-top:1rem;">
-        <div class="card-header"><h4 style="margin:0;">📅 Vardiya Bazli</h4></div>
+        <div class="card-header"><h4 style="margin:0;" data-i18n="pass5.vardiya_bazli">📅 Vardiya Bazli</h4></div>
         <div class="card-body" style="padding:0;">
             <div id="kpiVardiya" style="overflow-x:auto;">—</div>
         </div>
     </div>
 
     <div class="card" style="margin-top:1rem;">
-        <div class="card-header"><h4 style="margin:0;">⚠ SLA Gostergeleri</h4></div>
+        <div class="card-header"><h4 style="margin:0;" data-i18n="pass5.sla_gostergeleri">⚠ SLA Gostergeleri</h4></div>
         <div class="card-body" id="kpiSla">—</div>
     </div>
 
@@ -1082,11 +1082,11 @@
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>Hizmet</th>
+                            <th data-i18n="pass5.hizmet">Hizmet</th>
                             <th>Kapsam</th>
                             <th>Miktar</th>
                             <th data-i18n="auto.vessel_call_detail.th.birim_fiyat_usd">Birim Fiyat (USD)</th>
-                            <th>Tutar (USD)</th>
+                            <th data-i18n="pass5.tutar_usd">Tutar (USD)</th>
                             <th>Kaynak</th>
                             <th></th>
                         </tr>
@@ -1128,7 +1128,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Aciklama</label>
+                    <label class="form-label" data-i18n="pass5.aciklama">Aciklama</label>
                     <textarea id="tahkAciklama" class="form-input" rows="2"></textarea>
                 </div>
                 <div style="padding:0.6rem; background:#FEF3C7; border-radius:6px; font-size:0.85rem; color:#92400E;">
@@ -1170,7 +1170,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Aciklama</label>
+                    <label class="form-label" data-i18n="pass5.aciklama">Aciklama</label>
                     <textarea id="manItemAciklama" class="form-input" rows="2"></textarea>
                 </div>
             </div>
@@ -1781,7 +1781,7 @@ function build3DScene() {
     Object.values(_stowageData.bays).forEach(arr => arr.forEach(s => allSlots.push(s)));
 
     if (!allSlots.length) {
-        wrap.innerHTML = '<div style="color:white; padding:2rem; text-align:center;">Slot bulunamadı.</div>';
+        wrap.innerHTML = '<div style="color:white; padding:2rem; text-align:center;" data-i18n="pass5.slot_bulunamadi">Slot bulunamadı.</div>';
         return;
     }
 
@@ -2003,7 +2003,7 @@ function renderShipSilhouette(bayKeys, baysObj) {
     if (!bayKeys || !bayKeys.length) return '';
     // SPARCS-vari iki kademeli: ust sira bay numaralari, alt sira gemi siluet barlari
     let html = `<div style="background:linear-gradient(180deg,#0F172A 0%,#1E293B 100%); padding:0.5rem 0.7rem 0.7rem; border-radius:8px; margin-bottom:0.7rem; overflow-x:auto;">
-        <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.4rem;">
+        <div style="display:flex; align-items:center; gap:0.4rem; margin-bottom:0.4rem;" data-i18n-html="auto.vessel_call_detail.div.gemi_profili_bay_sirasiyla_pruva_yon_v4_html">
             <span style="color:#94A3B8; font-size:0.72rem;">🚢 Gemi Profili (bay sirasiyla — pruva yon)</span>
         </div>
         <!-- Ust: bay numara seridi -->
@@ -2039,7 +2039,7 @@ function renderShipSilhouette(bayKeys, baysObj) {
     });
     html += `</div>
         <!-- Alt: pruva/kic isaretleyiciler -->
-        <div style="display:flex; justify-content:space-between; padding:2px 12px 0; font-size:0.62rem; color:#64748B;">
+        <div style="display:flex; justify-content:space-between; padding:2px 12px 0; font-size:0.62rem; color:#64748B;" data-i18n-html="auto.vessel_call_detail.div.kicpruva_v4_html">
             <span>← KIÇ</span><span>PRUVA →</span>
         </div>
     </div>`;
@@ -2367,7 +2367,7 @@ function renderBayDetailContent(bay) {
     let html = '';
     let lastWasDeck = null;
     // Row header (yön: iskele <- 0 -> sancak)
-    html += '<div style="display:flex; justify-content:space-between; padding:4px 36px 8px; font-size:0.7rem; color:var(--slate); font-style:italic;">';
+    html += '<div style="display:flex; justify-content:space-between; padding:4px 36px 8px; font-size:0.7rem; color:var(--slate); font-style:italic;" data-i18n-html="auto.vessel_call_detail.div.html_i_skele_port_0sancak_stbd_v4_html">';
     html += '<span>← İSKELE (Port)</span><span>0</span><span>SANCAK (Stbd) →</span></div>';
 
     tiers.forEach(tier => {
@@ -2469,11 +2469,11 @@ async function loadBaplieFiles() {
 async function loadBdmPodPanel() {
     const body = document.getElementById('bdmPodBody');
     if (!body) return;
-    body.innerHTML = '<div style="padding:1rem; text-align:center; color:#94A3B8;"><em>Yükleniyor...</em></div>';
+    body.innerHTML = '<div style="padding:1rem; text-align:center; color:#94A3B8;" data-i18n-html="auto.vessel_call_detail.div.yukleniyor_v4_html_2"><em>Yükleniyor...</em></div>';
     try {
         const r = await fetch(`/api/vessel-calls/${callId}/load-list?durum=bekliyor&_=${Date.now()}`, {cache:'no-store'});
         if (!r.ok) {
-            body.innerHTML = '<div style="padding:1rem; color:#94A3B8;">Liste yüklenemedi.</div>';
+            body.innerHTML = '<div style="padding:1rem; color:#94A3B8;" data-i18n="pass5.liste_yuklenemedi">Liste yüklenemedi.</div>';
             return;
         }
         const d = await r.json();
@@ -2505,7 +2505,7 @@ function renderBdmPodPanel(items) {
 
     let html = '';
     if (window._dragEnabled) {
-        html += '<div style="font-size:0.74rem; color:#0EA5E9; margin-bottom:0.4rem;">🖱 Bir satırı bos slot\'a sürükle</div>';
+        html += '<div style="font-size:0.74rem; color:#0EA5E9; margin-bottom:0.4rem;" data-i18n="pass5.bir_satiri_bos_slot_a_surukle">🖱 Bir satırı bos slot\'a sürükle</div>';
     } else {
         html += '<div style="font-size:0.74rem; color:#92400E; margin-bottom:0.4rem;">⚠ Drag-drop sadece OUTBOUND aktifken</div>';
     }
@@ -2582,7 +2582,7 @@ function renderStowage(data) {
     }
     const p = data.plan;
     const teyitBadge = p.teyit_edildi
-        ? ' · <span style="color:#065F46; font-weight:600;">✓ TEYİT EDİLDİ</span>'
+        ? ' · <span style="color:#065F46; font-weight:600;" data-i18n="pass5.teyi_t_edi_ldi">✓ TEYİT EDİLDİ</span>'
         : '';
     document.getElementById('stowPlanInfo').innerHTML =
         `Plan #${p.id} · v${p.surum} · ${p.yon} · ${fmtDt(p.created_at)}${teyitBadge}`;
@@ -2820,7 +2820,7 @@ function closeStabilityModal() { document.getElementById('stabilityModal').style
 function renderStabilityModal(d) {
     const body = document.getElementById('stabilityBody');
     if (!d.containerCount) {
-        body.innerHTML = '<div class="text-muted" style="text-align:center; padding:1rem;">Konteyner yok.</div>';
+        body.innerHTML = '<div class="text-muted" style="text-align:center; padding:1rem;" data-i18n="pass5.konteyner_yok">Konteyner yok.</div>';
         return;
     }
 
@@ -2849,7 +2849,7 @@ function renderStabilityModal(d) {
     body.innerHTML = `
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.85rem; margin-bottom:1rem;">
             <div style="background:#F8FAFC; padding:0.85rem; border-radius:8px; border-left:4px solid #00A0A4;">
-                <div style="font-size:0.78rem; color:var(--slate); text-transform:uppercase;">Toplam Yuk</div>
+                <div style="font-size:0.78rem; color:var(--slate); text-transform:uppercase;" data-i18n="pass5.toplam_yuk">Toplam Yuk</div>
                 <div style="font-size:1.7rem; font-weight:700; color:var(--ocean);">${Math.round(d.totalWeight/1000).toLocaleString('tr-TR')} <span style="font-size:0.95rem; color:var(--slate);">ton</span></div>
                 <div style="font-size:0.78rem; color:var(--slate); margin-top:0.2rem;">${d.containerCount} konteyner${d.dgCount ? ' · ⚠ '+d.dgCount+' DG' : ''}${d.reeferCount ? ' · ❄ '+d.reeferCount : ''}</div>
             </div>
@@ -2967,7 +2967,7 @@ function renderDischargeSequence() {
     </div>`;
     html += '<table style="width:100%; border-collapse:collapse; font-size:0.86rem;">';
     html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border); position:sticky; top:0;">
-        <th style="padding:0.5rem; text-align:center; width:60px;">Sira</th>
+        <th style="padding:0.5rem; text-align:center; width:60px;" data-i18n="pass5.sira">Sira</th>
         <th style="padding:0.5rem; text-align:left;">Slot</th>
         <th style="padding:0.5rem; text-align:left;" data-i18n="wo.col_container">Konteyner</th>
         <th style="padding:0.5rem; text-align:left;" data-i18n="auto.vessel_call_detail.th.tip">Tip</th>
@@ -3042,7 +3042,7 @@ function populatePodFilter(data) {
     try { saved = localStorage.getItem('quayt_pod_filter') || ''; } catch (e) {}
     const current = sel.value || saved;
     const sortedPods = [...pods].sort();
-    sel.innerHTML = '<option value="">📍 POD: Tumu</option>' +
+    sel.innerHTML = '<option value="" data-i18n="pass5.pod_tumu">📍 POD: Tumu</option>' +
         sortedPods.map(p => {
             const count = countSlotsForPod(data, p);
             return `<option value="${p}">${escapeHtml(p)} (${count})</option>`;
@@ -3126,7 +3126,7 @@ async function openSlot(slotId) {
                 <div class="vc-info-item"><div class="vc-info-label">Bay/Row/Tier</div><div class="vc-info-value">${s.bay} / ${s.row} / ${s.tier}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label" data-i18n="wo.col_container">Konteyner</div><div class="vc-info-value">${escapeHtml(s.konteyner_no || '— BOS —')}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">ISO Tip</div><div class="vc-info-value">${escapeHtml(s.iso_tip || '—')} ${s.boy_ft ? '('+s.boy_ft+"')" : ''}</div></div>
-                <div class="vc-info-item"><div class="vc-info-label">Operator</div><div class="vc-info-value">${escapeHtml(s.operator_kod || '—')}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label" data-i18n="pass5.operator">Operator</div><div class="vc-info-value">${escapeHtml(s.operator_kod || '—')}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">POL → POD</div><div class="vc-info-value">${escapeHtml(s.pol || '—')} → ${escapeHtml(s.pod || '—')}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">Agirlik</div><div class="vc-info-value">${s.weight_kg ? s.weight_kg.toFixed(0) + ' kg' : '—'}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">Durum</div><div class="vc-info-value">${SLOT_DURUM_LBL[s.durum] || s.durum} · yon=${s.yon || '—'}</div></div>
@@ -3151,7 +3151,7 @@ async function openSlot(slotId) {
                     } else if (s.durum === 'discharged') {
                         html += `<div style="padding:0.6rem; background:#D1FAE5; color:#065F46; border-radius:6px; text-align:center; font-weight:600;">✓ Bu konteyner tahliye edildi</div>`;
                     } else {
-                        html += `<div style="padding:0.6rem; background:#F3F4F6; color:#6B7280; border-radius:6px; text-align:center;">Bos slot — inbound'da islem yok</div>`;
+                        html += `<div style="padding:0.6rem; background:#F3F4F6; color:#6B7280; border-radius:6px; text-align:center;" data-i18n="pass5.bos_slot_inbound_da_islem_yok">Bos slot — inbound'da islem yok</div>`;
                     }
                 } else {
                     // OUTBOUND = YUKLEME PLANI
@@ -3164,7 +3164,7 @@ async function openSlot(slotId) {
                         // Bos slot — gercek yukleme operasyonu (puantor)
                         html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#10B981;" data-i18n="auto.vessel_call_detail.h4.yukleme_operasyonu">📥 Yükleme Operasyonu</h4>
                             <button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})' data-i18n-html="auto.vessel_call_detail.button.yuklekonteyner_barkod_oku_manuel_ata_html">📥 YÜKLE<br><small style="font-weight:400; opacity:0.9;">konteyner barkod oku / manuel ata</small></button>
-                            <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Veya yan listedeki yüklenecek konteyneri bu slota sürükle.</div>`;
+                            <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);" data-i18n="pass5.veya_yan_listedeki_yuklenecek_konteyneri">Veya yan listedeki yüklenecek konteyneri bu slota sürükle.</div>`;
                     }
                 }
                 html += `</div>`;
@@ -3306,13 +3306,13 @@ async function openVesselTemplateModal() {
         }
     } catch {}
     if (!vesselId) {
-        body.innerHTML = '<div style="color:#DC2626;">Vessel ID alınamadı.</div>';
+        body.innerHTML = '<div style="color:#DC2626;" data-i18n="pass5.vessel_id_alinamadi">Vessel ID alınamadı.</div>';
         return;
     }
     // Vessel'ın geçmiş seferlerinden template'leri çek
     const r2 = await fetch(`/api/vessels/${vesselId}/stowage-templates`);
     if (!r2.ok) {
-        body.innerHTML = '<div style="color:#DC2626;">Template listesi alınamadı.</div>';
+        body.innerHTML = '<div style="color:#DC2626;" data-i18n="pass5.template_listesi_alinamadi">Template listesi alınamadı.</div>';
         return;
     }
     const templates = await r2.json();
@@ -3472,7 +3472,7 @@ async function loadMoves() {
             return;
         }
         document.getElementById('moveList').innerHTML =
-            '<table class="ops-table"><thead><tr><th>Zaman</th><th>Hareket</th><th data-i18n="wo.col_container">Konteyner</th><th>Slot</th><th>Sure</th></tr></thead><tbody>' +
+            '<table class="ops-table"><thead><tr><th>Zaman</th><th>Hareket</th><th data-i18n="wo.col_container">Konteyner</th><th>Slot</th><th data-i18n="pass5.sure">Sure</th></tr></thead><tbody>' +
             list.map(m => `<tr>
                 <td class="text-muted" style="font-family:monospace; font-size:0.78rem;">${fmtDt(m.timestamp)}</td>
                 <td>${m.hareket}</td>
@@ -3957,7 +3957,7 @@ async function loadMismatches() {
         html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
             <th style="padding:0.5rem; text-align:left;">Slot</th>
             <th style="padding:0.5rem; text-align:left;">BAPLIE'deki</th>
-            <th style="padding:0.5rem; text-align:left;">Operator Girdi</th>
+            <th style="padding:0.5rem; text-align:left;" data-i18n="pass5.operator_girdi">Operator Girdi</th>
             <th style="padding:0.5rem; text-align:left;">Hareket</th>
             <th style="padding:0.5rem; text-align:left;">Zaman</th>
             <th style="padding:0.5rem; text-align:left;">Not</th>
@@ -4856,7 +4856,7 @@ function renderTahkDetay(calc) {
         </div>
         <div style="overflow-x:auto;">
             <table class="table table-sm">
-                <thead><tr><th>#</th><th>Hizmet</th><th>Kapsam</th><th class="text-right">Mkt</th><th class="text-right">B.Fiyat</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th>Kaynak</th><th></th></tr></thead>
+                <thead><tr><th>#</th><th data-i18n="pass5.hizmet">Hizmet</th><th>Kapsam</th><th class="text-right">Mkt</th><th class="text-right">B.Fiyat</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th>Kaynak</th><th></th></tr></thead>
                 <tbody>${rows || '<tr><td colspan="8" class="text-muted text-center">Kalem yok</td></tr>'}</tbody>
             </table>
         </div>
@@ -5084,7 +5084,7 @@ function renderKpi() {
             <table class="table table-sm" style="margin:0; font-size:0.85rem;">
                 <thead><tr>
                     <th>Vinc</th><th>Basla</th><th>Bitis</th>
-                    <th class="text-right">Sure (saat)</th>
+                    <th class="text-right" data-i18n="pass5.sure_saat">Sure (saat)</th>
                     <th class="text-right">Hareket</th>
                     <th class="text-right">MpH</th>
                     <th class="text-right">Ort. saniye</th>
@@ -5116,7 +5116,7 @@ function renderKpi() {
         document.getElementById('kpiVardiya').innerHTML = `
             <table class="table table-sm" style="margin:0;">
                 <thead><tr>
-                    <th>Vardiya</th>
+                    <th data-i18n="pass5.vardiya">Vardiya</th>
                     <th class="text-right" data-i18n="auto.vessel_call_detail.th.toplam">Toplam</th>
                     <th class="text-right">Discharge</th>
                     <th class="text-right">Load</th>
@@ -5200,7 +5200,7 @@ async function loadVcWoList() {
             onaylandi:'📜 Onaylı', faturali:'💰 Faturalı', iptal:'⊘ İptal'
         }[d] || d);
         if (!arr.length) {
-            document.getElementById('vcWoList').innerHTML = '<div class="text-muted text-center" style="padding:1.5rem;">Bu sefere bağlı iş emri yok.</div>';
+            document.getElementById('vcWoList').innerHTML = '<div class="text-muted text-center" style="padding:1.5rem;" data-i18n="pass5.bu_sefere_bagli_is_emri_yok">Bu sefere bağlı iş emri yok.</div>';
             return;
         }
         document.getElementById('vcWoList').innerHTML = `<table class="table table-sm" style="margin:0;">
@@ -5239,7 +5239,7 @@ function renderAcenteFat(d) {
     const el = document.getElementById('acenteFatList');
     const acs = d.acenteler || [];
     if (!acs.length) {
-        el.innerHTML = `<div class="text-muted text-center" style="padding:2rem;">
+        el.innerHTML = `<div class="text-muted text-center" style="padding:2rem;" data-i18n="pass5.bu_sefere_bagli_taslak_tahakkuk_yok_cfs">
             Bu sefere bağlı taslak tahakkuk yok. CFS tamamlandığında otomatik oluşur.
         </div>`;
         return;

@@ -58,17 +58,17 @@ code.aa-path { font-family:monospace; background:#F1F5F9; padding:0.15rem 0.4rem
 
 <!-- Stats -->
 <div class="aa-stats">
-    <div class="aa-stat"><div class="l">Toplam Anonim Ziyaret</div><div class="v" id="aaTotal">—</div></div>
-    <div class="aa-stat"><div class="l">Farklı Path</div><div class="v" id="aaDistinct">—</div></div>
-    <div class="aa-stat"><div class="l">🔴 Şüpheli Path</div><div class="v" id="aaDanger" style="color:#DC2626;">—</div></div>
-    <div class="aa-stat"><div class="l">İlk Ziyaret</div><div class="v" id="aaFirst" style="font-size:0.95rem;">—</div></div>
+    <div class="aa-stat"><div class="l" data-i18n="pass5.toplam_anonim_ziyaret">Toplam Anonim Ziyaret</div><div class="v" id="aaTotal">—</div></div>
+    <div class="aa-stat"><div class="l" data-i18n="pass5.farkli_path">Farklı Path</div><div class="v" id="aaDistinct">—</div></div>
+    <div class="aa-stat"><div class="l" data-i18n="pass5.supheli_path">🔴 Şüpheli Path</div><div class="v" id="aaDanger" style="color:#DC2626;">—</div></div>
+    <div class="aa-stat"><div class="l" data-i18n="pass5.i_lk_ziyaret">İlk Ziyaret</div><div class="v" id="aaFirst" style="font-size:0.95rem;">—</div></div>
 </div>
 
 <!-- Path detay -->
 <div class="aa-card">
     <h3 data-i18n="auto.admin_anonim_aktivite.h3.anonim_ziyaret_edilen_path_ler_son_30_gu">📋 Anonim Ziyaret Edilen Path'ler (son 30 gün)</h3>
     <div id="aaTableBody">
-        <div class="aa-empty">⏳ Yükleniyor...</div>
+        <div class="aa-empty" data-i18n="pass5.yukleniyor_2">⏳ Yükleniyor...</div>
     </div>
 </div>
 
@@ -144,7 +144,7 @@ async function load() {
         const r = await fetch('/api/usage/path-detay?days=30');
         if (!r.ok) {
             document.getElementById('aaTableBody').innerHTML =
-                '<div class="aa-empty" style="color:#DC2626;">Hata: HTTP '+r.status+'</div>';
+                '<div class="aa-empty" style="color:#DC2626;" data-i18n="pass5.hata_http_r_status">Hata: HTTP '+r.status+'</div>';
             return;
         }
         const d = await r.json();
@@ -198,7 +198,7 @@ async function load() {
         }
     } catch (e) {
         document.getElementById('aaTableBody').innerHTML =
-            '<div class="aa-empty" style="color:#DC2626;">Hata: '+escapeHtml(e.message)+'</div>';
+            '<div class="aa-empty" style="color:#DC2626;" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 

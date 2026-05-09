@@ -103,7 +103,7 @@
             <option value="" data-i18n="auto.admin_users.option.tum_roller">Tum roller</option>
             <option value="admin">Admin</option>
             <option value="ust_yonetici">Ust Yonetici</option>
-            <option value="operator">Operator</option>
+            <option value="operator" data-i18n="pass5.operator">Operator</option>
             <option value="muhasebe">Muhasebe</option>
             <option value="veznedar">Veznedar</option>
             <option value="musteri">Musteri</option>
@@ -114,7 +114,7 @@
             <option value="0" data-i18n="auto.admin_users.option.sadece_pasif">Sadece Pasif</option>
         </select>
     </div>
-    <div style="font-size:0.85rem; color:var(--slate);" id="statsLabel">— kullanici</div>
+    <div style="font-size:0.85rem; color:var(--slate);" id="statsLabel" data-i18n="pass5.kullanici">— kullanici</div>
 </div>
 
 <div class="card">
@@ -169,7 +169,7 @@
             <div class="form-group">
                 <label data-i18n="auto.admin_users.lbl.rol">Rol *</label>
                 <select id="f_rol" required onchange="onRolChange()">
-                    <option value="operator">Operator (saha + ofis)</option>
+                    <option value="operator" data-i18n="pass5.operator_saha_ofis">Operator (saha + ofis)</option>
                     <option value="admin" data-i18n="auto.admin_users.option.admin_sistem_yoneticisi">Admin (sistem yöneticisi)</option>
                     <option value="ust_yonetici" data-i18n="auto.admin_users.option.ust_yonetici_dashboard_wallboard_bi">Üst Yönetici (Dashboard/Wallboard/BI)</option>
                     <option value="muhasebe">Muhasebe (mali raporlar)</option>
@@ -212,11 +212,11 @@
                 <input id="f_aktif" type="checkbox" checked>
                 <span data-i18n="auto.equipment.option.aktif">Aktif</span>
             </label>
-            <span style="font-size:0.8rem; color:var(--slate);">Pasif kullanicinin token'i hemen gecersizlesir.</span>
+            <span style="font-size:0.8rem; color:var(--slate);" data-i18n="pass5.pasif_kullanicinin_token_i_hemen_gecersi">Pasif kullanicinin token'i hemen gecersizlesir.</span>
         </div>
 
         <div class="au-perms">
-            <div class="au-perms-title">📋 Menu Erisimleri</div>
+            <div class="au-perms-title" data-i18n="pass5.menu_erisimleri">📋 Menu Erisimleri</div>
             <div class="au-perms-hint">
                 Kullanicinin sidebar'da gorebilecegi menuleri secin. <strong>Hicbiri secilmezse</strong> sadece varsayilan yapi (admin her sey, diger roller icin hicbir sey) uygulanir.
             </div>
@@ -500,8 +500,8 @@ function onCustomerChange() {
     const tip = opt.dataset.tip || '1_sahis';
     const labels = {
         'acente':  '<span style="background:#FEF3C7; color:#92400E; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">🏢 Acente</span> → Stuffing/Stripping ile BL detaylı talep, canlı operasyon görür',
-        '1_sahis': '<span style="background:#F1F5F9; color:#64748B; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">👤 1. Şahıs</span> → Standart müşteri, ödeme süresi yok',
-        '3_sahis': '<span style="background:#E0E7FF; color:#3730A3; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;">👥 3. Şahıs</span> → Talep ertesi gün için, talep günü 23:59\'a kadar ödeme zorunlu',
+        '1_sahis': '<span style="background:#F1F5F9; color:#64748B; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;" data-i18n="pass5.1_sahis">👤 1. Şahıs</span> → Standart müşteri, ödeme süresi yok',
+        '3_sahis': '<span style="background:#E0E7FF; color:#3730A3; padding:0.2rem 0.55rem; border-radius:4px; font-size:0.78rem; font-weight:600;" data-i18n="pass5.3_sahis">👥 3. Şahıs</span> → Talep ertesi gün için, talep günü 23:59\'a kadar ödeme zorunlu',
     };
     badge.innerHTML = labels[tip] || labels['1_sahis'];
     badge.style.display = 'block';

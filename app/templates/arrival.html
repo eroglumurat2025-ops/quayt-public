@@ -68,7 +68,7 @@
 </div>
 
 <div class="card">
-    <div id="listBody"><em class="text-muted">Yükleniyor...</em></div>
+    <div id="listBody" data-i18n-html="auto.arrival.div.yukleniyor_v4_html"><em class="text-muted">Yükleniyor...</em></div>
 </div>
 
 <!-- Yeni / Detay Modal -->
@@ -103,7 +103,7 @@ async function loadList() {
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th data-i18n="auto.arrival.th.talep_no">Talep No</th><th>Gemi</th><th>Servis</th>'
+            + '<th data-i18n="auto.arrival.th.talep_no">Talep No</th><th data-i18n="pass5.gemi">Gemi</th><th>Servis</th>'
             + '<th>Acente</th><th>ETA</th>'
             + '<th>Durum</th><th>Berth</th><th data-i18n="auto.arrival.th.talep_tarihi">Talep Tarihi</th>'
             + '</tr></thead><tbody>';

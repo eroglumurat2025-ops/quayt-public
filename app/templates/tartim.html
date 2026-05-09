@@ -100,7 +100,7 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Kantar / VGM Belgeleri</h1>
+        <h1 class="page-title" data-i18n="pass5.kantar_vgm_belgeleri">Kantar / VGM Belgeleri</h1>
         <p class="page-subtitle" data-i18n="auto.tartim.p.konteyner_dogrulanmis_brut_agirlik_vgm_t">Konteyner Doğrulanmış Brüt Ağırlık (VGM) tartım kayıtları — T.C. DGM standardı.</p>
     </div>
     <div class="flex gap-1">
@@ -154,10 +154,10 @@
 <div id="ticketModal" class="k-modal-bg">
     <div class="k-modal">
         <h2 data-i18n="auto.tartim.h2.yeni_vgm_tartm_kayd">Yeni VGM Tartım Kaydı</h2>
-        <div class="k-modal-sub">Tüm zorunlu alanları doldurun. Belge no otomatik üretilir.</div>
+        <div class="k-modal-sub" data-i18n="pass5.tum_zorunlu_alanlari_doldurun_belge_no_o">Tüm zorunlu alanları doldurun. Belge no otomatik üretilir.</div>
 
         <div class="k-form-section" style="border-top:none; padding-top:0; margin-top:0;">
-            <h3>📋 Kantar Bilgisi</h3>
+            <h3 data-i18n="pass5.kantar_bilgisi">📋 Kantar Bilgisi</h3>
             <div class="k-form-row full">
                 <div class="k-field">
                     <label data-i18n-html="auto.tartim.label.kantar_firmasi_html">Kantar Firması <span class="req">*</span></label>
@@ -171,7 +171,7 @@
             <h3 data-i18n="auto.tartim.h3.konteyner_bilgisi">📦 Konteyner Bilgisi</h3>
             <div class="k-form-row three">
                 <div class="k-field">
-                    <label>Konteyner No <span class="req">*</span></label>
+                    <label data-i18n-html="auto.tartim.label.konteyner_no_v4_html">Konteyner No <span class="req">*</span></label>
                     <input id="t_konteyner_no" class="konteyner" type="text" placeholder="DFSU1379130" maxlength="20">
                 </div>
                 <div class="k-field">
@@ -264,7 +264,7 @@
 <div id="firmsModal" class="k-modal-bg">
     <div class="k-modal" style="max-width:720px;">
         <h2 data-i18n="auto.tartim.h2.kantar_firmalar">Kantar Firmaları</h2>
-        <div class="k-modal-sub">Tartımda seçeceğiniz kantar firmalarını burada tanımlayın.</div>
+        <div class="k-modal-sub" data-i18n="pass5.tartimda_sececeginiz_kantar_firmalarini">Tartımda seçeceğiniz kantar firmalarını burada tanımlayın.</div>
 
         <div id="firmsList" style="margin-bottom:1rem;"></div>
 
@@ -276,7 +276,7 @@
                     <input id="f_vergi_no" type="text" maxlength="20">
                 </div>
                 <div class="k-field">
-                    <label>Kantar No <span class="req">*</span></label>
+                    <label data-i18n-html="auto.tartim.label.kantar_no_v4_html">Kantar No <span class="req">*</span></label>
                     <input id="f_kantar_no" type="text" maxlength="20" placeholder="Örn: 1625" data-i18n-attr="placeholder:auto.tartim.ph.orn_1625">
                 </div>
             </div>
@@ -372,7 +372,7 @@ async function loadTickets() {
         renderStats();
     } catch (e) {
         document.getElementById('ticketsTbody').innerHTML =
-            '<tr><td colspan="9" style="padding:2rem; text-align:center; color:#DC2626;">Hata: '+escapeHtml(e.message)+'</td></tr>';
+            '<tr><td colspan="9" style="padding:2rem; text-align:center; color:#DC2626;" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</td></tr>';
     }
 }
 
@@ -382,10 +382,10 @@ function renderStats() {
     const iptal = TICKETS.filter(t => t.durum === 'iptal').length;
     const totalKg = TICKETS.filter(t => t.durum === 'kesin').reduce((s,t) => s + (t.dogrulanmis_brut_kg||0), 0);
     document.getElementById('statsBox').innerHTML = `
-        <div class="k-stat"><div class="v">${total}</div><div class="l">Toplam Tartım</div></div>
+        <div class="k-stat"><div class="v">${total}</div><div class="l" data-i18n="pass5.toplam_tartim">Toplam Tartım</div></div>
         <div class="k-stat"><div class="v">${kesin}</div><div class="l">Kesin</div></div>
         <div class="k-stat"><div class="v">${iptal}</div><div class="l" data-i18n="common.cancel">İptal</div></div>
-        <div class="k-stat"><div class="v">${(totalKg/1000).toFixed(1)}t</div><div class="l">Toplam Brüt</div></div>
+        <div class="k-stat"><div class="v">${(totalKg/1000).toFixed(1)}t</div><div class="l" data-i18n="pass5.toplam_brut">Toplam Brüt</div></div>
     `;
 }
 
@@ -543,11 +543,11 @@ function closeFirmsModal() {
 function renderFirmsList() {
     const list = document.getElementById('firmsList');
     if (FIRMS.length === 0) {
-        list.innerHTML = '<div style="text-align:center; padding:1rem; color:var(--slate); font-style:italic;">Henüz kantar firması yok. Aşağıdan ekleyin.</div>';
+        list.innerHTML = '<div style="text-align:center; padding:1rem; color:var(--slate); font-style:italic;" data-i18n="pass5.henuz_kantar_firmasi_yok_asagidan_ekleyi">Henüz kantar firması yok. Aşağıdan ekleyin.</div>';
         return;
     }
     list.innerHTML = '<table style="width:100%; border-collapse:collapse;">' +
-        '<thead><tr><th data-i18n="auto.tartim.th.unvan">Ünvan</th><th>Kantar No</th><th data-i18n="auto.tartim.th.operator_no">Operatör No</th><th data-i18n="auto.tartim.th.aktif">Aktif</th><th></th></tr></thead><tbody>' +
+        '<thead><tr><th data-i18n="auto.tartim.th.unvan">Ünvan</th><th data-i18n="pass5.kantar_no">Kantar No</th><th data-i18n="auto.tartim.th.operator_no">Operatör No</th><th data-i18n="auto.tartim.th.aktif">Aktif</th><th></th></tr></thead><tbody>' +
         FIRMS.map(f => `<tr>
             <td>${escapeHtml(f.unvan)}</td>
             <td style="font-family:monospace;">${escapeHtml(f.kantar_no)}</td>

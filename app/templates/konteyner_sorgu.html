@@ -42,7 +42,7 @@
 <div class="search-box">
     <input id="kontInput" placeholder="Konteyner numarası — örn TCLU1234567" data-i18n-attr="placeholder:auto.konteyner_sorgu.ph.konteyner_numaras_orn_tclu1234567" autocomplete="off">
     <button class="btn btn-primary" onclick="ara()">Sorgula</button>
-    <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.4rem;">
+    <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.4rem;" data-i18n="pass5.tahakkuk_fatura_bilgisi_yer_almaz_sadece">
         Tahakkuk/fatura bilgisi yer almaz — sadece operasyonel hareketler.
     </small>
 </div>
@@ -61,7 +61,7 @@ async function ara(){
     document.getElementById('result').innerHTML = '<div class="empty" data-i18n="common.loading">Yükleniyor...</div>';
     const r = await fetch(`/api/konteyner-sorgu/${encodeURIComponent(knt)}`);
     if (r.status === 404) {
-        document.getElementById('result').innerHTML = '<div class="empty">Bu konteynerle ilgili kayıt bulunamadı.</div>';
+        document.getElementById('result').innerHTML = '<div class="empty" data-i18n="pass5.bu_konteynerle_ilgili_kayit_bulunamadi">Bu konteynerle ilgili kayıt bulunamadı.</div>';
         return;
     }
     if (!r.ok) {
@@ -98,7 +98,7 @@ function render(d){
     // Özet
     const oz = d.ozet || {};
     html += `<div class="ozet-grid">
-        <div class="ozet-card"><div class="num">${oz.toplam || 0}</div><div class="lbl">Toplam olay</div></div>`;
+        <div class="ozet-card"><div class="num">${oz.toplam || 0}</div><div class="lbl" data-i18n="pass5.toplam_olay">Toplam olay</div></div>`;
     Object.entries(oz.kategoriler || {}).forEach(([k, v]) => {
         html += `<div class="ozet-card"><div class="num">${v}</div><div class="lbl">${escapeHtml(k)}</div></div>`;
     });

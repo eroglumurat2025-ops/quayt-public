@@ -46,9 +46,9 @@
 
 <!-- Sprint 16 Faz V — 3 sekme: CFS / Yanasma / Posta -->
 <div class="cfs-tab-bar" style="display:flex; gap:0.4rem; margin-bottom:1rem; border-bottom:2px solid var(--border); padding-bottom:0.4rem;">
-    <button class="cfs-tab active" data-tab="cfs" onclick="switchCfsTab('cfs')" style="padding:0.5rem 1rem; background:white; border:1px solid var(--border); border-bottom:2px solid white; margin-bottom:-2px; cursor:pointer; border-radius:6px 6px 0 0; font-weight:600; color:var(--ocean);">📦 CFS Talepleri <span id="cnt_cfs"></span></button>
+    <button class="cfs-tab active" data-tab="cfs" onclick="switchCfsTab('cfs')" style="padding:0.5rem 1rem; background:white; border:1px solid var(--border); border-bottom:2px solid white; margin-bottom:-2px; cursor:pointer; border-radius:6px 6px 0 0; font-weight:600; color:var(--ocean);" data-i18n-html="auto.cfs.button.cfs_talepleri_v4_html">📦 CFS Talepleri <span id="cnt_cfs"></span></button>
     <button class="cfs-tab" data-tab="yanasma" onclick="switchCfsTab('yanasma')" style="padding:0.5rem 1rem; background:transparent; border:1px solid transparent; cursor:pointer; border-radius:6px 6px 0 0;" data-i18n-html="auto.cfs.button.yanasma_talepleri_html">🚢 Yanaşma Talepleri <span id="cnt_yanasma"></span></button>
-    <button class="cfs-tab" data-tab="posta" onclick="switchCfsTab('posta')" style="padding:0.5rem 1rem; background:transparent; border:1px solid transparent; cursor:pointer; border-radius:6px 6px 0 0;">👷 Posta Talepleri <span id="cnt_posta"></span></button>
+    <button class="cfs-tab" data-tab="posta" onclick="switchCfsTab('posta')" style="padding:0.5rem 1rem; background:transparent; border:1px solid transparent; cursor:pointer; border-radius:6px 6px 0 0;" data-i18n-html="auto.cfs.button.posta_talepleri_v4_html">👷 Posta Talepleri <span id="cnt_posta"></span></button>
 </div>
 
 <!-- CFS pane (mevcut) -->
@@ -71,18 +71,18 @@
 </div>
 
 <div class="card">
-    <div id="listBody"><em class="text-muted">Yükleniyor...</em></div>
+    <div id="listBody" data-i18n-html="auto.cfs.div.yukleniyor_v4_html"><em class="text-muted">Yükleniyor...</em></div>
 </div>
 </div><!-- /pane_cfs -->
 
 <!-- Yanasma Talepleri pane -->
 <div id="pane_yanasma" class="cfs-pane" style="display:none;">
-    <div class="card"><div id="yanasmaBody" style="padding:1rem;"><em class="text-muted">Yükleniyor...</em></div></div>
+    <div class="card"><div id="yanasmaBody" style="padding:1rem;" data-i18n-html="auto.cfs.div.yukleniyor_v4_html"><em class="text-muted">Yükleniyor...</em></div></div>
 </div>
 
 <!-- Posta Talepleri pane -->
 <div id="pane_posta" class="cfs-pane" style="display:none;">
-    <div class="card"><div id="postaBody" style="padding:1rem;"><em class="text-muted">Yükleniyor...</em></div></div>
+    <div class="card"><div id="postaBody" style="padding:1rem;" data-i18n-html="auto.cfs.div.yukleniyor_v4_html"><em class="text-muted">Yükleniyor...</em></div></div>
 </div>
 
 <div id="cfsModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
@@ -122,7 +122,7 @@
             <h2 class="card-title" id="detayTitle" data-i18n="auto.cfs.h2.cfs_detay">CFS Detayı</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeDetay()">X</button>
         </div>
-        <div style="padding:1rem;" id="detayBody"><em>Yükleniyor...</em></div>
+        <div style="padding:1rem;" id="detayBody" data-i18n-html="auto.cfs.div.yukleniyor_v4_html_2"><em>Yükleniyor...</em></div>
     </div>
 </div>
 
@@ -184,7 +184,7 @@ async function loadList(){
     if (fk && fk.value.trim()) params.set('konteyner_no', fk.value.trim());
     const list = await (await fetch('/api/cfs/requests?' + params.toString())).json();
     _allCfs = list;
-    if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">Kayıt yok.</div>';return;}
+    if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);" data-i18n="pass5.kayit_yok">Kayıt yok.</div>';return;}
     let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no">Talep No</th><th data-i18n="auto.cfs.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th>Acente</th><th class="text-right" data-i18n="auto.cfs.th.agirlik">Ağırlık</th><th>Durum</th><th data-i18n="auto.cfs.th.atanan_puantor">Atanan Puantör</th><th>Sebep</th><th data-i18n="auto.cfs.th.tarih">Tarih</th><th data-i18n="auto.cfs.th.i_slemler">İşlemler</th></tr></thead><tbody>';
     list.forEach(r=>{
         const tt=new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
@@ -383,7 +383,7 @@ async function openDetay(id){
         _detayData = await r.json();
         renderDetay();
     } catch (e) {
-        document.getElementById('detayBody').innerHTML = '<div style="color:#DC2626;">Hata: ' + escapeHtml(e.message) + '</div>';
+        document.getElementById('detayBody').innerHTML = '<div style="color:#DC2626;" data-i18n="pass5.hata_escapehtml_e_message">Hata: ' + escapeHtml(e.message) + '</div>';
     }
 }
 
@@ -444,7 +444,7 @@ function renderDetay(){
     html += `</h4>`;
 
     if (!d.containers.length) {
-        html += `<div style="padding:1rem;text-align:center;color:var(--slate);">Henüz konteyner satırı yok.</div>`;
+        html += `<div style="padding:1rem;text-align:center;color:var(--slate);" data-i18n="pass5.henuz_konteyner_satiri_yok">Henüz konteyner satırı yok.</div>`;
     } else {
         html += `<div style="overflow-x:auto;"><table class="kont-tbl">
             <thead><tr>
@@ -473,7 +473,7 @@ function renderDetay(){
     }
     html += `</h4>`;
     if (pbList.length) {
-        html += '<table class="kont-tbl"><thead><tr><th>#</th><th>Sebep</th><th data-i18n="auto.cfs.th.baslangic">Başlangıç</th><th data-i18n="auto.cfs.th.bitis">Bitiş</th><th class="text-right">Dakika</th><th>Durum</th><th>Vardiya</th><th></th></tr></thead><tbody>';
+        html += '<table class="kont-tbl"><thead><tr><th>#</th><th>Sebep</th><th data-i18n="auto.cfs.th.baslangic">Başlangıç</th><th data-i18n="auto.cfs.th.bitis">Bitiş</th><th class="text-right">Dakika</th><th>Durum</th><th data-i18n="pass5.vardiya">Vardiya</th><th></th></tr></thead><tbody>';
         pbList.forEach((p, idx) => {
             const start = new Date(p.baslangic_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
             const end = p.bitis_at ? new Date(p.bitis_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '⏳';
@@ -497,7 +497,7 @@ function renderDetay(){
         });
         html += '</tbody></table>';
     } else {
-        html += '<div style="padding:0.5rem;color:var(--slate);font-size:0.85rem;">Henüz bekleme kaydı yok.</div>';
+        html += '<div style="padding:0.5rem;color:var(--slate);font-size:0.85rem;" data-i18n="pass5.henuz_bekleme_kaydi_yok">Henüz bekleme kaydı yok.</div>';
     }
     html += `</div>`;
 
@@ -810,7 +810,7 @@ async function loadYanasma() {
         if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>'; return; }
         const list = await r.json();
         document.getElementById('cnt_yanasma').textContent = list.length ? `(${list.length})` : '';
-        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Yanaşma talebi yok.</div>'; return; }
+        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;" data-i18n="pass5.yanasma_talebi_yok">Yanaşma talebi yok.</div>'; return; }
         let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_1">Talep No</th><th data-i18n="wo.col_voyage">Sefer</th><th>Acente</th><th data-i18n="module.services">Hizmetler</th><th>Atanan</th><th>Durum</th><th data-i18n="auto.cfs.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
@@ -826,7 +826,7 @@ async function loadYanasma() {
             if (eh.bunker) hizmetler.push('Bunker');
             if (eh.lashing) hizmetler.push('Lashing');
             const tt = new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
-            const atanan = r.atanan_kullanici || (r.atanan_user_id ? '#' + r.atanan_user_id : '<span class="text-muted">— atanmamış</span>');
+            const atanan = r.atanan_kullanici || (r.atanan_user_id ? '#' + r.atanan_user_id : '<span class="text-muted" data-i18n="pass5.atanmamis">— atanmamış</span>');
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(r.talep_no)}</td>
                 <td>${r.vessel_call_id ? '<a href="/vessel-call/'+r.vessel_call_id+'" target="_blank">#'+r.vessel_call_id+'</a>' : '—'}</td>
@@ -852,7 +852,7 @@ async function loadPosta() {
         if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>'; return; }
         const list = await r.json();
         document.getElementById('cnt_posta').textContent = list.length ? `(${list.length})` : '';
-        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Posta talebi yok.</div>'; return; }
+        if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;" data-i18n="pass5.posta_talebi_yok">Posta talebi yok.</div>'; return; }
         let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_2">Talep No</th><th data-i18n="wo.col_voyage">Sefer</th><th>Acente</th><th>Operasyon</th><th data-i18n="auto.cfs.th.tahliye_yukleme">Tahliye/Yükleme</th><th data-i18n="auto.cfs.th.vardiya_vinc">Vardiya × Vinç</th><th data-i18n="auto.cfs.th.tarih_aralg">Tarih Aralığı</th><th>Atanan</th><th>Durum</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};

@@ -329,12 +329,12 @@
                     </svg>
                     <span id="bellBadge" style="display:none; position:absolute; top:0; right:0; background:#EF4444; color:white; font-size:0.6rem; font-weight:700; padding:1px 5px; border-radius:8px; min-width:14px; text-align:center;"></span>
                     <div id="bellPanel" style="display:none; position:absolute; right:0; top:100%; margin-top:0.4rem; width:380px; max-height:480px; overflow-y:auto; background:white; border:1px solid var(--border); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.2); z-index:1000; color:var(--ocean);">
-                        <div style="padding:0.6rem 0.85rem; border-bottom:1px solid var(--border); font-weight:700; font-size:0.875rem; display:flex; justify-content:space-between; align-items:center;">
+                        <div style="padding:0.6rem 0.85rem; border-bottom:1px solid var(--border); font-weight:700; font-size:0.875rem; display:flex; justify-content:space-between; align-items:center;" data-i18n-html="auto.base.div.canli_olaylar_baglaniyor_v4_html">
                             <span>Canlı Olaylar</span>
                             <span id="bellStatus" style="font-size:0.7rem; color:var(--slate);">Bağlanıyor...</span>
                         </div>
                         <div id="bellList" style="padding:0.25rem 0;">
-                            <div style="padding:1.5rem; text-align:center; color:var(--slate); font-size:0.85rem;">Henüz olay yok.</div>
+                            <div style="padding:1.5rem; text-align:center; color:var(--slate); font-size:0.85rem;" data-i18n="pass5.henuz_olay_yok">Henüz olay yok.</div>
                         </div>
                     </div>
                 </div>
@@ -788,7 +788,7 @@
 
             function renderList() {
                 if (events.length === 0) {
-                    list.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#64748B; font-size:0.85rem;">Henüz olay yok.</div>';
+                    list.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#64748B; font-size:0.85rem;" data-i18n="pass5.henuz_olay_yok">Henüz olay yok.</div>';
                     return;
                 }
                 list.innerHTML = events.slice(0, 50).map(e => `

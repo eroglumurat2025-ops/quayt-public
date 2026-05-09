@@ -27,7 +27,7 @@
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-value">{{ m.gemi_adi or "—" }}</div>
-        <div class="stat-label">Gemi</div>
+        <div class="stat-label" data-i18n="pass5.gemi">Gemi</div>
     </div>
     <div class="stat-card">
         <div class="stat-value">{{ m.sefer_no or "—" }}</div>
@@ -39,7 +39,7 @@
     </div>
     <div class="stat-card" style="border-left-color: var(--success);">
         <div class="stat-value">{{ m.toplam_konteyner }}</div>
-        <div class="stat-label">Konteyner Sayisi</div>
+        <div class="stat-label" data-i18n="pass5.konteyner_sayisi">Konteyner Sayisi</div>
     </div>
 </div>
 
@@ -50,7 +50,7 @@
     </div>
     <table>
         <tr>
-            <td class="text-bold" style="width:180px;">Manifesto No:</td>
+            <td class="text-bold" style="width:180px;" data-i18n="pass5.manifesto_no">Manifesto No:</td>
             <td>{{ m.manifesto_no or "—" }}</td>
             <td class="text-bold" style="width:180px;">Gelis Tarihi:</td>
             <td>{{ m.gemi_gelis.strftime('%d.%m.%Y') if m.gemi_gelis else "—" }}</td>
@@ -149,7 +149,7 @@
                 <th>#</th>
                 <th data-i18n="auto.manifest_detail.th.konteyner_no">Konteyner No</th>
                 <th data-i18n="auto.manifest_detail.th.tip">Tip</th>
-                <th>Sinif</th>
+                <th data-i18n="pass5.sinif">Sinif</th>
                 <th>Durum</th>
                 <th>BL No</th>
                 <th class="text-right">Agirlik (kg)</th>

@@ -26,7 +26,7 @@
 <div id="tanksGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem;"></div>
 
 <h3 style="font-size:1rem; margin-bottom:0.5rem;">Operasyonlar</h3>
-<div class="card"><div id="opsBody"><em>Yükleniyor...</em></div></div>
+<div class="card"><div id="opsBody" data-i18n-html="auto.liquid.div.yukleniyor_v4_html"><em>Yükleniyor...</em></div></div>
 
 <!-- Tank modal -->
 <div id="tankModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
@@ -94,7 +94,7 @@ async function loadTanks(){
 async function loadOps(){
     const list=await(await fetch('/api/liquid/operations?limit=50')).json();
     if(!list.length){document.getElementById('opsBody').innerHTML='<em class="text-muted">Operasyon yok</em>';return;}
-    let html='<table style="width:100%; font-size:0.875rem;"><thead><tr><th>Op No</th><th data-i18n="auto.liquid.th.yon">Yön</th><th>Tank</th><th>Gemi</th><th data-i18n="auto.liquid.th.akiskan">Akışkan</th><th class="text-right">Plan m³</th><th class="text-right" data-i18n="auto.liquid.th.gercek">Gerçek</th><th>Durum</th><th></th></tr></thead><tbody>';
+    let html='<table style="width:100%; font-size:0.875rem;"><thead><tr><th>Op No</th><th data-i18n="auto.liquid.th.yon">Yön</th><th>Tank</th><th data-i18n="pass5.gemi">Gemi</th><th data-i18n="auto.liquid.th.akiskan">Akışkan</th><th class="text-right">Plan m³</th><th class="text-right" data-i18n="auto.liquid.th.gercek">Gerçek</th><th>Durum</th><th></th></tr></thead><tbody>';
     list.forEach(op=>{
         let actions='';
         if(op.durum==='planli')actions=`<button class="btn btn-sm" onclick="startOp(${op.id})" data-i18n="auto.liquid.button.baslat">Başlat</button>`;

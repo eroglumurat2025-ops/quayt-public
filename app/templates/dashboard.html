@@ -131,7 +131,7 @@
         {% if recent_calcs %}
         <table>
             <thead>
-                <tr><th>Ref No</th><th data-i18n="auto.dashboard.th.musteri">Müşteri</th><th>Gemi</th><th>Durum</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th data-i18n="auto.dashboard.th.tarih">Tarih</th></tr>
+                <tr><th>Ref No</th><th data-i18n="auto.dashboard.th.musteri">Müşteri</th><th data-i18n="pass5.gemi">Gemi</th><th>Durum</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th data-i18n="auto.dashboard.th.tarih">Tarih</th></tr>
             </thead>
             <tbody>
                 {% for calc in recent_calcs %}
@@ -201,17 +201,17 @@
             <div class="preset-card" data-preset="operasyon" onclick="DashLayout.applyPreset('operasyon')">
                 <div class="ico">🌊</div>
                 <div class="nm" data-i18n="dashboard.preset_operational">Operasyon Odaklı</div>
-                <div class="desc">Yard, gate, vinç, gemi büyük; finans gizli.</div>
+                <div class="desc" data-i18n="pass5.yard_gate_vinc_gemi_buyuk_finans_gizli">Yard, gate, vinç, gemi büyük; finans gizli.</div>
             </div>
             <div class="preset-card" data-preset="finans" onclick="DashLayout.applyPreset('finans')">
                 <div class="ico">💰</div>
                 <div class="nm" data-i18n="dashboard.preset_finance">Finans Odaklı</div>
-                <div class="desc">Tahsilat, fatura, son hesaplar büyük; operasyon detayı gizli.</div>
+                <div class="desc" data-i18n="pass5.tahsilat_fatura_son_hesaplar_buyuk_opera">Tahsilat, fatura, son hesaplar büyük; operasyon detayı gizli.</div>
             </div>
             <div class="preset-card" data-preset="mudur" onclick="DashLayout.applyPreset('mudur')">
                 <div class="ico">🏆</div>
                 <div class="nm" data-i18n="dashboard.preset_manager">Müdür Genel</div>
-                <div class="desc">Dengeli — tüm KPI ve grafikler açık (varsayılan).</div>
+                <div class="desc" data-i18n="pass5.dengeli_tum_kpi_ve_grafikler_acik_varsay">Dengeli — tüm KPI ve grafikler açık (varsayılan).</div>
             </div>
         </div>
 
@@ -425,7 +425,7 @@ const DashLayout = (() => {
 
             if (rol === 'operator' || rol === 'admin') {
                 items.push(`<div class="dash-kpi blue">
-                    <div class="l">Acik Is Emri</div>
+                    <div class="l" data-i18n="pass5.acik_is_emri">Acik Is Emri</div>
                     <div class="v"><a href="/work-orders" style="color:inherit; text-decoration:none;">${d.acik_wo}</a></div>
                     <div class="s">Bugün tamamlanan: ${d.bugun_tamamlanan_wo}</div>
                 </div>`);
@@ -549,7 +549,7 @@ const DashLayout = (() => {
         try {
             const list = await (await fetch('/api/dashboard/active-vessels')).json();
             const t = $('dashVessels');
-            if (!list.length) { t.innerHTML = '<div style="color:var(--slate);font-size:0.85rem;padding:1rem 0;text-align:center;">Aktif yanasma yok.</div>'; return; }
+            if (!list.length) { t.innerHTML = '<div style="color:var(--slate);font-size:0.85rem;padding:1rem 0;text-align:center;" data-i18n="pass5.aktif_yanasma_yok">Aktif yanasma yok.</div>'; return; }
             t.innerHTML = list.map(v => {
                 const eta = v.eta ? new Date(v.eta).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '-';
                 const color = v.durum==='yanasti' || v.durum==='yanaşti' ? '#10B981' : '#F59E0B';
@@ -588,7 +588,7 @@ const DashLayout = (() => {
             const container = document.getElementById('dashIncoming');
             const status = document.getElementById('dIncomingStatus');
             if (!list.length) {
-                container.innerHTML = '<div style="color:var(--slate); font-size:0.88rem; padding:0.5rem 0; text-align:center;">Şu an takipte / yaklaşan gemi yok.</div>';
+                container.innerHTML = '<div style="color:var(--slate); font-size:0.88rem; padding:0.5rem 0; text-align:center;" data-i18n="pass5.su_an_takipte_yaklasan_gemi_yok">Şu an takipte / yaklaşan gemi yok.</div>';
                 status.textContent = '0 gemi';
                 return;
             }

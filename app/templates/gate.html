@@ -179,7 +179,7 @@
 
 <div class="in-yard-summary">
     <div>
-        <div class="lbl">Şu an Limanda</div>
+        <div class="lbl" data-i18n="pass5.su_an_limanda">Şu an Limanda</div>
         <div class="v" id="inYardCount">-</div>
     </div>
     <div style="font-size:0.875rem; opacity:0.85; max-width:400px; text-align:right;">
@@ -191,7 +191,7 @@
 <div class="gate-layout">
     <!-- GATE-IN -->
     <div class="gate-card gate-in">
-        <div class="gate-card-header">
+        <div class="gate-card-header" data-i18n-html="auto.gate.div.gate_in_limana_giris_v4_html">
             <span>↘ GATE-IN (Limana Giriş)</span>
         </div>
         <div class="gate-card-body">
@@ -271,7 +271,7 @@
 
     <!-- GATE-OUT -->
     <div class="gate-card gate-out">
-        <div class="gate-card-header">
+        <div class="gate-card-header" data-i18n-html="auto.gate.div.gate_out_limani_cikis_v4_html">
             <span>↗ GATE-OUT (Limanı Çıkış)</span>
         </div>
         <div class="gate-card-body">
@@ -360,7 +360,7 @@
 <!-- Son hareketler -->
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Son Gate Hareketleri</h2>
+        <h2 class="card-title" data-i18n="pass5.son_gate_hareketleri">Son Gate Hareketleri</h2>
     </div>
     <div id="eventsBody" style="padding:0.5rem 0;">
         <div class="empty-state" data-i18n="common.loading">Yükleniyor...</div>
@@ -427,7 +427,7 @@ async function searchContainersIn() {
         const data = await res.json();
         const list = data.containers || data;
         if (!list.length) {
-            box.innerHTML = '<div class="cont-result-row"><em>Sonuç yok</em></div>';
+            box.innerHTML = '<div class="cont-result-row" data-i18n-html="auto.gate.div.sonuc_yok_v4_html"><em>Sonuç yok</em></div>';
             box.style.display = 'block';
             return;
         }
@@ -440,7 +440,7 @@ async function searchContainersIn() {
         }).join('');
         box.style.display = 'block';
     } catch (e) {
-        box.innerHTML = '<div class="cont-result-row">Hata: ' + escapeHtml(e.message) + '</div>';
+        box.innerHTML = '<div class="cont-result-row" data-i18n="pass5.hata_escapehtml_e_message">Hata: ' + escapeHtml(e.message) + '</div>';
         box.style.display = 'block';
     }
 }
@@ -489,7 +489,7 @@ function searchContainersOut() {
         (c.tir_plaka || '').toUpperCase().includes(q)
     );
     if (!matches.length) {
-        box.innerHTML = '<div class="cont-result-row"><em>İçerde eşleşen konteyner yok</em></div>';
+        box.innerHTML = '<div class="cont-result-row" data-i18n-html="auto.gate.div.i_cerde_eslesen_konteyner_yok_v4_html"><em>İçerde eşleşen konteyner yok</em></div>';
         box.style.display = 'block';
         return;
     }
@@ -760,7 +760,7 @@ async function loadInYard() {
         document.getElementById('inYardLastUpdate').textContent = `Son güncelleme: ${new Date().toLocaleTimeString('tr-TR')}`;
 
         if (_inYardCache.length === 0) {
-            body.innerHTML = '<div class="empty-state">Şu an limanda konteyner yok.</div>';
+            body.innerHTML = '<div class="empty-state" data-i18n="pass5.su_an_limanda_konteyner_yok">Şu an limanda konteyner yok.</div>';
             return;
         }
 
@@ -804,7 +804,7 @@ async function loadEvents() {
         }
         const list = await res.json();
         if (!list.length) {
-            body.innerHTML = '<div class="empty-state">Henüz hareket yok.</div>';
+            body.innerHTML = '<div class="empty-state" data-i18n="pass5.henuz_hareket_yok">Henüz hareket yok.</div>';
             return;
         }
         let html = '<table class="events-table"><thead><tr>'
@@ -859,7 +859,7 @@ setInterval(() => {
 
         <!-- Mühür kontrolü -->
         <div style="background:var(--mist); padding:0.85rem 1rem; border-radius:8px; margin-bottom:1rem;">
-            <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.95rem;">🔒 Mühür Kontrolü</div>
+            <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.95rem;" data-i18n="pass5.muhur_kontrolu">🔒 Mühür Kontrolü</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
                 <div>
                     <label style="font-size:0.82rem; color:var(--slate);" data-i18n="auto.gate.lbl.muhur_durumu">Mühür Durumu</label>
@@ -878,7 +878,7 @@ setInterval(() => {
 
         <!-- Bölge hasar kontrolü -->
         <div style="margin-bottom:1rem;">
-            <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.95rem;">🔍 Bölge Hasar Kontrolü</div>
+            <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.95rem;" data-i18n="pass5.bolge_hasar_kontrolu">🔍 Bölge Hasar Kontrolü</div>
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.5rem 0.85rem;">
                 <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_on" type="checkbox" onchange="toggleEirRegion('on')"> Ön (kapı tarafı)</label>
                 <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_arka" type="checkbox" onchange="toggleEirRegion('arka')"> Arka</label>

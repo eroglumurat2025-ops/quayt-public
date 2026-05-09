@@ -49,7 +49,7 @@
     <div class="adm-sel-body">
         <input type="text" id="custSearch" class="adm-sel-search" placeholder="🔍 Müşteri ara (ünvan, vergi no, tip)..." data-i18n-attr="placeholder:auto.portal_admin_select.ph.musteri_ara_unvan_vergi_no_tip">
         <div id="custList" class="cust-list">
-            <div class="adm-sel-loading">⏳ Müşteri listesi yükleniyor...</div>
+            <div class="adm-sel-loading" data-i18n="pass5.musteri_listesi_yukleniyor">⏳ Müşteri listesi yükleniyor...</div>
         </div>
         <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border); font-size:0.78rem; color:var(--slate);">
             💡 <strong>Not:</strong> Müşteri seçildikten sonra portal o müşterinin verisi ile açılır.
@@ -112,13 +112,13 @@ async function loadCustomers() {
     try {
         const r = await fetch('/api/portal/admin/customers');
         if (!r.ok) {
-            document.getElementById('custList').innerHTML = '<div class="adm-sel-empty" style="color:#DC2626;">Hata: müşteri listesi alınamadı (HTTP '+r.status+')</div>';
+            document.getElementById('custList').innerHTML = '<div class="adm-sel-empty" style="color:#DC2626;" data-i18n="pass5.hata_musteri_listesi_alinamadi_http_r_st">Hata: müşteri listesi alınamadı (HTTP '+r.status+')</div>';
             return;
         }
         _allCustomers = await r.json();
         renderList(_allCustomers);
     } catch (e) {
-        document.getElementById('custList').innerHTML = '<div class="adm-sel-empty" style="color:#DC2626;">Hata: '+escapeHtml(e.message)+'</div>';
+        document.getElementById('custList').innerHTML = '<div class="adm-sel-empty" style="color:#DC2626;" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 

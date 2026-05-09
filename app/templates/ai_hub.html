@@ -134,7 +134,7 @@ function showAlert(msg, t='info'){const a=document.getElementById('alertBox'); a
             <div class="ai-feature"><span class="k">${dot(s.llm)} LLM</span><span class="v">${escapeHtml(s.llm.provider)}${s.llm.model?' / '+escapeHtml(s.llm.model):''}</span></div>
             <div class="ai-feature"><span class="k">${dot(s.ais)} AIS</span><span class="v">${escapeHtml(s.ais.provider)}</span></div>
             <div class="ai-feature"><span class="k">${dot(s.ocr)} OCR</span><span class="v">${escapeHtml(s.ocr.provider)}</span></div>
-            <div class="ai-meta">Yeşil = production · Sarı = mock · Gri = devre dışı</div>
+            <div class="ai-meta" data-i18n="pass5.yesil_production_sari_mock_gri_devre_dis">Yeşil = production · Sarı = mock · Gri = devre dışı</div>
         `;
     } catch (e) { document.getElementById('aiStatus').innerHTML = '<em style="color:#EF4444;">Yuklenemedi</em>'; }
 })();

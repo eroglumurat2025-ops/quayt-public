@@ -154,7 +154,7 @@
             </div>
 
             <div style="background:var(--mist); padding:0.75rem; border-radius:8px;">
-                <div style="font-weight:600; font-size:0.88rem; margin-bottom:0.5rem;">📬 Bildirim Tercihleri</div>
+                <div style="font-weight:600; font-size:0.88rem; margin-bottom:0.5rem;" data-i18n="pass5.bildirim_tercihleri">📬 Bildirim Tercihleri</div>
                 <label style="display:flex; align-items:center; gap:0.5rem; padding:0.25rem 0; cursor:pointer; font-size:0.92rem;">
                     <input type="checkbox" id="trk_perim" checked> 🌊 Yaklaşma (50 NM)
                 </label>
@@ -249,7 +249,7 @@
                         <option value="dolu_cikis" data-i18n="auto.portal.option.konteyner_dolu_cikis">Konteyner Dolu Çıkış</option>
                     </optgroup>
                     <optgroup label="📋 Genel Talepler">
-                        <option value="ekipman">Ekipman talebi</option>
+                        <option value="ekipman" data-i18n="pass5.ekipman_talebi">Ekipman talebi</option>
                         <option value="izin" data-i18n="auto.portal.option.i_zin_yetki">İzin / yetki</option>
                         <option value="rapor" data-i18n="auto.portal.option.rapor_talebi">Rapor talebi</option>
                         <option value="ozel_islem" data-i18n="auto.portal.option.ozel_islem">Özel işlem</option>
@@ -268,11 +268,11 @@
 
             <!-- Sprint 16 Faz V — Gemi Yanaşma Talebi -->
             <div id="gemiYanasmaFields" style="display:none; padding:0.85rem; background:#DBEAFE; border-radius:6px; border:1px solid #3B82F6;">
-                <div style="font-weight:600; color:#1E40AF; margin-bottom:0.6rem; font-size:0.95rem;">🚢 Gemi Yanaşma Talebi</div>
+                <div style="font-weight:600; color:#1E40AF; margin-bottom:0.6rem; font-size:0.95rem;" data-i18n="pass5.gemi_yanasma_talebi">🚢 Gemi Yanaşma Talebi</div>
 
                 <!-- Mod seçimi: mevcut sefer veya yeni manuel gemi -->
                 <div style="margin-bottom:0.7rem; padding:0.5rem; background:white; border-radius:5px;">
-                    <div style="font-size:0.8rem; font-weight:600; color:var(--slate); margin-bottom:0.35rem;">Yanaşma Türü</div>
+                    <div style="font-size:0.8rem; font-weight:600; color:var(--slate); margin-bottom:0.35rem;" data-i18n="pass5.yanasma_turu">Yanaşma Türü</div>
                     <div style="display:flex; gap:1rem; font-size:0.85rem;">
                         <label style="display:flex; align-items:center; gap:0.35rem; cursor:pointer;">
                             <input type="radio" name="yanasma_mod" value="mevcut" checked onchange="onYanasmaModChange()"> Mevcut sefer
@@ -324,7 +324,7 @@
                 </div>
 
                 <div style="margin-bottom:0.4rem;">
-                    <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;">Yanaşma Hizmetleri</div>
+                    <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;" data-i18n="pass5.yanasma_hizmetleri">Yanaşma Hizmetleri</div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:0.85rem;">
                         <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_yanasma" checked> ⚓ Yanaşma Talebi</label>
                         <label style="display:flex; align-items:center; gap:0.4rem;"><input type="checkbox" id="t_ek_kalis"> 🛏 Kalış Talebi</label>
@@ -342,7 +342,7 @@
 
             <!-- Sprint 16 Faz V — Posta Talebi -->
             <div id="postaTalebiFields" style="display:none; padding:0.85rem; background:#FEF3C7; border-radius:6px; border:1px solid #F59E0B;">
-                <div style="font-weight:600; color:#92400E; margin-bottom:0.6rem; font-size:0.95rem;">👷 Posta Talebi (vardiya + vinç)</div>
+                <div style="font-weight:600; color:#92400E; margin-bottom:0.6rem; font-size:0.95rem;" data-i18n="pass5.posta_talebi_vardiya_vinc">👷 Posta Talebi (vardiya + vinç)</div>
 
                 <div style="margin-bottom:0.6rem;">
                     <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.sefer_vessel_call_1">Sefer (Vessel Call) *</label>
@@ -355,7 +355,7 @@
                     <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Operasyon Tipi *</label>
                     <select id="t_operasyon_tipi" onchange="onOperasyonTipiChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
                         <option value="" data-i18n="auto.portal.option.sec">— Seç —</option>
-                        <option value="tahliye">Sadece Tahliye</option>
+                        <option value="tahliye" data-i18n="pass5.sadece_tahliye">Sadece Tahliye</option>
                         <option value="yukleme" data-i18n="auto.portal.option.sadece_yukleme">Sadece Yükleme</option>
                         <option value="her_ikisi" data-i18n="auto.portal.option.her_i_kisi_tahliye_yukleme">Her İkisi (Tahliye + Yükleme)</option>
                     </select>
@@ -387,7 +387,7 @@
 
                 <!-- Vardiyalar — 3 vardiya + her biri icin ayri vinc sayisi -->
                 <div>
-                    <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;">Vardiyalar (tarih aralığında çalışacak postalar)</div>
+                    <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;" data-i18n="pass5.vardiyalar_tarih_araliginda_calisacak_po">Vardiyalar (tarih aralığında çalışacak postalar)</div>
                     <small style="color:var(--slate); font-size:0.7rem; display:block; margin-bottom:0.4rem;" data-i18n="auto.portal.small.her_vardiya_icin_ayri_talep_edilen_vinc">Her vardiya için ayrı talep edilen vinç sayısı seçilebilir.</small>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.4rem; font-size:0.85rem;">
                         <div style="padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px;">
@@ -441,7 +441,7 @@
 
             <!-- Sprint 16 — ACENTE: Yuk cinsi + paketleme tipi + kap adet + tonaj -->
             <div id="acenteFields" style="display:none; padding:0.8rem; background:#F0F9FF; border-radius:6px; border:1px solid #BAE6FD;">
-                <div style="font-weight:600; color:#0E7490; margin-bottom:0.5rem; font-size:0.9rem;">📦 Yük Bilgileri (Acente Zorunlu)</div>
+                <div style="font-weight:600; color:#0E7490; margin-bottom:0.5rem; font-size:0.9rem;" data-i18n="pass5.yuk_bilgileri_acente_zorunlu">📦 Yük Bilgileri (Acente Zorunlu)</div>
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem;">
                     <div>
@@ -473,7 +473,7 @@
 
                 <!-- Sprint 16 ek: konteyner detayi -->
                 <div style="margin-top:0.7rem; padding-top:0.6rem; border-top:1px dashed #BAE6FD;">
-                    <div style="font-weight:600; color:#0E7490; margin-bottom:0.4rem; font-size:0.85rem;">📦 Konteyner Detayı</div>
+                    <div style="font-weight:600; color:#0E7490; margin-bottom:0.4rem; font-size:0.85rem;" data-i18n="pass5.konteyner_detayi">📦 Konteyner Detayı</div>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:0.7rem;">
                         <div>
                             <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.label.adet">Adet *</label>
@@ -516,7 +516,7 @@
 
             <!-- Sprint 16 — 3.SAHIS: Konteyner secimi (BL kapsami varsa hepsi, yoksa secim) -->
             <div id="sahisFields" style="display:none; padding:0.8rem; background:#FEF3C7; border-radius:6px; border:1px solid #FDE68A;">
-                <div style="font-weight:600; color:#92400E; margin-bottom:0.5rem; font-size:0.9rem;">📦 Konteyner Seçimi (3. Şahıs)</div>
+                <div style="font-weight:600; color:#92400E; margin-bottom:0.5rem; font-size:0.9rem;" data-i18n="pass5.konteyner_secimi_3_sahis">📦 Konteyner Seçimi (3. Şahıs)</div>
                 <small style="color:#92400E; font-size:0.78rem; display:block; margin-bottom:0.5rem;" data-i18n="auto.portal.small.bl_no_girince_butun_konteynerler_dahil_o">
                     BL no girince bütün konteynerler dahil olur. Sadece bazı konteynerler için hizmet istiyorsanız aşağıdan seçin.
                 </small>
@@ -530,7 +530,7 @@
 
             <!-- Bosaltma Şekli — sadece stripping/ic_bosaltma icin -->
             <div id="bosaltmaSekliFields" style="display:none; padding:0.8rem; background:#F0FDF4; border-radius:6px; border:1px solid #86EFAC;">
-                <div style="font-weight:600; color:#166534; margin-bottom:0.5rem; font-size:0.9rem;">🔧 Boşaltma Şekli</div>
+                <div style="font-weight:600; color:#166534; margin-bottom:0.5rem; font-size:0.9rem;" data-i18n="pass5.bosaltma_sekli">🔧 Boşaltma Şekli</div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">
                     <label style="display:flex; align-items:center; gap:0.4rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; font-size:0.9rem;">
                         <input type="radio" name="bosaltma_sekli" value="insan_gucu" onchange="onBosaltmaSekliChange()"> 👷 İnsan Gücü
@@ -557,7 +557,7 @@
 
                 <!-- Yuk Teslim Yeri -->
                 <div style="margin-top:1rem; padding-top:0.8rem; border-top:1px dashed #86EFAC;">
-                    <div style="font-weight:600; color:#166534; margin-bottom:0.5rem; font-size:0.9rem;">📍 Yük Teslim Yeri *</div>
+                    <div style="font-weight:600; color:#166534; margin-bottom:0.5rem; font-size:0.9rem;" data-i18n="pass5.yuk_teslim_yeri">📍 Yük Teslim Yeri *</div>
                     <small style="color:#166534; font-size:0.75rem; display:block; margin-bottom:0.5rem;" data-i18n="auto.portal.small.konteynerden_cikan_yuk_nereye_gidecek">Konteynerden çıkan yük nereye gidecek?</small>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.4rem; margin-bottom:0.5rem;">
                         <label style="display:flex; flex-direction:column; align-items:center; gap:0.3rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; text-align:center; font-size:0.85rem;">
@@ -567,12 +567,12 @@
                         </label>
                         <label style="display:flex; flex-direction:column; align-items:center; gap:0.3rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; text-align:center; font-size:0.85rem;">
                             <input type="radio" name="teslim_yeri" value="kapali_depo" onchange="onTeslimYeriChange()">
-                            <div>🏭 Kapalı Depo</div>
+                            <div data-i18n="pass5.kapali_depo">🏭 Kapalı Depo</div>
                             <small style="color:var(--slate); font-size:0.7rem;" data-i18n="auto.portal.small.fifo_lot_olusur">FIFO lot oluşur</small>
                         </label>
                         <label style="display:flex; flex-direction:column; align-items:center; gap:0.3rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; text-align:center; font-size:0.85rem;">
                             <input type="radio" name="teslim_yeri" value="acik_saha" onchange="onTeslimYeriChange()">
-                            <div>🌾 Açık Saha</div>
+                            <div data-i18n="pass5.acik_saha">🌾 Açık Saha</div>
                             <small style="color:var(--slate); font-size:0.7rem;" data-i18n="auto.portal.small.yard_a_yigim">Yard'a yığım</small>
                         </label>
                     </div>
@@ -618,11 +618,11 @@
 
             <!-- Sprint 16 Faz III — Vardiya secimi (puantor posta bekleme bu saatlere gore) -->
             <div>
-                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Vardiya</label>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="pass5.vardiya">Vardiya</label>
                 <select id="t_vardiya" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
                     <option value="">— Belirtmedim —</option>
-                    <option value="1">1. Vardiya (08:00 — 16:00)</option>
-                    <option value="2">2. Vardiya (16:00 — 24:00)</option>
+                    <option value="1" data-i18n="pass5.1_vardiya_08_00_16_00">1. Vardiya (08:00 — 16:00)</option>
+                    <option value="2" data-i18n="pass5.2_vardiya_16_00_24_00">2. Vardiya (16:00 — 24:00)</option>
                 </select>
                 <small style="color:var(--slate); font-size:0.78rem;" data-i18n="auto.portal.small.operasyon_hangi_vardiyada_yapilacak_puan">Operasyon hangi vardiyada yapılacak? Puantör posta bekleme bu saatlere göre kayıt eder.</small>
             </div>
@@ -739,8 +739,8 @@ async function loadAccount() {
         document.getElementById('musteriUnvan').textContent = d.musteri.unvan
             + (d.musteri.vergi_no ? ` · VKN ${d.musteri.vergi_no}` : '');
         document.getElementById('heroStats').innerHTML = `
-            <div class="stat"><div class="v">${d.ozet.toplam_hesap}</div><div class="l">Toplam Hesap</div></div>
-            <div class="stat"><div class="v">${d.ozet.acik_hesap}</div><div class="l">Açık Hesap</div></div>
+            <div class="stat"><div class="v">${d.ozet.toplam_hesap}</div><div class="l" data-i18n="pass5.toplam_hesap">Toplam Hesap</div></div>
+            <div class="stat"><div class="v">${d.ozet.acik_hesap}</div><div class="l" data-i18n="pass5.acik_hesap">Açık Hesap</div></div>
             <div class="stat"><div class="v">${d.ozet.toplam_tahakkuk}</div><div class="l" data-i18n="term.accrual">Tahakkuk</div></div>
             <div class="stat"><div class="v">$${d.ozet.bekleyen_bakiye_usd.toFixed(2)}</div><div class="l">Bekleyen Bakiye</div></div>
         `;
@@ -753,11 +753,11 @@ async function loadCalcs() {
     try {
         const list = await (await fetch('/api/portal/my-calculations?limit=30')).json();
         if (!list.length) {
-            document.getElementById('calcsBody').innerHTML = '<div class="empty-state">Henüz hesap yok.</div>';
+            document.getElementById('calcsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.henuz_hesap_yok">Henüz hesap yok.</div>';
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th>Ref No</th><th>Gemi</th><th class="text-right">Kalem</th>'
+            + '<th>Ref No</th><th data-i18n="pass5.gemi">Gemi</th><th class="text-right">Kalem</th>'
             + '<th class="text-right" data-i18n="auto.portal.th.toplam_usd">Toplam USD</th><th class="text-right">Bakiye</th>'
             + '<th>Durum</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(c => {
@@ -775,7 +775,7 @@ async function loadCalcs() {
         html += '</tbody></table>';
         document.getElementById('calcsBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('calcsBody').innerHTML = '<div class="empty-state">Hata: ' + escapeHtml(e.message) + '</div>';
+        document.getElementById('calcsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.hata_escapehtml_e_message">Hata: ' + escapeHtml(e.message) + '</div>';
     }
 }
 
@@ -834,18 +834,18 @@ async function loadInvoices() {
     try {
         const list = await (await fetch('/api/portal/my-invoices?limit=30')).json();
         if (!list.length) {
-            document.getElementById('invoicesBody').innerHTML = '<div class="empty-state">Henüz tahakkuk yok.</div>';
+            document.getElementById('invoicesBody').innerHTML = '<div class="empty-state" data-i18n="pass5.henuz_tahakkuk_yok">Henüz tahakkuk yok.</div>';
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th data-i18n="auto.portal.th.tahakkuk_no">Tahakkuk No</th><th data-i18n="auto.portal.th.tarih">Tarih</th><th>Gemi</th>'
+            + '<th data-i18n="auto.portal.th.tahakkuk_no">Tahakkuk No</th><th data-i18n="auto.portal.th.tarih">Tarih</th><th data-i18n="pass5.gemi">Gemi</th>'
             + '<th class="text-right" data-i18n="auto.portal.th.toplam">Toplam</th><th data-i18n="auto.portal.th.onay">Onay</th><th data-i18n="auto.portal.th.i_ndir">İndir</th>'
             + '<th>Aksiyon</th></tr></thead><tbody>';
         list.forEach(inv => {
             const onayDurum = inv.acente_onay_durumu || 'yok';
             const onayBadge = ({
                 'beklemede': '<span style="background:#FEF3C7;color:#92400E;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">⏳ Beklemede</span>',
-                'onayli': '<span style="background:#D1FAE5;color:#065F46;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">✓ Onaylı</span>',
+                'onayli': '<span style="background:#D1FAE5;color:#065F46;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;" data-i18n="pass5.onayli">✓ Onaylı</span>',
                 'red': '<span style="background:#FEE2E2;color:#991B1B;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">✗ Red</span>',
                 'tekrar_kontrol': '<span style="background:#E0E7FF;color:#3730A3;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">↻ Tekrar Kontrol</span>',
                 'yok': '<span class="text-muted" style="font-size:0.72rem;">—</span>',
@@ -886,7 +886,7 @@ async function loadContainers() {
         const url = '/api/portal/my-containers?limit=200' + (onlyYard ? '&only_active_yard=true' : '');
         const list = await (await fetch(url)).json();
         if (!list.length) {
-            document.getElementById('containersBody').innerHTML = '<div class="empty-state">Konteyner yok.</div>';
+            document.getElementById('containersBody').innerHTML = '<div class="empty-state" data-i18n="pass5.konteyner_yok">Konteyner yok.</div>';
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
@@ -916,7 +916,7 @@ async function kontSorgula(){
     out.innerHTML = '<div class="empty-state" data-i18n="common.loading">Yükleniyor...</div>';
     const r = await fetch(`/api/konteyner-sorgu/${encodeURIComponent(knt)}`);
     if (r.status === 404) {
-        out.innerHTML = '<div class="empty-state" style="color:#92400E;background:#FEF3C7;border-radius:6px;padding:1rem;">Bu konteyner kayıtlarınızda bulunamadı.</div>';
+        out.innerHTML = '<div class="empty-state" style="color:#92400E;background:#FEF3C7;border-radius:6px;padding:1rem;" data-i18n="pass5.bu_konteyner_kayitlarinizda_bulunamadi">Bu konteyner kayıtlarınızda bulunamadı.</div>';
         return;
     }
     if (!r.ok) {
@@ -961,7 +961,7 @@ async function loadPayments() {
     try {
         const list = await (await fetch('/api/portal/my-payments?limit=30')).json();
         if (!list.length) {
-            document.getElementById('paymentsBody').innerHTML = '<div class="empty-state">Henüz tahsilat yok.</div>';
+            document.getElementById('paymentsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.henuz_tahsilat_yok">Henüz tahsilat yok.</div>';
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
@@ -1043,7 +1043,7 @@ async function loadVessels() {
         html += '</div>';
         document.getElementById('vesselsBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('vesselsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+        document.getElementById('vesselsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 
@@ -1067,7 +1067,7 @@ async function loadOps() {
         }
         const list = await r.json();
         if (!list.length) {
-            document.getElementById('opsBody').innerHTML = '<div class="empty-state">Şu an aktif operasyon yok.</div>';
+            document.getElementById('opsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.su_an_aktif_operasyon_yok">Şu an aktif operasyon yok.</div>';
             return;
         }
         let html = '<div style="display:flex; flex-direction:column; gap:0.85rem;">';
@@ -1089,7 +1089,7 @@ async function loadOps() {
                     <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;" data-i18n="auto.cfs.th.baslangic">Başlangıç</div><strong>${basla}</strong></div>
                     <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;" data-i18n="auto.cfs.th.bitis">Bitiş</div><strong>${bitis}</strong></div>
                     <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;" data-i18n="wo.col_container">Konteyner</div><strong>${op.konteyner_toplam}</strong> <span style="color:var(--slate);">(${op.konteyner_kalan} kalan)</span></div>
-                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">İlerleme</div><strong style="color:#10B981;">%${ilerleme}</strong></div>
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;" data-i18n="pass5.i_lerleme">İlerleme</div><strong style="color:#10B981;">%${ilerleme}</strong></div>
                 </div>
                 <div style="margin-top:0.6rem; height:6px; background:#E2E8F0; border-radius:3px; overflow:hidden;">
                     <div style="height:100%; width:${ilerleme}%; background:linear-gradient(90deg, #10B981, #00D4D8); transition:width 0.4s;"></div>
@@ -1099,7 +1099,7 @@ async function loadOps() {
         html += '</div>';
         document.getElementById('opsBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('opsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+        document.getElementById('opsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 
@@ -1161,7 +1161,7 @@ async function loadRequests() {
                       : '#94A3B8';
             const onc = t.oncelik === 'acil' ? '#DC2626' : t.oncelik === 'yuksek' ? '#F59E0B' : '#64748B';
             const odeme = t.odeme_durumu === 'beklemede'
-                ? `<br><span style="color:#F59E0B; font-size:0.7rem;">⏳ Ödeme bekleniyor</span>
+                ? `<br><span style="color:#F59E0B; font-size:0.7rem;" data-i18n="pass5.odeme_bekleniyor">⏳ Ödeme bekleniyor</span>
                    <br><button onclick="initiatePayment(${t.id})" style="margin-top:0.3rem; padding:0.25rem 0.6rem; background:#0E7490; color:white; border:none; border-radius:4px; font-size:0.75rem; cursor:pointer;" data-i18n="auto.portal.btn.online_ode">💳 Online Öde</button>`
                 : '';
 
@@ -1482,7 +1482,7 @@ function renderHesap(d) {
     let html = `<b style="color:#0E7490;">${d.container_sayisi} konteyner</b><br>`;
     if (d.kalemler && d.kalemler.length) {
         html += '<table style="width:100%; font-size:0.78rem; margin-top:0.5rem;">';
-        html += '<thead><tr><th data-i18n="wo.col_container">Konteyner</th><th>Hizmet</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th></tr></thead><tbody>';
+        html += '<thead><tr><th data-i18n="wo.col_container">Konteyner</th><th data-i18n="pass5.hizmet">Hizmet</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th></tr></thead><tbody>';
         d.kalemler.forEach(k => {
             html += `<tr><td>${escapeHtml(k.konteyner_no||'-')}</td><td>${escapeHtml(k.hizmet_adi)}</td><td class="text-right">$${k.tutar_usd.toFixed(2)}</td></tr>`;
         });
@@ -1801,9 +1801,9 @@ async function loadTrackedVessels() {
             const lp = v.last_position;
             const zoneBadge = lp && lp.zone
                 ? `<span style="background:#00A0A4; color:white; padding:0.2rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; text-transform:uppercase;">${escapeHtml(lp.zone)}</span>`
-                : '<span style="color:var(--slate); font-size:0.75rem; font-style:italic;">Pozisyon henüz alınmadı</span>';
+                : '<span style="color:var(--slate); font-size:0.75rem; font-style:italic;" data-i18n="pass5.pozisyon_henuz_alinmadi">Pozisyon henüz alınmadı</span>';
 
-            let posInfo = '<div style="color:var(--slate); font-size:0.82rem; font-style:italic;">AIS verisi bekleniyor (sistem her 10 dk pozisyon çeker)…</div>';
+            let posInfo = '<div style="color:var(--slate); font-size:0.82rem; font-style:italic;" data-i18n="pass5.ais_verisi_bekleniyor_sistem_her_10_dk_p">AIS verisi bekleniyor (sistem her 10 dk pozisyon çeker)…</div>';
             if (lp) {
                 const dist = lp.distance_to_port_nm ? `${lp.distance_to_port_nm.toFixed(1)} NM` : '—';
                 const dt = new Date(lp.timestamp).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
@@ -1847,7 +1847,7 @@ async function loadTrackedVessels() {
         _aisLastFetchAt = Date.now();
         _refreshAisLastUpdateLabel();
     } catch (e) {
-        document.getElementById('aisBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+        document.getElementById('aisBody').innerHTML = '<div class="empty-state" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 
@@ -1975,7 +1975,7 @@ async function loadApprovals() {
             badge.style.display = 'none';
         }
         if (!list.length) {
-            document.getElementById('approvalsBody').innerHTML = '<div class="empty-state">Onayınızı bekleyen tahakkuk yok.</div>';
+            document.getElementById('approvalsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.onayinizi_bekleyen_tahakkuk_yok">Onayınızı bekleyen tahakkuk yok.</div>';
             return;
         }
         let html = '<div style="display:flex; flex-direction:column; gap:0.85rem;">';
@@ -2008,7 +2008,7 @@ async function loadApprovals() {
         html += '</div>';
         document.getElementById('approvalsBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('approvalsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+        document.getElementById('approvalsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 
@@ -2083,7 +2083,7 @@ async function loadVesselEvents() {
         html += '</div>';
         document.getElementById('vesselEventsBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('vesselEventsBody').innerHTML = '<div class="empty-state">Hata: '+escapeHtml(e.message)+'</div>';
+        document.getElementById('vesselEventsBody').innerHTML = '<div class="empty-state" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 

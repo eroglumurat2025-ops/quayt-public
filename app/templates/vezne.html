@@ -213,7 +213,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 5v14M7 5v14M11 5v10M15 5v14M19 5v14"/>
             </svg>
-            <span id="scanHintText">Barkod okutmaya hazir — sayfanin herhangi bir yerinde okutabilirsiniz</span>
+            <span id="scanHintText" data-i18n="pass5.barkod_okutmaya_hazir_sayfanin_herhangi">Barkod okutmaya hazir — sayfanin herhangi bir yerinde okutabilirsiniz</span>
         </div>
 
         <div id="alertBox" class="alert"></div>
@@ -256,7 +256,7 @@
                 <circle cx="11" cy="11" r="8"/>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            <div>Hesap no girip "Getir" basin</div>
+            <div data-i18n="pass5.hesap_no_girip_getir_basin">Hesap no girip "Getir" basin</div>
         </div>
     </div>
 
@@ -291,7 +291,7 @@
 
             <div class="form-row full">
                 <div class="field">
-                    <label>Tutar (<span id="payBirimLabel">USD</span>)</label>
+                    <label data-i18n-html="auto.vezne.label.tutar_usd_v4_html">Tutar (<span id="payBirimLabel">USD</span>)</label>
                     <input type="number" step="0.01" min="0.01" id="payTutar" class="amount-input" placeholder="0.00" required disabled />
                     <div class="quick-amounts">
                         <button type="button" onclick="setQuickAmount('full')">Bakiyeyi tam</button>
@@ -335,7 +335,7 @@
 
             <div class="form-row full">
                 <div class="field">
-                    <label>Aciklama (opsiyonel)</label>
+                    <label data-i18n="pass5.aciklama_opsiyonel">Aciklama (opsiyonel)</label>
                     <textarea id="payAciklama" rows="2" placeholder="Notlar..."></textarea>
                 </div>
             </div>
@@ -776,7 +776,7 @@
                     <div class="summary-cell"><div class="lbl">Tahsilat</div><div class="val">${r.tahsilat_adet}</div></div>
                     <div class="summary-cell"><div class="lbl">Iade</div><div class="val" style="color:#991B1B;">${r.iade_adet}</div></div>
                     <div class="summary-cell"><div class="lbl" data-i18n="auto.acente_fatura.th.toplam_usd">Toplam USD</div><div class="val">$${r.toplam_usd.toFixed(2)}</div></div>
-                    <div class="summary-cell"><div class="lbl">Toplam TL</div><div class="val">${r.toplam_tl.toFixed(2)}</div></div>
+                    <div class="summary-cell"><div class="lbl" data-i18n="pass5.toplam_tl">Toplam TL</div><div class="val">${r.toplam_tl.toFixed(2)}</div></div>
                 </div>
                 <div style="font-size:0.85rem; color:var(--slate); margin-bottom:0.75rem;">${subtitle}</div>
             `;
@@ -895,7 +895,7 @@
             const cntEl = document.getElementById('pending3Count');
             cntEl.textContent = d.toplam ? `(${d.toplam} bekliyor)` : '(yok)';
             if (!d.items.length) {
-                el.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bekleyen 3.şahıs talebi yok 🎉</div>';
+                el.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;" data-i18n="pass5.bekleyen_3_sahis_talebi_yok">Bekleyen 3.şahıs talebi yok 🎉</div>';
                 return;
             }
             el.innerHTML = `<table style="width:100%; font-size:0.85rem;">

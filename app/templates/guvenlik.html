@@ -16,7 +16,7 @@
 
 <div class="page-header">
     <h2>🔒 Guvenlik</h2>
-    <p class="text-muted">Hesabin guvenlik ayarlari — 2FA, parola, oturum yonetimi</p>
+    <p class="text-muted" data-i18n="pass5.hesabin_guvenlik_ayarlari_2fa_parola_otu">Hesabin guvenlik ayarlari — 2FA, parola, oturum yonetimi</p>
 </div>
 
 <div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
@@ -43,7 +43,7 @@
             </div>
             <div style="flex:1; min-width:280px;">
                 <p><b>1. Adim:</b> Auth uygulamasinda + ile yeni hesap ekle, "QR ile ekle" se.</p>
-                <p><b>2. Adim:</b> Soldaki QR kodu kameraya goster.</p>
+                <p data-i18n-html="auto.guvenlik.p.2_adim_soldaki_qr_kodu_kameraya_goster_v4_html"><b>2. Adim:</b> Soldaki QR kodu kameraya goster.</p>
                 <p>QR okutulamiyorsa manuel olarak bu secret'i gir:</p>
                 <div class="secret-display" id="secretDisplay">—</div>
 
@@ -118,7 +118,7 @@ async function load2faStatus() {
         const actEl = document.getElementById('twoFaActions');
 
         if (s.enabled) {
-            stEl.innerHTML = '<span class="gv-status on">✓ Aktif</span> — Giriste 6 haneli kod gerekiyor';
+            stEl.innerHTML = '<span class="gv-status on" data-i18n="pass5.aktif">✓ Aktif</span> — Giriste 6 haneli kod gerekiyor';
             actEl.innerHTML = '<button class="btn btn-secondary" onclick="showDisable()" data-i18n="auto.guvenlik.btn.2fa_i_kapat_1">2FA\'i Kapat</button>';
             document.getElementById('twoFaSetup').style.display = 'none';
         } else if (s.pending_secret) {
@@ -126,7 +126,7 @@ async function load2faStatus() {
             actEl.innerHTML = '<button class="btn btn-primary" onclick="startSetup()">Setup\'i tamamla</button> <button class="btn btn-secondary" onclick="cancelPending()" data-i18n="auto.guvenlik.button.iptal_et">Iptal et</button>';
             document.getElementById('twoFaSetup').style.display = 'none';
         } else {
-            stEl.innerHTML = '<span class="gv-status off">Kapali</span>';
+            stEl.innerHTML = '<span class="gv-status off" data-i18n="pass5.kapali">Kapali</span>';
             actEl.innerHTML = '<button class="btn btn-primary" onclick="startSetup()">2FA\'i kur</button>';
             document.getElementById('twoFaSetup').style.display = 'none';
         }
@@ -230,7 +230,7 @@ async function loadPushStatus() {
 
     // Tarayici destegi kontrol
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-        statusEl.innerHTML = '<span style="color:#dc2626;">❌ Bu tarayıcı bildirim desteklemiyor (Chrome/Firefox/Edge önerilir).</span>';
+        statusEl.innerHTML = '<span style="color:#dc2626;" data-i18n="pass5.bu_tarayici_bildirim_desteklemiyor_chrom">❌ Bu tarayıcı bildirim desteklemiyor (Chrome/Firefox/Edge önerilir).</span>';
         return;
     }
 
@@ -244,7 +244,7 @@ async function loadPushStatus() {
         }
         _vapidPublicKey = d.public_key;
     } catch (e) {
-        statusEl.innerHTML = '<span style="color:#dc2626;">VAPID key alınamadı: ' + e.message + '</span>';
+        statusEl.innerHTML = '<span style="color:#dc2626;" data-i18n="pass5.vapid_key_alinamadi_e_message">VAPID key alınamadı: ' + e.message + '</span>';
         return;
     }
 
@@ -252,7 +252,7 @@ async function loadPushStatus() {
     try {
         _swRegistration = await navigator.serviceWorker.ready;
     } catch (e) {
-        statusEl.innerHTML = '<span style="color:#dc2626;">Service worker hazır değil. Sayfayı yenile.</span>';
+        statusEl.innerHTML = '<span style="color:#dc2626;" data-i18n="pass5.service_worker_hazir_degil_sayfayi_yenil">Service worker hazır değil. Sayfayı yenile.</span>';
         return;
     }
 
@@ -266,7 +266,7 @@ async function loadPushStatus() {
                 <div style="width:40px; height:40px; border-radius:50%; background:#10b981; color:white; display:flex; align-items:center; justify-content:center; font-size:20px;">✓</div>
                 <div>
                     <div style="font-weight:600; color:#059669;">Bildirimler aktif</div>
-                    <div class="text-muted" style="font-size:12px;">Bu cihazda push bildirim çalışıyor.</div>
+                    <div class="text-muted" style="font-size:12px;" data-i18n="pass5.bu_cihazda_push_bildirim_calisiyor">Bu cihazda push bildirim çalışıyor.</div>
                 </div>
             </div>
         `;
@@ -284,8 +284,8 @@ async function loadPushStatus() {
             <div style="display:flex; align-items:center; gap:12px;">
                 <div style="width:40px; height:40px; border-radius:50%; background:#6b7280; color:white; display:flex; align-items:center; justify-content:center; font-size:20px;">○</div>
                 <div>
-                    <div style="font-weight:600;">Bildirimler kapalı</div>
-                    <div class="text-muted" style="font-size:12px;">Bu cihaz henüz kayıtlı değil. Açmak için aşağıdaki butona bas.</div>
+                    <div style="font-weight:600;" data-i18n="pass5.bildirimler_kapali">Bildirimler kapalı</div>
+                    <div class="text-muted" style="font-size:12px;" data-i18n="pass5.bu_cihaz_henuz_kayitli_degil_acmak_icin">Bu cihaz henüz kayıtlı değil. Açmak için aşağıdaki butona bas.</div>
                 </div>
             </div>
         `;
@@ -369,7 +369,7 @@ async function loadMyDevices() {
         const subs = await r.json();
         const el = document.getElementById('my-devices');
         if (subs.length === 0) {
-            el.innerHTML = '<div class="text-muted">Henüz kayıtlı cihaz yok.</div>';
+            el.innerHTML = '<div class="text-muted" data-i18n="pass5.henuz_kayitli_cihaz_yok">Henüz kayıtlı cihaz yok.</div>';
             return;
         }
         el.innerHTML = `

@@ -81,10 +81,10 @@
 
 <!-- KPI satırı -->
 <div class="rg-kpi-grid">
-    <div class="rg-kpi"><div class="l">Bugün Giriş</div><div class="v" id="kpiIn">—</div><div class="s">Vagon (gate-in)</div></div>
-    <div class="rg-kpi green"><div class="l">Bugün Çıkış</div><div class="v" id="kpiOut">—</div><div class="s">Vagon (gate-out)</div></div>
-    <div class="rg-kpi violet"><div class="l">Aktif Tren</div><div class="v" id="kpiTren">—</div><div class="s">Bugün farklı tren no</div></div>
-    <div class="rg-kpi amber"><div class="l">Bu Hafta</div><div class="v" id="kpiHafta">—</div><div class="s">Toplam vagon hareketi</div></div>
+    <div class="rg-kpi"><div class="l" data-i18n="pass5.bugun_giris">Bugün Giriş</div><div class="v" id="kpiIn">—</div><div class="s">Vagon (gate-in)</div></div>
+    <div class="rg-kpi green"><div class="l" data-i18n="pass5.bugun_cikis">Bugün Çıkış</div><div class="v" id="kpiOut">—</div><div class="s">Vagon (gate-out)</div></div>
+    <div class="rg-kpi violet"><div class="l" data-i18n="pass5.aktif_tren">Aktif Tren</div><div class="v" id="kpiTren">—</div><div class="s" data-i18n="pass5.bugun_farkli_tren_no">Bugün farklı tren no</div></div>
+    <div class="rg-kpi amber"><div class="l">Bu Hafta</div><div class="v" id="kpiHafta">—</div><div class="s" data-i18n="pass5.toplam_vagon_hareketi">Toplam vagon hareketi</div></div>
 </div>
 
 <div class="rg-grid">
@@ -133,13 +133,13 @@
 
     <!-- Sağ: son hareketler -->
     <div class="rg-card">
-        <h3>📋 Son Vagon Hareketleri</h3>
+        <h3 data-i18n="pass5.son_vagon_hareketleri">📋 Son Vagon Hareketleri</h3>
         <div style="display:flex; gap:0.4rem; margin-bottom:0.7rem; font-size:0.85rem;">
             <input id="rgFilterTren" type="text" placeholder="Tren no ile filtrele..." style="flex:1; padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;" oninput="loadRecent()">
             <button class="btn btn-secondary btn-sm" onclick="loadRecent()" style="padding:0.4rem 0.85rem;" data-i18n="auto.rail_gate.btn.yenile">🔄 Yenile</button>
         </div>
         <div id="rgRecentBody">
-            <div class="rg-empty">⏳ Yükleniyor...</div>
+            <div class="rg-empty" data-i18n="pass5.yukleniyor_2">⏳ Yükleniyor...</div>
         </div>
     </div>
 </div>
@@ -182,7 +182,7 @@ async function loadRecent() {
         const r = await fetch(url);
         if (!r.ok) {
             document.getElementById('rgRecentBody').innerHTML =
-                '<div class="rg-empty" style="color:#DC2626;">Hata: HTTP '+r.status+'</div>';
+                '<div class="rg-empty" style="color:#DC2626;" data-i18n="pass5.hata_http_r_status">Hata: HTTP '+r.status+'</div>';
             return;
         }
         const list = await r.json();
@@ -209,7 +209,7 @@ async function loadRecent() {
             '</tr></thead><tbody>' + rows + '</tbody></table>';
     } catch (e) {
         document.getElementById('rgRecentBody').innerHTML =
-            '<div class="rg-empty" style="color:#DC2626;">Hata: '+escapeHtml(e.message)+'</div>';
+            '<div class="rg-empty" style="color:#DC2626;" data-i18n="pass5.hata_escapehtml_e_message_2">Hata: '+escapeHtml(e.message)+'</div>';
     }
 }
 

@@ -49,7 +49,7 @@
 
 <!-- Sekme bar -->
 <div class="et-tab-bar" id="tabBar">
-    <button class="et-tab active" data-tab="rihtim">🚢 Gemi WO <span id="rihtimCount"></span></button>
+    <button class="et-tab active" data-tab="rihtim" data-i18n-html="auto.el_terminali.button.gemi_wo_v4_html">🚢 Gemi WO <span id="rihtimCount"></span></button>
     <button class="et-tab" data-tab="yukleme" style="display:none;" data-i18n="auto.el_terminali.btn.yukleme">📤 Yükleme</button>
     <button class="et-tab" data-tab="tahliye" style="display:none;" data-i18n="auto.el_terminali.btn.tahliye">📥 Tahliye</button>
     <button class="et-tab" data-tab="saha" style="display:none;">📦 Saha CFS <span id="sahaCount"></span></button>
@@ -98,7 +98,7 @@
         <small style="color:#075985; font-size:0.78rem;" data-i18n="auto.el_terminali.small.konteyner_numarasi_okutulur_sistem_hangi">Konteyner numarası okutulur, sistem hangi bay'e yükleneceğini gösterir.</small>
     </div>
 
-    <div id="yuklemeList" class="et-list"><div class="text-muted" style="padding:1rem;">Sefer seç...</div></div>
+    <div id="yuklemeList" class="et-list"><div class="text-muted" style="padding:1rem;" data-i18n="pass5.sefer_sec">Sefer seç...</div></div>
 </div>
 
 <!-- Tahliye sekmesi (gemi puantoru) -->
@@ -117,7 +117,7 @@
         </div>
         <small style="color:#075985; font-size:0.78rem;">Ya barkod oku, ya manuel yaz</small>
     </div>
-    <div id="tahliyeList" class="et-list"><div class="text-muted" style="padding:1rem;">Sefer seç ve konteyner oku...</div></div>
+    <div id="tahliyeList" class="et-list"><div class="text-muted" style="padding:1rem;" data-i18n="pass5.sefer_sec_ve_konteyner_oku">Sefer seç ve konteyner oku...</div></div>
 </div>
 
 <!-- Yard Yerlesim sekmesi -->
@@ -129,7 +129,7 @@
             <button class="btn btn-primary" onclick="ydOku()" style="background:#10B981;">Bul</button>
         </div>
     </div>
-    <div id="yardList" class="et-list"><div class="text-muted" style="padding:1rem;">Konteyner numarası yaz veya oku...</div></div>
+    <div id="yardList" class="et-list"><div class="text-muted" style="padding:1rem;" data-i18n="pass5.konteyner_numarasi_yaz_veya_oku">Konteyner numarası yaz veya oku...</div></div>
 </div>
 
 <!-- Tahliye Modal (gemi puantor) -->
@@ -335,7 +335,7 @@ async function loadList() {
         const seferler = _meData.aktif_seferler || [];
         const seferOptions = seferler.length
             ? seferler.map(s => `<option value="${s.vessel_call_id}">Sefer #${s.vessel_call_id} ${s.sefer_no || ''}${s.outbound_teyit ? ' ✓teyit' : ''}</option>`).join('')
-            : '<option value="">— Atanan sefer yok —</option>';
+            : '<option value="" data-i18n="pass5.atanan_sefer_yok">— Atanan sefer yok —</option>';
         if (document.getElementById('ykSeferSel')) document.getElementById('ykSeferSel').innerHTML = seferOptions;
         if (document.getElementById('thSeferSel')) document.getElementById('thSeferSel').innerHTML = seferOptions;
 
@@ -349,7 +349,7 @@ async function loadList() {
         renderRihtim();
         renderSaha();
     } catch (e) {
-        document.getElementById('rihtimList').innerHTML = '<div class="text-muted">Yüklenemedi: ' + escapeHtml(e.message) + '</div>';
+        document.getElementById('rihtimList').innerHTML = '<div class="text-muted" data-i18n="pass5.yuklenemedi_escapehtml_e_message">Yüklenemedi: ' + escapeHtml(e.message) + '</div>';
     }
 }
 
@@ -358,7 +358,7 @@ function renderRihtim() {
     const el = document.getElementById('rihtimList');
     const list = (_meData && _meData.rihtim_isleri) || [];
     if (!list.length) {
-        el.innerHTML = '<div class="text-muted" style="padding:2rem; text-align:center;">Atanan rıhtım iş emri yok 🎉</div>';
+        el.innerHTML = '<div class="text-muted" style="padding:2rem; text-align:center;" data-i18n="pass5.atanan_rihtim_is_emri_yok">Atanan rıhtım iş emri yok 🎉</div>';
         return;
     }
     el.innerHTML = list.map(w => {
@@ -419,7 +419,7 @@ function rihtimActions(w) {
         return `<button class="btn btn-success" onclick="resumeWo(${w.id})" data-i18n="auto.el_terminali.button.devam_et">▶ Devam Et</button>
                 <button class="btn btn-success" onclick="openCompleteModal(${w.id})">✓ Bitir</button>`;
     if (w.durum === 'tamamlandi')
-        return `<span style="font-size:0.85rem; color:#5B21B6;">✓ Tamamlandı, onay bekleniyor</span>`;
+        return `<span style="font-size:0.85rem; color:#5B21B6;" data-i18n="pass5.tamamlandi_onay_bekleniyor">✓ Tamamlandı, onay bekleniyor</span>`;
     return '';
 }
 
@@ -607,7 +607,7 @@ async function loadTallyForCfs(cfsId) {
         const mine = all.filter(t => t.cfs_request_id === cfsId);
         const el = document.getElementById('tallyList');
         if (!mine.length) {
-            el.innerHTML = '<div class="text-muted" style="padding:0.5rem;">Henüz sayım yok</div>';
+            el.innerHTML = '<div class="text-muted" style="padding:0.5rem;" data-i18n="pass5.henuz_sayim_yok">Henüz sayım yok</div>';
             return;
         }
         el.innerHTML = mine.map(t => `
@@ -688,7 +688,7 @@ async function loadYukleme() {
     const sel = document.getElementById('ykSeferSel');
     const vcid = sel ? parseInt(sel.value) : null;
     if (!vcid) {
-        document.getElementById('yuklemeList').innerHTML = '<div class="text-muted" style="padding:1rem;">Sefer seç...</div>';
+        document.getElementById('yuklemeList').innerHTML = '<div class="text-muted" style="padding:1rem;" data-i18n="pass5.sefer_sec">Sefer seç...</div>';
         document.getElementById('ykWoList').innerHTML = '';
         return;
     }
@@ -698,7 +698,7 @@ async function loadYukleme() {
     try {
         const r = await fetch(`/api/vessel-calls/${vcid}/yuklenecek-konteynerler`);
         if (!r.ok) {
-            document.getElementById('yuklemeList').innerHTML = '<div style="color:#DC2626; padding:1rem;">Yüklenemedi.</div>';
+            document.getElementById('yuklemeList').innerHTML = '<div style="color:#DC2626; padding:1rem;" data-i18n="pass5.yuklenemedi">Yüklenemedi.</div>';
             return;
         }
         _yuklemeData = await r.json();
@@ -716,10 +716,10 @@ function renderYukWoList(vcid) {
     if (!wrap || !_meData) { return; }
     const wos = (_meData.rihtim_isleri || []).filter(w => w.vessel_call_id === vcid);
     if (!wos.length) {
-        wrap.innerHTML = '<div style="font-size:0.78rem; color:#6B7280;">Bu sefer için size atanmış WO yok.</div>';
+        wrap.innerHTML = '<div style="font-size:0.78rem; color:#6B7280;" data-i18n="pass5.bu_sefer_icin_size_atanmis_wo_yok">Bu sefer için size atanmış WO yok.</div>';
         return;
     }
-    let html = '<div style="font-size:0.78rem; color:#6B7280; margin-bottom:0.3rem;">📋 Bu sefere atanmış WO\'larınız:</div>';
+    let html = '<div style="font-size:0.78rem; color:#6B7280; margin-bottom:0.3rem;" data-i18n="pass5.bu_sefere_atanmis_wo_lariniz">📋 Bu sefere atanmış WO\'larınız:</div>';
     wos.forEach(w => {
         const dur = w.durum;
         const sBtn = (dur === 'atandi' || dur === 'duraklatildi')
@@ -771,7 +771,7 @@ function renderYukleme() {
     if (!d) return;
     const list = document.getElementById('yuklemeList');
     if (!d.plan) {
-        list.innerHTML = '<div class="text-muted" style="padding:1rem;">Bu sefer için aktif outbound plan yok. Önce sanal yükleme planı yapılmalı.</div>';
+        list.innerHTML = '<div class="text-muted" style="padding:1rem;" data-i18n="pass5.bu_sefer_icin_aktif_outbound_plan_yok_on">Bu sefer için aktif outbound plan yok. Önce sanal yükleme planı yapılmalı.</div>';
         return;
     }
     if (!d.plan.teyit_edildi) {
@@ -780,7 +780,7 @@ function renderYukleme() {
     }
     const items = d.items || [];
     if (!items.length) {
-        list.innerHTML = '<div class="text-muted" style="padding:1rem;">Bu seferde yüklenecek konteyner yok.</div>';
+        list.innerHTML = '<div class="text-muted" style="padding:1rem;" data-i18n="pass5.bu_seferde_yuklenecek_konteyner_yok">Bu seferde yüklenecek konteyner yok.</div>';
         return;
     }
     const podGroups = d.pod_groups || {};
@@ -826,7 +826,7 @@ async function openYuklemeModal(kaynakSlotId) {
     });
     let html = `<p style="margin:0 0 0.5rem; font-size:0.85rem; color:#374151;" data-i18n="auto.el_terminali.p.hedef_bay_secin_sonra_hucreye_tiklayin">Hedef bay seçin, sonra hücreye tıklayın:</p>`;
     if (!bosSlots.length) {
-        html += '<div style="color:#DC2626; padding:1rem;">Boş slot yok!</div>';
+        html += '<div style="color:#DC2626; padding:1rem;" data-i18n="pass5.bos_slot_yok">Boş slot yok!</div>';
     } else {
         // Bay'a gore grupla
         const byBay = {};
@@ -880,14 +880,14 @@ async function loadTahliye() {
     const sel = document.getElementById('thSeferSel');
     const vcid = sel ? parseInt(sel.value) : null;
     if (!vcid) {
-        document.getElementById('tahliyeList').innerHTML = '<div class="text-muted" style="padding:1rem;">Sefer seç...</div>';
+        document.getElementById('tahliyeList').innerHTML = '<div class="text-muted" style="padding:1rem;" data-i18n="pass5.sefer_sec">Sefer seç...</div>';
         return;
     }
     _curThSeferId = vcid;
     try {
         const r = await fetch(`/api/vessel-calls/${vcid}/tahliye-edilecek-konteynerler`);
         if (!r.ok) {
-            document.getElementById('tahliyeList').innerHTML = '<div style="color:#DC2626; padding:1rem;">Yüklenemedi.</div>';
+            document.getElementById('tahliyeList').innerHTML = '<div style="color:#DC2626; padding:1rem;" data-i18n="pass5.yuklenemedi">Yüklenemedi.</div>';
             return;
         }
         _tahliyeData = await r.json();
@@ -903,12 +903,12 @@ function renderTahliye() {
     const d = _tahliyeData;
     const list = document.getElementById('tahliyeList');
     if (!d || !d.plan) {
-        list.innerHTML = '<div class="text-muted" style="padding:1rem;">Bu sefer için aktif inbound plan yok.</div>';
+        list.innerHTML = '<div class="text-muted" style="padding:1rem;" data-i18n="pass5.bu_sefer_icin_aktif_inbound_plan_yok">Bu sefer için aktif inbound plan yok.</div>';
         return;
     }
     const items = d.items || [];
     if (!items.length) {
-        list.innerHTML = '<div style="background:#D1FAE5; padding:1rem; border-radius:6px; color:#065F46;">✓ Tüm konteynerler tahliye edildi!</div>';
+        list.innerHTML = '<div style="background:#D1FAE5; padding:1rem; border-radius:6px; color:#065F46;" data-i18n="pass5.tum_konteynerler_tahliye_edildi">✓ Tüm konteynerler tahliye edildi!</div>';
         return;
     }
     const podGroups = d.pod_groups || {};
@@ -1034,14 +1034,14 @@ async function ydOku() {
         }
         // Bos yard slot'larini cek
         const r2 = await fetch('/api/yard/slots?bos=true&limit=200');
-        if (!r2.ok) { list.innerHTML = '<div style="color:#DC2626; padding:1rem;">Yard slot listesi alınamadı</div>'; return; }
+        if (!r2.ok) { list.innerHTML = '<div style="color:#DC2626; padding:1rem;" data-i18n="pass5.yard_slot_listesi_alinamadi">Yard slot listesi alınamadı</div>'; return; }
         const slots = await r2.json();
         if (!slots.length) {
-            list.innerHTML = '<div style="color:#92400E; padding:1rem;">Boş yard slotu yok</div>';
+            list.innerHTML = '<div style="color:#92400E; padding:1rem;" data-i18n="pass5.bos_yard_slotu_yok">Boş yard slotu yok</div>';
             return;
         }
         let html = `<div style="background:#F0FDF4; padding:0.5rem 0.75rem; border-radius:6px; margin-bottom:0.5rem;"><strong style="font-family:monospace;">${escapeHtml(knt)}</strong>${containerId ? ' (#' + containerId + ')' : ' (kayıt yok)'}</div>`;
-        html += `<div style="font-size:0.85rem; color:#6B7280; margin-bottom:0.4rem;">Boş slot tıkla:</div>`;
+        html += `<div style="font-size:0.85rem; color:#6B7280; margin-bottom:0.4rem;" data-i18n="pass5.bos_slot_tikla">Boş slot tıkla:</div>`;
         html += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:0.3rem; max-height:60vh; overflow-y:auto;">';
         slots.forEach(s => {
             html += `<button class="btn btn-sm btn-secondary" onclick="ydYerlestir(${s.id}, '${escapeHtml(knt)}', ${containerId || 'null'})" style="font-family:monospace; padding:0.4rem 0.3rem; font-size:0.78rem;">${escapeHtml(s.kod || '?')}</button>`;
@@ -1069,7 +1069,7 @@ async function ydYerlestir(slotId, konteynerNo, containerId) {
     }
     showAlert(`✓ ${konteynerNo} yerleştirildi`, 'success');
     document.getElementById('ydKontInput').value = '';
-    document.getElementById('yardList').innerHTML = '<div class="text-muted" style="padding:1rem;">Yeni konteyner numarası gir...</div>';
+    document.getElementById('yardList').innerHTML = '<div class="text-muted" style="padding:1rem;" data-i18n="pass5.yeni_konteyner_numarasi_gir">Yeni konteyner numarası gir...</div>';
 }
 
 // Enter key = oku

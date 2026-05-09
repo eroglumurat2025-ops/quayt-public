@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title" data-i18n="auto.services.h1.hizmet_katalogu">Hizmet Katalogu</h1>
-        <p class="page-subtitle">99 hizmet, 15 kategori, otomatik AX kodlari</p>
+        <p class="page-subtitle" data-i18n="pass5.99_hizmet_15_kategori_otomatik_ax_kodlar">99 hizmet, 15 kategori, otomatik AX kodlari</p>
     </div>
     <div class="flex gap-1">
         <button class="btn btn-secondary" onclick="window.location.href='/api/services/export-excel'" data-i18n="auto.services.button.excel_indir">Excel Indir</button>
@@ -24,15 +24,15 @@
     </div>
     <div class="stat-card">
         <div class="stat-value" id="statServices">—</div>
-        <div class="stat-label">Toplam Hizmet</div>
+        <div class="stat-label" data-i18n="pass5.toplam_hizmet">Toplam Hizmet</div>
     </div>
     <div class="stat-card" style="border-left-color: var(--success);">
         <div class="stat-value" id="statActive">—</div>
-        <div class="stat-label">Aktif Hizmet</div>
+        <div class="stat-label" data-i18n="pass5.aktif_hizmet">Aktif Hizmet</div>
     </div>
     <div class="stat-card">
         <div class="stat-value" id="statRates">—</div>
-        <div class="stat-label">Tarife Kaydi</div>
+        <div class="stat-label" data-i18n="pass5.tarife_kaydi">Tarife Kaydi</div>
     </div>
 </div>
 
@@ -51,9 +51,9 @@
         </div>
         <div class="form-group" style="margin-bottom:0;">
             <select class="form-select" id="statusFilter" onchange="filterServices()">
-                <option value="aktif">Sadece Aktifler</option>
+                <option value="aktif" data-i18n="pass5.sadece_aktifler">Sadece Aktifler</option>
                 <option value="all" data-i18n="auto.services.option.tum_hizmetler">Tum Hizmetler</option>
-                <option value="pasif">Sadece Pasifler</option>
+                <option value="pasif" data-i18n="pass5.sadece_pasifler">Sadece Pasifler</option>
             </select>
         </div>
     </div>
@@ -143,7 +143,7 @@ function renderServices() {
             <div class="card">
                 <div class="empty-state">
                     <h3 data-i18n="auto.services.h3.hizmet_bulunamadi">Hizmet bulunamadi</h3>
-                    <p>Filtreleri degistirin veya aramayi temizleyin.</p>
+                    <p data-i18n="pass5.filtreleri_degistirin_veya_aramayi_temiz">Filtreleri degistirin veya aramayi temizleyin.</p>
                 </div>
             </div>
         `;
@@ -422,7 +422,7 @@ async function submitServiceCreate() {
                     <label class="form-label" data-i18n="auto.services.lbl.olcum_birimi">Olcum Birimi</label>
                     <select class="form-select" id="svcNewOlcum">
                         <option value="adet" selected data-i18n="auto.services.option.adet">Adet</option>
-                        <option value="gun">Gun</option>
+                        <option value="gun" data-i18n="pass5.gun">Gun</option>
                         <option value="saat" data-i18n="auto.services.option.saat">Saat</option>
                         <option value="kg">Kilogram</option>
                         <option value="ton">Ton</option>
@@ -437,9 +437,9 @@ async function submitServiceCreate() {
                 <div class="form-group">
                     <label class="form-label">Kapsam</label>
                     <select class="form-select" id="svcNewKapsam">
-                        <option value="gemi_ve_musteri" selected>Gemi ve Musteri</option>
-                        <option value="gemi_hesabi">Sadece Gemi Hesabi</option>
-                        <option value="musteri_hesabi">Sadece Musteri Hesabi</option>
+                        <option value="gemi_ve_musteri" selected data-i18n="pass5.gemi_ve_musteri">Gemi ve Musteri</option>
+                        <option value="gemi_hesabi" data-i18n="pass5.sadece_gemi_hesabi">Sadece Gemi Hesabi</option>
+                        <option value="musteri_hesabi" data-i18n="pass5.sadece_musteri_hesabi">Sadece Musteri Hesabi</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -460,7 +460,7 @@ async function submitServiceCreate() {
             </div>
 
             <div class="form-group">
-                <label class="form-label">Aciklama (ops.)</label>
+                <label class="form-label" data-i18n="pass5.aciklama_ops">Aciklama (ops.)</label>
                 <textarea class="form-input" id="svcNewAciklama" rows="2" placeholder="Hizmet aciklamasi..." data-i18n-attr="placeholder:auto.services.ph.hizmet_aciklamasi"></textarea>
             </div>
 

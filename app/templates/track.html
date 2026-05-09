@@ -351,7 +351,7 @@ async function doSearch() {
             const err = await res.json().catch(() => ({}));
             const detail = err.detail || `Hata ${res.status}`;
             if (res.status === 429) {
-                results.innerHTML = '<div class="track-error">⏱ Çok fazla istek. Lütfen 1 dakika bekleyip tekrar deneyin.</div>';
+                results.innerHTML = '<div class="track-error" data-i18n="pass5.cok_fazla_istek_lutfen_1_dakika_bekleyip">⏱ Çok fazla istek. Lütfen 1 dakika bekleyip tekrar deneyin.</div>';
             } else {
                 results.innerHTML = `<div class="track-error">${escapeHtml(detail)}</div>`;
             }
@@ -382,14 +382,14 @@ function renderResults(data) {
 
     data.results.forEach(c => {
         const yard = c.yard;
-        let yardBadge = '<span class="badge badge-yok">Saha kaydı yok</span>';
+        let yardBadge = '<span class="badge badge-yok" data-i18n="pass5.saha_kaydi_yok">Saha kaydı yok</span>';
         if (yard) {
             if (yard.saha_da) yardBadge = '<span class="badge badge-saha">SAHADA</span>';
-            else yardBadge = '<span class="badge badge-cikti">ÇIKMIŞ</span>';
+            else yardBadge = '<span class="badge badge-cikti" data-i18n="pass5.cikmis">ÇIKMIŞ</span>';
         }
         const durBadge = c.durum === 'dolu'
             ? '<span class="badge badge-dolu">DOLU</span>'
-            : c.durum === 'bos' ? '<span class="badge badge-bos">BOŞ</span>'
+            : c.durum === 'bos' ? '<span class="badge badge-bos" data-i18n="pass5.bos">BOŞ</span>'
             : '';
 
         const gemi = c.gemi || {};
@@ -398,11 +398,11 @@ function renderResults(data) {
 
         let statsBanner = '';
         if (c.ardiye_gun !== null && c.ardiye_gun !== undefined) {
-            statsBanner += `<div class="stat"><div class="v">${c.ardiye_gun}</div><div class="l">Ardiye Günü</div></div>`;
+            statsBanner += `<div class="stat"><div class="v">${c.ardiye_gun}</div><div class="l" data-i18n="pass5.ardiye_gunu">Ardiye Günü</div></div>`;
         }
-        statsBanner += `<div class="stat"><div class="v">${(c.verilen_hizmetler || []).length}</div><div class="l">Verilen Hizmet</div></div>`;
+        statsBanner += `<div class="stat"><div class="v">${(c.verilen_hizmetler || []).length}</div><div class="l" data-i18n="pass5.verilen_hizmet">Verilen Hizmet</div></div>`;
         if (c.net_agirlik_kg) {
-            statsBanner += `<div class="stat"><div class="v">${(c.net_agirlik_kg/1000).toFixed(1)}t</div><div class="l">Net Ağırlık</div></div>`;
+            statsBanner += `<div class="stat"><div class="v">${(c.net_agirlik_kg/1000).toFixed(1)}t</div><div class="l" data-i18n="pass5.net_agirlik">Net Ağırlık</div></div>`;
         }
 
         html += `<div class="track-result-card">
@@ -427,9 +427,9 @@ function renderResults(data) {
             </div>`;
 
         const services = c.verilen_hizmetler || [];
-        html += `<div class="tr-section-title">📋 Verilen Hizmetler</div>`;
+        html += `<div class="tr-section-title" data-i18n="pass5.verilen_hizmetler">📋 Verilen Hizmetler</div>`;
         if (services.length === 0) {
-            html += '<div class="tr-services-empty">Bu konteyner için kesinleşmiş hizmet kaydı yok.</div>';
+            html += '<div class="tr-services-empty" data-i18n="pass5.bu_konteyner_icin_kesinlesmis_hizmet_kay">Bu konteyner için kesinleşmiş hizmet kaydı yok.</div>';
         } else {
             html += `<table class="tr-services-table"><thead><tr>
                 <th data-i18n="auto.customer_detail.th.hizmet_kodu">Hizmet Kodu</th><th data-i18n="auto.track.th.hizmet_adi">Hizmet Adı</th>
