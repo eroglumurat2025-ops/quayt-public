@@ -181,18 +181,25 @@
         <div class="container nav">
             <a href="/" class="logo">⚓ Quayt</a>
             <div class="nav-links">
-                <a href="/landing">Anasayfa</a>
-                <a href="/pricing">Fiyatlar</a>
-                <a href="/about">Hakkımızda</a>
-                <a href="/login" class="btn btn-outline">Giriş</a>
+                <a href="/landing" data-i18n="auth.home_link">Anasayfa</a>
+                <a href="/pricing" data-i18n="pricing.nav_pricing">Fiyatlar</a>
+                <a href="/about" data-i18n="pricing.nav_about">Hakkımızda</a>
+                <button onclick="pricingSetLang('tr')" id="pricingLangTr" class="lang-btn-mini">🇹🇷</button>
+                <button onclick="pricingSetLang('en')" id="pricingLangEn" class="lang-btn-mini">🇬🇧</button>
+                <a href="/login" class="btn btn-outline" data-i18n="auth.login">Giriş</a>
             </div>
         </div>
     </header>
 
+    <style>
+        .lang-btn-mini { background:transparent; border:1px solid #cbd5e1; padding:0.3rem 0.5rem; border-radius:5px; cursor:pointer; font-size:1rem; }
+        .lang-btn-mini.active { background:#1e40af; color:white; border-color:#1e40af; }
+    </style>
+
     <section class="hero">
         <div class="container">
-            <h1>Liman operasyonunuza<br>uygun planı seçin</h1>
-            <p>30 gün ücretsiz deneme · Kredi kartı gerekmez · İstediğin zaman iptal et</p>
+            <h1 data-i18n-html="pricing.hero_title">Liman operasyonunuza<br>uygun planı seçin</h1>
+            <p data-i18n="pricing.hero_subtitle">30 gün ücretsiz deneme · Kredi kartı gerekmez · İstediğin zaman iptal et</p>
         </div>
     </section>
 
@@ -203,61 +210,61 @@
                 <div class="plan-emoji">🆓</div>
                 <div class="plan-name">Free</div>
                 <div class="plan-price">0 ₺</div>
-                <p style="color:#64748b; font-size:14px;">30 gün ücretsiz deneme</p>
+                <p style="color:#64748b; font-size:14px;" data-i18n="pricing.free_subtitle">30 gün ücretsiz deneme</p>
                 <ul class="plan-features">
-                    <li>1 kullanıcı</li>
-                    <li>100 kayıt limit</li>
-                    <li>5 gemi</li>
-                    <li>Çekirdek modüller</li>
-                    <li class="no">AI önerileri</li>
-                    <li class="no">EDI / ERP entegrasyon</li>
-                    <li class="no">Push bildirim</li>
-                    <li class="no">Gelişmiş raporlar</li>
-                    <li>Topluluk desteği</li>
+                    <li data-i18n="pricing.free_f1">1 kullanıcı</li>
+                    <li data-i18n="pricing.free_f2">100 kayıt limit</li>
+                    <li data-i18n="pricing.free_f3">5 gemi</li>
+                    <li data-i18n="pricing.free_f4">Çekirdek modüller</li>
+                    <li class="no" data-i18n="pricing.feat_ai">AI önerileri</li>
+                    <li class="no" data-i18n="pricing.feat_edi">EDI / ERP entegrasyon</li>
+                    <li class="no" data-i18n="pricing.feat_push">Push bildirim</li>
+                    <li class="no" data-i18n="pricing.feat_advanced">Gelişmiş raporlar</li>
+                    <li data-i18n="pricing.free_support">Topluluk desteği</li>
                 </ul>
-                <a href="/login?plan=free" class="btn btn-outline" style="width:100%; text-align:center;">Ücretsiz Başla</a>
+                <a href="/login?plan=free" class="btn btn-outline" style="width:100%; text-align:center;" data-i18n="pricing.cta_free">Ücretsiz Başla</a>
             </div>
 
             <!-- PRO (featured) -->
             <div class="plan-card featured">
                 <div class="plan-emoji">⚡</div>
                 <div class="plan-name">Pro</div>
-                <div class="plan-price">4.900 ₺ <small>/ ay</small></div>
-                <p style="color:#64748b; font-size:14px;">Orta-büyük limanlar için</p>
+                <div class="plan-price"><span data-i18n="pricing.pro_price">4.900 ₺</span> <small data-i18n="pricing.per_month">/ ay</small></div>
+                <p style="color:#64748b; font-size:14px;" data-i18n="pricing.pro_subtitle">Orta-büyük limanlar için</p>
                 <ul class="plan-features">
-                    <li>10 kullanıcı</li>
-                    <li>Sınırsız kayıt</li>
-                    <li>Sınırsız gemi</li>
-                    <li>Tüm modüller</li>
-                    <li>✨ AI önerileri</li>
-                    <li>EDI / ERP entegrasyonu</li>
-                    <li>Push bildirim</li>
-                    <li>Gelişmiş raporlar</li>
-                    <li>API erişim</li>
-                    <li>📧 E-mail desteği</li>
+                    <li data-i18n="pricing.pro_f1">10 kullanıcı</li>
+                    <li data-i18n="pricing.unlimited_records">Sınırsız kayıt</li>
+                    <li data-i18n="pricing.unlimited_vessels">Sınırsız gemi</li>
+                    <li data-i18n="pricing.all_modules">Tüm modüller</li>
+                    <li>✨ <span data-i18n="pricing.feat_ai">AI önerileri</span></li>
+                    <li data-i18n="pricing.feat_edi">EDI / ERP entegrasyonu</li>
+                    <li data-i18n="pricing.feat_push">Push bildirim</li>
+                    <li data-i18n="pricing.feat_advanced">Gelişmiş raporlar</li>
+                    <li data-i18n="pricing.feat_api">API erişim</li>
+                    <li>📧 <span data-i18n="pricing.email_support">E-mail desteği</span></li>
                 </ul>
-                <a href="/login?plan=pro" class="btn" style="width:100%; text-align:center;">Pro Ol</a>
+                <a href="/login?plan=pro" class="btn" style="width:100%; text-align:center;" data-i18n="pricing.cta_pro">Pro Ol</a>
             </div>
 
             <!-- ENTERPRISE -->
             <div class="plan-card">
                 <div class="plan-emoji">🏆</div>
                 <div class="plan-name">Enterprise</div>
-                <div class="plan-price">Özel <small>teklif</small></div>
-                <p style="color:#64748b; font-size:14px;">Büyük liman / çoklu tesis</p>
+                <div class="plan-price"><span data-i18n="pricing.custom_price">Özel</span> <small data-i18n="pricing.quote">teklif</small></div>
+                <p style="color:#64748b; font-size:14px;" data-i18n="pricing.ent_subtitle">Büyük liman / çoklu tesis</p>
                 <ul class="plan-features">
-                    <li>Sınırsız kullanıcı</li>
-                    <li>Sınırsız her şey</li>
-                    <li>White-label (logo + renk)</li>
-                    <li>Özel domain (yourport.com)</li>
-                    <li>✨ AI önerileri</li>
-                    <li>EDI / ERP entegrasyonu</li>
-                    <li>Push bildirim</li>
-                    <li>SLA garanti %99.9</li>
-                    <li>Özel adapter geliştirme</li>
-                    <li>👨‍💼 Atanmış destek</li>
+                    <li data-i18n="pricing.unlimited_users">Sınırsız kullanıcı</li>
+                    <li data-i18n="pricing.unlimited_all">Sınırsız her şey</li>
+                    <li data-i18n="pricing.white_label">White-label (logo + renk)</li>
+                    <li data-i18n="pricing.custom_domain">Özel domain (yourport.com)</li>
+                    <li>✨ <span data-i18n="pricing.feat_ai">AI önerileri</span></li>
+                    <li data-i18n="pricing.feat_edi">EDI / ERP entegrasyonu</li>
+                    <li data-i18n="pricing.feat_push">Push bildirim</li>
+                    <li data-i18n="pricing.sla_999">SLA garanti %99.9</li>
+                    <li data-i18n="pricing.custom_adapter">Özel adapter geliştirme</li>
+                    <li>👨‍💼 <span data-i18n="pricing.dedicated_support">Atanmış destek</span></li>
                 </ul>
-                <a href="mailto:satis@quayt.io?subject=Enterprise%20Teklif" class="btn btn-outline" style="width:100%; text-align:center;">Teklif Al</a>
+                <a href="mailto:satis@quayt.io?subject=Enterprise%20Teklif" class="btn btn-outline" style="width:100%; text-align:center;" data-i18n="pricing.cta_enterprise">Teklif Al</a>
             </div>
         </div>
     </section>
@@ -265,33 +272,33 @@
     <!-- Comparison -->
     <section class="container">
         <div class="comparison">
-            <h2>📊 Plan Karşılaştırma</h2>
+            <h2>📊 <span data-i18n="pricing.compare_title">Plan Karşılaştırma</span></h2>
             <table>
                 <thead>
                     <tr>
-                        <th>Özellik</th>
+                        <th data-i18n="pricing.compare_feature">Özellik</th>
                         <th>Free</th>
                         <th>Pro</th>
                         <th>Enterprise</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td>Maks Kullanıcı</td><td>1</td><td>10</td><td>∞</td></tr>
-                    <tr><td>Maks Kayıt</td><td>100</td><td>∞</td><td>∞</td></tr>
-                    <tr><td>Maks Gemi</td><td>5</td><td>∞</td><td>∞</td></tr>
-                    <tr><td>Çekirdek modüller</td><td>✓</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>BAPLIE / COPRAR EDI</td><td>—</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>AIS gemi takibi</td><td>—</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>e-Fatura + Sanal POS</td><td>—</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>AI önerileri</td><td>—</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>El terminali (PWA)</td><td>—</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>EDI / ERP entegrasyon</td><td>—</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>Sektör raporları</td><td>—</td><td>✓</td><td>✓</td></tr>
-                    <tr><td>Multi-tenant</td><td>—</td><td>—</td><td>✓</td></tr>
-                    <tr><td>White-label (logo+renk)</td><td>—</td><td>—</td><td>✓</td></tr>
-                    <tr><td>Özel domain</td><td>—</td><td>—</td><td>✓</td></tr>
-                    <tr><td>SLA garanti</td><td>—</td><td>%99</td><td>%99.9</td></tr>
-                    <tr><td>Destek</td><td>Topluluk</td><td>E-mail</td><td>Dedike</td></tr>
+                    <tr><td data-i18n="pricing.cmp_max_users">Maks Kullanıcı</td><td>1</td><td>10</td><td>∞</td></tr>
+                    <tr><td data-i18n="pricing.cmp_max_records">Maks Kayıt</td><td>100</td><td>∞</td><td>∞</td></tr>
+                    <tr><td data-i18n="pricing.cmp_max_vessels">Maks Gemi</td><td>5</td><td>∞</td><td>∞</td></tr>
+                    <tr><td data-i18n="pricing.cmp_core">Çekirdek modüller</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.cmp_edi">BAPLIE / COPRAR EDI</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.cmp_ais">AIS gemi takibi</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.cmp_einvoice">e-Fatura + Sanal POS</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.feat_ai">AI önerileri</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.cmp_pwa">El terminali (PWA)</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.feat_edi">EDI / ERP entegrasyon</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.cmp_sector">Sektör raporları</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.cmp_multi">Multi-tenant</td><td>—</td><td>—</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.white_label">White-label (logo+renk)</td><td>—</td><td>—</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.custom_domain">Özel domain</td><td>—</td><td>—</td><td>✓</td></tr>
+                    <tr><td data-i18n="pricing.cmp_sla">SLA garanti</td><td>—</td><td>%99</td><td>%99.9</td></tr>
+                    <tr><td data-i18n="pricing.cmp_support">Destek</td><td data-i18n="pricing.community">Topluluk</td><td>E-mail</td><td data-i18n="pricing.dedicated_support">Dedike</td></tr>
                 </tbody>
             </table>
         </div>
@@ -300,15 +307,15 @@
     <!-- CTA -->
     <section class="container">
         <div class="cta">
-            <h2>Limanınız için doğru çözüm</h2>
-            <p>Demoyu görmek için 15 dakikanızı ayırın. Türkçe, web tabanlı, hızlı.</p>
-            <a href="mailto:demo@quayt.io?subject=Quayt%20Demo%20Talep" class="btn">📅 Demo Talep Et</a>
+            <h2 data-i18n="pricing.cta_title">Limanınız için doğru çözüm</h2>
+            <p data-i18n="pricing.cta_subtitle">Demoyu görmek için 15 dakikanızı ayırın. Türkçe, web tabanlı, hızlı.</p>
+            <a href="mailto:demo@quayt.io?subject=Quayt%20Demo%20Talep" class="btn">📅 <span data-i18n="pricing.demo_request">Demo Talep Et</span></a>
         </div>
     </section>
 
     <!-- FAQ -->
     <section class="container faq">
-        <h2>Sık Sorulan Sorular</h2>
+        <h2 data-i18n="pricing.faq_title">Sık Sorulan Sorular</h2>
 
         <div class="faq-item" onclick="this.classList.toggle('open')">
             <div class="faq-q">Quayt'ı kurmak ne kadar sürer?</div>
@@ -343,8 +350,60 @@
 
     <footer>
         <div class="container">
-            <p>© 2026 Quayt — Intelligence that moves ports · <a href="mailto:info@quayt.io" style="color:#1e40af;">info@quayt.io</a></p>
+            <p>© 2026 Quayt — <span data-i18n="auth.tagline">Intelligence that moves ports</span> · <a href="mailto:info@quayt.io" style="color:#1e40af;">info@quayt.io</a></p>
         </div>
     </footer>
+
+    <script>
+        // Pricing standalone i18n
+        let _pricingDict = {};
+        let _pricingLang = (document.cookie.match(/quayt_lang=([a-z]{2})/) || [])[1] || 'tr';
+
+        function _pricingT(k) { return _pricingDict[k] || k; }
+
+        async function _loadPricing(lang) {
+            try {
+                const r = await fetch('/api/i18n/translations/' + lang);
+                if (!r.ok) return;
+                let d = await r.json();
+                if (Object.keys(d).length <= 1) {
+                    const fr = await fetch('/api/i18n/translations/tr');
+                    if (fr.ok) d = await fr.json();
+                }
+                _pricingDict = d;
+                _applyPricing();
+            } catch {}
+        }
+
+        function _applyPricing() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = _pricingT(el.getAttribute('data-i18n'));
+            });
+            document.querySelectorAll('[data-i18n-html]').forEach(el => {
+                el.innerHTML = _pricingT(el.getAttribute('data-i18n-html'));
+            });
+            document.documentElement.lang = _pricingLang;
+            document.title = _pricingT('pricing.page_title') + ' — Quayt';
+            const btnTr = document.getElementById('pricingLangTr');
+            const btnEn = document.getElementById('pricingLangEn');
+            if (btnTr) btnTr.classList.toggle('active', _pricingLang === 'tr');
+            if (btnEn) btnEn.classList.toggle('active', _pricingLang === 'en');
+        }
+
+        async function pricingSetLang(lang) {
+            _pricingLang = lang;
+            document.cookie = 'quayt_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+            try {
+                await fetch('/api/i18n/set-lang', {
+                    method: 'POST', credentials: 'include',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({lang}),
+                });
+            } catch {}
+            await _loadPricing(lang);
+        }
+
+        _loadPricing(_pricingLang);
+    </script>
 </body>
 </html>
