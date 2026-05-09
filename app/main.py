@@ -143,6 +143,7 @@ from app.routes import saas_admin as saas_admin_routes
 from app.routes import sector_reports as sector_reports_routes
 from app.routes import warehouse as warehouse_routes
 from app.routes import scale_webhook as scale_webhook_routes
+from app.routes import i18n_router as i18n_routes
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -189,6 +190,7 @@ PUBLIC_PREFIXES = (
     "/openapi",     # OpenAPI schema
     "/redoc",       # ReDoc
     "/api/saas/translations/",  # Faz 21 — i18n ceviri sozlukleri (public)
+    "/api/i18n/",   # Faz 24 — multi-dil sozluk + dil set (public, login oncesi gerek)
     "/api/docs",    # Swagger UI — staging/OPENAPI_PUBLIC ile acilabilir
     "/api/redoc",   # ReDoc — staging/OPENAPI_PUBLIC ile acilabilir
     "/api/openapi", # OpenAPI JSON
@@ -633,6 +635,7 @@ app.include_router(saas_admin_routes.router)
 app.include_router(sector_reports_routes.router)
 app.include_router(warehouse_routes.router)
 app.include_router(scale_webhook_routes.router)
+app.include_router(i18n_routes.router)
 
 
 @app.get("/health")

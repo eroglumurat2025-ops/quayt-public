@@ -312,13 +312,13 @@
                 <span class="logo-text">Quayt</span>
             </a>
             <div class="nav-links">
-                <a href="javascript:history.back()" class="nav-link" title="Onceki sayfaya don" style="font-size:0.95rem;">← Geri</a>
-                <a href="/hub" class="nav-link" title="Tum modullerin listesi">Modüller</a>
-                <a href="/dashboard" class="nav-link" data-perm="/dashboard">Dashboard</a>
-                <a href="/wallboard" class="nav-link" data-perm="/wallboard">Wallboard</a>
-                <a href="/bi" class="nav-link" data-perm="/bi">BI</a>
-                <a href="/admin/kullanicilar" class="nav-link" data-perm="/admin/kullanicilar">Kullanicilar</a>
-                <a href="/admin/demir-alanlari" class="nav-link" data-perm="/admin/demir-alanlari">⚓ Demir Alanları</a>
+                <a href="javascript:history.back()" class="nav-link" title="Onceki sayfaya don" style="font-size:0.95rem;"><span data-i18n="common.back">← Geri</span></a>
+                <a href="/hub" class="nav-link" title="Tum modullerin listesi" data-i18n="nav.modules">Modüller</a>
+                <a href="/dashboard" class="nav-link" data-perm="/dashboard" data-i18n="nav.dashboard">Dashboard</a>
+                <a href="/wallboard" class="nav-link" data-perm="/wallboard" data-i18n="nav.wallboard">Wallboard</a>
+                <a href="/bi" class="nav-link" data-perm="/bi" data-i18n="nav.bi">BI</a>
+                <a href="/admin/kullanicilar" class="nav-link" data-perm="/admin/kullanicilar" data-i18n="nav.users">Kullanicilar</a>
+                <a href="/admin/demir-alanlari" class="nav-link" data-perm="/admin/demir-alanlari">⚓ <span data-i18n="module.anchor_zones">Demir Alanları</span></a>
 
                 <!-- Real-time bildirim cani -->
                 <div class="nav-bell" id="navBell" style="position:relative; margin-left:0.75rem; cursor:pointer; padding:0.4rem 0.5rem; border-radius:6px;">
@@ -351,9 +351,31 @@
                         <span class="nav-user-name" id="navUserName">-</span>
                         <span class="nav-user-role" id="navUserRole">-</span>
                     </div>
+                    <!-- Faz 24 — Dil seçici dropdown -->
+                    <div class="lang-switcher" id="langSwitcher" style="position:relative; margin-right:0.5rem;">
+                        <button id="langSwitcherBtn" class="nav-logout" title="Language / Dil" style="display:flex; align-items:center; gap:0.3rem;">
+                            <span id="langCurrentFlag">🇹🇷</span>
+                            <span id="langCurrentCode" style="font-size:0.75rem; opacity:0.85;">TR</span>
+                            <span style="font-size:0.6rem; opacity:0.6;">▼</span>
+                        </button>
+                        <div id="langDropdown" style="display:none; position:absolute; right:0; top:100%; margin-top:0.4rem; min-width:160px; background:white; color:var(--ocean); border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:1000; overflow:hidden;">
+                            <button class="lang-opt" data-lang="tr" style="width:100%; text-align:left; padding:0.55rem 0.85rem; border:0; background:transparent; cursor:pointer; display:flex; gap:0.5rem; align-items:center; font-size:0.88rem;">
+                                <span>🇹🇷</span> <strong>Türkçe</strong>
+                            </button>
+                            <button class="lang-opt" data-lang="en" style="width:100%; text-align:left; padding:0.55rem 0.85rem; border:0; background:transparent; cursor:pointer; display:flex; gap:0.5rem; align-items:center; font-size:0.88rem;">
+                                <span>🇬🇧</span> <strong>English</strong>
+                            </button>
+                            <button class="lang-opt" data-lang="fr" style="width:100%; text-align:left; padding:0.55rem 0.85rem; border:0; background:transparent; cursor:pointer; display:flex; gap:0.5rem; align-items:center; font-size:0.85rem; opacity:0.6;" title="Çeviri yakında">
+                                <span>🇫🇷</span> <span>Français</span> <span style="font-size:0.65rem; color:#94a3b8; margin-left:auto;">soon</span>
+                            </button>
+                            <button class="lang-opt" data-lang="zh" style="width:100%; text-align:left; padding:0.55rem 0.85rem; border:0; background:transparent; cursor:pointer; display:flex; gap:0.5rem; align-items:center; font-size:0.85rem; opacity:0.6;" title="Çeviri yakında">
+                                <span>🇨🇳</span> <span>中文</span> <span style="font-size:0.65rem; color:#94a3b8; margin-left:auto;">soon</span>
+                            </button>
+                        </div>
+                    </div>
                     <a href="/yardim" class="nav-logout" title="Yardim & Kilavuz" style="margin-right:0.4rem;">📖</a>
                     <a href="/guvenlik" class="nav-logout" title="Guvenlik (2FA)" style="margin-right:0.4rem;">🔒</a>
-                    <a href="/logout" class="nav-logout" title="Cikis yap">Çıkış</a>
+                    <a href="/logout" class="nav-logout" title="Cikis yap" data-i18n="nav.logout">Çıkış</a>
                 </div>
             </div>
         </div>
@@ -361,74 +383,74 @@
 
     <!-- Sol panel agac (sidebar) -->
     <aside class="sidebar" id="sidebar">
-        <div class="sb-search"><input id="sbSearch" type="text" placeholder="Modul ara..." autocomplete="off"></div>
+        <div class="sb-search"><input id="sbSearch" type="text" placeholder="Modül ara..." autocomplete="off" data-i18n-attr="placeholder:sidebar.search"></div>
 
         <!-- Favoriler -->
         <div id="sbFavSection">
-            <div class="sb-section">⭐ Favoriler</div>
-            <div id="sbFavs"><div class="sb-empty" id="sbFavEmpty">Henuz favori yok.</div></div>
+            <div class="sb-section">⭐ <span data-i18n="sidebar.favorites">Favoriler</span></div>
+            <div id="sbFavs"><div class="sb-empty" id="sbFavEmpty" data-i18n="sidebar.no_favorites">Henuz favori yok.</div></div>
         </div>
 
         <!-- Sik kullanilanlar -->
         <div id="sbMostSection" style="display:none;">
-            <div class="sb-section">🔥 Sik Kullanilan</div>
+            <div class="sb-section">🔥 <span data-i18n="sidebar.most_used">Sık Kullanılan</span></div>
             <div id="sbMost"></div>
         </div>
 
         <!-- Tum moduller -->
         <div id="sbAll">
-            <div class="sb-section">Saha Operasyon</div>
-            <a href="/cfs" class="sb-link" data-key="/cfs" data-label="CFS"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18"/></svg><span class="sb-label">CFS</span><span class="sb-fav" data-fav="/cfs">★</span></a>
-            <a href="/work-orders" class="sb-link" data-key="/work-orders" data-label="Is Emirleri"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><span class="sb-label">Is Emirleri</span><span class="sb-fav" data-fav="/work-orders">★</span></a>
-            <a href="/el-terminali" class="sb-link" data-key="/el-terminali" data-label="El Terminali"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M10 18h4"/><circle cx="12" cy="9" r="1.5"/></svg><span class="sb-label">El Terminali</span><span class="sb-fav" data-fav="/el-terminali">★</span></a>
-            <a href="/el-terminali-v2" class="sb-link" data-key="/el-terminali-v2" data-label="El Terminali v2 (PWA)"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span class="sb-label">📱 El Terminali v2 (PWA)</span><span class="sb-fav" data-fav="/el-terminali-v2">★</span></a>
-            <a href="/vardiya-yonetimi" class="sb-link" data-key="/vardiya-yonetimi" data-label="Vardiya Yonetimi"><svg viewBox="0 0 24 24"><path d="M9 5h6l1 2h4v14H4V7h4l1-2z"/><circle cx="12" cy="13" r="3"/></svg><span class="sb-label">Vardiya Yönetimi</span><span class="sb-fav" data-fav="/vardiya-yonetimi">★</span></a>
-            <a href="/gate" class="sb-link" data-key="/gate" data-label="Kapi (Gate)"><svg viewBox="0 0 24 24"><path d="M3 21h18M3 10l9-7 9 7M5 10v11M19 10v11M9 21v-6h6v6"/></svg><span class="sb-label">🚛 Kapi (Karayolu)</span><span class="sb-fav" data-fav="/gate">★</span></a>
-            <a href="/demir-yolu" class="sb-link" data-key="/demir-yolu" data-label="Demir Yolu Giris/Cikis"><svg viewBox="0 0 24 24"><path d="M5 12V8a4 4 0 014-4h6a4 4 0 014 4v4"/><path d="M5 12v3a4 4 0 004 4h6a4 4 0 004-4v-3"/><path d="M5 12h14"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/><path d="M7 21l2-2M17 21l-2-2"/></svg><span class="sb-label">🚂 Demir Yolu</span><span class="sb-fav" data-fav="/demir-yolu">★</span></a>
-            <a href="/tartim" class="sb-link" data-key="/tartim" data-label="Tartim"><svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h2M11 14h2M15 14h2"/></svg><span class="sb-label">Tartim</span><span class="sb-fav" data-fav="/tartim">★</span></a>
-            <a href="/yard" class="sb-link" data-key="/yard" data-label="Yard / Saha"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="sb-label">Yard / Saha</span><span class="sb-fav" data-fav="/yard">★</span></a>
-            <a href="/depolar" class="sb-link" data-key="/depolar" data-label="Depolama"><svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v12H3z"/><path d="M9 21V12h6v9"/></svg><span class="sb-label">🏭 Depolama Alanları</span><span class="sb-fav" data-fav="/depolar">★</span></a>
-            <a href="/containers" class="sb-link" data-key="/containers" data-label="Konteynerler"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18M3 14h18"/></svg><span class="sb-label">Konteynerler</span><span class="sb-fav" data-fav="/containers">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.field_ops">Saha Operasyon</div>
+            <a href="/cfs" class="sb-link" data-key="/cfs" data-label="CFS"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18"/></svg><span class="sb-label" data-i18n="module.cfs">CFS</span><span class="sb-fav" data-fav="/cfs">★</span></a>
+            <a href="/work-orders" class="sb-link" data-key="/work-orders" data-label="Is Emirleri"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><span class="sb-label" data-i18n="module.work_orders">Is Emirleri</span><span class="sb-fav" data-fav="/work-orders">★</span></a>
+            <a href="/el-terminali" class="sb-link" data-key="/el-terminali" data-label="El Terminali"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M10 18h4"/><circle cx="12" cy="9" r="1.5"/></svg><span class="sb-label" data-i18n="module.el_terminali">El Terminali</span><span class="sb-fav" data-fav="/el-terminali">★</span></a>
+            <a href="/el-terminali-v2" class="sb-link" data-key="/el-terminali-v2" data-label="El Terminali v2 (PWA)"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><span class="sb-label" data-i18n="module.el_terminali_v2">📱 El Terminali v2 (PWA)</span><span class="sb-fav" data-fav="/el-terminali-v2">★</span></a>
+            <a href="/vardiya-yonetimi" class="sb-link" data-key="/vardiya-yonetimi" data-label="Vardiya Yonetimi"><svg viewBox="0 0 24 24"><path d="M9 5h6l1 2h4v14H4V7h4l1-2z"/><circle cx="12" cy="13" r="3"/></svg><span class="sb-label" data-i18n="module.shift_mgmt">Vardiya Yönetimi</span><span class="sb-fav" data-fav="/vardiya-yonetimi">★</span></a>
+            <a href="/gate" class="sb-link" data-key="/gate" data-label="Kapi (Gate)"><svg viewBox="0 0 24 24"><path d="M3 21h18M3 10l9-7 9 7M5 10v11M19 10v11M9 21v-6h6v6"/></svg><span class="sb-label" data-i18n="module.gate">🚛 Kapi (Karayolu)</span><span class="sb-fav" data-fav="/gate">★</span></a>
+            <a href="/demir-yolu" class="sb-link" data-key="/demir-yolu" data-label="Demir Yolu Giris/Cikis"><svg viewBox="0 0 24 24"><path d="M5 12V8a4 4 0 014-4h6a4 4 0 014 4v4"/><path d="M5 12v3a4 4 0 004 4h6a4 4 0 004-4v-3"/><path d="M5 12h14"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/><path d="M7 21l2-2M17 21l-2-2"/></svg><span class="sb-label" data-i18n="module.rail_gate">🚂 Demir Yolu</span><span class="sb-fav" data-fav="/demir-yolu">★</span></a>
+            <a href="/tartim" class="sb-link" data-key="/tartim" data-label="Tartim"><svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h2M11 14h2M15 14h2"/></svg><span class="sb-label" data-i18n="module.weighing">Tartim</span><span class="sb-fav" data-fav="/tartim">★</span></a>
+            <a href="/yard" class="sb-link" data-key="/yard" data-label="Yard / Saha"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="sb-label" data-i18n="module.yard">Yard / Saha</span><span class="sb-fav" data-fav="/yard">★</span></a>
+            <a href="/depolar" class="sb-link" data-key="/depolar" data-label="Depolama"><svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v12H3z"/><path d="M9 21V12h6v9"/></svg><span class="sb-label" data-i18n="module.warehouses">🏭 Depolama Alanları</span><span class="sb-fav" data-fav="/depolar">★</span></a>
+            <a href="/containers" class="sb-link" data-key="/containers" data-label="Konteynerler"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18M3 14h18"/></svg><span class="sb-label" data-i18n="module.containers">Konteynerler</span><span class="sb-fav" data-fav="/containers">★</span></a>
 
-            <div class="sb-section">Rihtim Operasyon</div>
-            <a href="/vessel-calls" class="sb-link" data-key="/vessel-calls" data-label="Sefer Yonetimi"><svg viewBox="0 0 24 24"><path d="M12 2l9 4v6c0 5-3.5 9.5-9 11-5.5-1.5-9-6-9-11V6l9-4z"/><circle cx="12" cy="11" r="3"/></svg><span class="sb-label">Sefer Yonetimi</span><span class="sb-fav" data-fav="/vessel-calls">★</span></a>
-            <a href="/manifests" class="sb-link" data-key="/manifests" data-label="Manifestolar"><svg viewBox="0 0 24 24"><path d="M9 11H5a2 2 0 00-2 2v7h18v-7a2 2 0 00-2-2h-4M9 11V5l3-2 3 2v6M9 11h6"/></svg><span class="sb-label">Manifestolar</span><span class="sb-fav" data-fav="/manifests">★</span></a>
-            <a href="/arrival" class="sb-link" data-key="/arrival" data-label="GYT"><svg viewBox="0 0 24 24"><path d="M3 12h6l3-9 3 9h6M3 12l2 8h14l2-8"/></svg><span class="sb-label">GYT (Yanasma)</span><span class="sb-fav" data-fav="/arrival">★</span></a>
-            <a href="/berth" class="sb-link" data-key="/berth" data-label="Berth / Rihtim"><svg viewBox="0 0 24 24"><path d="M2 22h20M4 18l8-10 8 10M8 18v-4M12 18v-6M16 18v-3"/></svg><span class="sb-label">Berth / Rihtim</span><span class="sb-fav" data-fav="/berth">★</span></a>
-            <a href="/equipment" class="sb-link" data-key="/equipment" data-label="Ekipman"><svg viewBox="0 0 24 24"><path d="M14 6l-4 4M4 4h6v6H4zM14 14h6v6h-6z"/><circle cx="8" cy="14" r="3"/><circle cx="17" cy="8" r="3"/></svg><span class="sb-label">Ekipman</span><span class="sb-fav" data-fav="/equipment">★</span></a>
-            <a href="/liquid" class="sb-link" data-key="/liquid" data-label="Sivi Yuk"><svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h10"/></svg><span class="sb-label">Sivi Yuk</span><span class="sb-fav" data-fav="/liquid">★</span></a>
-            <a href="/vessels" class="sb-link" data-key="/vessels" data-label="Gemiler"><svg viewBox="0 0 24 24"><path d="M2 18h20M4 14l8-9 8 9M7 14V8M17 14V8M11 14V6"/></svg><span class="sb-label">Gemiler</span><span class="sb-fav" data-fav="/vessels">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.berth_ops">Rıhtım Operasyon</div>
+            <a href="/vessel-calls" class="sb-link" data-key="/vessel-calls" data-label="Sefer Yonetimi"><svg viewBox="0 0 24 24"><path d="M12 2l9 4v6c0 5-3.5 9.5-9 11-5.5-1.5-9-6-9-11V6l9-4z"/><circle cx="12" cy="11" r="3"/></svg><span class="sb-label" data-i18n="module.vessel_calls">Sefer Yonetimi</span><span class="sb-fav" data-fav="/vessel-calls">★</span></a>
+            <a href="/manifests" class="sb-link" data-key="/manifests" data-label="Manifestolar"><svg viewBox="0 0 24 24"><path d="M9 11H5a2 2 0 00-2 2v7h18v-7a2 2 0 00-2-2h-4M9 11V5l3-2 3 2v6M9 11h6"/></svg><span class="sb-label" data-i18n="module.manifests">Manifestolar</span><span class="sb-fav" data-fav="/manifests">★</span></a>
+            <a href="/arrival" class="sb-link" data-key="/arrival" data-label="GYT"><svg viewBox="0 0 24 24"><path d="M3 12h6l3-9 3 9h6M3 12l2 8h14l2-8"/></svg><span class="sb-label" data-i18n="module.arrival">GYT (Yanasma)</span><span class="sb-fav" data-fav="/arrival">★</span></a>
+            <a href="/berth" class="sb-link" data-key="/berth" data-label="Berth / Rihtim"><svg viewBox="0 0 24 24"><path d="M2 22h20M4 18l8-10 8 10M8 18v-4M12 18v-6M16 18v-3"/></svg><span class="sb-label" data-i18n="module.berth">Berth / Rihtim</span><span class="sb-fav" data-fav="/berth">★</span></a>
+            <a href="/equipment" class="sb-link" data-key="/equipment" data-label="Ekipman"><svg viewBox="0 0 24 24"><path d="M14 6l-4 4M4 4h6v6H4zM14 14h6v6h-6z"/><circle cx="8" cy="14" r="3"/><circle cx="17" cy="8" r="3"/></svg><span class="sb-label" data-i18n="module.equipment">Ekipman</span><span class="sb-fav" data-fav="/equipment">★</span></a>
+            <a href="/liquid" class="sb-link" data-key="/liquid" data-label="Sivi Yuk"><svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h10"/></svg><span class="sb-label" data-i18n="module.liquid">Sivi Yuk</span><span class="sb-fav" data-fav="/liquid">★</span></a>
+            <a href="/vessels" class="sb-link" data-key="/vessels" data-label="Gemiler"><svg viewBox="0 0 24 24"><path d="M2 18h20M4 14l8-9 8 9M7 14V8M17 14V8M11 14V6"/></svg><span class="sb-label" data-i18n="module.vessels">Gemiler</span><span class="sb-fav" data-fav="/vessels">★</span></a>
 
-            <div class="sb-section">Tarife</div>
-            <a href="/services" class="sb-link" data-key="/services" data-label="Hizmetler"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82M3 12a2 2 0 002 2"/></svg><span class="sb-label">Hizmetler</span><span class="sb-fav" data-fav="/services">★</span></a>
-            <a href="/customers" class="sb-link" data-key="/customers" data-label="Musteriler"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="sb-label">Musteriler</span><span class="sb-fav" data-fav="/customers">★</span></a>
-            <a href="/vezne" class="sb-link" data-key="/vezne" data-label="Vezne"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 000 7H14a3.5 3.5 0 010 7H6"/></svg><span class="sb-label">Vezne</span><span class="sb-fav" data-fav="/vezne">★</span></a>
-            <a href="/calculations" class="sb-link" data-key="/calculations" data-label="Hesaplar"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="sb-label">Hesaplar</span><span class="sb-fav" data-fav="/calculations">★</span></a>
-            <a href="/tarife/acente-fatura" class="sb-link" data-key="/tarife/acente-fatura" data-label="Acente Fatura"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg><span class="sb-label">Acente Fatura</span><span class="sb-fav" data-fav="/tarife/acente-fatura">★</span></a>
-            <a href="/cari" class="sb-link" data-key="/cari" data-label="Cari Hesaplar"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-3 4 2 5-6"/><circle cx="7" cy="14" r="1.5"/><circle cx="14" cy="13" r="1.5"/><circle cx="19" cy="7" r="1.5"/></svg><span class="sb-label">Cari Hesaplar</span><span class="sb-fav" data-fav="/cari">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.tariff">Tarife</div>
+            <a href="/services" class="sb-link" data-key="/services" data-label="Hizmetler"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82M3 12a2 2 0 002 2"/></svg><span class="sb-label" data-i18n="module.services">Hizmetler</span><span class="sb-fav" data-fav="/services">★</span></a>
+            <a href="/customers" class="sb-link" data-key="/customers" data-label="Musteriler"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="sb-label" data-i18n="module.customers">Musteriler</span><span class="sb-fav" data-fav="/customers">★</span></a>
+            <a href="/vezne" class="sb-link" data-key="/vezne" data-label="Vezne"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 000 7H14a3.5 3.5 0 010 7H6"/></svg><span class="sb-label" data-i18n="module.cashier">Vezne</span><span class="sb-fav" data-fav="/vezne">★</span></a>
+            <a href="/calculations" class="sb-link" data-key="/calculations" data-label="Hesaplar"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span class="sb-label" data-i18n="module.calculations">Hesaplar</span><span class="sb-fav" data-fav="/calculations">★</span></a>
+            <a href="/tarife/acente-fatura" class="sb-link" data-key="/tarife/acente-fatura" data-label="Acente Fatura"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg><span class="sb-label" data-i18n="module.agency_invoice">Acente Fatura</span><span class="sb-fav" data-fav="/tarife/acente-fatura">★</span></a>
+            <a href="/cari" class="sb-link" data-key="/cari" data-label="Cari Hesaplar"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-3 4 2 5-6"/><circle cx="7" cy="14" r="1.5"/><circle cx="14" cy="13" r="1.5"/><circle cx="19" cy="7" r="1.5"/></svg><span class="sb-label" data-i18n="module.cari">Cari Hesaplar</span><span class="sb-fav" data-fav="/cari">★</span></a>
 
-            <div class="sb-section">Raporlar</div>
-            <a href="/raporlar" class="sb-link" data-key="/raporlar" data-label="Toplam Ozet"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg><span class="sb-label">Toplam Ozet</span><span class="sb-fav" data-fav="/raporlar">★</span></a>
-            <a href="/konteyner-sorgu" class="sb-link" data-key="/konteyner-sorgu" data-label="Konteyner Sorgu"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><span class="sb-label">Konteyner Sorgu</span><span class="sb-fav" data-fav="/konteyner-sorgu">★</span></a>
-            <a href="/reports" class="sb-link" data-key="/reports" data-label="Raporlar (eski)"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg><span class="sb-label">Raporlar (eski)</span><span class="sb-fav" data-fav="/reports">★</span></a>
-            <a href="/raporlar/sektor" class="sb-link" data-key="/raporlar/sektor" data-label="Sektor Raporlari"><svg viewBox="0 0 24 24"><path d="M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z"/></svg><span class="sb-label">📊 Sektor Raporlari</span><span class="sb-fav" data-fav="/raporlar/sektor">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.reports">Raporlar</div>
+            <a href="/raporlar" class="sb-link" data-key="/raporlar" data-label="Toplam Ozet"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg><span class="sb-label" data-i18n="module.reports_summary">Toplam Ozet</span><span class="sb-fav" data-fav="/raporlar">★</span></a>
+            <a href="/konteyner-sorgu" class="sb-link" data-key="/konteyner-sorgu" data-label="Konteyner Sorgu"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><span class="sb-label" data-i18n="module.container_query">Konteyner Sorgu</span><span class="sb-fav" data-fav="/konteyner-sorgu">★</span></a>
+            <a href="/reports" class="sb-link" data-key="/reports" data-label="Raporlar (eski)"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg><span class="sb-label" data-i18n="module.reports_old">Raporlar (eski)</span><span class="sb-fav" data-fav="/reports">★</span></a>
+            <a href="/raporlar/sektor" class="sb-link" data-key="/raporlar/sektor" data-label="Sektor Raporlari"><svg viewBox="0 0 24 24"><path d="M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z"/></svg><span class="sb-label" data-i18n="module.sector_reports">📊 Sektor Raporlari</span><span class="sb-fav" data-fav="/raporlar/sektor">★</span></a>
 
-            <div class="sb-section">Entegrasyonlar</div>
-            <a href="/integrations" class="sb-link" data-key="/integrations" data-label="Entegrasyonlar"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 7l3-3a5 5 0 00-7-7M14 11a5 5 0 00-7-7l-3 3a5 5 0 007 7"/></svg><span class="sb-label">Entegrasyonlar</span><span class="sb-fav" data-fav="/integrations">★</span></a>
-            <a href="/admin/outbox" class="sb-link" data-key="/admin/outbox" data-label="Outbox Mesajlari"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg><span class="sb-label">📤 Outbox Mesajlari</span><span class="sb-fav" data-fav="/admin/outbox">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.integrations">Entegrasyonlar</div>
+            <a href="/integrations" class="sb-link" data-key="/integrations" data-label="Entegrasyonlar"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 007 7l3-3a5 5 0 00-7-7M14 11a5 5 0 00-7-7l-3 3a5 5 0 007 7"/></svg><span class="sb-label" data-i18n="module.integrations">Entegrasyonlar</span><span class="sb-fav" data-fav="/integrations">★</span></a>
+            <a href="/admin/outbox" class="sb-link" data-key="/admin/outbox" data-label="Outbox Mesajlari"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg><span class="sb-label" data-i18n="module.outbox">📤 Outbox Mesajlari</span><span class="sb-fav" data-fav="/admin/outbox">★</span></a>
 
-            <div class="sb-section">AI Asistan</div>
-            <a href="/ai" class="sb-link" data-key="/ai" data-label="AI Asistan"><svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 00-8 8v4a8 8 0 0016 0v-4a8 8 0 00-8-8z"/><path d="M9 10h.01M15 10h.01M9 16c1 1 2 1.5 3 1.5s2-.5 3-1.5"/></svg><span class="sb-label">AI Asistan</span><span class="sb-fav" data-fav="/ai">★</span></a>
-            <a href="/ai-dashboard" class="sb-link" data-key="/ai-dashboard" data-label="AI Operasyon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg><span class="sb-label">🤖 AI Operasyon</span><span class="sb-fav" data-fav="/ai-dashboard">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.ai">AI Asistan</div>
+            <a href="/ai" class="sb-link" data-key="/ai" data-label="AI Asistan"><svg viewBox="0 0 24 24"><path d="M12 2a8 8 0 00-8 8v4a8 8 0 0016 0v-4a8 8 0 00-8-8z"/><path d="M9 10h.01M15 10h.01M9 16c1 1 2 1.5 3 1.5s2-.5 3-1.5"/></svg><span class="sb-label" data-i18n="module.ai_assistant">AI Asistan</span><span class="sb-fav" data-fav="/ai">★</span></a>
+            <a href="/ai-dashboard" class="sb-link" data-key="/ai-dashboard" data-label="AI Operasyon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg><span class="sb-label" data-i18n="module.ai_dashboard">🤖 AI Operasyon</span><span class="sb-fav" data-fav="/ai-dashboard">★</span></a>
 
-            <div class="sb-section">Yonetim</div>
-            <a href="/admin/saas" class="sb-link" data-key="/admin/saas" data-label="Plan & Tenant"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/></svg><span class="sb-label">💼 Plan & Tenant</span><span class="sb-fav" data-fav="/admin/saas">★</span></a>
-            <a href="/admin/compliance" class="sb-link" data-key="/admin/compliance" data-label="KVKK & Compliance"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="sb-label">🔐 KVKK & Compliance</span><span class="sb-fav" data-fav="/admin/compliance">★</span></a>
-            <a href="/admin/system-update" class="sb-link" data-key="/admin/system-update" data-label="Sistem Guncelleme"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg><span class="sb-label">🔄 Sistem Guncelleme</span><span class="sb-fav" data-fav="/admin/system-update">★</span></a>
-            <a href="/admin/anonim-aktivite" class="sb-link" data-key="/admin/anonim-aktivite" data-label="Anonim Aktivite Denetimi"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span class="sb-label">🛡️ Anonim Aktivite</span><span class="sb-fav" data-fav="/admin/anonim-aktivite">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.admin">Yönetim</div>
+            <a href="/admin/saas" class="sb-link" data-key="/admin/saas" data-label="Plan & Tenant"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/></svg><span class="sb-label" data-i18n="module.saas_admin">💼 Plan & Tenant</span><span class="sb-fav" data-fav="/admin/saas">★</span></a>
+            <a href="/admin/compliance" class="sb-link" data-key="/admin/compliance" data-label="KVKK & Compliance"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="sb-label" data-i18n="module.compliance">🔐 KVKK & Compliance</span><span class="sb-fav" data-fav="/admin/compliance">★</span></a>
+            <a href="/admin/system-update" class="sb-link" data-key="/admin/system-update" data-label="Sistem Guncelleme"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg><span class="sb-label" data-i18n="module.system_update">🔄 Sistem Guncelleme</span><span class="sb-fav" data-fav="/admin/system-update">★</span></a>
+            <a href="/admin/anonim-aktivite" class="sb-link" data-key="/admin/anonim-aktivite" data-label="Anonim Aktivite Denetimi"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span class="sb-label" data-i18n="module.anonymous_audit">🛡️ Anonim Aktivite</span><span class="sb-fav" data-fav="/admin/anonim-aktivite">★</span></a>
 
-            <div class="sb-section">Musteri Portali</div>
-            <a href="/portal" class="sb-link" data-key="/portal" data-label="Musteri Portali"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg><span class="sb-label">Musteri Portali</span><span class="sb-fav" data-fav="/portal">★</span></a>
+            <div class="sb-section" data-i18n="sidebar.section.customer_portal">Müşteri Portalı</div>
+            <a href="/portal" class="sb-link" data-key="/portal" data-label="Musteri Portali"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg><span class="sb-label" data-i18n="module.customer_portal">Musteri Portali</span><span class="sb-fav" data-fav="/portal">★</span></a>
         </div>
     </aside>
 
@@ -843,6 +865,149 @@
         // ============== Toast API ==============
         // Quayt.toast.success("Kaydedildi") / .error / .warning / .info
         window.Quayt = window.Quayt || {};
+
+        // ============== i18n API ==============
+        // Quayt.i18n.t("key", {placeholder: "value"})
+        // Quayt.i18n.lang() / Quayt.i18n.setLang("en")
+        // Quayt.i18n.applyDOM() — DOM'da data-i18n attribute'larini cevirir
+        Quayt.i18n = (function() {
+            let _lang = (document.cookie.match(/quayt_lang=([a-z]{2})/) || [])[1] || 'tr';
+            let _dict = {};
+            const COOKIE_NAME = 'quayt_lang';
+
+            function t(key, params) {
+                let val = _dict[key];
+                if (val === undefined) val = key; // fallback: key kendisi
+                if (params) {
+                    for (const k in params) {
+                        val = val.replace(new RegExp('\\{' + k + '\\}', 'g'), params[k]);
+                    }
+                }
+                return val;
+            }
+
+            async function load(lang) {
+                try {
+                    const r = await fetch('/api/i18n/translations/' + lang);
+                    if (!r.ok) {
+                        // FR/ZH henuz cevrilmedi, TR fallback
+                        const fr = await fetch('/api/i18n/translations/tr');
+                        if (fr.ok) _dict = await fr.json();
+                        return;
+                    }
+                    const d = await r.json();
+                    // Eger dict bos ise (sadece _meta), TR fallback
+                    if (Object.keys(d).length <= 1) {
+                        const fr = await fetch('/api/i18n/translations/tr');
+                        if (fr.ok) _dict = await fr.json();
+                    } else {
+                        _dict = d;
+                    }
+                } catch (e) {
+                    console.warn('[i18n] yuklenemedi:', e.message);
+                }
+            }
+
+            function applyDOM(root) {
+                root = root || document;
+                // data-i18n="key" -> textContent
+                root.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    el.textContent = t(key);
+                });
+                // data-i18n-html="key" -> innerHTML
+                root.querySelectorAll('[data-i18n-html]').forEach(el => {
+                    el.innerHTML = t(el.getAttribute('data-i18n-html'));
+                });
+                // data-i18n-attr="placeholder:key|title:key" -> attribute degerleri
+                root.querySelectorAll('[data-i18n-attr]').forEach(el => {
+                    const spec = el.getAttribute('data-i18n-attr');
+                    spec.split('|').forEach(pair => {
+                        const [attr, key] = pair.split(':');
+                        if (attr && key) el.setAttribute(attr.trim(), t(key.trim()));
+                    });
+                });
+            }
+
+            async function setLang(lang) {
+                try {
+                    await fetch('/api/i18n/set-lang', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({lang}),
+                    });
+                } catch {}
+                _lang = lang;
+                document.cookie = COOKIE_NAME + '=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+                document.documentElement.lang = lang;
+                await load(lang);
+                applyDOM();
+                // Dropdown bayraginin guncellenmesi icin event
+                document.dispatchEvent(new CustomEvent('i18n:changed', {detail: {lang}}));
+            }
+
+            return {
+                t,
+                lang: () => _lang,
+                load,
+                applyDOM,
+                setLang,
+                _ready: load(_lang).then(() => applyDOM()),
+            };
+        })();
+        // Sayfa yuklenince DOM'a uygula
+        document.addEventListener('DOMContentLoaded', () => Quayt.i18n._ready.then(() => Quayt.i18n.applyDOM()));
+
+        // ============== Dil dropdown davranisi ==============
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('langSwitcherBtn');
+            const dd = document.getElementById('langDropdown');
+            const flagEl = document.getElementById('langCurrentFlag');
+            const codeEl = document.getElementById('langCurrentCode');
+            if (!btn || !dd) return;
+
+            const FLAGS = {tr: '🇹🇷', en: '🇬🇧', fr: '🇫🇷', zh: '🇨🇳'};
+            const CODES = {tr: 'TR', en: 'EN', fr: 'FR', zh: 'ZH'};
+
+            function refreshButton() {
+                const cur = Quayt.i18n.lang();
+                if (flagEl) flagEl.textContent = FLAGS[cur] || '🌍';
+                if (codeEl) codeEl.textContent = CODES[cur] || cur.toUpperCase();
+            }
+            refreshButton();
+            document.addEventListener('i18n:changed', refreshButton);
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dd.style.display = (dd.style.display === 'block') ? 'none' : 'block';
+            });
+            document.addEventListener('click', (e) => {
+                if (!btn.contains(e.target) && !dd.contains(e.target)) {
+                    dd.style.display = 'none';
+                }
+            });
+
+            // Hover efekti
+            dd.querySelectorAll('.lang-opt').forEach(opt => {
+                opt.addEventListener('mouseenter', () => opt.style.background = '#f1f5f9');
+                opt.addEventListener('mouseleave', () => opt.style.background = 'transparent');
+                opt.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const newLang = opt.getAttribute('data-lang');
+                    dd.style.display = 'none';
+                    await Quayt.i18n.setLang(newLang);
+                    if (window.Quayt && Quayt.toast) {
+                        const msg = newLang === 'tr' ? 'Dil: Türkçe'
+                            : newLang === 'en' ? 'Language: English'
+                            : newLang === 'fr' ? 'Langue: Français (en cours)'
+                            : '语言: 中文 (即将推出)';
+                        Quayt.toast.success(msg);
+                    }
+                });
+            });
+        });
+
         Quayt.toast = (function() {
             const ICONS = {success: '✓', error: '✕', warning: '⚠', info: 'ℹ'};
             function show(type, msg, title, opts) {

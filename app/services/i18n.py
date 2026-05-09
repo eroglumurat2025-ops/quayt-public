@@ -1,121 +1,220 @@
 """
-Quayt — Multi-language support (Faz 21.4)
+Quayt — Multi-language support (Faz 21.4 + 24)
 
-Basit JSON-tabanli i18n. Production'da Babel/gettext'a gecilebilir.
+Babel/gettext tabanli profesyonel i18n.
 
-Diller:
-  tr — Turkce (default)
-  en — Ingilizce
-  ar — Arapca (Magrip pazari)
-  ru — Rusca (Karadeniz pazari)
+Diller (4):
+  tr — Turkce (default, kaynak dil)
+  en — English (pazartesi demo icin tam ceviri)
+  fr — Francais (altyapi hazir, ceviri sonra)
+  zh — 中文 / Simplified Chinese (altyapi hazir, ceviri sonra)
+
+Klasor yapisi:
+  app/locale/<lang>/LC_MESSAGES/messages.po (kaynak metin + ceviri)
+  app/locale/<lang>/LC_MESSAGES/messages.mo (compiled — derlenir)
+
+Komutlar:
+  pybabel extract -F babel.cfg -o app/locale/messages.pot .
+  pybabel init    -i app/locale/messages.pot -d app/locale -l en
+  pybabel update  -i app/locale/messages.pot -d app/locale
+  pybabel compile -d app/locale
+
+Kullanim:
+  Python:    from app.services.i18n import t; t("Kaydet", lang="en")
+  Jinja2:    {{ _("Kaydet") }}     # otomatik current lang
+  Cookie:    quayt_lang=en (1 yil)
+
+Aktif diller (UI dropdown'da gosterilir):
+  Sadece 'tr' ve 'en' aktif (kullaniciya secim olarak sunulur).
+  'fr' ve 'zh' altyapida hazir ama henuz cevrilmedi — UI'da "(coming soon)".
 """
+from __future__ import annotations
+
+import gettext as gettext_module
+import os
+from contextvars import ContextVar
+from pathlib import Path
 from typing import Optional
 
 
-# Cekirdek metinler — uygulamanin kritik UI'sinde gozukenler
-TRANSLATIONS: dict[str, dict[str, str]] = {
-    "tr": {
-        "hello": "Merhaba",
-        "login": "Giris",
-        "logout": "Cikis",
-        "dashboard": "Pano",
-        "vessels": "Gemiler",
-        "containers": "Konteynerler",
-        "save": "Kaydet",
-        "cancel": "Iptal",
-        "delete": "Sil",
-        "edit": "Duzenle",
-        "search": "Ara",
-        "loading": "Yukleniyor",
-        "error_generic": "Bir hata olustu",
-        "auth_required": "Giris gerekli",
-        "permission_denied": "Yetki yok",
-        "maintenance_mode": "Sistem bakimda",
-        "update_available": "Guncelleme var",
-    },
-    "en": {
-        "hello": "Hello",
-        "login": "Login",
-        "logout": "Logout",
-        "dashboard": "Dashboard",
-        "vessels": "Vessels",
-        "containers": "Containers",
-        "save": "Save",
-        "cancel": "Cancel",
-        "delete": "Delete",
-        "edit": "Edit",
-        "search": "Search",
-        "loading": "Loading",
-        "error_generic": "An error occurred",
-        "auth_required": "Login required",
-        "permission_denied": "Permission denied",
-        "maintenance_mode": "System is under maintenance",
-        "update_available": "Update available",
-    },
-    "ar": {
-        "hello": "مرحبا",
-        "login": "تسجيل الدخول",
-        "logout": "تسجيل الخروج",
-        "dashboard": "لوحة التحكم",
-        "vessels": "السفن",
-        "containers": "الحاويات",
-        "save": "حفظ",
-        "cancel": "إلغاء",
-        "delete": "حذف",
-        "edit": "تحرير",
-        "search": "بحث",
-        "loading": "جار التحميل",
-        "error_generic": "حدث خطأ",
-        "auth_required": "تسجيل الدخول مطلوب",
-        "permission_denied": "غير مصرح",
-        "maintenance_mode": "النظام تحت الصيانة",
-        "update_available": "تحديث متاح",
-    },
-    "ru": {
-        "hello": "Привет",
-        "login": "Вход",
-        "logout": "Выход",
-        "dashboard": "Панель",
-        "vessels": "Суда",
-        "containers": "Контейнеры",
-        "save": "Сохранить",
-        "cancel": "Отмена",
-        "delete": "Удалить",
-        "edit": "Редактировать",
-        "search": "Поиск",
-        "loading": "Загрузка",
-        "error_generic": "Произошла ошибка",
-        "auth_required": "Требуется вход",
-        "permission_denied": "Нет доступа",
-        "maintenance_mode": "Система на обслуживании",
-        "update_available": "Доступно обновление",
-    },
-}
+# Locale dosyalarinin oldugu dizin (app/locale/)
+LOCALE_DIR = Path(__file__).resolve().parent.parent / "locale"
 
 DEFAULT_LANG = "tr"
+SUPPORTED_LANGS = ("tr", "en", "fr", "zh")
+# UI'da kullaniciya secim olarak gosterilen diller (ceviri tamamlanmis):
+ACTIVE_LANGS = ("tr", "en")
+# Hazir olmayan diller — dropdown'da gozukur ama "(yakinda)" tag'i ile:
+COMING_SOON_LANGS = ("fr", "zh")
+
+# Aktif dil — middleware her request basinda set eder, t() / _() bunu kullanir
+_current_lang: ContextVar[str] = ContextVar("_current_lang", default=DEFAULT_LANG)
+
+# Translation cache — uygulama ayaga kalkarken yuklenir, runtime'da kullanilir
+_translations_cache: dict[str, gettext_module.NullTranslations] = {}
 
 
-def t(key: str, lang: Optional[str] = None) -> str:
-    """Cevirilmis metni dondur. Bulunamazsa key kendisi doner."""
-    lang = (lang or DEFAULT_LANG).lower()
-    if lang not in TRANSLATIONS:
-        lang = DEFAULT_LANG
-    return TRANSLATIONS[lang].get(key, key)
+def _load_translation(lang: str) -> gettext_module.NullTranslations:
+    """Bir dil icin .mo dosyasini yukle (cache'li)."""
+    if lang in _translations_cache:
+        return _translations_cache[lang]
+
+    if lang == DEFAULT_LANG:
+        # tr kaynak dil — .mo gerekmez, identity translation
+        trans = gettext_module.NullTranslations()
+    else:
+        try:
+            trans = gettext_module.translation(
+                domain="messages",
+                localedir=str(LOCALE_DIR),
+                languages=[lang],
+                fallback=True,
+            )
+        except Exception:
+            trans = gettext_module.NullTranslations()
+
+    _translations_cache[lang] = trans
+    return trans
+
+
+def get_current_lang() -> str:
+    """Aktif dil — middleware ContextVar'a koymus olur."""
+    return _current_lang.get()
+
+
+def set_current_lang(lang: str) -> None:
+    """Bir request boyunca aktif dili degistir."""
+    if lang in SUPPORTED_LANGS:
+        _current_lang.set(lang)
+    else:
+        _current_lang.set(DEFAULT_LANG)
+
+
+def t(message: str, lang: Optional[str] = None, **kwargs) -> str:
+    """
+    Cevirilmis metni dondur. lang verilmezse current_lang.
+
+    Kullanim:
+        t("Kaydet")                    # current_lang
+        t("Kaydet", lang="en")         # zorla EN
+        t("Hosgeldin {ad}", ad="Murat")  # {placeholder} format
+    """
+    actual_lang = lang or get_current_lang()
+    trans = _load_translation(actual_lang)
+    translated = trans.gettext(message)
+    if kwargs:
+        try:
+            return translated.format(**kwargs)
+        except (KeyError, ValueError):
+            return translated
+    return translated
+
+
+# Jinja2 i18n extension icin alias
+gettext = t
+
+
+def ngettext(singular: str, plural: str, n: int, lang: Optional[str] = None) -> str:
+    """Cogul forma destekli ceviri.
+
+    Kullanim:
+        ngettext("{n} mesaj", "{n} mesaj", count).format(n=count)
+    """
+    actual_lang = lang or get_current_lang()
+    trans = _load_translation(actual_lang)
+    return trans.ngettext(singular, plural, n)
 
 
 def all_languages() -> list[dict]:
-    """Mevcut dil listesi — UI dropdown icin."""
+    """Mevcut dil listesi — UI dropdown icin.
+
+    "active" alani: kullaniciya gosterilecek (cevirisi tamamlandi mi).
+    "ready" alani: secilebilir mi.
+    """
     return [
-        {"code": "tr", "name": "Turkce", "rtl": False},
-        {"code": "en", "name": "English", "rtl": False},
-        {"code": "ar", "name": "Arabic", "rtl": True},
-        {"code": "ru", "name": "Russian", "rtl": False},
+        {
+            "code": "tr",
+            "name": "Türkçe",
+            "name_en": "Turkish",
+            "flag": "🇹🇷",
+            "rtl": False,
+            "active": True,
+            "ready": True,
+        },
+        {
+            "code": "en",
+            "name": "English",
+            "name_en": "English",
+            "flag": "🇬🇧",
+            "rtl": False,
+            "active": True,
+            "ready": True,
+        },
+        {
+            "code": "fr",
+            "name": "Français",
+            "name_en": "French",
+            "flag": "🇫🇷",
+            "rtl": False,
+            "active": False,
+            "ready": False,
+        },
+        {
+            "code": "zh",
+            "name": "中文",
+            "name_en": "Chinese (Simplified)",
+            "flag": "🇨🇳",
+            "rtl": False,
+            "active": False,
+            "ready": False,
+        },
     ]
 
 
-def get_translations(lang: Optional[str] = None) -> dict[str, str]:
-    """Tum cevirileri dondur (frontend yukleme icin)."""
-    lang = (lang or DEFAULT_LANG).lower()
-    if lang not in TRANSLATIONS:
-        lang = DEFAULT_LANG
-    return TRANSLATIONS[lang]
+def is_rtl(lang: Optional[str] = None) -> bool:
+    """RTL dil mi (saga-sola yazim)? Mevcut dillerimiz LTR."""
+    actual_lang = lang or get_current_lang()
+    rtl_langs = {"ar", "he", "fa", "ur"}
+    return actual_lang in rtl_langs
+
+
+def detect_lang_from_request(request) -> str:
+    """Request'ten dil tespit et:
+    1. Query param ?lang=en
+    2. Cookie quayt_lang=en
+    3. Accept-Language header
+    4. Default tr
+    """
+    # 1. Query param
+    qp = request.query_params.get("lang")
+    if qp and qp in SUPPORTED_LANGS:
+        return qp
+
+    # 2. Cookie
+    cookie_lang = request.cookies.get("quayt_lang")
+    if cookie_lang and cookie_lang in SUPPORTED_LANGS:
+        return cookie_lang
+
+    # 3. Accept-Language header
+    accept = request.headers.get("Accept-Language", "")
+    if accept:
+        # "en-US,en;q=0.9,tr;q=0.8" -> ["en-US", "en", "tr"]
+        for part in accept.split(","):
+            code = part.split(";")[0].strip().lower()
+            base = code.split("-")[0]  # "en-US" -> "en"
+            if base in SUPPORTED_LANGS:
+                # FR/ZH henuz hazir degil ama tespit edersek altyapi hazir
+                return base
+
+    # 4. Default
+    return DEFAULT_LANG
+
+
+# Module load — preload tum dilleri (4 kucuk .mo dosyasi, sorun degil)
+def _preload():
+    """Uygulama ayaga kalkarken cevirileri preload et."""
+    for lang in SUPPORTED_LANGS:
+        _load_translation(lang)
+
+
+# Lazy preload — ilk t() cagrisinda yuklenir, ama startup'ta da onerilir
