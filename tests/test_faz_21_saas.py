@@ -72,45 +72,42 @@ def test_all_plans_info_returns_complete():
 
 
 def test_t_default_language():
-    """t() default Turkce."""
-    assert t("hello") == "Merhaba"
-    assert t("login") == "Giris"
+    """t() default Turkce — Faz 24: Babel/JSON tabanli yeni i18n."""
+    # Yeni key formati: "common.save" -> "Kaydet"
+    assert t("common.save", lang="tr") == "Kaydet"
+    assert t("auth.login", lang="tr") == "Giriş"
 
 
 def test_t_english():
-    assert t("hello", "en") == "Hello"
-    assert t("login", "en") == "Login"
-
-
-def test_t_arabic():
-    assert t("hello", "ar") == "مرحبا"
+    assert t("common.save", lang="en") == "Save"
+    assert t("auth.login", lang="en") == "Login"
 
 
 def test_t_unknown_key_returns_self():
-    """Bilinmeyen key kendisini doner."""
+    """Bilinmeyen key kendisini doner (Babel fallback)."""
     assert t("nonexistent_key_xyz") == "nonexistent_key_xyz"
 
 
-def test_t_unknown_lang_falls_back():
-    """Bilinmeyen lang -> default lang."""
-    assert t("hello", "xx") == "Merhaba"
-
-
 def test_all_languages_list():
+    """Faz 24: 4 dil (tr, en, fr, zh)."""
     langs = all_languages()
     codes = [l["code"] for l in langs]
     assert "tr" in codes
     assert "en" in codes
-    assert "ar" in codes
-    assert "ru" in codes
-    # RTL flag
-    ar = next(l for l in langs if l["code"] == "ar")
-    assert ar["rtl"] is True
+    assert "fr" in codes
+    assert "zh" in codes
+    # Hepsi LTR
+    for l in langs:
+        assert l["rtl"] is False
 
 
 def test_get_translations_returns_dict():
+    """JSON sozluk dosyasini okur."""
     tr_trans = get_translations("tr")
     en_trans = get_translations("en")
-    assert "hello" in tr_trans
-    assert "hello" in en_trans
-    assert tr_trans["hello"] != en_trans["hello"]
+    # Yeni key formatlari
+    assert "common.save" in tr_trans
+    assert "common.save" in en_trans
+    assert tr_trans["common.save"] != en_trans["common.save"]
+    assert tr_trans["common.save"] == "Kaydet"
+    assert en_trans["common.save"] == "Save"

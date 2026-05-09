@@ -95,19 +95,59 @@ def t(message: str, lang: Optional[str] = None, **kwargs) -> str:
     Cevirilmis metni dondur. lang verilmezse current_lang.
 
     Kullanim:
-        t("Kaydet")                    # current_lang
-        t("Kaydet", lang="en")         # zorla EN
-        t("Hosgeldin {ad}", ad="Murat")  # {placeholder} format
+        t("common.save")                  # current_lang
+        t("common.save", lang="en")       # zorla EN
+        t("hub.greeting", ad="Murat")     # {placeholder} format
+
+    NOT: Faz 24'te JSON sozluk tabanli (frontend ile ortak).
+    Babel/gettext .mo dosyasi olmadiginda fallback olarak JSON'dan okur.
     """
     actual_lang = lang or get_current_lang()
+
+    # 1. Once Babel/gettext (compiled .mo varsa, hizli)
     trans = _load_translation(actual_lang)
     translated = trans.gettext(message)
+
+    # 2. Eger .mo yoksa veya key yoksa, JSON sozlukten oku
+    if translated == message:  # Babel hit etmedi
+        json_dict = _get_json_dict(actual_lang)
+        if message in json_dict:
+            translated = json_dict[message]
+        else:
+            # Default lang fallback
+            if actual_lang != DEFAULT_LANG:
+                json_default = _get_json_dict(DEFAULT_LANG)
+                if message in json_default:
+                    translated = json_default[message]
+
     if kwargs:
         try:
             return translated.format(**kwargs)
         except (KeyError, ValueError):
             return translated
     return translated
+
+
+# JSON sozluk cache (lazy)
+_json_dict_cache: dict[str, dict[str, str]] = {}
+
+
+def _get_json_dict(lang: str) -> dict[str, str]:
+    """JSON sozlukten ceviriyi cek (cache'li). _meta key'i kaldirilir."""
+    if lang in _json_dict_cache:
+        return _json_dict_cache[lang]
+    import json as _json
+    fp = Path(__file__).resolve().parent.parent / "static" / "i18n" / f"{lang}.json"
+    try:
+        with open(fp, "r", encoding="utf-8") as f:
+            data = _json.load(f)
+        # _meta key'i kaldir
+        clean = {k: v for k, v in data.items() if k != "_meta" and isinstance(v, str)}
+        _json_dict_cache[lang] = clean
+        return clean
+    except (OSError, _json.JSONDecodeError):
+        _json_dict_cache[lang] = {}
+        return {}
 
 
 # Jinja2 i18n extension icin alias
