@@ -431,7 +431,11 @@ def _admin_reset_murat():
         u.failed_login_count = 0
         u.locked_until = None
         u.aktif = True
-        u.token_version = (u.token_version or 1) + 1
+        # token_version sifirla — login sonrasi token_version match olsun
+        # (artirsa eski cookie'ler invalidate olur, ama yeni login token'i da
+        # mismatch atar cunku login zamani tv okur, sonra middleware tv kontrol
+        # eder, ikisi ayri commit transaction'da olabilir).
+        u.token_version = 1
         db.commit()
         print(
             f"[reset] MURAT OK aktif={u.aktif} totp={u.totp_enabled} "
