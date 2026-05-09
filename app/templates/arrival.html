@@ -34,7 +34,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title" data-i18n="auto.arrival.h1.gyt_gemi_tren_yanasma_talepleri">GYT — Gemi/Tren Yanaşma Talepleri</h1>
-        <p class="page-subtitle">Acente yanaşma talepleri, onay → berth ataması</p>
+        <p class="page-subtitle" data-i18n="auto.arrival.p.acente_yanasma_talepleri_onay_berth_atam">Acente yanaşma talepleri, onay → berth ataması</p>
     </div>
     <button class="btn btn-primary" onclick="openNewModal()" style="background:#7C3AED;" data-i18n="auto.arrival.btn.yeni_gyt">+ Yeni GYT</button>
 </div>
@@ -44,22 +44,22 @@
 <div class="gyt-toolbar">
     <label style="font-size:0.85rem;">Durum:
         <select id="filterDurum" onchange="loadList()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
-            <option value="">Tümü</option>
-            <option value="acik">Açık</option>
-            <option value="onaylandi">Onaylandı</option>
+            <option value="" data-i18n="auto.arrival.option.tumu">Tümü</option>
+            <option value="acik" data-i18n="auto.arrival.option.acik">Açık</option>
+            <option value="onaylandi" data-i18n="auto.arrival.option.onaylandi">Onaylandı</option>
             <option value="operasyonda">Operasyonda</option>
-            <option value="tamamlandi">Tamamlandı</option>
-            <option value="iptal">İptal</option>
+            <option value="tamamlandi" data-i18n="auto.arrival.option.tamamlandi">Tamamlandı</option>
+            <option value="iptal" data-i18n="auto.arrival.option.i_ptal">İptal</option>
         </select>
     </label>
     <label style="font-size:0.85rem;">Servis:
         <select id="filterServis" onchange="loadList()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
-            <option value="">Tümü</option>
+            <option value="" data-i18n="auto.arrival.option.tumu">Tümü</option>
             <option value="konteyner">Konteyner</option>
             <option value="roro">RoRo</option>
             <option value="ropax">RoPax</option>
-            <option value="genel_yuk">Genel Yük</option>
-            <option value="sivi_yuk">Sıvı Yük</option>
+            <option value="genel_yuk" data-i18n="auto.arrival.option.genel_yuk">Genel Yük</option>
+            <option value="sivi_yuk" data-i18n="auto.arrival.option.sivi_yuk">Sıvı Yük</option>
             <option value="tren">Tren</option>
             <option value="proje">Proje</option>
         </select>
@@ -137,8 +137,8 @@ function openNewModal() {
                     <option value="konteyner">Konteyner</option>
                     <option value="roro">RoRo</option>
                     <option value="ropax">RoPax</option>
-                    <option value="genel_yuk">Genel Yük</option>
-                    <option value="sivi_yuk">Sıvı Yük</option>
+                    <option value="genel_yuk" data-i18n="auto.arrival.option.genel_yuk">Genel Yük</option>
+                    <option value="sivi_yuk" data-i18n="auto.arrival.option.sivi_yuk">Sıvı Yük</option>
                     <option value="tren">Tren</option>
                     <option value="proje">Proje</option>
                 </select>
@@ -158,10 +158,10 @@ function openNewModal() {
             <div class="form-group"><label class="form-label">ETA</label><input type="datetime-local" class="form-input" id="fEta"></div>
             <div class="form-group"><label class="form-label">ETD</label><input type="datetime-local" class="form-input" id="fEtd"></div>
         </div>
-        <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="fAciklama" rows="2"></textarea></div>
+        <div class="form-group"><label class="form-label" data-i18n="auto.arrival.label.aciklama">Açıklama</label><textarea class="form-input" id="fAciklama" rows="2"></textarea></div>
         <div class="flex gap-1 mt-2">
             <button class="btn btn-primary" onclick="submitNew()" style="flex:1;" data-i18n="auto.arrival.btn.talep_olustur">Talep Oluştur</button>
-            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
+            <button class="btn btn-secondary" onclick="closeModal()" data-i18n="auto.arrival.button.i_ptal">İptal</button>
         </div>
     `;
     document.getElementById('gytModal').style.display = 'flex';
@@ -202,7 +202,7 @@ async function openDetail(id) {
     if (r.durum === 'acik') {
         actions = `
             <button class="btn btn-sm btn-primary" onclick="approveReq(${r.id})" style="background:#10B981;">Onayla</button>
-            <button class="btn btn-sm" onclick="cancelReq(${r.id})" style="background:#EF4444; color:white;">İptal</button>
+            <button class="btn btn-sm" onclick="cancelReq(${r.id})" style="background:#EF4444; color:white;" data-i18n="auto.arrival.button.i_ptal">İptal</button>
         `;
     } else if (r.durum === 'onaylandi') {
         actions = `<button class="btn btn-sm btn-primary" onclick="startOp(${r.id})" data-i18n="auto.arrival.btn.operasyonu_baslat">Operasyonu Başlat</button>`;
@@ -217,15 +217,15 @@ async function openDetail(id) {
             <div><strong>IMO:</strong> ${r.imo || '-'}</div>
             <div><strong>Acente:</strong> ${escapeHtml(r.acente || '-')}</div>
             <div><strong>Liner:</strong> ${escapeHtml(r.liner_kodu || '-')}</div>
-            <div><strong>Varış sefer:</strong> ${escapeHtml(r.varis_sefer_no || '-')}</div>
-            <div><strong>Kalkış sefer:</strong> ${escapeHtml(r.kalkis_sefer_no || '-')}</div>
+            <div><strong data-i18n="auto.arrival.strong.varis_sefer">Varış sefer:</strong> ${escapeHtml(r.varis_sefer_no || '-')}</div>
+            <div><strong data-i18n="auto.arrival.strong.kalkis_sefer">Kalkış sefer:</strong> ${escapeHtml(r.kalkis_sefer_no || '-')}</div>
             <div><strong>ETA:</strong> ${r.eta ? new Date(r.eta).toLocaleString('tr-TR') : '-'}</div>
             <div><strong>ETD:</strong> ${r.etd ? new Date(r.etd).toLocaleString('tr-TR') : '-'}</div>
             <div><strong>Berth:</strong> ${r.berth_kod || '-'}</div>
-            <div><strong>Talep tarihi:</strong> ${new Date(r.talep_tarihi).toLocaleString('tr-TR')}</div>
+            <div><strong data-i18n="auto.arrival.strong.talep_tarihi">Talep tarihi:</strong> ${new Date(r.talep_tarihi).toLocaleString('tr-TR')}</div>
         </div>
-        ${r.aciklama ? `<div style="margin-top:0.75rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px; font-size:0.85rem;"><strong>Açıklama:</strong> ${escapeHtml(r.aciklama)}</div>` : ''}
-        ${r.iptal_sebebi ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#FEE2E2; color:#991B1B; border-radius:6px; font-size:0.85rem;"><strong>İptal sebebi:</strong> ${escapeHtml(r.iptal_sebebi)}</div>` : ''}
+        ${r.aciklama ? `<div style="margin-top:0.75rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px; font-size:0.85rem;"><strong data-i18n="auto.arrival.strong.aciklama">Açıklama:</strong> ${escapeHtml(r.aciklama)}</div>` : ''}
+        ${r.iptal_sebebi ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#FEE2E2; color:#991B1B; border-radius:6px; font-size:0.85rem;"><strong data-i18n="auto.arrival.strong.i_ptal_sebebi">İptal sebebi:</strong> ${escapeHtml(r.iptal_sebebi)}</div>` : ''}
         <div class="flex gap-1 mt-2">${actions} <button class="btn btn-sm btn-secondary" onclick="closeModal()">Kapat</button></div>
     `;
     document.getElementById('gytModal').style.display = 'flex';

@@ -47,19 +47,19 @@
                     <input id="c-kod" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="KD-1">
                 </div>
                 <div>
-                    <label style="font-size:13px;">Tip</label>
+                    <label style="font-size:13px;" data-i18n="auto.warehouses.label.tip">Tip</label>
                     <select id="c-tip" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
                         <optgroup label="🏭 Kapalı Depolar">
                             <option value="genel">Genel</option>
-                            <option value="gumrukle_antrepo">Gümrüklü Antrepo</option>
-                            <option value="sogutma">Soğutma</option>
+                            <option value="gumrukle_antrepo" data-i18n="auto.warehouses.option.gumruklu_antrepo">Gümrüklü Antrepo</option>
+                            <option value="sogutma" data-i18n="auto.warehouses.option.sogutma">Soğutma</option>
                             <option value="tehlikeli">Tehlikeli Madde</option>
-                            <option value="gida">Gıda</option>
-                            <option value="dokme_kapali">Dökme Yük (Kapalı)</option>
-                            <option value="silaj">Silaj / Tahıl Silosu</option>
+                            <option value="gida" data-i18n="auto.warehouses.option.gida">Gıda</option>
+                            <option value="dokme_kapali" data-i18n="auto.warehouses.option.dokme_yuk_kapali">Dökme Yük (Kapalı)</option>
+                            <option value="silaj" data-i18n="auto.warehouses.option.silaj_tahil_silosu">Silaj / Tahıl Silosu</option>
                         </optgroup>
                         <optgroup label="🌾 Açık Dökme Alanları">
-                            <option value="dokme_acik">Dökme Yük (Açık Alan)</option>
+                            <option value="dokme_acik" data-i18n="auto.warehouses.option.dokme_yuk_acik_alan">Dökme Yük (Açık Alan)</option>
                         </optgroup>
                     </select>
                 </div>
@@ -111,8 +111,8 @@
                 <textarea id="c-notlar" rows="2" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;"></textarea>
             </div>
             <div style="display:flex; gap:8px; justify-content:flex-end;">
-                <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">İptal</button>
-                <button type="submit" class="btn btn-primary">Oluştur</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateModal()" data-i18n="auto.warehouses.button.i_ptal">İptal</button>
+                <button type="submit" class="btn btn-primary" data-i18n="auto.warehouses.button.olustur">Oluştur</button>
             </div>
         </form>
     </div>
@@ -217,7 +217,7 @@ async function openDetail(whId) {
             <table class="data-table" style="font-size:13px;">
                 <tbody>
                     <tr><th style="width:200px;">Boyut</th><td>${currentWh.en_m}m × ${currentWh.boy_m}m × ${currentWh.yukseklik_m || '?'}m = <strong>${currentWh.alan_m2} m²</strong></td></tr>
-                    <tr><th>Tip</th><td>${currentWh.tip}</td></tr>
+                    <tr><th data-i18n="auto.warehouses.th.tip">Tip</th><td>${currentWh.tip}</td></tr>
                     <tr><th>Kapasite</th><td>${currentWh.kapasite || '—'} ${currentWh.kapasite_birimi || ''}</td></tr>
                     <tr><th data-i18n="auto.warehouses.th.mevcut_yuk">Mevcut Yük</th><td><strong>${currentWh.mevcut_yuk || 0}</strong> ${currentWh.kapasite_birimi || ''} (${currentWh.doluluk_pct !== null ? '%' + currentWh.doluluk_pct : '—'})</td></tr>
                     <tr><th>Durum</th><td>${currentWh.durum}</td></tr>
@@ -242,7 +242,7 @@ async function loadLots(whId) {
         }
         div.innerHTML = `
             <table class="data-table" style="font-size:13px;">
-                <thead><tr><th>Lot No</th><th>Yük</th><th data-i18n="auto.warehouses.th.miktar_kalan">Miktar / Kalan</th><th data-i18n="auto.warehouses.th.musteri_bl">Müşteri / BL</th><th>Giriş</th><th>Çıkış</th><th>Yaş</th><th>Durum</th></tr></thead>
+                <thead><tr><th>Lot No</th><th data-i18n="auto.warehouses.th.yuk">Yük</th><th data-i18n="auto.warehouses.th.miktar_kalan">Miktar / Kalan</th><th data-i18n="auto.warehouses.th.musteri_bl">Müşteri / BL</th><th data-i18n="auto.warehouses.th.giris">Giriş</th><th data-i18n="auto.warehouses.th.cikis">Çıkış</th><th data-i18n="auto.warehouses.th.yas">Yaş</th><th>Durum</th></tr></thead>
                 <tbody>
                     ${lots.map(l => {
                         const giris = new Date(l.giris_tarihi);

@@ -450,7 +450,7 @@ function pickGateIn(id, no, meta) {
     document.getElementById('inSearch').value = no;
     document.getElementById('inResults').style.display = 'none';
     const sel = document.getElementById('inSelected');
-    sel.innerHTML = `<span><strong style="font-family:monospace;">${no}</strong> · ${meta}</span><button class="btn btn-sm btn-secondary" onclick="clearGateIn()" style="background:transparent; color:#065F46; border:1px solid #6EE7B7;">Değiştir</button>`;
+    sel.innerHTML = `<span><strong style="font-family:monospace;">${no}</strong> · ${meta}</span><button class="btn btn-sm btn-secondary" onclick="clearGateIn()" style="background:transparent; color:#065F46; border:1px solid #6EE7B7;" data-i18n="auto.gate.button.degistir">Değiştir</button>`;
     sel.style.display = 'flex';
     document.getElementById('inSubmit').disabled = false;
     document.getElementById('inPlaka').focus();
@@ -514,7 +514,7 @@ function pickGateOut(id, no, meta) {
         document.getElementById('outPlaka').value = c.tir_plaka;
     }
     const sel = document.getElementById('outSelected');
-    sel.innerHTML = `<span><strong style="font-family:monospace;">${no}</strong> · ${meta}</span><button class="btn btn-sm btn-secondary" onclick="clearGateOut()" style="background:transparent; color:#92400E; border:1px solid #F59E0B;">Değiştir</button>`;
+    sel.innerHTML = `<span><strong style="font-family:monospace;">${no}</strong> · ${meta}</span><button class="btn btn-sm btn-secondary" onclick="clearGateOut()" style="background:transparent; color:#92400E; border:1px solid #F59E0B;" data-i18n="auto.gate.button.degistir">Değiştir</button>`;
     sel.style.display = 'flex';
     document.getElementById('outSubmit').disabled = false;
     document.getElementById('outPlaka').focus();
@@ -765,8 +765,8 @@ async function loadInYard() {
         }
 
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th>Konteyner</th><th>Tip</th><th>Plaka</th><th>Sürücü</th>'
-            + '<th data-i18n="auto.gate.th.yard_slot">Yard Slot</th><th>Gate-in</th><th>Süre</th>'
+            + '<th>Konteyner</th><th data-i18n="auto.gate.th.tip">Tip</th><th>Plaka</th><th data-i18n="auto.gate.th.surucu">Sürücü</th>'
+            + '<th data-i18n="auto.gate.th.yard_slot">Yard Slot</th><th>Gate-in</th><th data-i18n="auto.gate.th.sure">Süre</th>'
             + '</tr></thead><tbody>';
         const now = Date.now();
         _inYardCache.forEach(c => {
@@ -808,8 +808,8 @@ async function loadEvents() {
             return;
         }
         let html = '<table class="events-table"><thead><tr>'
-            + '<th>Zaman</th><th>Tip</th><th>Konteyner</th><th>Plaka</th>'
-            + '<th>Sürücü</th><th>Nakliye</th><th>Slot</th><th>Kullanıcı</th>'
+            + '<th>Zaman</th><th data-i18n="auto.gate.th.tip">Tip</th><th>Konteyner</th><th>Plaka</th>'
+            + '<th data-i18n="auto.gate.th.surucu">Sürücü</th><th>Nakliye</th><th>Slot</th><th data-i18n="auto.gate.th.kullanici">Kullanıcı</th>'
             + '</tr></thead><tbody>';
         list.forEach(ev => {
             const z = new Date(ev.zaman);
@@ -864,9 +864,9 @@ setInterval(() => {
                 <div>
                     <label style="font-size:0.82rem; color:var(--slate);" data-i18n="auto.gate.lbl.muhur_durumu">Mühür Durumu</label>
                     <select id="eirMuhurDurumu" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem;">
-                        <option value="yok">Mühür yok</option>
-                        <option value="saglam">Sağlam (intact)</option>
-                        <option value="kirik">Kırık (broken)</option>
+                        <option value="yok" data-i18n="auto.gate.option.muhur_yok">Mühür yok</option>
+                        <option value="saglam" data-i18n="auto.gate.option.saglam_intact">Sağlam (intact)</option>
+                        <option value="kirik" data-i18n="auto.gate.option.kirik_broken">Kırık (broken)</option>
                     </select>
                 </div>
                 <div>
@@ -904,7 +904,7 @@ setInterval(() => {
                     <option value="A_temiz">A — Temiz</option>
                     <option value="B_hafif">B — Hafif Hasar</option>
                     <option value="C_orta">C — Orta Hasar</option>
-                    <option value="D_agir">D — Ağır Hasar</option>
+                    <option value="D_agir" data-i18n="auto.gate.option.d_agir_hasar">D — Ağır Hasar</option>
                 </select>
             </div>
             <div>
@@ -916,7 +916,7 @@ setInterval(() => {
         <div style="display:flex; justify-content:space-between; gap:0.5rem; padding-top:1rem; border-top:1px solid var(--border);">
             <button class="btn btn-secondary" onclick="skipEir()">Atla (kontrol etmedim)</button>
             <div style="display:flex; gap:0.5rem;">
-                <button class="btn btn-secondary" onclick="closeEirModal()">İptal</button>
+                <button class="btn btn-secondary" onclick="closeEirModal()" data-i18n="auto.gate.button.i_ptal">İptal</button>
                 <button id="eirSubmit" class="btn btn-primary" onclick="submitEir()" data-i18n="auto.gate.btn.eir_kayd_yap">✓ EIR Kaydı Yap</button>
             </div>
         </div>

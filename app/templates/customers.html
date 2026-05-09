@@ -17,12 +17,12 @@
         <thead>
             <tr>
                 <th>Unvan</th>
-                <th>Tip</th>
+                <th data-i18n="auto.customers.th.tip">Tip</th>
                 <th>Vergi No</th>
                 <th>Yetkili</th>
                 <th>Telefon</th>
                 <th>Durum</th>
-                <th class="text-right">İşlem</th>
+                <th class="text-right" data-i18n="auto.customers.th.i_slem">İşlem</th>
             </tr>
         </thead>
         <tbody>
@@ -49,7 +49,7 @@
                     {% endif %}
                 </td>
                 <td class="text-right">
-                    <a href="/customers/{{ c.id }}" class="btn btn-secondary btn-sm">Detay →</a>
+                    <a href="/customers/{{ c.id }}" class="btn btn-secondary btn-sm" data-i18n="auto.customers.a.detay">Detay →</a>
                 </td>
             </tr>
             {% endfor %}
@@ -58,7 +58,7 @@
     {% else %}
     <div class="empty-state">
         <h3 data-i18n="auto.customers.h3.henuz_musteri_yok">Henüz müşteri yok</h3>
-        <p>İlk müşterini eklemek için düğmeye tıkla.</p>
+        <p data-i18n="auto.customers.p.i_lk_musterini_eklemek_icin_dugmeye_tikl">İlk müşterini eklemek için düğmeye tıkla.</p>
         <button class="btn btn-primary" onclick="showAddCustomer()" data-i18n="auto.customers.btn.yeni_musteri">+ Yeni Müşteri</button>
     </div>
     {% endif %}
@@ -75,11 +75,11 @@
         <div class="form-group">
             <label data-i18n="auto.customers.lbl.musteri_tipi">Müşteri Tipi *</label>
             <select class="form-control" id="newTip">
-                <option value="1_sahis" selected>👤 1. Şahıs Müşteri (kendi adına ihracatçı/ithalatçı)</option>
+                <option value="1_sahis" selected data-i18n="auto.customers.option.1_sahis_musteri_kendi_adina_ihracatci_it">👤 1. Şahıs Müşteri (kendi adına ihracatçı/ithalatçı)</option>
                 <option value="acente">🏢 Acente (gemi acentesi — Maersk, MSC vs.)</option>
-                <option value="3_sahis">👥 3. Şahıs Müşteri (lojistik firması, alıcı)</option>
+                <option value="3_sahis" data-i18n="auto.customers.option.3_sahis_musteri_lojistik_firmasi_alici">👥 3. Şahıs Müşteri (lojistik firması, alıcı)</option>
             </select>
-            <small style="color:var(--slate); font-size:0.78rem;">Tip, talep ve ödeme akışını etkiler. 3. şahıs müşterilerin talepleri "ödeme bekleyen" olarak gelir, gün sonu ödenmezse iptal olur.</small>
+            <small style="color:var(--slate); font-size:0.78rem;" data-i18n="auto.customers.small.tip_talep_ve_odeme_akisini_etkiler_3_sah">Tip, talep ve ödeme akışını etkiler. 3. şahıs müşterilerin talepleri "ödeme bekleyen" olarak gelir, gün sonu ödenmezse iptal olur.</small>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
             <div class="form-group">
@@ -115,8 +115,8 @@
         </div>
         <div id="addCustomerError" style="color:#dc2626; margin-bottom:0.5rem; display:none;"></div>
         <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
-            <button class="btn btn-secondary" onclick="hideAddCustomer()">İptal</button>
-            <button class="btn btn-primary" onclick="saveNewCustomer()">Kaydet</button>
+            <button class="btn btn-secondary" onclick="hideAddCustomer()" data-i18n="auto.customers.button.i_ptal">İptal</button>
+            <button class="btn btn-primary" onclick="saveNewCustomer()" data-i18n="auto.customers.button.kaydet">Kaydet</button>
         </div>
     </div>
 </div>

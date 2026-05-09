@@ -25,7 +25,7 @@
 </div>
 
 <div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:6px; padding:0.5rem 0.85rem; margin-bottom:0.75rem; font-size:0.82rem; color:#0369A1;" data-i18n-html="wo.info_bar">
-    ℹ Bu sayfa sadece anlık durum takibi içindir. Atama / onay / red için <a href="/vardiya-yonetimi" style="color:#0369A1; font-weight:600;">Vardiya Yönetimi</a>'ne gidin.
+    ℹ Bu sayfa sadece anlık durum takibi içindir. Atama / onay / red için <a href="/vardiya-yonetimi" style="color:#0369A1; font-weight:600;" data-i18n="auto.work_orders.a.vardiya_yonetimi">Vardiya Yönetimi</a>'ne gidin.
 </div>
 
 <div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
@@ -103,22 +103,22 @@
                     <label class="form-label" data-i18n="auto.work_orders.lbl.hizmet_tipi">Hizmet Tipi *</label>
                     <select id="cHizmet" class="form-select">
                         <option value="pilot">Pilot</option>
-                        <option value="tug">Tug / Romorkör</option>
-                        <option value="bunker">Bunker / Yakıt</option>
+                        <option value="tug" data-i18n="auto.work_orders.option.tug_romorkor">Tug / Romorkör</option>
+                        <option value="bunker" data-i18n="auto.work_orders.option.bunker_yakit">Bunker / Yakıt</option>
                         <option value="provision">Provizyon</option>
-                        <option value="water">Tatlı Su</option>
-                        <option value="waste_marpol">MARPOL Atık</option>
+                        <option value="water" data-i18n="auto.work_orders.option.tatli_su">Tatlı Su</option>
+                        <option value="waste_marpol" data-i18n="auto.work_orders.option.marpol_atik">MARPOL Atık</option>
                         <option value="lashing">Lashing</option>
-                        <option value="pilotage_tax">Kılavuzluk Vergi</option>
-                        <option value="other">Diğer</option>
+                        <option value="pilotage_tax" data-i18n="auto.work_orders.option.kilavuzluk_vergi">Kılavuzluk Vergi</option>
+                        <option value="other" data-i18n="auto.work_orders.option.diger">Diğer</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Öncelik</label>
+                    <label class="form-label" data-i18n="auto.work_orders.label.oncelik">Öncelik</label>
                     <select id="cOncelik" class="form-select">
-                        <option value="dusuk">Düşük</option>
+                        <option value="dusuk" data-i18n="auto.work_orders.option.dusuk">Düşük</option>
                         <option value="normal" selected>Normal</option>
-                        <option value="yuksek">Yüksek</option>
+                        <option value="yuksek" data-i18n="auto.work_orders.option.yuksek">Yüksek</option>
                         <option value="acil">Acil</option>
                     </select>
                 </div>
@@ -128,7 +128,7 @@
                 <input id="cBaslik" class="form-input">
             </div>
             <div class="form-group">
-                <label class="form-label">Açıklama</label>
+                <label class="form-label" data-i18n="auto.work_orders.label.aciklama">Açıklama</label>
                 <textarea id="cAciklama" class="form-input" rows="2"></textarea>
             </div>
             <div class="form-grid-2">
@@ -145,8 +145,8 @@
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closeCreate()">İptal</button>
-            <button class="btn btn-primary" onclick="createWo()">Oluştur</button>
+            <button class="btn btn-secondary" onclick="closeCreate()" data-i18n="auto.work_orders.button.i_ptal">İptal</button>
+            <button class="btn btn-primary" onclick="createWo()" data-i18n="auto.work_orders.button.olustur">Oluştur</button>
         </div>
     </div>
 </div>
@@ -182,7 +182,7 @@
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closeAssign()">İptal</button>
+            <button class="btn btn-secondary" onclick="closeAssign()" data-i18n="auto.work_orders.button.i_ptal">İptal</button>
             <button class="btn btn-primary" onclick="saveAssign()">Ata</button>
         </div>
     </div>
@@ -247,7 +247,7 @@ async function loadList() {
         await ensurePuantorMap();
         const r = await fetch('/api/cfs/requests?limit=200&sadece_atanmis=true&durum=aktif');
         if (!r.ok) {
-            document.getElementById('cfsTbody').innerHTML = '<tr><td colspan="9" class="text-muted text-center">Yüklenemedi</td></tr>';
+            document.getElementById('cfsTbody').innerHTML = '<tr><td colspan="9" class="text-muted text-center" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</td></tr>';
             return;
         }
         const list = await r.json();
@@ -258,7 +258,7 @@ async function loadList() {
     cfsTbl.style.display = 'none';
     const r = await fetch(`/api/work-orders?limit=200&durum=${_curDurum}`);
     if (!r.ok) {
-        document.getElementById('woTbody').innerHTML = '<tr><td colspan="10" class="text-muted text-center">Yüklenemedi</td></tr>';
+        document.getElementById('woTbody').innerHTML = '<tr><td colspan="10" class="text-muted text-center" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</td></tr>';
         return;
     }
     const data = await r.json();
@@ -270,7 +270,7 @@ function renderCfs(list) {
     const tbody = document.getElementById('cfsTbody');
     document.getElementById('cntCfs').textContent = list.length ? `(${list.length})` : '';
     if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="text-muted text-center">Atanmış aktif CFS talebi yok</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-muted text-center" data-i18n="auto.work_orders.td.atanmis_aktif_cfs_talebi_yok">Atanmış aktif CFS talebi yok</td></tr>';
         return;
     }
     tbody.innerHTML = list.map(c => {
@@ -296,7 +296,7 @@ function renderCfs(list) {
 function render() {
     const tbody = document.getElementById('woTbody');
     if (!_wos.length) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-muted text-center">Kayıt yok</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="text-muted text-center" data-i18n="auto.work_orders.td.kayit_yok">Kayıt yok</td></tr>';
         return;
     }
     tbody.innerHTML = _wos.map(w => {
@@ -363,7 +363,7 @@ async function openDetay(id) {
 
     // Sprint 16 Faz V — WO read-only. Aksiyonlar Vardiya Yonetimi'nde.
     const footer = '<button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>'
-        + ' <a href="/vardiya-yonetimi" class="btn btn-primary" style="text-decoration:none;">👥 Vardiya Yönetimi\'nde Yönet →</a>';
+        + ' <a href="/vardiya-yonetimi" class="btn btn-primary" style="text-decoration:none;" data-i18n="auto.work_orders.a.vardiya_yonetimi_nde_yonet">👥 Vardiya Yönetimi\'nde Yönet →</a>';
     document.getElementById('detayFooter').innerHTML = footer;
     document.getElementById('detayModal').style.display = 'flex';
 }
@@ -434,9 +434,9 @@ async function openAssign(id) {
     // Sprint 16 — endpoint zaten tip=gemi filtreli (puantör+her_ikisi)
     if (!_users.length) {
         document.getElementById('aUser').innerHTML =
-            '<option value="">— Önce admin "Gemi Puantörü" tanımlamalı —</option>';
+            '<option value="" data-i18n="auto.work_orders.option.once_admin_gemi_puantoru_tanimlamali">— Önce admin "Gemi Puantörü" tanımlamalı —</option>';
     } else {
-        document.getElementById('aUser').innerHTML = '<option value="">— Puantör seç —</option>' +
+        document.getElementById('aUser').innerHTML = '<option value="" data-i18n="auto.work_orders.option.puantor_sec">— Puantör seç —</option>' +
             _users.map(u => {
                 const tipIcon = u.puantor_tipi === 'her_ikisi' ? '🔀' : '🚢';
                 const sel = (u.id === w.atanan_user_id) ? 'selected' : '';

@@ -12,16 +12,16 @@
 
 <div class="page-header">
     <div><h1 class="page-title" data-i18n="auto.acente_fatura.h1.acente_faturalandrma">🧾 Acente Faturalandırma</h1>
-    <p class="page-subtitle">Sefer bazlı tahakkuk + acente faturalandırma — operasyonel ekranlardan ayrı</p></div>
+    <p class="page-subtitle" data-i18n="auto.acente_fatura.p.sefer_bazli_tahakkuk_acente_faturalandir">Sefer bazlı tahakkuk + acente faturalandırma — operasyonel ekranlardan ayrı</p></div>
 </div>
 
 <div class="af-filt">
     <label style="font-size:0.85rem; color:var(--slate);" data-i18n="auto.acente_fatura.lbl.sefer">Sefer:</label>
     <select id="afSeferSel" onchange="loadAfData()" style="padding:0.45rem; border:1px solid var(--border); border-radius:5px; min-width:300px;">
-        <option value="">— Sefer seç —</option>
+        <option value="" data-i18n="auto.acente_fatura.option.sefer_sec">— Sefer seç —</option>
     </select>
     <button class="btn btn-secondary btn-sm" onclick="loadAfData()" data-i18n="auto.acente_fatura.btn.yenile">🔄 Yenile</button>
-    <a id="afSeferDetayLink" href="#" target="_blank" style="margin-left:auto; font-size:0.85rem; display:none;">→ Sefer Detayına Git</a>
+    <a id="afSeferDetayLink" href="#" target="_blank" style="margin-left:auto; font-size:0.85rem; display:none;" data-i18n="auto.acente_fatura.a.sefer_detayina_git">→ Sefer Detayına Git</a>
 </div>
 
 <div class="af-tab-bar">
@@ -61,7 +61,7 @@ async function loadCalls(){
     const data = await r.json();
     _calls = Array.isArray(data) ? data : (data.items || []);
     const sel = document.getElementById('afSeferSel');
-    sel.innerHTML = '<option value="">— Sefer seç —</option>' + _calls.map(c =>
+    sel.innerHTML = '<option value="" data-i18n="auto.acente_fatura.option.sefer_sec">— Sefer seç —</option>' + _calls.map(c =>
         `<option value="${c.id}">#${c.id} ${escapeHtml(c.sefer_no || '')} ${escapeHtml(c.vessel_ad || c.gemi_adi || '')}</option>`
     ).join('');
     // URL ?vessel_call_id=X varsa otomatik seç
@@ -98,7 +98,7 @@ async function loadTahk(vcid){
         const list = await r.json();
         document.getElementById('afTahkCount').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bu sefer için tahakkuk yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Ref No</th><th>Müşteri</th><th>Durum</th><th class="text-right" data-i18n="auto.acente_fatura.th.toplam_usd">Toplam USD</th><th class="text-right">KDV</th><th class="text-right" data-i18n="auto.acente_fatura.th.genel_toplam">Genel Toplam</th><th>Tarih</th><th></th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Ref No</th><th data-i18n="auto.acente_fatura.th.musteri">Müşteri</th><th>Durum</th><th class="text-right" data-i18n="auto.acente_fatura.th.toplam_usd">Toplam USD</th><th class="text-right">KDV</th><th class="text-right" data-i18n="auto.acente_fatura.th.genel_toplam">Genel Toplam</th><th data-i18n="auto.acente_fatura.th.tarih">Tarih</th><th></th></tr></thead><tbody>';
         list.forEach(c => {
             html += `<tr>
                 <td><b>${escapeHtml(c.ref_no || '')}</b></td>
@@ -108,7 +108,7 @@ async function loadTahk(vcid){
                 <td class="text-right">${fmtMoney(c.kdv_usd, 'USD')}</td>
                 <td class="text-right text-bold">${fmtMoney(c.genel_toplam_usd, 'USD')}</td>
                 <td class="text-muted" style="font-size:0.78rem;">${fmtDt(c.created_at)}</td>
-                <td><a href="/calculations#${c.id}" target="_blank" style="font-size:0.78rem;">Aç →</a></td>
+                <td><a href="/calculations#${c.id}" target="_blank" style="font-size:0.78rem;" data-i18n="auto.acente_fatura.a.ac">Aç →</a></td>
             </tr>`;
         });
         html += '</tbody></table>';
@@ -125,7 +125,7 @@ async function loadFat(vcid){
         const list = await r.json();
         document.getElementById('afFatCount').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bu sefer için fatura yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.acente_fatura.th.fatura_no">Fatura No</th><th>Müşteri</th><th>Durum</th><th class="text-right">USD</th><th class="text-right">TL</th><th>Tarih</th><th>PDF</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.acente_fatura.th.fatura_no">Fatura No</th><th data-i18n="auto.acente_fatura.th.musteri">Müşteri</th><th>Durum</th><th class="text-right">USD</th><th class="text-right">TL</th><th data-i18n="auto.acente_fatura.th.tarih">Tarih</th><th>PDF</th></tr></thead><tbody>';
         list.forEach(f => {
             html += `<tr>
                 <td><b>${escapeHtml(f.fatura_no || '')}</b></td>

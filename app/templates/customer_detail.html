@@ -13,8 +13,8 @@
             {% if customer.vergi_no %}Vergi No: {{ customer.vergi_no }}{% if customer.vergi_dairesi %} / {{ customer.vergi_dairesi }}{% endif %}{% endif %}
         </p>
     </div>
-    <button class="btn btn-primary btn-sm" onclick="showEditCustomer()" style="margin-right:0.5rem;">Musteriyi Duzenle</button>
-    <a href="/customers" class="btn btn-secondary">Geri</a>
+    <button class="btn btn-primary btn-sm" onclick="showEditCustomer()" style="margin-right:0.5rem;" data-i18n="auto.customer_detail.button.musteriyi_duzenle">Musteriyi Duzenle</button>
+    <a href="/customers" class="btn btn-secondary" data-i18n="auto.customer_detail.a.geri">Geri</a>
 </div>
 
 <div class="stats-grid">
@@ -73,7 +73,7 @@
             <thead>
                 <tr>
                     <th data-i18n="auto.customer_detail.th.hizmet_kodu">Hizmet Kodu</th>
-                    <th>Tip</th>
+                    <th data-i18n="auto.customer_detail.th.tip">Tip</th>
                     <th class="text-right">Deger</th>
                     <th>Aciklama</th>
                     <th>Olusturma</th>
@@ -101,8 +101,8 @@
                     <td>{{ t.aciklama or '-' }}</td>
                     <td style="font-size:0.85rem; color:var(--text-muted);">{{ t.created_at.strftime('%d.%m.%Y') if t.created_at else '-' }}</td>
                     <td>
-                        <button class="btn btn-secondary btn-sm" onclick="cancelTariff({{ t.id }})">Iptal Et</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteTariff({{ t.id }})">Sil</button>
+                        <button class="btn btn-secondary btn-sm" onclick="cancelTariff({{ t.id }})" data-i18n="auto.customer_detail.button.iptal_et">Iptal Et</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTariff({{ t.id }})" data-i18n="auto.customer_detail.button.sil">Sil</button>
                     </td>
                 </tr>
                 {% endfor %}
@@ -127,7 +127,7 @@
             <thead>
                 <tr>
                     <th data-i18n="auto.customer_detail.th.hizmet_kodu_1">Hizmet Kodu</th>
-                    <th>Tip</th>
+                    <th data-i18n="auto.customer_detail.th.tip">Tip</th>
                     <th class="text-right">Deger</th>
                     <th>Aciklama</th>
                     <th data-i18n="auto.customer_detail.th.iptal_tarihi">Iptal Tarihi</th>
@@ -162,12 +162,12 @@
                 <label>Hizmet</label>
                 <input type="text" id="newTariffSearch" class="form-input" placeholder="Hızlı ara: kod, ad, kategori..." data-i18n-attr="placeholder:auto.customer_detail.ph.hzl_ara_kod_ad_kategori" style="margin-bottom:0.4rem;" oninput="filterServiceList()">
                 <select class="form-select" id="newTariffHizmet" size="10" style="height:auto; min-height:200px;">
-                    <option value="">-- Hizmet Sec --</option>
+                    <option value="" data-i18n="auto.customer_detail.option.hizmet_sec">-- Hizmet Sec --</option>
                 </select>
-                <small style="color:var(--slate); font-size:0.78rem;">Hızmet listesi: kategori bazında gruplanmış. Aramayla filtrele.</small>
+                <small style="color:var(--slate); font-size:0.78rem;" data-i18n="auto.customer_detail.small.hizmet_listesi_kategori_bazinda_gruplanm">Hızmet listesi: kategori bazında gruplanmış. Aramayla filtrele.</small>
             </div>
             <div class="form-group">
-                <label>Tip</label>
+                <label data-i18n="auto.customer_detail.label.tip">Tip</label>
                 <select class="form-select" id="newTariffTuru">
                     <option value="yuzde">Yuzde Indirim (% indirim standart fiyat uzerinden)</option>
                     <option value="sabit">Sabit Fiyat (USD, standart fiyati ezer)</option>
@@ -183,8 +183,8 @@
                 <input type="text" class="form-control" id="newTariffAciklama" placeholder="Sozlesme detayi, gecerlilik notu, vb.">
             </div>
             <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1rem;">
-                <button class="btn btn-secondary" onclick="hideAddTariff()">Iptal</button>
-                <button class="btn btn-primary" onclick="saveTariff()">Kaydet</button>
+                <button class="btn btn-secondary" onclick="hideAddTariff()" data-i18n="auto.customer_detail.button.iptal">Iptal</button>
+                <button class="btn btn-primary" onclick="saveTariff()" data-i18n="auto.customer_detail.button.kaydet">Kaydet</button>
             </div>
         </div>
     </div>
@@ -194,7 +194,7 @@
 <div id="editCustomerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:500px; width:95%; max-height:90vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Musteri Bilgilerini Duzenle</h2>
+            <h2 class="card-title" data-i18n="auto.customer_detail.h2.musteri_bilgilerini_duzenle">Musteri Bilgilerini Duzenle</h2>
         </div>
         <div style="padding:1rem;">
             <div class="form-group">
@@ -204,9 +204,9 @@
             <div class="form-group">
                 <label data-i18n="auto.customer_detail.lbl.musteri_tipi">Müşteri Tipi *</label>
                 <select class="form-control" id="editTip">
-                    <option value="1_sahis" {% if customer.tip == '1_sahis' %}selected{% endif %}>👤 1. Şahıs Müşteri</option>
+                    <option value="1_sahis" {% if customer.tip == '1_sahis' %}selected{% endif %} data-i18n="auto.customer_detail.option.1_sahis_musteri">👤 1. Şahıs Müşteri</option>
                     <option value="acente" {% if customer.tip == 'acente' %}selected{% endif %}>🏢 Acente</option>
-                    <option value="3_sahis" {% if customer.tip == '3_sahis' %}selected{% endif %}>👥 3. Şahıs Müşteri</option>
+                    <option value="3_sahis" {% if customer.tip == '3_sahis' %}selected{% endif %} data-i18n="auto.customer_detail.option.3_sahis_musteri">👥 3. Şahıs Müşteri</option>
                 </select>
             </div>
             <div class="form-group">
@@ -238,8 +238,8 @@
                 <textarea class="form-control" id="editNotlar" rows="2">{{ customer.notlar or '' }}</textarea>
             </div>
             <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1rem;">
-                <button class="btn btn-secondary" onclick="hideEditCustomer()">Iptal</button>
-                <button class="btn btn-primary" onclick="saveCustomer()">Kaydet</button>
+                <button class="btn btn-secondary" onclick="hideEditCustomer()" data-i18n="auto.customer_detail.button.iptal">Iptal</button>
+                <button class="btn btn-primary" onclick="saveCustomer()" data-i18n="auto.customer_detail.button.kaydet">Kaydet</button>
             </div>
         </div>
     </div>

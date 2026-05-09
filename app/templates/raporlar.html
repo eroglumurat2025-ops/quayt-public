@@ -16,7 +16,7 @@
 
 <div class="page-header">
     <div><h1 class="page-title" data-i18n="auto.raporlar.h1.raporlar_toplam_ozet">📊 Raporlar — Toplam Özet</h1>
-    <p class="page-subtitle">Operasyonel sayılar (tahakkuk dahil değil — sadece hareket)</p></div>
+    <p class="page-subtitle" data-i18n="auto.raporlar.p.operasyonel_sayilar_tahakkuk_dahil_degil">Operasyonel sayılar (tahakkuk dahil değil — sadece hareket)</p></div>
 </div>
 
 <div class="filt">
@@ -25,10 +25,10 @@
     <label data-i18n="auto.raporlar.lbl.bitis">Bitiş:</label>
     <input id="fBit" type="date">
     <button class="btn btn-primary" onclick="yukle()">Filtrele</button>
-    <button class="btn btn-secondary" onclick="bugun()">Bugün</button>
+    <button class="btn btn-secondary" onclick="bugun()" data-i18n="auto.raporlar.button.bugun">Bugün</button>
     <button class="btn btn-secondary" onclick="buAy()">Bu ay</button>
     <button class="btn btn-secondary" onclick="buYil()" data-i18n="auto.raporlar.btn.bu_yl">Bu yıl</button>
-    <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.25rem;">
+    <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.25rem;" data-i18n="auto.raporlar.small.tarih_bos_birakilirsa_tum_donem_acente_3">
         Tarih boş bırakılırsa tüm dönem. Acente/3.şahıs kullanıcılar sadece kendi kayıtlarını görür.
     </small>
 </div>
@@ -59,7 +59,7 @@ async function yukle(){
 }
 
 function render(d){
-    const km = d.is_musteri ? '<small style="color:#0EA5E9;"> (Sadece kendi kayıtlarınız)</small>' : '';
+    const km = d.is_musteri ? '<small style="color:#0EA5E9;" data-i18n="auto.raporlar.small.sadece_kendi_kayitlariniz"> (Sadece kendi kayıtlarınız)</small>' : '';
     let html = `<div class="r-grid">`;
 
     // Konteyner

@@ -12,7 +12,7 @@
         <p class="page-subtitle">{{ s.hizmet_adi }}</p>
     </div>
     <button class="btn btn-primary btn-sm" onclick="showEditService()" style="margin-right:0.5rem;" data-i18n="auto.service_detail.btn.hizmeti_duzenle">Hizmeti Duzenle</button>
-    <a href="/services" class="btn btn-secondary">Geri</a>
+    <a href="/services" class="btn btn-secondary" data-i18n="auto.service_detail.a.geri">Geri</a>
 </div>
 
 <div class="stats-grid">
@@ -30,29 +30,29 @@
     
     <div style="padding:1rem; border-bottom:1px solid var(--border); display:grid; grid-template-columns:repeat(4, 1fr); gap:0.75rem;">
         <select class="form-select" id="filterIslem" onchange="renderRates()">
-            <option value="">Tum Islemler</option>
-            <option value="bosalt">Bosaltma</option>
-            <option value="yukle">Yukleme</option>
-            <option value="yb">Bos Yuk/Bos</option>
+            <option value="" data-i18n="auto.service_detail.option.tum_islemler">Tum Islemler</option>
+            <option value="bosalt" data-i18n="auto.service_detail.option.bosaltma">Bosaltma</option>
+            <option value="yukle" data-i18n="auto.service_detail.option.yukleme">Yukleme</option>
+            <option value="yb" data-i18n="auto.service_detail.option.bos_yuk_bos">Bos Yuk/Bos</option>
             <option value="tekrar">Tekrar Sevk</option>
         </select>
         <select class="form-select" id="filterTip" onchange="renderRates()">
-            <option value="">Tum Tipler</option>
+            <option value="" data-i18n="auto.service_detail.option.tum_tipler">Tum Tipler</option>
             <option value="20">20</option>
             <option value="40">40</option>
             <option value="45">45</option>
         </select>
         <select class="form-select" id="filterSinif" onchange="renderRates()">
-            <option value="">Tum Siniflar</option>
+            <option value="" data-i18n="auto.service_detail.option.tum_siniflar">Tum Siniflar</option>
             <option value="gp">GP</option>
             <option value="rf">RF</option>
             <option value="oog">OOG</option>
             <option value="tk">TK</option>
         </select>
         <select class="form-select" id="filterDurum" onchange="renderRates()">
-            <option value="">Tum Durumlar</option>
-            <option value="dolu">Dolu</option>
-            <option value="bos">Bos</option>
+            <option value="" data-i18n="auto.service_detail.option.tum_durumlar">Tum Durumlar</option>
+            <option value="dolu" data-i18n="auto.service_detail.option.dolu">Dolu</option>
+            <option value="bos" data-i18n="auto.service_detail.option.bos">Bos</option>
         </select>
     </div>
     
@@ -61,7 +61,7 @@
             <thead>
                 <tr>
                     <th>Islem</th>
-                    <th>Tip</th>
+                    <th data-i18n="auto.service_detail.th.tip">Tip</th>
                     <th>Sinif</th>
                     <th>Durum</th>
                     <th>Gecerlilik</th>
@@ -173,8 +173,8 @@ function renderRates() {
         html += '<td class="text-right">' + fiyatHtml + '</td>';
         html += '<td class="text-muted" style="font-size:0.813rem;">' + minMax + '</td>';
         html += '<td class="text-center">' + badge + '</td>';
-        html += '<td><button class="btn btn-sm btn-secondary" onclick="editRate(' + r.id + ')">Duzenle</button> ';
-        html += '<button class="btn btn-sm" style="background:var(--danger);color:white;" onclick="deleteRate(' + r.id + ')">Sil</button></td>';
+        html += '<td><button class="btn btn-sm btn-secondary" onclick="editRate(' + r.id + ')" data-i18n="auto.service_detail.button.duzenle">Duzenle</button> ';
+        html += '<button class="btn btn-sm" style="background:var(--danger);color:white;" onclick="deleteRate(' + r.id + ')" data-i18n="auto.service_detail.button.sil">Sil</button></td>';
         html += '</tr>';
     });
     tbody.innerHTML = html;
@@ -184,10 +184,10 @@ function showAddRate() {
     const today = new Date().toISOString().slice(0,10);
     let html = '<h3 style="margin-bottom:1rem;" data-i18n="auto.service_detail.h3.yeni_tarife_ekle">Yeni Tarife Ekle</h3>';
     html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
-    html += '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="newIslem"><option value="">-</option><option value="bosalt">Bosaltma</option><option value="yukle">Yukleme</option><option value="yb">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>';
-    html += '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="newTip"><option value="">-</option><option value="20">20</option><option value="40">40</option><option value="45">45</option></select></div>';
+    html += '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="newIslem"><option value="">-</option><option value="bosalt" data-i18n="auto.service_detail.option.bosaltma">Bosaltma</option><option value="yukle" data-i18n="auto.service_detail.option.yukleme">Yukleme</option><option value="yb" data-i18n="auto.service_detail.option.bos_yuk_bos">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>';
+    html += '<div class="form-group"><label class="form-label" data-i18n="auto.service_detail.label.tip">Tip</label><select class="form-select" id="newTip"><option value="">-</option><option value="20">20</option><option value="40">40</option><option value="45">45</option></select></div>';
     html += '<div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="newSinif"><option value="">-</option><option value="gp" selected>GP</option><option value="rf">RF</option><option value="oog">OOG</option><option value="tk">TK</option></select></div>';
-    html += '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="newDurum"><option value="">-</option><option value="dolu">Dolu</option><option value="bos">Bos</option></select></div>';
+    html += '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="newDurum"><option value="">-</option><option value="dolu" data-i18n="auto.service_detail.option.dolu">Dolu</option><option value="bos" data-i18n="auto.service_detail.option.bos">Bos</option></select></div>';
     html += '</div>';
     html += '<div class="form-group"><label class="form-label">Gecerlilik Baslangic</label><input type="date" class="form-input" id="newBasla" value="' + today + '"></div>';
     html += '<div class="form-group"><label class="form-label">Tarife Tipi</label><select class="form-select" id="newTipi" onchange="toggleNewType()"><option value="sabit">Sabit Fiyat</option><option value="kademeli">Kademeli</option></select></div>';
@@ -199,7 +199,7 @@ function showAddRate() {
     html += '<div class="form-group"><label class="form-label">Min Ucret USD</label><input type="number" class="form-input" id="newMin" step="0.01" min="0"></div>';
     html += '<div class="form-group"><label class="form-label">Max Ucret USD</label><input type="number" class="form-input" id="newMax" step="0.01" min="0"></div>';
     html += '</div>';
-    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNewRate()" style="flex:1;" data-i18n="auto.service_detail.btn.tarife_ekle">Tarife Ekle</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
+    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNewRate()" style="flex:1;" data-i18n="auto.service_detail.btn.tarife_ekle">Tarife Ekle</button><button class="btn btn-secondary" onclick="closeEditModal()" data-i18n="auto.service_detail.button.iptal">Iptal</button></div>';
     document.getElementById('editModalBody').innerHTML = html;
     document.getElementById('editRateModal').style.display = 'flex';
 }
@@ -271,7 +271,7 @@ function editRate(rateId) {
     
     const isKademeli = rate.kademeli_json && rate.kademeli_json.length > 0;
     
-    let html = '<h3 style="margin-bottom:1rem;">Tarife Duzenle</h3>';
+    let html = '<h3 style="margin-bottom:1rem;" data-i18n="auto.service_detail.h3.tarife_duzenle">Tarife Duzenle</h3>';
     html += '<div class="form-group"><label class="form-label">Tarife Tipi</label><select class="form-select" id="editTipi" onchange="toggleEditType()">';
     html += '<option value="sabit"' + (!isKademeli ? ' selected' : '') + '>Sabit</option>';
     html += '<option value="kademeli"' + (isKademeli ? ' selected' : '') + '>Kademeli</option></select></div>';
@@ -297,7 +297,7 @@ function editRate(rateId) {
     html += '<div class="form-group"><label class="form-label">Max USD</label><input type="number" class="form-input" id="editMax" step="0.01" value="' + (rate.maksimum_ucret_usd || '') + '"></div>';
     html += '</div>';
     
-    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="saveEditRate(' + rateId + ')" style="flex:1;">Kaydet</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
+    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="saveEditRate(' + rateId + ')" style="flex:1;" data-i18n="auto.service_detail.button.kaydet">Kaydet</button><button class="btn btn-secondary" onclick="closeEditModal()" data-i18n="auto.service_detail.button.iptal">Iptal</button></div>';
     
     document.getElementById('editModalBody').innerHTML = html;
     document.getElementById('editRateModal').style.display = 'flex';
@@ -372,10 +372,10 @@ function showEditService() {
     html += '<div class="form-group"><label class="form-label">Aciklama</label><textarea class="form-input" id="svcAciklama" rows="3">{{ s.aciklama or '' }}</textarea></div>';
     html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
     html += '<div class="form-group"><label class="form-label">KDV Orani %</label><input type="number" class="form-input" id="svcKdv" step="0.01" min="0" max="100" value="{{ s.kdv_orani }}"></div>';
-    html += '<div class="form-group"><label class="form-label" data-i18n="auto.service_detail.lbl.olcum_birimi">Olcum Birimi</label><select class="form-select" id="svcOlcum"><option value="adet"{% if s.olcum_birimi == "adet" %} selected{% endif %}>Adet</option><option value="gun"{% if s.olcum_birimi == "gun" %} selected{% endif %}>Gun</option><option value="ton"{% if s.olcum_birimi == "ton" %} selected{% endif %}>Ton</option><option value="m3"{% if s.olcum_birimi == "m3" %} selected{% endif %}>M3</option><option value="sabit"{% if s.olcum_birimi == "sabit" %} selected{% endif %}>Sabit</option></select></div>';
+    html += '<div class="form-group"><label class="form-label" data-i18n="auto.service_detail.lbl.olcum_birimi">Olcum Birimi</label><select class="form-select" id="svcOlcum"><option value="adet"{% if s.olcum_birimi == "adet" %} selected{% endif %} data-i18n="auto.service_detail.option.adet">Adet</option><option value="gun"{% if s.olcum_birimi == "gun" %} selected{% endif %}>Gun</option><option value="ton"{% if s.olcum_birimi == "ton" %} selected{% endif %}>Ton</option><option value="m3"{% if s.olcum_birimi == "m3" %} selected{% endif %}>M3</option><option value="sabit"{% if s.olcum_birimi == "sabit" %} selected{% endif %}>Sabit</option></select></div>';
     html += '</div>';
     html += '<div class="form-group"><label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" id="svcAktif"{% if s.aktif %} checked{% endif %}> Aktif</label></div>';
-    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="saveEditService()" style="flex:1;">Kaydet</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
+    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="saveEditService()" style="flex:1;" data-i18n="auto.service_detail.button.kaydet">Kaydet</button><button class="btn btn-secondary" onclick="closeEditModal()" data-i18n="auto.service_detail.button.iptal">Iptal</button></div>';
     document.getElementById('editModalBody').innerHTML = html;
     document.getElementById('editRateModal').style.display = 'flex';
 }

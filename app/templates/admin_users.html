@@ -85,7 +85,7 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Kullanici Yonetimi</h1>
+        <h1 class="page-title" data-i18n="auto.admin_users.h1.kullanici_yonetimi">Kullanici Yonetimi</h1>
         <p class="page-subtitle">Sistem kullanicilarini yarat, duzenle, menu yetkilerini ata.</p>
     </div>
     <div class="flex gap-1">
@@ -100,7 +100,7 @@
     <div class="au-search">
         <input id="searchInput" type="text" placeholder="Kullanici ara (ad, email, kullanici adi)..." oninput="renderUsers()">
         <select id="rolFilter" onchange="renderUsers()" style="padding:0.45rem 0.6rem; border:1px solid var(--border); border-radius:6px;">
-            <option value="">Tum roller</option>
+            <option value="" data-i18n="auto.admin_users.option.tum_roller">Tum roller</option>
             <option value="admin">Admin</option>
             <option value="ust_yonetici">Ust Yonetici</option>
             <option value="operator">Operator</option>
@@ -109,9 +109,9 @@
             <option value="musteri">Musteri</option>
         </select>
         <select id="aktifFilter" onchange="renderUsers()" style="padding:0.45rem 0.6rem; border:1px solid var(--border); border-radius:6px;">
-            <option value="">Aktif + Pasif</option>
-            <option value="1" selected>Sadece Aktif</option>
-            <option value="0">Sadece Pasif</option>
+            <option value="" data-i18n="auto.admin_users.option.aktif_pasif">Aktif + Pasif</option>
+            <option value="1" selected data-i18n="auto.admin_users.option.sadece_aktif">Sadece Aktif</option>
+            <option value="0" data-i18n="auto.admin_users.option.sadece_pasif">Sadece Pasif</option>
         </select>
     </div>
     <div style="font-size:0.85rem; color:var(--slate);" id="statsLabel">— kullanici</div>
@@ -121,14 +121,14 @@
     <table class="au-table">
         <thead>
             <tr>
-                <th>Kullanici Adi</th>
+                <th data-i18n="auto.admin_users.th.kullanici_adi">Kullanici Adi</th>
                 <th>Ad Soyad</th>
                 <th>Email</th>
                 <th>Rol</th>
                 <th>Musteri</th>
                 <th>Yetki</th>
                 <th>Durum</th>
-                <th>Son Giris</th>
+                <th data-i18n="auto.admin_users.th.son_giris">Son Giris</th>
                 <th></th>
             </tr>
         </thead>
@@ -145,7 +145,7 @@
 
         <div class="form-row">
             <div class="form-group">
-                <label>Kullanici Adi *</label>
+                <label data-i18n="auto.admin_users.label.kullanici_adi">Kullanici Adi *</label>
                 <input id="f_kullanici_adi" type="text" required>
             </div>
             <div class="form-group">
@@ -170,20 +170,20 @@
                 <label data-i18n="auto.admin_users.lbl.rol">Rol *</label>
                 <select id="f_rol" required onchange="onRolChange()">
                     <option value="operator">Operator (saha + ofis)</option>
-                    <option value="admin">Admin (sistem yöneticisi)</option>
-                    <option value="ust_yonetici">Üst Yönetici (Dashboard/Wallboard/BI)</option>
+                    <option value="admin" data-i18n="auto.admin_users.option.admin_sistem_yoneticisi">Admin (sistem yöneticisi)</option>
+                    <option value="ust_yonetici" data-i18n="auto.admin_users.option.ust_yonetici_dashboard_wallboard_bi">Üst Yönetici (Dashboard/Wallboard/BI)</option>
                     <option value="muhasebe">Muhasebe (mali raporlar)</option>
                     <option value="veznedar">Veznedar (tahsilat/kasa)</option>
-                    <option value="musteri">Müşteri / Acente (portal kullanıcı)</option>
+                    <option value="musteri" data-i18n="auto.admin_users.option.musteri_acente_portal_kullanici">Müşteri / Acente (portal kullanıcı)</option>
                 </select>
-                <small>Acente kullanıcısı için: <strong>Rol = Müşteri</strong> seçin, alttaki müşteri listesinden ilgili acenteyi seçin (müşteri tipi "Acente" olarak tanımlanmış olmalı).</small>
+                <small>Acente kullanıcısı için: <strong data-i18n="auto.admin_users.strong.rol_musteri">Rol = Müşteri</strong> seçin, alttaki müşteri listesinden ilgili acenteyi seçin (müşteri tipi "Acente" olarak tanımlanmış olmalı).</small>
             </div>
             <div class="form-group">
                 <label data-i18n="auto.admin_users.lbl.ilgili_musteri">İlgili Müşteri</label>
                 <select id="f_customer_id" onchange="onCustomerChange()">
                     <option value="">— Yok —</option>
                 </select>
-                <small id="customerHint" style="color:var(--slate);">"Müşteri" rolü için bağlı olduğu müşteri (acente / 1.şahıs / 3.şahıs).</small>
+                <small id="customerHint" style="color:var(--slate);" data-i18n="auto.admin_users.small.musteri_rolu_icin_bagli_oldugu_musteri_a">"Müşteri" rolü için bağlı olduğu müşteri (acente / 1.şahıs / 3.şahıs).</small>
                 <div id="customerTipBadge" style="margin-top:0.4rem; display:none;"></div>
             </div>
         </div>
@@ -193,9 +193,9 @@
             <div class="form-group">
                 <label data-i18n="auto.admin_users.lbl.puantor_tipi_el_terminali_icin">📲 Puantör Tipi (El Terminali için)</label>
                 <select id="f_puantor_tipi">
-                    <option value="">— Puantör değil —</option>
-                    <option value="gemi">🚢 Gemi puantörü (rıhtım iş emirleri)</option>
-                    <option value="saha">📦 Saha puantörü (CFS hizmetleri)</option>
+                    <option value="" data-i18n="auto.admin_users.option.puantor_degil">— Puantör değil —</option>
+                    <option value="gemi" data-i18n="auto.admin_users.option.gemi_puantoru_rihtim_is_emirleri">🚢 Gemi puantörü (rıhtım iş emirleri)</option>
+                    <option value="saha" data-i18n="auto.admin_users.option.saha_puantoru_cfs_hizmetleri">📦 Saha puantörü (CFS hizmetleri)</option>
                     <option value="her_ikisi">🔀 Her ikisi (sekmeli el terminali)</option>
                 </select>
                 <small style="color:var(--slate);">Saha personeli mobile <code>/el-terminali</code>'de bu tipe göre işlerini görür. Vardiya amiri/operatör için boş bırakın.</small>
@@ -203,7 +203,7 @@
         </div>
 
         <div id="acenteInfoBox" style="display:none; background:#FEF3C7; color:#92400E; padding:0.65rem 0.85rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.85rem;">
-            ℹ <strong>"Acente" diye ayrı bir rol yoktur.</strong> Acente kullanıcı = Rol "Müşteri" + bağlı olduğu Customer'ın <strong>tip="acente"</strong> olması.
+            ℹ <strong data-i18n="auto.admin_users.strong.acente_diye_ayri_bir_rol_yoktur">"Acente" diye ayrı bir rol yoktur.</strong> Acente kullanıcı = Rol "Müşteri" + bağlı olduğu Customer'ın <strong>tip="acente"</strong> olması.
             Müşteri kaydını <a href="/customers" target="_blank" style="color:#92400E; text-decoration:underline; font-weight:600;">/customers</a> üzerinden tipi "🏢 Acente" olarak güncelleyin.
         </div>
 
@@ -226,8 +226,8 @@
         <div id="modalError" class="au-error"></div>
 
         <div class="au-modal-footer">
-            <button class="btn btn-secondary" onclick="closeModal()">Iptal</button>
-            <button id="saveBtn" class="btn btn-primary" onclick="saveUser()">Kaydet</button>
+            <button class="btn btn-secondary" onclick="closeModal()" data-i18n="auto.admin_users.button.iptal">Iptal</button>
+            <button id="saveBtn" class="btn btn-primary" onclick="saveUser()" data-i18n="auto.admin_users.button.kaydet">Kaydet</button>
         </div>
     </div>
 </div>
@@ -235,7 +235,7 @@
 <!-- ============================ Reset PWD MODAL ============================ -->
 <div id="pwdModal" class="au-modal-bg">
     <div class="au-modal" style="max-width:480px;">
-        <h2>Sifre Sifirla</h2>
+        <h2 data-i18n="auto.admin_users.h2.sifre_sifirla">Sifre Sifirla</h2>
         <p style="font-size:0.9rem; color:var(--slate);">Kullanici: <strong id="pwdUserName"></strong></p>
         <div class="form-group" style="margin-top:1rem;">
             <label data-i18n="auto.admin_users.lbl.yeni_sifre">Yeni Sifre *</label>
@@ -243,7 +243,7 @@
         </div>
         <div id="pwdError" class="au-error"></div>
         <div class="au-modal-footer">
-            <button class="btn btn-secondary" onclick="closePwdModal()">Iptal</button>
+            <button class="btn btn-secondary" onclick="closePwdModal()" data-i18n="auto.admin_users.button.iptal">Iptal</button>
             <button class="btn btn-primary" onclick="savePassword()">Sifrele</button>
         </div>
     </div>

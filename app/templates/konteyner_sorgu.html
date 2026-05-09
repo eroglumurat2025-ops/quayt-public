@@ -36,7 +36,7 @@
 
 <div class="page-header">
     <div><h1 class="page-title" data-i18n="auto.konteyner_sorgu.h1.konteyner_sorgu">🔍 Konteyner Sorgu</h1>
-    <p class="page-subtitle">Konteynerin tüm yaşam döngüsü olayları (kapı, gemi, yard, CFS, tally, vb.) — kronolojik sırada</p></div>
+    <p class="page-subtitle" data-i18n="auto.konteyner_sorgu.p.konteynerin_tum_yasam_dongusu_olaylari_k">Konteynerin tüm yaşam döngüsü olayları (kapı, gemi, yard, CFS, tally, vb.) — kronolojik sırada</p></div>
 </div>
 
 <div class="search-box">
@@ -87,7 +87,7 @@ function render(d){
             ${c.sinif ? ' · ' + escapeHtml(c.sinif) : ''}
             · Durum: <b>${escapeHtml(c.durum || '?')}</b>
             ${c.muhur_no ? ' · Mühür: ' + escapeHtml(c.muhur_no) : ''}
-            ${c.cargo_description ? '<br><small>Yük: ' + escapeHtml(c.cargo_description) + '</small>' : ''}
+            ${c.cargo_description ? '<br><small data-i18n="auto.konteyner_sorgu.small.yuk_escapehtml_c_cargo_description">Yük: ' + escapeHtml(c.cargo_description) + '</small>' : ''}
         </div>`;
     } else {
         html += `<div class="cont-info" style="background:#FEF3C7;border-color:#F59E0B;">

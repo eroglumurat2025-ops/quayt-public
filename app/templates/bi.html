@@ -46,10 +46,10 @@
 <div class="bi-controls">
     <label data-i18n="auto.bi.lbl.tarih_aralg">Tarih aralığı:</label>
     <select id="biRange" onchange="loadAll()">
-        <option value="7">Son 7 gün</option>
-        <option value="14">Son 14 gün</option>
-        <option value="30" selected>Son 30 gün</option>
-        <option value="90">Son 90 gün</option>
+        <option value="7" data-i18n="auto.bi.option.son_7_gun">Son 7 gün</option>
+        <option value="14" data-i18n="auto.bi.option.son_14_gun">Son 14 gün</option>
+        <option value="30" selected data-i18n="auto.bi.option.son_30_gun">Son 30 gün</option>
+        <option value="90" data-i18n="auto.bi.option.son_90_gun">Son 90 gün</option>
     </select>
     <button class="btn btn-sm btn-primary" onclick="loadAll()" data-i18n="auto.bi.btn.yenile">↻ Yenile</button>
 </div>
@@ -114,13 +114,13 @@
         <h3 data-i18n="auto.bi.h3.musteri_gelir_pay_son_90_gun">🥇 Müşteri Gelir Payı (son 90 gün)</h3>
         <table class="table table-sm" id="customerShareTable" style="margin:0;">
             <thead><tr>
-                <th>#</th><th>Müşteri</th>
-                <th class="text-right">Hesap</th>
+                <th>#</th><th data-i18n="auto.bi.th.musteri">Müşteri</th>
+                <th class="text-right" data-i18n="auto.bi.th.hesap">Hesap</th>
                 <th class="text-right" data-i18n="auto.bi.th.toplam_usd">Toplam (USD)</th>
                 <th class="text-right">Pay (%)</th>
                 <th>Bar</th>
             </tr></thead>
-            <tbody id="customerShareBody"><tr><td colspan="6" class="text-muted text-center">Yükleniyor...</td></tr></tbody>
+            <tbody id="customerShareBody"><tr><td colspan="6" class="text-muted text-center" data-i18n="auto.bi.td.yukleniyor">Yükleniyor...</td></tr></tbody>
         </table>
     </div>
 </div>

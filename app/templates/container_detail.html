@@ -18,7 +18,7 @@
             {% if c.iso_kod %}(ISO: {{ c.iso_kod }}){% endif %}
         </p>
     </div>
-    <a href="/containers" class="btn btn-secondary">← Geri</a>
+    <a href="/containers" class="btn btn-secondary" data-i18n="auto.container_detail.a.geri">← Geri</a>
 </div>
 
 <div class="stats-grid">
@@ -96,7 +96,7 @@
                     <div style="font-size:0.875rem; color:var(--slate); margin-bottom:0.5rem;">
                         Bu konteyner su anda yard'da degil.
                     </div>
-                    <a href="/yard?container_no={{ c.konteyner_no }}" class="btn btn-sm btn-primary">📦 Yard'a Yerleştir</a>
+                    <a href="/yard?container_no={{ c.konteyner_no }}" class="btn btn-sm btn-primary" data-i18n="auto.container_detail.a.yard_a_yerlestir">📦 Yard'a Yerleştir</a>
                 </div>
             `;
         }
@@ -104,7 +104,7 @@
         if (past.length > 0) {
             html += `<details style="margin-top:0.75rem;"><summary style="cursor:pointer; color:var(--slate); font-size:0.85rem; font-weight:600;">Gecmis ${past.length} atama</summary>`;
             html += '<table style="width:100%; font-size:0.85rem; margin-top:0.5rem;"><thead><tr>'
-                + '<th>Slot</th><th>Blok</th><th>Gate-in</th><th>Gate-out</th><th>Süre</th>'
+                + '<th>Slot</th><th>Blok</th><th>Gate-in</th><th>Gate-out</th><th data-i18n="auto.container_detail.th.sure">Süre</th>'
                 + '</tr></thead><tbody>';
             past.slice(0, 10).forEach(a => {
                 const gi = new Date(a.gate_in_tarihi);

@@ -19,7 +19,7 @@
         </p>
     </div>
     <div class="flex gap-1">
-        <a href="/manifests" class="btn btn-secondary">← Geri</a>
+        <a href="/manifests" class="btn btn-secondary" data-i18n="auto.manifest_detail.a.geri">← Geri</a>
         <button class="btn" style="background:var(--danger);color:white;" onclick="deleteManifest()" data-i18n="auto.manifest_detail.btn.sil">🗑 Sil</button>
     </div>
 </div>
@@ -130,15 +130,15 @@
             <input type="text" class="form-input" id="contSearch" placeholder="Konteyner no ara..." data-i18n-attr="placeholder:auto.manifest_detail.ph.konteyner_no_ara" 
                    style="width:200px;" oninput="filterContainers()">
             <select class="form-select" id="contFilter" onchange="filterContainers()" style="width:120px;">
-                <option value="">Tum Tipler</option>
+                <option value="" data-i18n="auto.manifest_detail.option.tum_tipler">Tum Tipler</option>
                 <option value="20">20'</option>
                 <option value="40">40'</option>
                 <option value="45">45'</option>
             </select>
             <select class="form-select" id="contDurum" onchange="filterContainers()" style="width:120px;">
-                <option value="">Tum Durumlar</option>
-                <option value="dolu">Dolu</option>
-                <option value="bos">Bos</option>
+                <option value="" data-i18n="auto.manifest_detail.option.tum_durumlar">Tum Durumlar</option>
+                <option value="dolu" data-i18n="auto.manifest_detail.option.dolu">Dolu</option>
+                <option value="bos" data-i18n="auto.manifest_detail.option.bos">Bos</option>
             </select>
         </div>
     </div>
@@ -148,7 +148,7 @@
             <tr>
                 <th>#</th>
                 <th data-i18n="auto.manifest_detail.th.konteyner_no">Konteyner No</th>
-                <th>Tip</th>
+                <th data-i18n="auto.manifest_detail.th.tip">Tip</th>
                 <th>Sinif</th>
                 <th>Durum</th>
                 <th>BL No</th>
@@ -212,7 +212,7 @@ async function toggleBLContainers(blId) {
         }
         
         let html = '<table style="background:white;"><thead><tr>';
-        html += '<th>No</th><th>Tip</th><th>Durum</th><th class="text-right">Agirlik</th><th>Muhur</th><th>Yuk</th>';
+        html += '<th>No</th><th data-i18n="auto.manifest_detail.th.tip">Tip</th><th>Durum</th><th class="text-right">Agirlik</th><th>Muhur</th><th>Yuk</th>';
         html += '</tr></thead><tbody>';
         for (const c of filtered) {
             html += `<tr>`;

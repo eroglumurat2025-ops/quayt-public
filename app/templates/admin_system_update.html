@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 data-i18n="auto.admin_system_update.h1.sistem_guncellemesi">🔄 Sistem Güncellemesi</h1>
-        <p>Bekleyen yazılım güncellemesi — admin onayı gerekiyor.</p>
+        <p data-i18n="auto.admin_system_update.p.bekleyen_yazilim_guncellemesi_admin_onay">Bekleyen yazılım güncellemesi — admin onayı gerekiyor.</p>
     </div>
 </div>
 
@@ -15,7 +15,7 @@
     <div style="text-align:center; padding:48px 24px;">
         <div style="font-size:48px;">✅</div>
         <h2 style="margin:16px 0 8px;" data-i18n="auto.admin_system_update.h2.sistem_guncel">Sistem güncel</h2>
-        <p class="text-muted">Bekleyen güncelleme yok. CI yeni commit hazırladığında burada görünecek.</p>
+        <p class="text-muted" data-i18n="auto.admin_system_update.p.bekleyen_guncelleme_yok_ci_yeni_commit_h">Bekleyen güncelleme yok. CI yeni commit hazırladığında burada görünecek.</p>
         <p class="text-muted" style="font-size:13px;margin-top:16px;">
             Mevcut sürüm: <code id="current-commit">—</code>
         </p>
@@ -27,13 +27,13 @@
     <div style="text-align:center; padding:48px 24px;">
         <div style="font-size:48px;animation: spin 1.5s linear infinite;">⚙️</div>
         <h2 style="margin:16px 0 8px;" data-i18n="auto.admin_system_update.h2.guncelleme_uygulanyor">Güncelleme uygulanıyor...</h2>
-        <p id="apply-message" class="text-muted">Lütfen bekleyiniz</p>
+        <p id="apply-message" class="text-muted" data-i18n="auto.admin_system_update.p.lutfen_bekleyiniz">Lütfen bekleyiniz</p>
         <div style="margin-top:24px;">
             <div style="width:100%;max-width:400px;height:6px;background:#e5e7eb;border-radius:3px;margin:0 auto;overflow:hidden;">
                 <div id="apply-progress" style="height:100%;background:linear-gradient(90deg,#10b981,#34d399);width:0%;transition:width 0.5s;"></div>
             </div>
         </div>
-        <p class="text-muted" style="font-size:13px;margin-top:24px;">
+        <p class="text-muted" style="font-size:13px;margin-top:24px;" data-i18n="auto.admin_system_update.p.sistem_birkac_saniye_icin_bakim_moduna_g">
             Sistem birkaç saniye için bakım moduna girecek. Bittiğinde sayfa otomatik yenilenir.
         </p>
     </div>
@@ -46,7 +46,7 @@
             <div style="font-size:32px;">🔔</div>
             <div>
                 <h2 style="margin:0;" data-i18n="auto.admin_system_update.h2.yeni_surum_hazr">Yeni sürüm hazır</h2>
-                <p class="text-muted" style="margin:4px 0 0;font-size:14px;">
+                <p class="text-muted" style="margin:4px 0 0;font-size:14px;" data-i18n="auto.admin_system_update.p.ci_testten_gecti_ve_sunucuda_hazir_onayi">
                     CI testten geçti ve sunucuda hazır. Onayınız bekleniyor.
                 </p>
             </div>
@@ -58,7 +58,7 @@
                 <tr><th data-i18n="auto.admin_system_update.th.yeni_surum">Yeni sürüm</th><td><code id="info-new">—</code> <small id="info-commits-ahead" class="text-muted"></small></td></tr>
                 <tr><th>Yapan</th><td id="info-author">—</td></tr>
                 <tr><th>Mesaj</th><td id="info-message">—</td></tr>
-                <tr><th>Tarih</th><td id="info-date">—</td></tr>
+                <tr><th data-i18n="auto.admin_system_update.th.tarih">Tarih</th><td id="info-date">—</td></tr>
                 <tr><th data-i18n="auto.admin_system_update.th.degisen_dosya">Değişen dosya</th><td id="info-files">—</td></tr>
                 <tr><th data-i18n="auto.admin_system_update.th.veritaban_degisikligi">Veritabanı değişikliği</th><td id="info-migration">—</td></tr>
                 <tr><th data-i18n="auto.admin_system_update.th.bagmllk_degisikligi">Bağımlılık değişikliği</th><td id="info-reqs">—</td></tr>
@@ -67,12 +67,12 @@
         </table>
 
         <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:16px;margin-bottom:24px;">
-            <strong>⚠️ Uygulama sırasında ne olur:</strong>
+            <strong data-i18n="auto.admin_system_update.strong.uygulama_sirasinda_ne_olur">⚠️ Uygulama sırasında ne olur:</strong>
             <ul style="margin:8px 0 0 20px;">
-                <li>Tüm kullanıcılar 15-45 saniye boyunca bakım sayfası görür</li>
-                <li>Aktif istekler tamamlanmaya çalışılır, sonra kesilir</li>
-                <li>Form doldurulanlar varsa veri kaybı olabilir</li>
-                <li>Sistem otomatik açılır, kullanıcılar kaldıkları yerden devam eder</li>
+                <li data-i18n="auto.admin_system_update.li.tum_kullanicilar_15_45_saniye_boyunca_ba">Tüm kullanıcılar 15-45 saniye boyunca bakım sayfası görür</li>
+                <li data-i18n="auto.admin_system_update.li.aktif_istekler_tamamlanmaya_calisilir_so">Aktif istekler tamamlanmaya çalışılır, sonra kesilir</li>
+                <li data-i18n="auto.admin_system_update.li.form_doldurulanlar_varsa_veri_kaybi_olab">Form doldurulanlar varsa veri kaybı olabilir</li>
+                <li data-i18n="auto.admin_system_update.li.sistem_otomatik_acilir_kullanicilar_kald">Sistem otomatik açılır, kullanıcılar kaldıkları yerden devam eder</li>
             </ul>
         </div>
 
@@ -109,7 +109,7 @@
 <div class="card" style="margin-top:24px;">
     <div style="padding:16px 24px;">
         <h3 style="margin:0 0 12px;" data-i18n="auto.admin_system_update.h3.manuel_bakm_modu">Manuel Bakım Modu</h3>
-        <p class="text-muted" style="font-size:14px;margin-bottom:12px;">
+        <p class="text-muted" style="font-size:14px;margin-bottom:12px;" data-i18n="auto.admin_system_update.p.acil_durumlarda_guncelleme_olmadan_da_ba">
             Acil durumlarda güncelleme olmadan da bakım moduna alabilirsiniz.
         </p>
         <div style="display:flex;gap:8px;align-items:center;">

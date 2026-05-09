@@ -27,10 +27,10 @@
 <div class="page-header">
     <div>
         <h1 class="page-title" data-i18n="auto.cari.h1.cari_hesaplar">📊 Cari Hesaplar</h1>
-        <p class="page-subtitle">Acente onayı verilmiş ama henüz tahsil edilmemiş tahakkuklar — finans takip listesi</p>
+        <p class="page-subtitle" data-i18n="auto.cari.p.acente_onayi_verilmis_ama_henuz_tahsil_e">Acente onayı verilmiş ama henüz tahsil edilmemiş tahakkuklar — finans takip listesi</p>
     </div>
     <div class="flex gap-1">
-        <a href="/" class="btn btn-secondary">← Ana Menü</a>
+        <a href="/" class="btn btn-secondary" data-i18n="auto.cari.a.ana_menu">← Ana Menü</a>
         <a href="/vezne" class="btn btn-primary">→ Vezne (Tahsilat)</a>
     </div>
 </div>
@@ -48,9 +48,9 @@
         <thead>
             <tr>
                 <th data-i18n="auto.cari.th.fatura_no">Fatura No</th>
-                <th>Müşteri</th>
-                <th>Tip</th>
-                <th class="text-right">Toplam</th>
+                <th data-i18n="auto.cari.th.musteri">Müşteri</th>
+                <th data-i18n="auto.cari.th.tip">Tip</th>
+                <th class="text-right" data-i18n="auto.cari.th.toplam">Toplam</th>
                 <th class="text-right">Tahsil</th>
                 <th class="text-right">Bakiye</th>
                 <th>Durum</th>
@@ -60,7 +60,7 @@
             </tr>
         </thead>
         <tbody id="cariTbody">
-            <tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Yükleniyor...</td></tr>
+            <tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);" data-i18n="auto.cari.td.yukleniyor">Yükleniyor...</td></tr>
         </tbody>
     </table>
 </div>
@@ -87,7 +87,7 @@ function fmt(n) { return (n || 0).toFixed(2); }
         document.getElementById('sTotal').textContent = '$ ' + fmt(totalSum);
 
         if (!list.length) {
-            tbody.innerHTML = '<tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Açık cari yok. Acente onaylı tüm tahakkuklar tahsil edilmiş.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);" data-i18n="auto.cari.td.acik_cari_yok_acente_onayli_tum_tahakkuk">Açık cari yok. Acente onaylı tüm tahakkuklar tahsil edilmiş.</td></tr>';
             return;
         }
         tbody.innerHTML = list.map(c => {

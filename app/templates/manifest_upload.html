@@ -36,17 +36,17 @@
         </div>
         
         <div class="flex gap-1 mt-2">
-            <button type="submit" class="btn btn-primary" id="submitBtn" style="flex:1;">
+            <button type="submit" class="btn btn-primary" id="submitBtn" style="flex:1;" data-i18n="auto.manifest_upload.button.yukle_ve_parse_et">
                 📤 Yukle ve Parse Et
             </button>
-            <a href="/manifests" class="btn btn-secondary">Iptal</a>
+            <a href="/manifests" class="btn btn-secondary" data-i18n="auto.manifest_upload.a.iptal">Iptal</a>
         </div>
     </form>
 </div>
 
 <div id="resultCard" class="card mt-2" style="display:none;">
     <div class="card-header">
-        <h2 class="card-title">Yukleme Sonucu</h2>
+        <h2 class="card-title" data-i18n="auto.manifest_upload.h2.yukleme_sonucu">Yukleme Sonucu</h2>
     </div>
     <div id="resultBody"></div>
 </div>
@@ -111,7 +111,7 @@ function showSuccess(data) {
         </table>
         <div class="flex gap-1 mt-2">
             <a href="/manifests/${data.id}" class="btn btn-primary">📋 Detayi Gor</a>
-            <a href="/manifests/upload" class="btn btn-secondary">Yeni Yukleme</a>
+            <a href="/manifests/upload" class="btn btn-secondary" data-i18n="auto.manifest_upload.a.yeni_yukleme">Yeni Yukleme</a>
         </div>
     `;
     

@@ -36,7 +36,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title" data-i18n="auto.talepler.h1.hizmet_talepleri_operasyon">📩 Hizmet Talepleri (Operasyon)</h1>
-        <p class="page-subtitle">Acente ve müşterilerden gelen operasyon hizmet talepleri — iç boşaltma, dolum, muayene, ilaçlama, tamir vs.</p>
+        <p class="page-subtitle" data-i18n="auto.talepler.p.acente_ve_musterilerden_gelen_operasyon">Acente ve müşterilerden gelen operasyon hizmet talepleri — iç boşaltma, dolum, muayene, ilaçlama, tamir vs.</p>
     </div>
     <div class="flex gap-1">
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
@@ -49,41 +49,41 @@
 
 <div style="background:var(--white); border:1px solid var(--border); border-radius:8px; padding:0.625rem 0.875rem; margin-bottom:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
     <select id="fDurum" onchange="loadList()" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
-        <option value="">Tüm durumlar</option>
-        <option value="yeni">Yeni</option>
-        <option value="atandi">Atandı</option>
-        <option value="islemde">İşlemde</option>
-        <option value="tamamlandi">Tamamlandı</option>
-        <option value="iptal">İptal</option>
+        <option value="" data-i18n="auto.talepler.option.tum_durumlar">Tüm durumlar</option>
+        <option value="yeni" data-i18n="auto.talepler.option.yeni">Yeni</option>
+        <option value="atandi" data-i18n="auto.talepler.option.atandi">Atandı</option>
+        <option value="islemde" data-i18n="auto.talepler.option.i_slemde">İşlemde</option>
+        <option value="tamamlandi" data-i18n="auto.talepler.option.tamamlandi">Tamamlandı</option>
+        <option value="iptal" data-i18n="auto.talepler.option.i_ptal">İptal</option>
     </select>
     <select id="fOncelik" onchange="loadList()" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
-        <option value="">Tüm öncelikler</option>
+        <option value="" data-i18n="auto.talepler.option.tum_oncelikler">Tüm öncelikler</option>
         <option value="acil">Acil</option>
-        <option value="yuksek">Yüksek</option>
+        <option value="yuksek" data-i18n="auto.talepler.option.yuksek">Yüksek</option>
         <option value="normal">Normal</option>
-        <option value="dusuk">Düşük</option>
+        <option value="dusuk" data-i18n="auto.talepler.option.dusuk">Düşük</option>
     </select>
     <select id="fKategori" onchange="loadList()" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
-        <option value="">Tüm kategoriler</option>
+        <option value="" data-i18n="auto.talepler.option.tum_kategoriler">Tüm kategoriler</option>
         <optgroup label="Operasyon Hizmetleri">
-            <option value="ic_bosaltma">İç Boşaltma</option>
-            <option value="ic_dolum">İç Dolum</option>
-            <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+            <option value="ic_bosaltma" data-i18n="auto.talepler.option.i_c_bosaltma">İç Boşaltma</option>
+            <option value="ic_dolum" data-i18n="auto.talepler.option.i_c_dolum">İç Dolum</option>
+            <option value="dolu_cikis" data-i18n="auto.talepler.option.konteyner_dolu_cikis">Konteyner Dolu Çıkış</option>
             <option value="muayene">Muayene</option>
             <option value="tam_tespit">Tam Tespit</option>
-            <option value="aktarma_kapali_depo">Aktarma Kapalı Depoya</option>
-            <option value="ilaclama">İlaçlama</option>
-            <option value="yikama">Yıkama</option>
+            <option value="aktarma_kapali_depo" data-i18n="auto.talepler.option.aktarma_kapali_depoya">Aktarma Kapalı Depoya</option>
+            <option value="ilaclama" data-i18n="auto.talepler.option.i_laclama">İlaçlama</option>
+            <option value="yikama" data-i18n="auto.talepler.option.yikama">Yıkama</option>
             <option value="tamir">Tamir</option>
             <option value="numune_alma">Numune Alma</option>
         </optgroup>
         <optgroup label="Genel">
             <option value="ekipman">Ekipman</option>
-            <option value="izin">İzin</option>
-            <option value="rapor">Rapor</option>
-            <option value="ozel_islem">Özel işlem</option>
-            <option value="sikayet">Şikayet</option>
-            <option value="diger">Diğer</option>
+            <option value="izin" data-i18n="auto.talepler.option.i_zin">İzin</option>
+            <option value="rapor" data-i18n="auto.talepler.option.rapor">Rapor</option>
+            <option value="ozel_islem" data-i18n="auto.talepler.option.ozel_islem">Özel işlem</option>
+            <option value="sikayet" data-i18n="auto.talepler.option.sikayet">Şikayet</option>
+            <option value="diger" data-i18n="auto.talepler.option.diger">Diğer</option>
         </optgroup>
     </select>
     <span style="margin-left:auto; font-size:0.85rem; color:var(--slate);" id="totalCount">— talep</span>
@@ -95,18 +95,18 @@
             <tr>
                 <th data-i18n="auto.talepler.th.talep_no">Talep No</th>
                 <th>Kategori</th>
-                <th>Başlık</th>
-                <th>Müşteri</th>
+                <th data-i18n="auto.talepler.th.baslik">Başlık</th>
+                <th data-i18n="auto.talepler.th.musteri">Müşteri</th>
                 <th data-i18n="auto.talepler.th.konteyner_bl">Konteyner / BL</th>
                 <th>Plan</th>
-                <th>Öncelik</th>
+                <th data-i18n="auto.talepler.th.oncelik">Öncelik</th>
                 <th>Durum</th>
-                <th>Ödeme</th>
+                <th data-i18n="auto.talepler.th.odeme">Ödeme</th>
                 <th></th>
             </tr>
         </thead>
         <tbody id="listBody">
-            <tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Yükleniyor...</td></tr>
+            <tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);" data-i18n="auto.talepler.td.yukleniyor">Yükleniyor...</td></tr>
         </tbody>
     </table>
 </div>
@@ -186,7 +186,7 @@ async function loadList() {
         document.getElementById('totalCount').textContent = `${list.length} talep`;
 
         if (!list.length) {
-            document.getElementById('listBody').innerHTML = '<tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);">Talep yok.</td></tr>';
+            document.getElementById('listBody').innerHTML = '<tr><td colspan="10" style="padding:2rem; text-align:center; color:var(--slate);" data-i18n="auto.talepler.td.talep_yok">Talep yok.</td></tr>';
             return;
         }
         document.getElementById('listBody').innerHTML = list.map(r => {
@@ -234,38 +234,38 @@ function openNew() {
             <div class="form-group"><label class="form-label">Kategori *</label>
                 <select class="form-select" id="fNkategori">
                     <optgroup label="Operasyon">
-                        <option value="ic_bosaltma">İç Boşaltma</option>
-                        <option value="ic_dolum">İç Dolum</option>
-                        <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+                        <option value="ic_bosaltma" data-i18n="auto.talepler.option.i_c_bosaltma">İç Boşaltma</option>
+                        <option value="ic_dolum" data-i18n="auto.talepler.option.i_c_dolum">İç Dolum</option>
+                        <option value="dolu_cikis" data-i18n="auto.talepler.option.konteyner_dolu_cikis">Konteyner Dolu Çıkış</option>
                         <option value="muayene">Muayene</option>
                         <option value="tam_tespit">Tam Tespit</option>
-                        <option value="aktarma_kapali_depo">Aktarma Kapalı Depoya</option>
-                        <option value="ilaclama">İlaçlama</option>
-                        <option value="yikama">Yıkama</option>
+                        <option value="aktarma_kapali_depo" data-i18n="auto.talepler.option.aktarma_kapali_depoya">Aktarma Kapalı Depoya</option>
+                        <option value="ilaclama" data-i18n="auto.talepler.option.i_laclama">İlaçlama</option>
+                        <option value="yikama" data-i18n="auto.talepler.option.yikama">Yıkama</option>
                         <option value="tamir">Tamir</option>
                         <option value="numune_alma">Numune Alma</option>
                     </optgroup>
                     <optgroup label="Genel">
                         <option value="ekipman">Ekipman</option>
-                        <option value="izin">İzin</option>
-                        <option value="rapor">Rapor</option>
-                        <option value="ozel_islem">Özel İşlem</option>
-                        <option value="sikayet">Şikayet</option>
-                        <option value="diger">Diğer</option>
+                        <option value="izin" data-i18n="auto.talepler.option.i_zin">İzin</option>
+                        <option value="rapor" data-i18n="auto.talepler.option.rapor">Rapor</option>
+                        <option value="ozel_islem" data-i18n="auto.talepler.option.ozel_i_slem">Özel İşlem</option>
+                        <option value="sikayet" data-i18n="auto.talepler.option.sikayet">Şikayet</option>
+                        <option value="diger" data-i18n="auto.talepler.option.diger">Diğer</option>
                     </optgroup>
                 </select>
             </div>
-            <div class="form-group"><label class="form-label">Öncelik</label>
+            <div class="form-group"><label class="form-label" data-i18n="auto.talepler.label.oncelik">Öncelik</label>
                 <select class="form-select" id="fNoncelik">
-                    <option value="dusuk">Düşük</option>
+                    <option value="dusuk" data-i18n="auto.talepler.option.dusuk">Düşük</option>
                     <option value="normal" selected>Normal</option>
-                    <option value="yuksek">Yüksek</option>
+                    <option value="yuksek" data-i18n="auto.talepler.option.yuksek">Yüksek</option>
                     <option value="acil">Acil</option>
                 </select>
             </div>
         </div>
         <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.baslk">Başlık *</label><input class="form-input" id="fNbaslik"></div>
-        <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="fNaciklama" rows="3"></textarea></div>
+        <div class="form-group"><label class="form-label" data-i18n="auto.talepler.label.aciklama">Açıklama</label><textarea class="form-input" id="fNaciklama" rows="3"></textarea></div>
         <div class="form-grid-2">
             <div class="form-group"><label class="form-label">BL No</label><input class="form-input" id="fNbl" placeholder="opsiyonel"></div>
             <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.planlanan_tarih">Planlanan Tarih</label><input class="form-input" id="fNtarih" type="date"></div>
@@ -275,8 +275,8 @@ function openNew() {
             <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" id="fNtel"></div>
         </div>
         <div class="flex gap-1 mt-2">
-            <button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Oluştur</button>
-            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
+            <button class="btn btn-primary" onclick="submitNew()" style="flex:1;" data-i18n="auto.talepler.button.olustur">Oluştur</button>
+            <button class="btn btn-secondary" onclick="closeModal()" data-i18n="auto.talepler.button.i_ptal">İptal</button>
         </div>
     `;
     document.getElementById('modal').style.display = 'flex';
@@ -315,8 +315,8 @@ function openDetail(id) {
 
     let actions = '';
     if (r.durum === 'yeni' || r.durum === 'atandi') actions += `<button class="btn btn-sm" onclick="assign(${r.id})">Ata</button>`;
-    if (r.durum === 'atandi') actions += `<button class="btn btn-sm" onclick="start(${r.id})">Başlat</button>`;
-    if (['atandi', 'islemde'].includes(r.durum)) actions += `<button class="btn btn-sm btn-primary" onclick="resolve(${r.id})" style="background:#10B981;">Çöz</button>`;
+    if (r.durum === 'atandi') actions += `<button class="btn btn-sm" onclick="start(${r.id})" data-i18n="auto.talepler.button.baslat">Başlat</button>`;
+    if (['atandi', 'islemde'].includes(r.durum)) actions += `<button class="btn btn-sm btn-primary" onclick="resolve(${r.id})" style="background:#10B981;" data-i18n="auto.talepler.button.coz">Çöz</button>`;
     if (!['tamamlandi', 'iptal'].includes(r.durum)) {
         actions += `<button class="btn btn-sm btn-secondary" onclick="openEdit(${r.id})" data-i18n="auto.talepler.btn.duzenle">✎ Düzenle</button>`;
         actions += `<button class="btn btn-sm" onclick="cancelReq(${r.id})" style="color:#DC2626; border-color:#FCA5A5;" data-i18n="auto.talepler.btn.iptal">✕ İptal</button>`;
@@ -337,14 +337,14 @@ function openDetail(id) {
             </div>
             ${r.aciklama ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px;">${escapeHtml(r.aciklama)}</div>` : ''}
             <div style="margin-top:0.5rem; display:grid; grid-template-columns:1fr 1fr; gap:0.4rem; font-size:0.88rem;">
-                ${cust ? `<div><strong>Müşteri:</strong> ${escapeHtml(cust.unvan)} (${cust.tip})</div>` : ''}
-                ${r.iletisim_adi ? `<div><strong>İletişim:</strong> ${escapeHtml(r.iletisim_adi)}</div>` : ''}
+                ${cust ? `<div><strong data-i18n="auto.talepler.strong.musteri">Müşteri:</strong> ${escapeHtml(cust.unvan)} (${cust.tip})</div>` : ''}
+                ${r.iletisim_adi ? `<div><strong data-i18n="auto.talepler.strong.i_letisim">İletişim:</strong> ${escapeHtml(r.iletisim_adi)}</div>` : ''}
                 ${r.iletisim_telefon ? `<div><strong>Telefon:</strong> ${escapeHtml(r.iletisim_telefon)}</div>` : ''}
                 ${r.bl_no ? `<div><strong>BL:</strong> <span style="font-family:monospace;">${escapeHtml(r.bl_no)}</span></div>` : ''}
                 ${r.planlanan_tarih ? `<div><strong>Planlanan:</strong> ${new Date(r.planlanan_tarih).toLocaleDateString('tr-TR')}</div>` : ''}
                 ${r.atanan_kullanici ? `<div><strong>Atanan:</strong> ${escapeHtml(r.atanan_kullanici)}</div>` : ''}
             </div>
-            ${r.yanit ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#D1FAE5; color:#065F46; border-radius:6px;"><strong>Yanıt:</strong> ${escapeHtml(r.yanit)}</div>` : ''}
+            ${r.yanit ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#D1FAE5; color:#065F46; border-radius:6px;"><strong data-i18n="auto.talepler.strong.yanit">Yanıt:</strong> ${escapeHtml(r.yanit)}</div>` : ''}
         </div>
         <div class="flex gap-1 mt-2" style="flex-wrap:wrap;">${actions}<button class="btn btn-sm btn-secondary" onclick="closeModal()">Kapat</button></div>
     `;
@@ -358,13 +358,13 @@ function openEdit(id) {
     const tarih = r.planlanan_tarih ? r.planlanan_tarih.slice(0, 10) : '';
     document.getElementById('mBody').innerHTML = `
         <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.baslk_1">Başlık *</label><input class="form-input" id="eBaslik" value="${escapeHtml(r.baslik)}"></div>
-        <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="eAciklama" rows="3">${escapeHtml(r.aciklama||'')}</textarea></div>
+        <div class="form-group"><label class="form-label" data-i18n="auto.talepler.label.aciklama">Açıklama</label><textarea class="form-input" id="eAciklama" rows="3">${escapeHtml(r.aciklama||'')}</textarea></div>
         <div class="form-grid-2">
-            <div class="form-group"><label class="form-label">Öncelik</label>
+            <div class="form-group"><label class="form-label" data-i18n="auto.talepler.label.oncelik">Öncelik</label>
                 <select class="form-select" id="eOncelik">
-                    <option value="dusuk" ${r.oncelik==='dusuk'?'selected':''}>Düşük</option>
+                    <option value="dusuk" ${r.oncelik==='dusuk'?'selected':''} data-i18n="auto.talepler.option.dusuk">Düşük</option>
                     <option value="normal" ${r.oncelik==='normal'?'selected':''}>Normal</option>
-                    <option value="yuksek" ${r.oncelik==='yuksek'?'selected':''}>Yüksek</option>
+                    <option value="yuksek" ${r.oncelik==='yuksek'?'selected':''} data-i18n="auto.talepler.option.yuksek">Yüksek</option>
                     <option value="acil" ${r.oncelik==='acil'?'selected':''}>Acil</option>
                 </select>
             </div>
@@ -375,8 +375,8 @@ function openEdit(id) {
             <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" id="eTel" value="${escapeHtml(r.iletisim_telefon||'')}"></div>
         </div>
         <div class="flex gap-1 mt-2">
-            <button class="btn btn-primary" onclick="submitEdit(${r.id})" style="flex:1;">Kaydet</button>
-            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
+            <button class="btn btn-primary" onclick="submitEdit(${r.id})" style="flex:1;" data-i18n="auto.talepler.button.kaydet">Kaydet</button>
+            <button class="btn btn-secondary" onclick="closeModal()" data-i18n="auto.talepler.button.i_ptal">İptal</button>
         </div>
     `;
     document.getElementById('modal').style.display = 'flex';
@@ -471,10 +471,10 @@ async function loadProgram() {
                 </h3>
                 <table style="width:100%; font-size:0.88rem;"><thead><tr style="background:var(--mist);">
                     <th style="text-align:left; padding:0.4rem;" data-i18n="auto.talepler.th.talep_no_1">Talep No</th>
-                    <th style="text-align:left; padding:0.4rem;">Müşteri</th>
+                    <th style="text-align:left; padding:0.4rem;" data-i18n="auto.talepler.th.musteri">Müşteri</th>
                     <th style="text-align:left; padding:0.4rem;">BL/Konteyner</th>
                     <th style="text-align:left; padding:0.4rem;" data-i18n="auto.talepler.th.baslk_detay">Başlık + Detay</th>
-                    <th style="text-align:left; padding:0.4rem;">Öncelik</th>
+                    <th style="text-align:left; padding:0.4rem;" data-i18n="auto.talepler.th.oncelik">Öncelik</th>
                 </tr></thead><tbody>`;
             g.talepler.forEach(t => {
                 const cust = t.customer ? `${escapeHtml(t.customer.unvan)} (${t.customer.tip})` : escapeHtml(t.iletisim_adi || '—');

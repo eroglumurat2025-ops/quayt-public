@@ -79,24 +79,24 @@
 <div class="filter-bar">
     <label style="font-size:0.85rem; color:var(--slate);">Tip:
         <select id="filterTip" onchange="loadEquipment()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
-            <option value="">Tümü</option>
+            <option value="" data-i18n="auto.equipment.option.tumu">Tümü</option>
             <option value="rtg">RTG</option>
             <option value="rmg">RMG</option>
             <option value="forklift">Forklift</option>
-            <option value="cekici">Çekici</option>
-            <option value="vinc">Vinç</option>
-            <option value="kepce">Kepçe</option>
+            <option value="cekici" data-i18n="auto.equipment.option.cekici">Çekici</option>
+            <option value="vinc" data-i18n="auto.equipment.option.vinc">Vinç</option>
+            <option value="kepce" data-i18n="auto.equipment.option.kepce">Kepçe</option>
             <option value="kantar">Kantar</option>
-            <option value="diger">Diğer</option>
+            <option value="diger" data-i18n="auto.equipment.option.diger">Diğer</option>
         </select>
     </label>
     <label style="font-size:0.85rem; color:var(--slate);">Durum:
         <select id="filterDurum" onchange="loadEquipment()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
-            <option value="">Tümü</option>
-            <option value="aktif">Aktif</option>
-            <option value="bakimda">Bakımda</option>
-            <option value="arizali">Arızalı</option>
-            <option value="hizmetdisi">Hizmet dışı</option>
+            <option value="" data-i18n="auto.equipment.option.tumu">Tümü</option>
+            <option value="aktif" data-i18n="auto.equipment.option.aktif">Aktif</option>
+            <option value="bakimda" data-i18n="auto.equipment.option.bakimda">Bakımda</option>
+            <option value="arizali" data-i18n="auto.equipment.option.arizali">Arızalı</option>
+            <option value="hizmetdisi" data-i18n="auto.equipment.option.hizmet_disi">Hizmet dışı</option>
         </select>
     </label>
     <button class="btn btn-sm btn-secondary" onclick="loadEquipment()" style="margin-left:auto;">Yenile</button>
@@ -118,16 +118,16 @@
                     <input class="form-input" id="neKod" placeholder="orn: RTG-01">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Tip *</label>
+                    <label class="form-label" data-i18n="auto.equipment.label.tip">Tip *</label>
                     <select class="form-select" id="neTip">
                         <option value="rtg">RTG</option>
                         <option value="rmg">RMG</option>
                         <option value="forklift">Forklift</option>
-                        <option value="cekici">Çekici</option>
-                        <option value="vinc">Vinç</option>
-                        <option value="kepce">Kepçe</option>
+                        <option value="cekici" data-i18n="auto.equipment.option.cekici">Çekici</option>
+                        <option value="vinc" data-i18n="auto.equipment.option.vinc">Vinç</option>
+                        <option value="kepce" data-i18n="auto.equipment.option.kepce">Kepçe</option>
                         <option value="kantar">Kantar</option>
-                        <option value="diger">Diğer</option>
+                        <option value="diger" data-i18n="auto.equipment.option.diger">Diğer</option>
                     </select>
                 </div>
             </div>
@@ -145,12 +145,12 @@
                 <div class="form-group"><label class="form-label">Kapasite</label><input type="number" step="0.1" class="form-input" id="neKap"></div>
             </div>
             <div class="form-group">
-                <label class="form-label">Açıklama</label>
+                <label class="form-label" data-i18n="auto.equipment.label.aciklama">Açıklama</label>
                 <textarea class="form-input" id="neAciklama" rows="2"></textarea>
             </div>
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" onclick="submitEq()" id="neSubmit" style="flex:1;">Kaydet</button>
-                <button class="btn btn-secondary" onclick="closeNewEqModal()">İptal</button>
+                <button class="btn btn-primary" onclick="submitEq()" id="neSubmit" style="flex:1;" data-i18n="auto.equipment.button.kaydet">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeNewEqModal()" data-i18n="auto.equipment.button.i_ptal">İptal</button>
             </div>
         </div>
     </div>
@@ -187,7 +187,7 @@ async function loadEquipment() {
         }
         const list = await res.json();
         if (!list.length) {
-            root.innerHTML = '<div class="empty-state"><h3>Ekipman yok</h3><p>"+ Yeni Ekipman" ile başlayın.</p></div>';
+            root.innerHTML = '<div class="empty-state"><h3>Ekipman yok</h3><p data-i18n="auto.equipment.p.yeni_ekipman_ile_baslayin">"+ Yeni Ekipman" ile başlayın.</p></div>';
             return;
         }
         root.innerHTML = list.map(e => {

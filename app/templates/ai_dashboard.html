@@ -16,14 +16,14 @@
     <!-- 1) ETA Prediction -->
     <div class="card" style="padding:20px;">
         <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.gemi_eta_tahmini">🚢 Gemi ETA Tahmini</h3>
-        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;" data-i18n="auto.ai_dashboard.p.ais_pozisyon_hiz_hava_bilgisi_ile_tahmin">
             AIS pozisyon + hız + hava bilgisi ile tahmini varış zamanı (haversine + 1.10x hava factor).
         </p>
         <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; font-size:13px;">
             <input type="number" id="eta-vessel" placeholder="Vessel ID" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; width:100px;">
             <input type="number" step="0.0001" id="eta-lat" placeholder="Hedef Lat" value="40.9667" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; width:120px;">
             <input type="number" step="0.0001" id="eta-lon" placeholder="Hedef Lon" value="29.0833" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; width:120px;">
-            <button class="btn btn-primary" onclick="predictETA()">Hesapla</button>
+            <button class="btn btn-primary" onclick="predictETA()" data-i18n="auto.ai_dashboard.button.hesapla">Hesapla</button>
         </div>
         <div id="eta-result" style="margin-top:12px;"></div>
     </div>
@@ -31,7 +31,7 @@
     <!-- 2) Yard Slot Suggest -->
     <div class="card" style="padding:20px;">
         <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.yard_slot_onerisi">📦 Yard Slot Önerisi</h3>
-        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;" data-i18n="auto.ai_dashboard.p.konteyner_icin_optimal_slot_pod_komsulug">
             Konteyner için optimal slot — POD komşuluğu, boy/tip, ağırlık skoru.
         </p>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; font-size:13px;">
@@ -47,7 +47,7 @@
     <!-- 3) Crane Suggest -->
     <div class="card" style="padding:20px;">
         <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.vinc_onerisi">🏗️ Vinç Önerisi</h3>
-        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;" data-i18n="auto.ai_dashboard.p.sefere_uygun_vinc_son_24_saat_operasyon">
             Sefere uygun vinç — son 24 saat operasyon yüküne göre dengeleme.
         </p>
         <div style="display:flex; gap:8px; font-size:13px;">
@@ -60,7 +60,7 @@
     <!-- 4) Anomaly Detection -->
     <div class="card" style="padding:20px;">
         <h3 style="margin:0 0 8px;">⚠️ Operasyon Anomalisi</h3>
-        <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+        <p class="text-muted" style="font-size:13px; margin:0 0 12px;" data-i18n="auto.ai_dashboard.p.son_8_saat_container_moves_z_score_anali">
             Son 8 saat container_moves z-score analizi (ortalama hızdan sapma).
         </p>
         <div style="display:flex; gap:8px; font-size:13px;">
@@ -74,18 +74,18 @@
 <!-- Inactive Customers (admin) -->
 <div class="card" style="padding:20px; margin-top:16px;">
     <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.musteri_aktif_olmama_tespiti_churn">👋 Müşteri Aktif Olmama Tespiti (Churn)</h3>
-    <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
+    <p class="text-muted" style="font-size:13px; margin:0 0 12px;" data-i18n="auto.ai_dashboard.p.son_n_gundur_hareket_etmemis_musteriler">
         Son N gündür hareket etmemiş müşteriler — pazarlama / iletişim için early warning.
     </p>
     <div style="display:flex; gap:8px; align-items:center; font-size:13px;">
         <label data-i18n="auto.ai_dashboard.lbl.esik">Eşik:</label>
         <select id="churn-days" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
-            <option value="30">30 gün</option>
-            <option value="60">60 gün</option>
-            <option value="90" selected>90 gün</option>
-            <option value="180">180 gün</option>
+            <option value="30" data-i18n="auto.ai_dashboard.option.30_gun">30 gün</option>
+            <option value="60" data-i18n="auto.ai_dashboard.option.60_gun">60 gün</option>
+            <option value="90" selected data-i18n="auto.ai_dashboard.option.90_gun">90 gün</option>
+            <option value="180" data-i18n="auto.ai_dashboard.option.180_gun">180 gün</option>
         </select>
-        <button class="btn btn-primary" onclick="loadInactiveCustomers()">Hesapla</button>
+        <button class="btn btn-primary" onclick="loadInactiveCustomers()" data-i18n="auto.ai_dashboard.button.hesapla">Hesapla</button>
     </div>
     <div id="churn-result" style="margin-top:12px;"></div>
 </div>
@@ -116,7 +116,7 @@ async function predictETA() {
                     <tr><th data-i18n="auto.ai_dashboard.th.mevcut_hz">Mevcut Hız</th><td>${fmt(d.current_speed_kn)} knot</td></tr>
                     <tr><th data-i18n="auto.ai_dashboard.th.tahmini_sure">Tahmini Süre</th><td>${fmt(d.estimated_hours)} saat</td></tr>
                     <tr><th>ETA</th><td><strong>${d.eta ? new Date(d.eta).toLocaleString('tr-TR') : '-'}</strong></td></tr>
-                    <tr><th>Güvenilirlik</th><td>${conf} ${d.confidence || '-'}</td></tr>
+                    <tr><th data-i18n="auto.ai_dashboard.th.guvenilirlik">Güvenilirlik</th><td>${conf} ${d.confidence || '-'}</td></tr>
                 </tbody>
             </table>
         `;
@@ -168,7 +168,7 @@ async function suggestCrane() {
         }
         div.innerHTML = `
             <table class="data-table" style="font-size:13px;">
-                <thead><tr><th>Vinç</th><th>Son 24h</th><th>Skor</th></tr></thead>
+                <thead><tr><th data-i18n="auto.ai_dashboard.th.vinc">Vinç</th><th>Son 24h</th><th>Skor</th></tr></thead>
                 <tbody>
                     ${d.suggestions.map(s => `
                         <tr><td><strong>${s.crane_kod}</strong></td><td>${s.recent_moves_24h} hareket</td><td>${s.score}</td></tr>
@@ -216,7 +216,7 @@ async function loadInactiveCustomers() {
         div.innerHTML = `
             <div style="margin-bottom:8px;">Toplam: <strong>${d.count}</strong> aktif olmayan müşteri</div>
             <table class="data-table" style="font-size:13px;">
-                <thead><tr><th>Müşteri</th><th>Tip</th><th>Son Aktivite</th><th data-i18n="auto.ai_dashboard.th.kac_gundur">Kaç Gündür</th><th>Önem</th></tr></thead>
+                <thead><tr><th data-i18n="auto.ai_dashboard.th.musteri">Müşteri</th><th data-i18n="auto.ai_dashboard.th.tip">Tip</th><th>Son Aktivite</th><th data-i18n="auto.ai_dashboard.th.kac_gundur">Kaç Gündür</th><th data-i18n="auto.ai_dashboard.th.onem">Önem</th></tr></thead>
                 <tbody>
                     ${d.inactive_customers.slice(0, 20).map(c => `
                         <tr>

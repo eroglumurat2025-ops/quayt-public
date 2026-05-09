@@ -17,12 +17,12 @@
         <thead>
             <tr>
                 <th>Ref No</th>
-                <th>Müşteri</th>
+                <th data-i18n="auto.calculations.th.musteri">Müşteri</th>
                 <th>Gemi</th>
                 <th>Durum</th>
                 <th class="text-right">Tutar</th>
-                <th>Tarih</th>
-                <th class="text-right">İşlem</th>
+                <th data-i18n="auto.calculations.th.tarih">Tarih</th>
+                <th class="text-right" data-i18n="auto.calculations.th.i_slem">İşlem</th>
             </tr>
         </thead>
         <tbody>
@@ -47,7 +47,7 @@
                 <td class="text-right text-bold">${{ "%.2f"|format(c.genel_toplam_usd) }}</td>
                 <td class="text-muted">{{ c.created_at.strftime('%d.%m.%Y') }}</td>
                 <td class="text-right">
-                    <a href="/calculations/{{ c.id }}" class="btn btn-secondary btn-sm">Aç →</a>
+                    <a href="/calculations/{{ c.id }}" class="btn btn-secondary btn-sm" data-i18n="auto.calculations.a.ac">Aç →</a>
                 </td>
             </tr>
             {% endfor %}
@@ -56,8 +56,8 @@
     {% else %}
     <div class="empty-state">
         <h3 data-i18n="auto.calculations.h3.henuz_hesap_yok">Henüz hesap yok</h3>
-        <p>İlk hesabını oluşturmak için düğmeye tıkla.</p>
-        <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
+        <p data-i18n="auto.calculations.p.i_lk_hesabini_olusturmak_icin_dugmeye_ti">İlk hesabını oluşturmak için düğmeye tıkla.</p>
+        <a href="/calculations/new" class="btn btn-primary" data-i18n="auto.calculations.a.yeni_hesap">+ Yeni Hesap</a>
     </div>
     {% endif %}
 </div>

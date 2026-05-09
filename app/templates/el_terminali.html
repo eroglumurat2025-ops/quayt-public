@@ -42,7 +42,7 @@
 
 <div class="page-header">
     <h2>📲 El Terminali <span id="welcomeUser" style="font-size:0.85rem; color:#6B7280; font-weight:normal;"></span></h2>
-    <p class="text-muted" id="terminalSubtitle">İşleriniz yükleniyor...</p>
+    <p class="text-muted" id="terminalSubtitle" data-i18n="auto.el_terminali.p.i_sleriniz_yukleniyor">İşleriniz yükleniyor...</p>
 </div>
 
 <div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
@@ -95,7 +95,7 @@
             <input id="ykKontInput" placeholder="TCLU1234567" style="flex:1; padding:0.55rem; font-family:monospace; font-size:1rem; text-transform:uppercase; border:1px solid #BAE6FD; border-radius:6px;">
             <button class="btn btn-primary" onclick="ykOku()" style="background:#0EA5E9;">Bul</button>
         </div>
-        <small style="color:#075985; font-size:0.78rem;">Konteyner numarası okutulur, sistem hangi bay'e yükleneceğini gösterir.</small>
+        <small style="color:#075985; font-size:0.78rem;" data-i18n="auto.el_terminali.small.konteyner_numarasi_okutulur_sistem_hangi">Konteyner numarası okutulur, sistem hangi bay'e yükleneceğini gösterir.</small>
     </div>
 
     <div id="yuklemeList" class="et-list"><div class="text-muted" style="padding:1rem;">Sefer seç...</div></div>
@@ -159,18 +159,18 @@
             <div class="form-group">
                 <label class="form-label">Sebep *</label>
                 <select id="pauseSebep" class="form-select">
-                    <option value="Yağmur / hava">Yağmur / hava</option>
-                    <option value="Vinç arıza">Vinç arıza</option>
+                    <option value="Yağmur / hava" data-i18n="auto.el_terminali.option.yagmur_hava">Yağmur / hava</option>
+                    <option value="Vinç arıza" data-i18n="auto.el_terminali.option.vinc_ariza">Vinç arıza</option>
                     <option value="Malzeme bekleme">Malzeme bekleme</option>
                     <option value="Personel mola">Personel mola</option>
-                    <option value="Müşteri talimatı">Müşteri talimatı</option>
-                    <option value="other">Diğer (yaz)</option>
+                    <option value="Müşteri talimatı" data-i18n="auto.el_terminali.option.musteri_talimati">Müşteri talimatı</option>
+                    <option value="other" data-i18n="auto.el_terminali.option.diger_yaz">Diğer (yaz)</option>
                 </select>
                 <input id="pauseSebepDiger" class="form-input" placeholder="Sebep yaz..." style="display:none; margin-top:0.5rem;">
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closePauseModal()">İptal</button>
+            <button class="btn btn-secondary" onclick="closePauseModal()" data-i18n="auto.el_terminali.button.i_ptal">İptal</button>
             <button class="btn btn-warning" onclick="confirmPause()">Duraklat</button>
         </div>
     </div>
@@ -201,7 +201,7 @@
                 <textarea id="cSahaNotlari" class="form-input" rows="3"></textarea></div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-secondary" onclick="closeCompleteModal()">İptal</button>
+            <button class="btn btn-secondary" onclick="closeCompleteModal()" data-i18n="auto.el_terminali.button.i_ptal">İptal</button>
             <button class="btn btn-success" onclick="confirmComplete()">Tamamla</button>
         </div>
     </div>
@@ -218,7 +218,7 @@
             <input type="hidden" id="cfsId">
             <div id="cfsInfo" style="margin-bottom:1rem;"></div>
 
-            <h4 style="margin:0.7rem 0 0.4rem; font-size:0.95rem;">Sayım / Tespit Ekle</h4>
+            <h4 style="margin:0.7rem 0 0.4rem; font-size:0.95rem;" data-i18n="auto.el_terminali.h4.sayim_tespit_ekle">Sayım / Tespit Ekle</h4>
             <div class="form-grid-2">
                 <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.konteyner_no">Konteyner No</label>
                     <input id="tKont" class="form-input" style="font-family:monospace; text-transform:uppercase;"></div>
@@ -230,19 +230,19 @@
                     <input id="tKg" class="form-input" type="number" step="0.1"></div>
                 <div class="form-group"><label class="form-label">Durum Tespiti</label>
                     <select id="tDurum" class="form-select">
-                        <option value="">— Seç —</option>
-                        <option value="saglam">Sağlam</option>
-                        <option value="hasarli">Hasarlı</option>
+                        <option value="" data-i18n="auto.el_terminali.option.sec">— Seç —</option>
+                        <option value="saglam" data-i18n="auto.el_terminali.option.saglam">Sağlam</option>
+                        <option value="hasarli" data-i18n="auto.el_terminali.option.hasarli">Hasarlı</option>
                         <option value="eksik">Eksik</option>
                         <option value="fazla">Fazla</option>
-                        <option value="muhure_acik">Mühür Açık</option>
+                        <option value="muhure_acik" data-i18n="auto.el_terminali.option.muhur_acik">Mühür Açık</option>
                     </select></div>
             </div>
             <div class="form-group"><label class="form-label">Notlar / Hasar</label>
                 <textarea id="tNot" class="form-input" rows="2"></textarea></div>
             <button class="btn btn-secondary" onclick="addTally()" style="width:100%;" data-i18n="auto.el_terminali.btn.saym_kaydet">+ Sayım Kaydet</button>
 
-            <h4 style="margin:1rem 0 0.4rem; font-size:0.95rem;">Bu Talebin Sayımları</h4>
+            <h4 style="margin:1rem 0 0.4rem; font-size:0.95rem;" data-i18n="auto.el_terminali.h4.bu_talebin_sayimlari">Bu Talebin Sayımları</h4>
             <div id="tallyList" style="max-height:200px; overflow-y:auto; background:#FAFAFA; border-radius:4px;">
                 <div class="text-muted" style="padding:0.5rem;">—</div>
             </div>
@@ -416,7 +416,7 @@ function rihtimActions(w) {
         return `<button class="btn btn-warning" onclick="openPauseModal(${w.id})">⏸ Duraklat</button>
                 <button class="btn btn-success" onclick="openCompleteModal(${w.id})">✓ Bitir</button>`;
     if (w.durum === 'duraklatildi')
-        return `<button class="btn btn-success" onclick="resumeWo(${w.id})">▶ Devam Et</button>
+        return `<button class="btn btn-success" onclick="resumeWo(${w.id})" data-i18n="auto.el_terminali.button.devam_et">▶ Devam Et</button>
                 <button class="btn btn-success" onclick="openCompleteModal(${w.id})">✓ Bitir</button>`;
     if (w.durum === 'tamamlandi')
         return `<span style="font-size:0.85rem; color:#5B21B6;">✓ Tamamlandı, onay bekleniyor</span>`;
@@ -824,7 +824,7 @@ async function openYuklemeModal(kaynakSlotId) {
             if (!s.konteyner_no) bosSlots.push(s);
         });
     });
-    let html = `<p style="margin:0 0 0.5rem; font-size:0.85rem; color:#374151;">Hedef bay seçin, sonra hücreye tıklayın:</p>`;
+    let html = `<p style="margin:0 0 0.5rem; font-size:0.85rem; color:#374151;" data-i18n="auto.el_terminali.p.hedef_bay_secin_sonra_hucreye_tiklayin">Hedef bay seçin, sonra hücreye tıklayın:</p>`;
     if (!bosSlots.length) {
         html += '<div style="color:#DC2626; padding:1rem;">Boş slot yok!</div>';
     } else {
@@ -962,8 +962,8 @@ function openTahliyeModal(slotId, konteynerNo) {
         <input id="thKontOkunan" class="form-input" placeholder="Boş = aynı (${escapeHtml(konteynerNo)})" data-i18n-attr="placeholder:auto.el_terminali.ph.bos_ayn_escapehtml_konteynerno" style="font-family:monospace;"></div>`;
     html += `<div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.hasar_var_m">Hasar Var mı?</label>
         <select id="thHasar" class="form-select" onchange="document.getElementById('thHasarAciklama').style.display = this.value === 'true' ? 'block' : 'none'">
-            <option value="false">Hayır (sağlam)</option>
-            <option value="true">Evet (hasarlı)</option>
+            <option value="false" data-i18n="auto.el_terminali.option.hayir_saglam">Hayır (sağlam)</option>
+            <option value="true" data-i18n="auto.el_terminali.option.evet_hasarli">Evet (hasarlı)</option>
             <option value="">Belirtilmedi</option>
         </select>
         <textarea id="thHasarAciklama" class="form-input" rows="2" placeholder="Hasar açıklaması" data-i18n-attr="placeholder:auto.el_terminali.ph.hasar_acklamas" style="display:none; margin-top:0.4rem;"></textarea></div>`;
@@ -976,7 +976,7 @@ function openTahliyeModal(slotId, konteynerNo) {
     html += `<div class="form-group"><label class="form-label">Notlar</label><textarea id="thNotlar" class="form-input" rows="2"></textarea></div>`;
     html += `<div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
         <button class="btn btn-primary" onclick="submitTahliye(${slotId})" style="flex:1; background:#10B981;" data-i18n="auto.el_terminali.btn.hzl_tahliye">✓ Hızlı Tahliye</button>
-        <button class="btn btn-secondary" onclick="document.getElementById('tahliyeModal').style.display='none'">İptal</button></div>`;
+        <button class="btn btn-secondary" onclick="document.getElementById('tahliyeModal').style.display='none'" data-i18n="auto.el_terminali.button.i_ptal">İptal</button></div>`;
     document.getElementById('tahliyeModalBody').innerHTML = html;
     document.getElementById('tahliyeModal').style.display = 'flex';
 }

@@ -23,9 +23,9 @@
             <svg id="refBarcode"></svg>
         </div>
         <div class="flex gap-1">
-            <a href="/calculations" class="btn btn-secondary">Geri</a>
+            <a href="/calculations" class="btn btn-secondary" data-i18n="auto.calculation_detail.a.geri">Geri</a>
             {% if calc.durum == 'taslak' %}
-            <button class="btn btn-secondary" onclick="openEditModal()">Duzenle</button>
+            <button class="btn btn-secondary" onclick="openEditModal()" data-i18n="auto.calculation_detail.button.duzenle">Duzenle</button>
             <button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>
             {% else %}
             <button class="btn btn-primary" onclick="openInvoiceModal()" style="background:#7c3aed;" data-i18n="auto.calculation_detail.btn.tahakkuk_olustur">Tahakkuk Olustur</button>
@@ -57,7 +57,7 @@
     
     {% if calc.kalemler %}
     <table>
-        <thead><tr><th>#</th><th>Hizmet</th><th>Detay</th><th class="text-right">Miktar</th><th class="text-right">Birim</th><th class="text-right">Tutar USD</th><th class="text-right">Tutar TL</th>{% if calc.durum == 'taslak' %}<th></th>{% endif %}</tr></thead>
+        <thead><tr><th>#</th><th>Hizmet</th><th data-i18n="auto.calculation_detail.th.detay">Detay</th><th class="text-right">Miktar</th><th class="text-right">Birim</th><th class="text-right">Tutar USD</th><th class="text-right">Tutar TL</th>{% if calc.durum == 'taslak' %}<th></th>{% endif %}</tr></thead>
         <tbody>
             {% for item in calc.kalemler %}
             <tr>
@@ -88,12 +88,12 @@
                 <td class="text-right">${{ "%.2f"|format(item.birim_fiyat) }}</td>
                 <td class="text-right text-bold">${{ "%.2f"|format(item.tutar_usd) }}</td>
                 <td class="text-right text-muted">{{ "%.2f"|format(item.tutar_tl) }} TL</td>
-                {% if calc.durum == 'taslak' %}<td><button class="btn btn-sm" style="background:transparent; color:var(--danger);" onclick="deleteItem({{ item.id }})">Sil</button></td>{% endif %}
+                {% if calc.durum == 'taslak' %}<td><button class="btn btn-sm" style="background:transparent; color:var(--danger);" onclick="deleteItem({{ item.id }})" data-i18n="auto.calculation_detail.button.sil">Sil</button></td>{% endif %}
             </tr>
             {% endfor %}
         </tbody>
         <tfoot style="background:var(--mist); font-weight:600;">
-            <tr><td colspan="5" class="text-right">Ara Toplam:</td><td class="text-right">${{ "%.2f"|format(calc.toplam_usd) }}</td><td></td>{% if calc.durum == 'taslak' %}<td></td>{% endif %}</tr>
+            <tr><td colspan="5" class="text-right" data-i18n="auto.calculation_detail.td.ara_toplam">Ara Toplam:</td><td class="text-right">${{ "%.2f"|format(calc.toplam_usd) }}</td><td></td>{% if calc.durum == 'taslak' %}<td></td>{% endif %}</tr>
             <tr><td colspan="5" class="text-right">KDV:</td><td class="text-right">${{ "%.2f"|format(calc.kdv_usd) }}</td><td></td>{% if calc.durum == 'taslak' %}<td></td>{% endif %}</tr>
             <tr style="background:var(--ocean); color:white;"><td colspan="5" class="text-right text-bold">GENEL TOPLAM:</td><td class="text-right text-bold">${{ "%.2f"|format(calc.genel_toplam_usd) }}</td><td class="text-right text-bold">{{ "%.2f"|format(calc.genel_toplam_tl) }} TL</td>{% if calc.durum == 'taslak' %}<td></td>{% endif %}</tr>
         </tfoot>
@@ -162,18 +162,18 @@ function renderSvcForm() {
     document.getElementById('servicePickerBody').innerHTML = 
         '<div class="form-group"><label class="form-label">Hizmet</label><select class="form-select" id="svcId" onchange="onSvcChange()">' + opts + '</select></div>' +
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Konteyner No <span id="svcKontNoInfo" style="font-size:0.8rem; color:var(--text-muted); margin-left:0.5rem;"></span></label><input class="form-input" id="svcKontNo" placeholder="Manifestodan otomatik doldurmak icin yazip TAB tusuna basin" data-i18n-attr="placeholder:auto.calculation_detail.ph.manifestodan_otomatik_doldurmak_icin_yaz"></div>' +
-        '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="svcKontTip"><option value="20">20</option><option value="40" selected>40</option></select></div></div>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.label.tip">Tip</label><select class="form-select" id="svcKontTip"><option value="20">20</option><option value="40" selected>40</option></select></div></div>' +
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="svcKontSinif"><option value="gp" selected>GP</option><option value="rf">RF</option></select></div>' +
-        '<div class="form-group"><label class="form-label">Islem (KYB icin)</label><select class="form-select" id="svcIslem"><option value="">-</option><option value="bosalt">Bosaltma</option><option value="yukle">Yukleme</option><option value="yb">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>' +
-        '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="svcDurum"><option value="dolu" selected>Dolu</option><option value="bos">Bos</option></select></div></div>' +
+        '<div class="form-group"><label class="form-label">Islem (KYB icin)</label><select class="form-select" id="svcIslem"><option value="">-</option><option value="bosalt" data-i18n="auto.calculation_detail.option.bosaltma">Bosaltma</option><option value="yukle" data-i18n="auto.calculation_detail.option.yukleme">Yukleme</option><option value="yb" data-i18n="auto.calculation_detail.option.bos_yuk_bos">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>' +
+        '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="svcDurum"><option value="dolu" selected data-i18n="auto.calculation_detail.option.dolu">Dolu</option><option value="bos" data-i18n="auto.calculation_detail.option.bos">Bos</option></select></div></div>' +
         '<div id="svcStorage" style="display:none;"><div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Giris</label><input type="date" class="form-input" id="svcGiris"></div>' +
-        '<div class="form-group"><label class="form-label">Cikis</label><input type="date" class="form-input" id="svcCikis"></div></div>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.label.giris">Giris</label><input type="date" class="form-input" id="svcGiris"></div>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.label.cikis">Cikis</label><input type="date" class="form-input" id="svcCikis"></div></div>' +
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Muafiyet</label><input type="number" class="form-input" id="svcMuafiyet" value="3"></div>' +
-        '<div class="form-group"><label class="form-label">Adet</label><input type="number" class="form-input" id="svcAdetSt" value="1"></div></div></div>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.label.adet">Adet</label><input type="number" class="form-input" id="svcAdetSt" value="1"></div></div></div>' +
         '<div id="svcSimple"><div class="form-group"><label class="form-label">Miktar</label><input type="number" class="form-input" id="svcMiktar" value="1"></div></div>' +
         '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitSvc()" style="flex:1; background:var(--success);" data-i18n="auto.calculation_detail.btn.hesapla_ve_ekle">Hesapla ve Ekle</button>' +
-        '<button class="btn btn-secondary" onclick="closeServicePicker()">Iptal</button></div>';
+        '<button class="btn btn-secondary" onclick="closeServicePicker()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button></div>';
 
     // Auto-fill konteyner_no -> tip/sinif/durum from latest manifest
     const kontInput = document.getElementById('svcKontNo');
@@ -327,8 +327,8 @@ async function showManifestPicker() {
             opts += '<option value="' + m.id + '">' + (m.manifesto_no || '?') + ' - ' + (m.gemi_adi || '?') + '</option>';
         });
         body.innerHTML = '<div class="form-grid-3"><div class="form-group"><label class="form-label">Manifesto</label><select class="form-select" id="manSel" onchange="loadManContainers()">' + opts + '</select></div>' +
-            '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="manIslem"><option value="bosalt" selected>Bosaltma</option><option value="yukle">Yukleme</option></select></div>' +
-            '<div class="form-group"><label class="form-label">Mode</label><select class="form-select" id="manMode"><option value="toplu" selected>Toplu</option><option value="detay">Detay</option></select></div></div><div id="manList"></div>';
+            '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="manIslem"><option value="bosalt" selected data-i18n="auto.calculation_detail.option.bosaltma">Bosaltma</option><option value="yukle" data-i18n="auto.calculation_detail.option.yukleme">Yukleme</option></select></div>' +
+            '<div class="form-group"><label class="form-label">Mode</label><select class="form-select" id="manMode"><option value="toplu" selected>Toplu</option><option value="detay" data-i18n="auto.calculation_detail.option.detay">Detay</option></select></div></div><div id="manList"></div>';
     } catch (e) { body.innerHTML = 'Hata: ' + e.message; }
 }
 
@@ -361,7 +361,7 @@ function renderManList() {
     });
     const blKeys = Object.keys(blMap).sort();
 
-    let blOpts = '<option value="">Tum BL\'ler (' + all.length + ')</option>';
+    let blOpts = '<option value="" data-i18n="auto.calculation_detail.option.tum_bl_ler_all_length">Tum BL\'ler (' + all.length + ')</option>';
     blKeys.forEach(function(k) {
         const sel = (k === flt) ? ' selected' : '';
         blOpts += '<option value="' + k.replace(/"/g, '&quot;') + '"' + sel + '>' + k + ' (' + blMap[k] + ')</option>';
@@ -381,7 +381,7 @@ function renderManList() {
         '</div></div>';
 
     html += '<div><strong>' + visible.length + '</strong> konteyner gorunuyor (<span id="selCnt">0</span> secildi)</div>' +
-        '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;"><table><thead><tr><th></th><th data-i18n="auto.calculation_detail.th.konteyner_no">Konteyner No</th><th>BL No</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;"><table><thead><tr><th></th><th data-i18n="auto.calculation_detail.th.konteyner_no">Konteyner No</th><th>BL No</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
     visible.forEach(function(c) {
         html += '<tr><td><input type="checkbox" class="man-check" value="' + c.id + '" onchange="updSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
@@ -392,7 +392,7 @@ function renderManList() {
     });
     html += '</tbody></table></div>' +
         '<div class="flex gap-1 mt-2"><button class="btn btn-primary" id="manAddBtn" onclick="submitManAdd()" disabled style="flex:1;" data-i18n="auto.calculation_detail.btn.0_ekle">0 Ekle</button>' +
-        '<button class="btn btn-secondary" onclick="closeManifestPicker()">Iptal</button></div>';
+        '<button class="btn btn-secondary" onclick="closeManifestPicker()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button></div>';
     list.innerHTML = html;
     updSel();
 }
@@ -462,7 +462,7 @@ async function loadInvoices() {
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
             + '<th style="text-align:left;" data-i18n="auto.calculation_detail.th.tahakkuk_no">Tahakkuk No</th>'
-            + '<th>Tarih</th>'
+            + '<th data-i18n="auto.calculation_detail.th.tarih">Tarih</th>'
             + '<th>Musteri</th>'
             + '<th class="text-right">Kalem</th>'
             + '<th class="text-right">USD</th>'
@@ -763,8 +763,8 @@ async function openEditModal() {
             'Not: KDV ya da kur degisirse kalem tutarlari yeniden hesaplanir.</div>' +
 
             '<div class="flex gap-1 mt-2">' +
-            '<button class="btn btn-primary" onclick="saveEdit()" style="flex:1;">Kaydet</button>' +
-            '<button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button>' +
+            '<button class="btn btn-primary" onclick="saveEdit()" style="flex:1;" data-i18n="auto.calculation_detail.button.kaydet">Kaydet</button>' +
+            '<button class="btn btn-secondary" onclick="closeEditModal()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>' +
             '</div>';
     } catch (e) {
         body.innerHTML = 'Hata: ' + e.message;
@@ -1008,7 +1008,7 @@ async function saveEdit() {
 
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="invSubmitBtn" onclick="submitInvoice()" style="flex:1; background:#7c3aed;" data-i18n="auto.calculation_detail.btn.tahakkuk_olustur_1">Tahakkuk Olustur</button>
-                <button class="btn btn-secondary" onclick="closeInvoiceModal()">Iptal</button>
+                <button class="btn btn-secondary" onclick="closeInvoiceModal()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -1047,7 +1047,7 @@ async function saveEdit() {
 
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="markSentSubmitBtn" onclick="submitMarkSent()" style="flex:1;">Onayla</button>
-                <button class="btn btn-secondary" onclick="closeMarkSentModal()">Iptal</button>
+                <button class="btn btn-secondary" onclick="closeMarkSentModal()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -1075,11 +1075,11 @@ async function saveEdit() {
                 <div class="form-group">
                     <label class="form-label">Birim</label>
                     <select class="form-select" id="manMiktarBirim">
-                        <option value="adet" selected>Adet</option>
+                        <option value="adet" selected data-i18n="auto.calculation_detail.option.adet">Adet</option>
                         <option value="kg">Kilogram</option>
                         <option value="ton">Ton</option>
                         <option value="m3">Metrekup (m³)</option>
-                        <option value="saat">Saat</option>
+                        <option value="saat" data-i18n="auto.calculation_detail.option.saat">Saat</option>
                         <option value="gun">Gun</option>
                         <option value="paket">Paket</option>
                         <option value="hizmet">Hizmet</option>
@@ -1112,7 +1112,7 @@ async function saveEdit() {
 
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" onclick="submitManualItem()" id="manSubmitBtn" style="flex:1; background:#0ea5e9;">Ekle</button>
-                <button class="btn btn-secondary" onclick="closeManualPicker()">Iptal</button>
+                <button class="btn btn-secondary" onclick="closeManualPicker()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -1191,15 +1191,15 @@ function renderMultiForm() {
         '<div class="form-group"><label class="form-label">2. Islem (KYB icin)</label>' +
         '<select class="form-select" id="msIslem">' +
 	'<optgroup label="KYB">' +
-	'<option value="bosalt" selected>Bosaltma (KYB)</option>' +
-	'<option value="yukle">Yukleme (KYB)</option>' +
-	'<option value="yb">Bos Yuk/Bos (KYB)</option>' +
+	'<option value="bosalt" selected data-i18n="auto.calculation_detail.option.bosaltma_kyb">Bosaltma (KYB)</option>' +
+	'<option value="yukle" data-i18n="auto.calculation_detail.option.yukleme_kyb">Yukleme (KYB)</option>' +
+	'<option value="yb" data-i18n="auto.calculation_detail.option.bos_yuk_bos_kyb">Bos Yuk/Bos (KYB)</option>' +
 	'<option value="tekrar">Tekrar Sevk (KYB)</option>' +
 	'</optgroup>' +	
 	'<optgroup label="ELL">' +
-	'<option value="el_ind">Elleçleme Indirme</option>' +
-	'<option value="el_yuk">Elleçleme Yukleme</option>' +
-	'<option value="el_akt">Elleçleme Aktarma</option>' +
+	'<option value="el_ind" data-i18n="auto.calculation_detail.option.ellecleme_indirme">Elleçleme Indirme</option>' +
+	'<option value="el_yuk" data-i18n="auto.calculation_detail.option.ellecleme_yukleme">Elleçleme Yukleme</option>' +
+	'<option value="el_akt" data-i18n="auto.calculation_detail.option.ellecleme_aktarma">Elleçleme Aktarma</option>' +
 	'</optgroup>' +
 	'</select></div>' +
 
@@ -1228,7 +1228,7 @@ function renderMultiForm() {
 
         '<div class="flex gap-1 mt-2">' +
         '<button class="btn btn-primary" onclick="submitMultiSvc()" style="flex:1; background:#6366f1;" data-i18n="auto.calculation_detail.btn.hesapla_ve_ekle_1">Hesapla ve Ekle</button>' +
-        '<button class="btn btn-secondary" onclick="closeMultiPicker()">Iptal</button>' +
+        '<button class="btn btn-secondary" onclick="closeMultiPicker()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>' +
         '</div>';
 }
 
@@ -1262,7 +1262,7 @@ async function onMultiManChange() {
         opts += '<option value="secili">Secili konteynerler...</option>';
         kapsamSel.innerHTML = opts;
     } catch (e) {
-        kapsamSel.innerHTML = '<option value="">Hata</option>';
+        kapsamSel.innerHTML = '<option value="" data-i18n="auto.calculation_detail.option.hata">Hata</option>';
     }
 }
 
@@ -1297,7 +1297,7 @@ async function onMultiKapsamChange() {
         }
     } else if (val === 'tum_konteynerler') {
         detay.innerHTML = '<div style="background:var(--mist); padding:0.75rem; border-radius:6px; margin-top:0.5rem;">' +
-            '<strong>Tum manifest:</strong> Tum BL ve konteynerler dahil edilecek</div>';
+            '<strong data-i18n="auto.calculation_detail.strong.tum_manifest">Tum manifest:</strong> Tum BL ve konteynerler dahil edilecek</div>';
     }
 }
 
@@ -1310,7 +1310,7 @@ function renderMultiContainerList() {
         '<button class="btn btn-sm btn-secondary" onclick="msSelNone()">Temizle</button>' +
         '</div>' +
         '<div style="max-height:300px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;">' +
-        '<table><thead><tr><th></th><th>Konteyner</th><th>BL</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<table><thead><tr><th></th><th>Konteyner</th><th>BL</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
     multiContainers.forEach(c => {
         html += '<tr><td><input type="checkbox" class="ms-check" value="' + c.id + '" onchange="msUpdSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
@@ -1473,7 +1473,7 @@ function renderBulkForm() {
         // ALT: Submit
         '<div class="flex gap-1 mt-2" style="border-top:2px solid var(--ocean); padding-top:1rem; margin-top:1.5rem;">' +
         '<button class="btn btn-primary" onclick="submitBulk()" id="bkSubmitBtn" style="flex:1; background:#dc2626; font-size:1rem; font-weight:bold;" data-i18n="auto.calculation_detail.btn.hesapla_ve_ekle_0_hizmet">Hesapla ve Ekle (0 hizmet)</button>' +
-        '<button class="btn btn-secondary" onclick="closeBulkPicker()">Iptal</button>' +
+        '<button class="btn btn-secondary" onclick="closeBulkPicker()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>' +
         '</div>';
 
     renderBulkSvcList();
@@ -1535,8 +1535,8 @@ async function onBulkSvcToggle(checkbox) {
             if (isStorage) {
                 const today = new Date().toISOString().split('T')[0];
                 html += '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">' +
-                    '<div><label style="font-size:0.75em; color:var(--text-muted);">Giris</label><input type="date" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="' + today + '" onchange="bulkSelectedSvcs[' + svcId + '].giris=this.value"></div>' +
-                    '<div><label style="font-size:0.75em; color:var(--text-muted);">Cikis</label><input type="date" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="' + today + '" onchange="bulkSelectedSvcs[' + svcId + '].cikis=this.value"></div>' +
+                    '<div><label style="font-size:0.75em; color:var(--text-muted);" data-i18n="auto.calculation_detail.label.giris">Giris</label><input type="date" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="' + today + '" onchange="bulkSelectedSvcs[' + svcId + '].giris=this.value"></div>' +
+                    '<div><label style="font-size:0.75em; color:var(--text-muted);" data-i18n="auto.calculation_detail.label.cikis">Cikis</label><input type="date" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="' + today + '" onchange="bulkSelectedSvcs[' + svcId + '].cikis=this.value"></div>' +
                     '<div><label style="font-size:0.75em; color:var(--text-muted);">Muafiyet</label><input type="number" class="form-input" style="padding:0.25rem; font-size:0.85em;" value="3" onchange="bulkSelectedSvcs[' + svcId + '].muafiyet=parseInt(this.value)||0"></div>' +
                     '</div>';
                 bulkSelectedSvcs[svcId].giris = today;
@@ -1583,7 +1583,7 @@ async function onBulkManChange() {
         });
         blSel.innerHTML = opts;
     } catch (e) {
-        blSel.innerHTML = '<option value="">Hata</option>';
+        blSel.innerHTML = '<option value="" data-i18n="auto.calculation_detail.option.hata">Hata</option>';
     }
 }
 
@@ -1619,7 +1619,7 @@ function renderBulkContList() {
         '<button class="btn btn-sm btn-secondary" onclick="bkSelNone()">Hicbiri</button>' +
         '</div>' +
         '<div style="max-height:300px; overflow-y:auto; border:1px solid var(--border);">' +
-        '<table style="width:100%; font-size:0.85em;"><thead><tr><th></th><th>No</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<table style="width:100%; font-size:0.85em;"><thead><tr><th></th><th>No</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
     bulkContainers.forEach(c => {
         html += '<tr><td><input type="checkbox" class="bk-cont-check" value="' + c.id + '" checked onchange="bkUpdSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +

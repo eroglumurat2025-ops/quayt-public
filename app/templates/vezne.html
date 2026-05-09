@@ -189,7 +189,7 @@
 <div class="card" style="margin-bottom:1rem; border-left:4px solid #F59E0B;">
     <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
         <h2 class="card-title">⏳ Ödeme Bekleyen 3. Şahıs Talepleri <span id="pending3Count" style="font-size:0.85rem; color:#92400E;"></span></h2>
-        <small class="text-muted">Para tahsil edildiği anda "Onayla" → CFS otomatik açılır</small>
+        <small class="text-muted" data-i18n="auto.vezne.small.para_tahsil_edildigi_anda_onayla_cfs_oto">Para tahsil edildiği anda "Onayla" → CFS otomatik açılır</small>
     </div>
     <div class="card-body" style="padding:0;">
         <div id="pending3List" style="overflow-x:auto;">
@@ -360,12 +360,12 @@
         <thead>
             <tr>
                 <th>#</th>
-                <th>Hesap</th>
-                <th>Tip</th>
+                <th data-i18n="auto.vezne.th.hesap">Hesap</th>
+                <th data-i18n="auto.vezne.th.tip">Tip</th>
                 <th class="text-right">USD</th>
                 <th class="text-right">TL</th>
                 <th>Veznedar</th>
-                <th>Tarih</th>
+                <th data-i18n="auto.vezne.th.tarih">Tarih</th>
                 <th>Durum</th>
                 <th id="paymentsActionTh" style="display:none;">Aksiyon</th>
             </tr>
@@ -397,7 +397,7 @@
             </div>
             <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
                 <button class="btn btn-primary" id="refundSubmitBtn" onclick="submitRefund()" style="flex:1; background:var(--danger);">Iade Et</button>
-                <button class="btn btn-secondary" onclick="closeRefundModal()">Iptal</button>
+                <button class="btn btn-secondary" onclick="closeRefundModal()" data-i18n="auto.vezne.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -413,7 +413,7 @@
         <div style="padding:1rem;">
             <div style="display:grid; grid-template-columns:200px 1fr auto; gap:0.5rem; margin-bottom:1rem; align-items:end;">
                 <div class="field">
-                    <label>Tarih</label>
+                    <label data-i18n="auto.vezne.label.tarih">Tarih</label>
                     <input type="date" id="crTarih" onchange="loadCashReport()" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
                 </div>
                 <div id="crVeznedarBox" class="field" style="display:none;">
@@ -786,7 +786,7 @@
                 document.getElementById('crBreakdown').innerHTML = '<p class="text-muted text-center">Bu tarihte hareket yok.</p>';
             } else {
                 let bd = '<h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;" data-i18n="auto.vezne.h3.para_birimi_odeme_tipi_kirilimi">Para Birimi / Odeme Tipi Kirilimi</h3>';
-                bd += '<table style="font-size:0.85rem;"><thead><tr><th>Birim</th><th>Tip</th><th class="text-right">Adet</th><th class="text-right">Orijinal</th><th class="text-right">USD</th><th class="text-right">TL</th></tr></thead><tbody>';
+                bd += '<table style="font-size:0.85rem;"><thead><tr><th>Birim</th><th data-i18n="auto.vezne.th.tip">Tip</th><th class="text-right" data-i18n="auto.vezne.th.adet">Adet</th><th class="text-right">Orijinal</th><th class="text-right">USD</th><th class="text-right">TL</th></tr></thead><tbody>';
                 r.ozet.forEach(o => {
                     bd += `<tr>
                         <td class="text-bold">${o.para_birimi}</td>
@@ -806,7 +806,7 @@
                 document.getElementById('crMovements').innerHTML = '';
             } else {
                 let mv = '<h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;">Hareketler</h3>';
-                mv += '<table style="font-size:0.8rem;"><thead><tr><th>#</th><th>Saat</th><th>Hesap</th><th>Veznedar</th><th>Tip</th><th class="text-right">USD</th><th class="text-right">TL</th><th>Durum</th></tr></thead><tbody>';
+                mv += '<table style="font-size:0.8rem;"><thead><tr><th>#</th><th data-i18n="auto.vezne.th.saat">Saat</th><th data-i18n="auto.vezne.th.hesap">Hesap</th><th>Veznedar</th><th data-i18n="auto.vezne.th.tip">Tip</th><th class="text-right">USD</th><th class="text-right">TL</th><th>Durum</th></tr></thead><tbody>';
                 r.hareketler.forEach(h => {
                     const dt = new Date(h.tahsilat_tarihi);
                     const t = dt.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
@@ -901,11 +901,11 @@
             el.innerHTML = `<table style="width:100%; font-size:0.85rem;">
                 <thead><tr>
                     <th data-i18n="auto.vezne.th.talep_no">Talep No</th>
-                    <th>Müşteri</th>
+                    <th data-i18n="auto.vezne.th.musteri">Müşteri</th>
                     <th>Kategori</th>
-                    <th>Başlık</th>
+                    <th data-i18n="auto.vezne.th.baslik">Başlık</th>
                     <th>Planlanan</th>
-                    <th>İletişim</th>
+                    <th data-i18n="auto.vezne.th.i_letisim">İletişim</th>
                     <th></th>
                 </tr></thead>
                 <tbody>${d.items.map(t => `<tr>

@@ -9,8 +9,8 @@
         <p class="page-subtitle">99 hizmet, 15 kategori, otomatik AX kodlari</p>
     </div>
     <div class="flex gap-1">
-        <button class="btn btn-secondary" onclick="window.location.href='/api/services/export-excel'">Excel Indir</button>
-        <button class="btn btn-secondary" onclick="document.getElementById('excelFileInput').click()">Excel Yukle</button>
+        <button class="btn btn-secondary" onclick="window.location.href='/api/services/export-excel'" data-i18n="auto.services.button.excel_indir">Excel Indir</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('excelFileInput').click()" data-i18n="auto.services.button.excel_yukle">Excel Yukle</button>
         <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none;" onchange="uploadExcel(this.files[0])">
         <button class="btn btn-primary" onclick="openServiceCreateModal()" data-i18n="auto.services.btn.yeni_hizmet">+ Yeni Hizmet</button>
     </div>
@@ -46,13 +46,13 @@
         </div>
         <div class="form-group" style="margin-bottom:0;">
             <select class="form-select" id="categoryFilter" onchange="filterServices()">
-                <option value="">Tum Kategoriler</option>
+                <option value="" data-i18n="auto.services.option.tum_kategoriler">Tum Kategoriler</option>
             </select>
         </div>
         <div class="form-group" style="margin-bottom:0;">
             <select class="form-select" id="statusFilter" onchange="filterServices()">
                 <option value="aktif">Sadece Aktifler</option>
-                <option value="all">Tum Hizmetler</option>
+                <option value="all" data-i18n="auto.services.option.tum_hizmetler">Tum Hizmetler</option>
                 <option value="pasif">Sadece Pasifler</option>
             </select>
         </div>
@@ -220,7 +220,7 @@ function renderServices() {
                             : '<span class="badge badge-cancelled">Pasif</span>'}
                     </td>
                     <td class="text-right">
-                        <a href="/services/${s.id}" class="btn btn-sm btn-secondary">Duzenle</a>
+                        <a href="/services/${s.id}" class="btn btn-sm btn-secondary" data-i18n="auto.services.a.duzenle">Duzenle</a>
                     </td>
                 </tr>
             `;
@@ -307,7 +307,7 @@ async function openServiceCreateModal() {
         });
         sel.innerHTML = opts;
     } catch (e) {
-        sel.innerHTML = '<option value="">Hata</option>';
+        sel.innerHTML = '<option value="" data-i18n="auto.services.option.hata">Hata</option>';
     }
 
     // Reset diger alanlar
@@ -421,9 +421,9 @@ async function submitServiceCreate() {
                 <div class="form-group">
                     <label class="form-label" data-i18n="auto.services.lbl.olcum_birimi">Olcum Birimi</label>
                     <select class="form-select" id="svcNewOlcum">
-                        <option value="adet" selected>Adet</option>
+                        <option value="adet" selected data-i18n="auto.services.option.adet">Adet</option>
                         <option value="gun">Gun</option>
-                        <option value="saat">Saat</option>
+                        <option value="saat" data-i18n="auto.services.option.saat">Saat</option>
                         <option value="kg">Kilogram</option>
                         <option value="ton">Ton</option>
                         <option value="m3">Metrekup (m³)</option>
@@ -482,8 +482,8 @@ async function submitServiceCreate() {
             </div>
 
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" id="svcNewSubmitBtn" onclick="submitServiceCreate()" style="flex:1;">Kaydet</button>
-                <button class="btn btn-secondary" onclick="closeServiceCreateModal()">Iptal</button>
+                <button class="btn btn-primary" id="svcNewSubmitBtn" onclick="submitServiceCreate()" style="flex:1;" data-i18n="auto.services.button.kaydet">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeServiceCreateModal()" data-i18n="auto.services.button.iptal">Iptal</button>
             </div>
         </div>
     </div>

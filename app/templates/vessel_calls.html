@@ -44,17 +44,17 @@
 <!-- Filtre bar -->
 <div class="vc-filter-bar">
     <select id="fDurum" onchange="loadCalls()">
-        <option value="">Tum durumlar</option>
+        <option value="" data-i18n="auto.vessel_calls.option.tum_durumlar">Tum durumlar</option>
         <option value="pre_arrival">Geliyor</option>
         <option value="anchored">Demirli</option>
         <option value="alongside">Yanasti</option>
         <option value="working">Operasyonda</option>
         <option value="shifted_anchor">Demire cikti</option>
         <option value="departed">Ayrildi</option>
-        <option value="cancelled">Iptal</option>
+        <option value="cancelled" data-i18n="auto.vessel_calls.option.iptal">Iptal</option>
     </select>
     <select id="fTip" onchange="loadCalls()">
-        <option value="">Tum tipler</option>
+        <option value="" data-i18n="auto.vessel_calls.option.tum_tipler">Tum tipler</option>
         <option value="container">🟦 Konteyner</option>
         <option value="bulk">🟫 Dokme</option>
         <option value="liquid">🟦 Sivi</option>
@@ -83,7 +83,7 @@
             <div class="form-grid-2">
                 <div class="form-group">
                     <label class="form-label">Gemi <span style="color:#DC2626;">*</span></label>
-                    <select id="ncVesselId" class="form-select"><option value="">— Sec —</option></select>
+                    <select id="ncVesselId" class="form-select"><option value="" data-i18n="auto.vessel_calls.option.sec">— Sec —</option></select>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Tip <span style="color:#DC2626;">*</span></label>
@@ -151,8 +151,8 @@
                 <textarea id="ncNotlar" class="form-input" rows="2"></textarea>
             </div>
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" onclick="saveNewCall()" style="flex:1;">Kaydet</button>
-                <button class="btn btn-secondary" onclick="closeNewCall()">Iptal</button>
+                <button class="btn btn-primary" onclick="saveNewCall()" style="flex:1;" data-i18n="auto.vessel_calls.button.kaydet">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeNewCall()" data-i18n="auto.vessel_calls.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -206,11 +206,11 @@ async function loadCalls() {
 function renderCalls(list) {
     if (!list.length) {
         document.getElementById('callsBody').innerHTML =
-            '<div style="padding:2rem; text-align:center; color:var(--slate);">Sefer kaydi yok. <strong>+ Yeni Sefer</strong> ile baslayin.</div>';
+            '<div style="padding:2rem; text-align:center; color:var(--slate);">Sefer kaydi yok. <strong data-i18n="auto.vessel_calls.strong.yeni_sefer">+ Yeni Sefer</strong> ile baslayin.</div>';
         return;
     }
     let html = '<table class="vc-table"><thead><tr>'
-        + '<th>Gemi</th><th data-i18n="auto.vessel_calls.th.sefer_no">Sefer No</th><th>Tip</th><th>ETA / ATA</th>'
+        + '<th>Gemi</th><th data-i18n="auto.vessel_calls.th.sefer_no">Sefer No</th><th data-i18n="auto.vessel_calls.th.tip">Tip</th><th>ETA / ATA</th>'
         + '<th>ETB / ATB</th><th>ETD / ATD</th><th>Durum</th><th>Acente</th>'
         + '</tr></thead><tbody>';
     list.forEach(c => {
@@ -249,7 +249,7 @@ async function loadVesselsAndAgents() {
         if (vRes.ok) {
             const vs = await vRes.json();
             const sel = document.getElementById('ncVesselId');
-            sel.innerHTML = '<option value="">— Sec —</option>' +
+            sel.innerHTML = '<option value="" data-i18n="auto.vessel_calls.option.sec">— Sec —</option>' +
                 vs.map(v => `<option value="${v.id}">${escapeHtml(v.name)} (IMO ${v.imo})</option>`).join('');
         }
         if (cRes.ok) {

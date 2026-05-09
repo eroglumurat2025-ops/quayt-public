@@ -101,10 +101,10 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Kantar / VGM Belgeleri</h1>
-        <p class="page-subtitle">Konteyner Doğrulanmış Brüt Ağırlık (VGM) tartım kayıtları — T.C. DGM standardı.</p>
+        <p class="page-subtitle" data-i18n="auto.tartim.p.konteyner_dogrulanmis_brut_agirlik_vgm_t">Konteyner Doğrulanmış Brüt Ağırlık (VGM) tartım kayıtları — T.C. DGM standardı.</p>
     </div>
     <div class="flex gap-1">
-        <a href="/" class="btn btn-secondary">← Ana Menü</a>
+        <a href="/" class="btn btn-secondary" data-i18n="auto.tartim.a.ana_menu">← Ana Menü</a>
         <button class="btn btn-secondary" onclick="openFirmsModal()" data-i18n="auto.tartim.btn.kantar_firmalar">⚖ Kantar Firmaları</button>
         <button class="btn btn-primary" onclick="openTicketModal()" data-i18n="auto.tartim.btn.yeni_tartm">+ Yeni Tartım</button>
     </div>
@@ -120,9 +120,9 @@
         <input id="fPlaka" type="text" placeholder="Araç Plaka" data-i18n-attr="placeholder:auto.tartim.ph.arac_plaka" oninput="loadTickets()">
         <input id="fDba" type="text" placeholder="DBA Belge No" oninput="loadTickets()">
         <select id="fDurum" onchange="loadTickets()">
-            <option value="">Tüm Durumlar</option>
+            <option value="" data-i18n="auto.tartim.option.tum_durumlar">Tüm Durumlar</option>
             <option value="kesin">Kesin</option>
-            <option value="iptal">İptal</option>
+            <option value="iptal" data-i18n="auto.tartim.option.i_ptal">İptal</option>
         </select>
         <input id="fTarihBasla" type="date" onchange="loadTickets()" title="Başlangıç">
         <input id="fTarihBitti" type="date" onchange="loadTickets()" title="Bitiş">
@@ -133,19 +133,19 @@
     <table class="k-table">
         <thead>
             <tr>
-                <th>DBA Belge No</th>
+                <th data-i18n="auto.tartim.th.dba_belge_no">DBA Belge No</th>
                 <th data-i18n="auto.tartim.th.tartm_tarihi">Tartım Tarihi</th>
                 <th>Konteyner</th>
-                <th>Araç</th>
+                <th data-i18n="auto.tartim.th.arac">Araç</th>
                 <th class="text-right" data-i18n="auto.tartim.th.brut_agrlk">Brüt Ağırlık</th>
-                <th>Yükleten</th>
-                <th>Operatör</th>
+                <th data-i18n="auto.tartim.th.yukleten">Yükleten</th>
+                <th data-i18n="auto.tartim.th.operator">Operatör</th>
                 <th>Durum</th>
                 <th></th>
             </tr>
         </thead>
         <tbody id="ticketsTbody">
-            <tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);">Yükleniyor...</td></tr>
+            <tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);" data-i18n="auto.tartim.td.yukleniyor">Yükleniyor...</td></tr>
         </tbody>
     </table>
 </div>
@@ -162,7 +162,7 @@
                 <div class="k-field">
                     <label>Kantar Firması <span class="req">*</span></label>
                     <select id="t_kantar_firma_id"></select>
-                    <small style="color:var(--slate); font-size:0.78rem;">Operatör no, kantar no, yöntem otomatik dolar.</small>
+                    <small style="color:var(--slate); font-size:0.78rem;" data-i18n="auto.tartim.small.operator_no_kantar_no_yontem_otomatik_do">Operatör no, kantar no, yöntem otomatik dolar.</small>
                 </div>
             </div>
         </div>
@@ -254,7 +254,7 @@
         <div id="ticketError" class="k-error"></div>
 
         <div class="k-modal-footer">
-            <button class="btn btn-secondary" onclick="closeTicketModal()">İptal</button>
+            <button class="btn btn-secondary" onclick="closeTicketModal()" data-i18n="auto.tartim.button.i_ptal">İptal</button>
             <button id="ticketSaveBtn" class="btn btn-primary" onclick="saveTicket()" data-i18n="auto.tartim.btn.tartm_kaydet">Tartımı Kaydet</button>
         </div>
     </div>
@@ -298,10 +298,10 @@
             </div>
             <div class="k-form-row">
                 <div class="k-field">
-                    <label>Yöntem</label>
+                    <label data-i18n="auto.tartim.label.yontem">Yöntem</label>
                     <select id="f_yontem">
-                        <option value="yontem1" selected>Yöntem 1 (Doğrudan Tartım)</option>
-                        <option value="yontem2">Yöntem 2 (Hesaplanmış)</option>
+                        <option value="yontem1" selected data-i18n="auto.tartim.option.yontem_1_dogrudan_tartim">Yöntem 1 (Doğrudan Tartım)</option>
+                        <option value="yontem2" data-i18n="auto.tartim.option.yontem_2_hesaplanmis">Yöntem 2 (Hesaplanmış)</option>
                     </select>
                 </div>
                 <div class="k-field" style="justify-content:center;">
@@ -317,7 +317,7 @@
 
         <div class="k-modal-footer">
             <button class="btn btn-secondary" onclick="closeFirmsModal()">Kapat</button>
-            <button id="firmSaveBtn" class="btn btn-primary" onclick="saveFirm()">Kaydet</button>
+            <button id="firmSaveBtn" class="btn btn-primary" onclick="saveFirm()" data-i18n="auto.tartim.button.kaydet">Kaydet</button>
         </div>
     </div>
 </div>
@@ -364,7 +364,7 @@ async function loadTickets() {
         const res = await fetch('/api/weighing/tickets?' + params.toString());
         if (!res.ok) {
             document.getElementById('ticketsTbody').innerHTML =
-                '<tr><td colspan="9" style="padding:2rem; text-align:center; color:#DC2626;">Yetkiniz yok veya bağlantı hatası</td></tr>';
+                '<tr><td colspan="9" style="padding:2rem; text-align:center; color:#DC2626;" data-i18n="auto.tartim.td.yetkiniz_yok_veya_baglanti_hatasi">Yetkiniz yok veya bağlantı hatası</td></tr>';
             return;
         }
         TICKETS = await res.json();
@@ -392,7 +392,7 @@ function renderStats() {
 function renderTickets() {
     const tbody = document.getElementById('ticketsTbody');
     if (TICKETS.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);">Tartım kaydı yok. <strong>+ Yeni Tartım</strong> ile başlayın.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="padding:2rem; text-align:center; color:var(--slate);">Tartım kaydı yok. <strong data-i18n="auto.tartim.strong.yeni_tartim">+ Yeni Tartım</strong> ile başlayın.</td></tr>';
         return;
     }
     tbody.innerHTML = TICKETS.map(t => {
@@ -454,7 +454,7 @@ async function openTicketModal() {
     const sel = document.getElementById('t_kantar_firma_id');
     const aktifList = FIRMS.filter(f => f.aktif);
     if (aktifList.length === 0) {
-        sel.innerHTML = '<option value="">— Önce kantar firması tanımlayın —</option>';
+        sel.innerHTML = '<option value="" data-i18n="auto.tartim.option.once_kantar_firmasi_tanimlayin">— Önce kantar firması tanımlayın —</option>';
     } else {
         sel.innerHTML = aktifList.map(f =>
             `<option value="${f.id}">${escapeHtml(f.unvan)} (No: ${escapeHtml(f.kantar_no)})</option>`
@@ -547,13 +547,13 @@ function renderFirmsList() {
         return;
     }
     list.innerHTML = '<table style="width:100%; border-collapse:collapse;">' +
-        '<thead><tr><th>Ünvan</th><th>Kantar No</th><th data-i18n="auto.tartim.th.operator_no">Operatör No</th><th>Aktif</th><th></th></tr></thead><tbody>' +
+        '<thead><tr><th data-i18n="auto.tartim.th.unvan">Ünvan</th><th>Kantar No</th><th data-i18n="auto.tartim.th.operator_no">Operatör No</th><th data-i18n="auto.tartim.th.aktif">Aktif</th><th></th></tr></thead><tbody>' +
         FIRMS.map(f => `<tr>
             <td>${escapeHtml(f.unvan)}</td>
             <td style="font-family:monospace;">${escapeHtml(f.kantar_no)}</td>
             <td style="font-family:monospace; font-size:0.82rem;">${escapeHtml(f.operator_no)}</td>
             <td>${f.aktif ? '✓' : '—'}</td>
-            <td><button class="btn btn-sm btn-secondary" onclick="editFirm(${f.id})">Düzenle</button></td>
+            <td><button class="btn btn-sm btn-secondary" onclick="editFirm(${f.id})" data-i18n="auto.tartim.button.duzenle">Düzenle</button></td>
         </tr>`).join('') + '</tbody></table>';
 }
 

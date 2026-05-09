@@ -43,7 +43,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title" data-i18n="auto.admin_anchor_zones.h1.demir_alanlar_anchor_zones">⚓ Demir Alanları (Anchor Zones)</h1>
-        <p class="page-subtitle">AIS tracker bu polygon'lara giren gemileri "demirde" olarak işaretler ve takip edenlere bildirim gönderir.</p>
+        <p class="page-subtitle" data-i18n="auto.admin_anchor_zones.p.ais_tracker_bu_polygon_lara_giren_gemile">AIS tracker bu polygon'lara giren gemileri "demirde" olarak işaretler ve takip edenlere bildirim gönderir.</p>
     </div>
     <div class="flex gap-1">
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
@@ -60,7 +60,7 @@
                 <th>Kod</th>
                 <th>Ad</th>
                 <th>Liman</th>
-                <th>Tip</th>
+                <th data-i18n="auto.admin_anchor_zones.th.tip">Tip</th>
                 <th>Polygon</th>
                 <th>Durum</th>
                 <th></th>
@@ -83,11 +83,11 @@
                 <input id="f_kod" type="text" placeholder="MOMBASA_OUTER">
             </div>
             <div class="az-form-group">
-                <label>Tip *</label>
+                <label data-i18n="auto.admin_anchor_zones.label.tip">Tip *</label>
                 <select id="f_tipi">
                     <option value="demir" selected>Demir (Anchor)</option>
                     <option value="beklemede">Beklemede</option>
-                    <option value="pilot">Pilot bölgesi</option>
+                    <option value="pilot" data-i18n="auto.admin_anchor_zones.option.pilot_bolgesi">Pilot bölgesi</option>
                 </select>
             </div>
         </div>
@@ -106,7 +106,7 @@
         </div>
 
         <div class="az-form-group" style="margin-bottom:0.85rem;">
-            <label>Açıklama</label>
+            <label data-i18n="auto.admin_anchor_zones.label.aciklama">Açıklama</label>
             <input id="f_aciklama" type="text" placeholder="Kısa not..." data-i18n-attr="placeholder:auto.admin_anchor_zones.ph.ksa_not">
         </div>
 
@@ -126,8 +126,8 @@
         <div id="modalError" style="color:#DC2626; font-size:0.85rem; min-height:1.2em;"></div>
 
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
-            <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
-            <button id="saveBtn" class="btn btn-primary" onclick="saveZone()">Kaydet</button>
+            <button class="btn btn-secondary" onclick="closeModal()" data-i18n="auto.admin_anchor_zones.button.i_ptal">İptal</button>
+            <button id="saveBtn" class="btn btn-primary" onclick="saveZone()" data-i18n="auto.admin_anchor_zones.button.kaydet">Kaydet</button>
         </div>
     </div>
 </div>
@@ -173,7 +173,7 @@ async function loadZones() {
 function renderTable() {
     const tbody = document.getElementById('zonesTbody');
     if (ZONES.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="padding:2rem; text-align:center; color:var(--slate);">Henüz demir alanı tanımlanmamış. + Yeni Demir Alanı ile ekleyin.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="padding:2rem; text-align:center; color:var(--slate);" data-i18n="auto.admin_anchor_zones.td.henuz_demir_alani_tanimlanmamis_yeni_dem">Henüz demir alanı tanımlanmamış. + Yeni Demir Alanı ile ekleyin.</td></tr>';
         return;
     }
     tbody.innerHTML = ZONES.map(z => `<tr>

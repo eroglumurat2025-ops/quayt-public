@@ -37,11 +37,11 @@
 <div class="page-header">
     <div><h1 class="page-title" data-i18n="page.cfs">Talepler & Operasyon</h1>
     <p class="page-subtitle" data-i18n="page.cfs_subtitle">CFS · Yanaşma · Posta talepleri — görüntüleme + takip + sorgulama (salt-okur)</p></div>
-    <a href="/vardiya-yonetimi" class="btn btn-secondary" style="background:#FEF3C7; color:#92400E; text-decoration:none;">👥 Atamalar için Vardiya Yönetimi →</a>
+    <a href="/vardiya-yonetimi" class="btn btn-secondary" style="background:#FEF3C7; color:#92400E; text-decoration:none;" data-i18n="auto.cfs.a.atamalar_icin_vardiya_yonetimi">👥 Atamalar için Vardiya Yönetimi →</a>
 </div>
 <div id="alertBox" class="alert"></div>
 <div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:6px; padding:0.5rem 0.85rem; margin-bottom:0.75rem; font-size:0.82rem; color:#0369A1;">
-    ℹ Bu sayfa sadece görüntüleme amaçlıdır. Onay/atama/durum değişikliği için <a href="/vardiya-yonetimi" style="color:#0369A1; font-weight:600;">Vardiya Yönetimi</a>'ne gidin.
+    ℹ Bu sayfa sadece görüntüleme amaçlıdır. Onay/atama/durum değişikliği için <a href="/vardiya-yonetimi" style="color:#0369A1; font-weight:600;" data-i18n="auto.cfs.a.vardiya_yonetimi">Vardiya Yönetimi</a>'ne gidin.
 </div>
 
 <!-- Sprint 16 Faz V — 3 sekme: CFS / Yanasma / Posta -->
@@ -56,16 +56,16 @@
 <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
     <strong style="font-size:0.8rem;color:var(--slate);">Filtre:</strong>
     <select id="fDurum" onchange="loadList()" style="padding:0.25rem;">
-        <option value="aktif">Aktif (acık/onaylı/operasyonda/duraklayan)</option>
-        <option value="">Tümü</option>
-        <option value="acik">Açık</option>
-        <option value="onaylandi">Onaylandı</option>
+        <option value="aktif" data-i18n="auto.cfs.option.aktif_acik_onayli_operasyonda_duraklayan">Aktif (acık/onaylı/operasyonda/duraklayan)</option>
+        <option value="" data-i18n="auto.cfs.option.tumu">Tümü</option>
+        <option value="acik" data-i18n="auto.cfs.option.acik">Açık</option>
+        <option value="onaylandi" data-i18n="auto.cfs.option.onaylandi">Onaylandı</option>
         <option value="operasyonda">Operasyonda</option>
         <option value="duraklatildi">Duraklayan</option>
-        <option value="tamamlandi">Tamamlandı</option>
-        <option value="iptal">İptal</option>
+        <option value="tamamlandi" data-i18n="auto.cfs.option.tamamlandi">Tamamlandı</option>
+        <option value="iptal" data-i18n="auto.cfs.option.i_ptal">İptal</option>
         <option value="reddedildi">Reddedildi</option>
-        <option value="kapanmis">Kapalı (tamamlandı/iptal/reddedildi)</option>
+        <option value="kapanmis" data-i18n="auto.cfs.option.kapali_tamamlandi_iptal_reddedildi">Kapalı (tamamlandı/iptal/reddedildi)</option>
     </select>
     <input id="fKont" placeholder="Konteyner no" data-i18n-attr="placeholder:auto.cfs.ph.konteyner_no" oninput="loadList()" style="padding:0.25rem;">
 </div>
@@ -90,10 +90,10 @@
         <div class="card-header"><h2 class="card-title" data-i18n="auto.cfs.h2.yeni_cfs">Yeni CFS</h2><button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button></div>
         <div style="padding:1rem;">
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Tip *</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.cfs.label.tip">Tip *</label>
                     <select class="form-select" id="fTip">
-                        <option value="stuffing">Stuffing (yük → konteyner)</option>
-                        <option value="stripping">Stripping (konteyner → yük)</option>
+                        <option value="stuffing" data-i18n="auto.cfs.option.stuffing_yuk_konteyner">Stuffing (yük → konteyner)</option>
+                        <option value="stripping" data-i18n="auto.cfs.option.stripping_konteyner_yuk">Stripping (konteyner → yük)</option>
                         <option value="transit">Transit</option>
                     </select>
                 </div>
@@ -102,7 +102,7 @@
             <div class="form-grid-2">
                 <div class="form-group"><label class="form-label">Acente</label><input class="form-input" id="fAcente"></div>
                 <div class="form-group"><label class="form-label">Rejim</label>
-                    <select class="form-select" id="fRejim"><option value="">—</option><option value="ihrac">İhraç</option><option value="ithal">İthal</option><option value="transit">Transit</option></select>
+                    <select class="form-select" id="fRejim"><option value="">—</option><option value="ihrac" data-i18n="auto.cfs.option.i_hrac">İhraç</option><option value="ithal" data-i18n="auto.cfs.option.i_thal">İthal</option><option value="transit">Transit</option></select>
                 </div>
             </div>
             <div class="form-grid-2">
@@ -110,7 +110,7 @@
                 <div class="form-group"><label class="form-label" data-i18n="auto.cfs.lbl.paket_says">Paket Sayısı</label><input type="number" class="form-input" id="fPaket"></div>
             </div>
             <div class="form-group"><label class="form-label" data-i18n="auto.cfs.lbl.yuk_acklamas">Yük Açıklaması</label><textarea class="form-input" id="fYuk" rows="2"></textarea></div>
-            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Oluştur</button><button class="btn btn-secondary" onclick="closeModal()">İptal</button></div>
+            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNew()" style="flex:1;" data-i18n="auto.cfs.button.olustur">Oluştur</button><button class="btn btn-secondary" onclick="closeModal()" data-i18n="auto.cfs.button.i_ptal">İptal</button></div>
         </div>
     </div>
 </div>
@@ -138,17 +138,17 @@
             <div class="form-group">
                 <label class="form-label" data-i18n="auto.cfs.lbl.saha_puantoru">Saha Puantörü</label>
                 <select id="assignUserSel" class="form-select" style="width:100%;">
-                    <option value="">— atamayı kaldır —</option>
+                    <option value="" data-i18n="auto.cfs.option.atamayi_kaldir">— atamayı kaldır —</option>
                 </select>
                 <small style="color:var(--slate); font-size:0.78rem;">
                     Sadece <b>saha</b> veya <b>her_ikisi</b> tipindeki kullanıcılar listelenir.
-                    Yeni puantör tanımlamak için: <a href="/admin/users" target="_blank">Kullanıcılar</a>
+                    Yeni puantör tanımlamak için: <a href="/admin/users" target="_blank" data-i18n="auto.cfs.a.kullanicilar">Kullanıcılar</a>
                 </small>
             </div>
             <div id="assignError" style="color:#DC2626; font-size:0.85rem; min-height:1em;"></div>
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" onclick="submitAssign()" style="flex:1;">Kaydet</button>
-                <button class="btn btn-secondary" onclick="closeAssignModal()">İptal</button>
+                <button class="btn btn-primary" onclick="submitAssign()" style="flex:1;" data-i18n="auto.cfs.button.kaydet">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeAssignModal()" data-i18n="auto.cfs.button.i_ptal">İptal</button>
             </div>
         </div>
     </div>
@@ -185,7 +185,7 @@ async function loadList(){
     const list = await (await fetch('/api/cfs/requests?' + params.toString())).json();
     _allCfs = list;
     if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">Kayıt yok.</div>';return;}
-    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no">Talep No</th><th>Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right">Ağırlık</th><th>Durum</th><th data-i18n="auto.cfs.th.atanan_puantor">Atanan Puantör</th><th>Sebep</th><th>Tarih</th><th>İşlemler</th></tr></thead><tbody>';
+    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no">Talep No</th><th data-i18n="auto.cfs.th.tip">Tip</th><th>Konteyner</th><th>Acente</th><th class="text-right" data-i18n="auto.cfs.th.agirlik">Ağırlık</th><th>Durum</th><th data-i18n="auto.cfs.th.atanan_puantor">Atanan Puantör</th><th>Sebep</th><th data-i18n="auto.cfs.th.tarih">Tarih</th><th data-i18n="auto.cfs.th.i_slemler">İşlemler</th></tr></thead><tbody>';
     list.forEach(r=>{
         const tt=new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
         const actions = buttonsFor(r);
@@ -245,7 +245,7 @@ function openAssign(cfsId){
         : `CFS #${cfsId}`;
 
     const sel = document.getElementById('assignUserSel');
-    sel.innerHTML = '<option value="">— atamayı kaldır —</option>' +
+    sel.innerHTML = '<option value="" data-i18n="auto.cfs.option.atamayi_kaldir">— atamayı kaldır —</option>' +
         _sahaPuantorleri.map(u => {
             const tipIcon = u.puantor_tipi === 'her_ikisi' ? '🔀' : '📦';
             const selected = (cfs && cfs.atanan_user_id === u.id) ? 'selected' : '';
@@ -450,8 +450,8 @@ function renderDetay(){
             <thead><tr>
                 <th>#</th><th>Konteyner</th><th>Tip/ISO</th><th>Durum</th>
                 <th data-i18n="auto.cfs.th.muhur_acente_liman_gumruk">Mühür (Acente / Liman / Gümrük)</th>
-                <th class="text-right">Brüt</th><th class="text-right">Net</th><th class="text-right">Paket</th>
-                <th data-i18n="auto.cfs.th.basla_bitir">Başla / Bitir</th><th>İşlemler</th>
+                <th class="text-right" data-i18n="auto.cfs.th.brut">Brüt</th><th class="text-right">Net</th><th class="text-right">Paket</th>
+                <th data-i18n="auto.cfs.th.basla_bitir">Başla / Bitir</th><th data-i18n="auto.cfs.th.i_slemler">İşlemler</th>
             </tr></thead><tbody>`;
         d.containers.forEach(cc => {
             html += renderContainerRow(cc, isClosed);
@@ -473,7 +473,7 @@ function renderDetay(){
     }
     html += `</h4>`;
     if (pbList.length) {
-        html += '<table class="kont-tbl"><thead><tr><th>#</th><th>Sebep</th><th>Başlangıç</th><th>Bitiş</th><th class="text-right">Dakika</th><th>Durum</th><th>Vardiya</th><th></th></tr></thead><tbody>';
+        html += '<table class="kont-tbl"><thead><tr><th>#</th><th>Sebep</th><th data-i18n="auto.cfs.th.baslangic">Başlangıç</th><th data-i18n="auto.cfs.th.bitis">Bitiş</th><th class="text-right">Dakika</th><th>Durum</th><th>Vardiya</th><th></th></tr></thead><tbody>';
         pbList.forEach((p, idx) => {
             const start = new Date(p.baslangic_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
             const end = p.bitis_at ? new Date(p.bitis_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '⏳';
@@ -504,7 +504,7 @@ function renderDetay(){
     // ===== Tally kayıtları =====
     if (d.tally_records && d.tally_records.length) {
         html += `<div class="detay-section"><h4>🔍 Puantör Tespitleri (${d.tally_records.length})</h4>`;
-        html += `<table class="kont-tbl"><thead><tr><th>Zaman</th><th>Nokta</th><th>Puantör</th><th>Konteyner</th><th>Sayım</th><th>Hasar</th><th>Mühür</th><th>Foto</th></tr></thead><tbody>`;
+        html += `<table class="kont-tbl"><thead><tr><th>Zaman</th><th>Nokta</th><th data-i18n="auto.cfs.th.puantor">Puantör</th><th>Konteyner</th><th data-i18n="auto.cfs.th.sayim">Sayım</th><th>Hasar</th><th data-i18n="auto.cfs.th.muhur">Mühür</th><th>Foto</th></tr></thead><tbody>`;
         d.tally_records.forEach(t => {
             const z = new Date(t.zaman).toLocaleString('tr-TR', {dateStyle:'short',timeStyle:'short'});
             const fotoCnt = (t.foto_urls || []).length;
@@ -653,7 +653,7 @@ async function addContainerRow(){
             <div class="form-group"><label class="form-label" data-i18n="auto.cfs.lbl.konteyner_no_opsiyonel">Konteyner No (opsiyonel)</label>
                 <input id="_acKnt" class="form-input" style="text-transform:uppercase;font-family:monospace;"></div>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Tip</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.cfs.label.tip_2">Tip</label>
                     <select id="_acTip" class="form-select">
                         <option value="">—</option><option>20</option><option>40</option><option>45</option>
                     </select></div>
@@ -662,7 +662,7 @@ async function addContainerRow(){
             </div>
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" onclick="_submitAddCont()" style="flex:1;background:#0EA5E9;">Ekle</button>
-                <button class="btn btn-secondary" onclick="document.getElementById('_addContWrap').remove()">İptal</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('_addContWrap').remove()" data-i18n="auto.cfs.button.i_ptal">İptal</button>
             </div>
         </div></div>`;
     document.body.appendChild(wrap);
@@ -678,18 +678,18 @@ function startPostaBekleme(){
         <div class="card-header"><h3 style="margin:0;font-size:1rem;" data-i18n="auto.cfs.h3.posta_bekleme_baslat">Posta Bekleme Başlat</h3>
             <button class="btn btn-sm btn-secondary" onclick="document.getElementById('_pbStartWrap').remove()">X</button></div>
         <div style="padding:1rem;">
-            <div class="form-group"><label class="form-label">Bekleme Sebebi *</label>
+            <div class="form-group"><label class="form-label" data-i18n="auto.cfs.label.bekleme_sebebi">Bekleme Sebebi *</label>
                 <select id="_pbSebepPreset" class="form-select" onchange="document.getElementById('_pbSebep').value = this.value === 'diger' ? '' : this.options[this.selectedIndex].text">
-                    <option value="">— Hızlı seç —</option>
-                    <option value="yagmur_kotu_hava">Yağmur / kötü hava</option>
-                    <option value="ekipman_arizasi">Ekipman arızası (forklift/vinç)</option>
-                    <option value="ekipman_yok">Ekipman müsait değil</option>
+                    <option value="" data-i18n="auto.cfs.option.hizli_sec">— Hızlı seç —</option>
+                    <option value="yagmur_kotu_hava" data-i18n="auto.cfs.option.yagmur_kotu_hava">Yağmur / kötü hava</option>
+                    <option value="ekipman_arizasi" data-i18n="auto.cfs.option.ekipman_arizasi_forklift_vinc">Ekipman arızası (forklift/vinç)</option>
+                    <option value="ekipman_yok" data-i18n="auto.cfs.option.ekipman_musait_degil">Ekipman müsait değil</option>
                     <option value="evrak_eksik">Evrak / belge eksik</option>
-                    <option value="gumruk_kontrolu">Gümrük kontrolü</option>
-                    <option value="tedarikci_gec_kaldi">Tedarikçi geç kaldı</option>
-                    <option value="vardiya_degisimi">Vardiya değişimi</option>
-                    <option value="ariza_temizlik">Konteyner arıza / temizlik</option>
-                    <option value="diger">Diğer (açıklama gir)</option>
+                    <option value="gumruk_kontrolu" data-i18n="auto.cfs.option.gumruk_kontrolu">Gümrük kontrolü</option>
+                    <option value="tedarikci_gec_kaldi" data-i18n="auto.cfs.option.tedarikci_gec_kaldi">Tedarikçi geç kaldı</option>
+                    <option value="vardiya_degisimi" data-i18n="auto.cfs.option.vardiya_degisimi">Vardiya değişimi</option>
+                    <option value="ariza_temizlik" data-i18n="auto.cfs.option.konteyner_ariza_temizlik">Konteyner arıza / temizlik</option>
+                    <option value="diger" data-i18n="auto.cfs.option.diger_aciklama_gir">Diğer (açıklama gir)</option>
                 </select>
             </div>
             <div class="form-group"><label class="form-label" data-i18n="auto.cfs.lbl.acklama_detay">Açıklama / Detay *</label>
@@ -698,7 +698,7 @@ function startPostaBekleme(){
             <div id="_pbErr" style="color:#DC2626;font-size:0.85rem;min-height:1em;"></div>
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" onclick="_submitStartPb()" style="flex:1;background:#F59E0B;" data-i18n="auto.cfs.btn.baslat_1">⏸ Başlat</button>
-                <button class="btn btn-secondary" onclick="document.getElementById('_pbStartWrap').remove()">İptal</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('_pbStartWrap').remove()" data-i18n="auto.cfs.button.i_ptal">İptal</button>
             </div>
         </div></div>`;
     document.body.appendChild(wrap);
@@ -811,7 +811,7 @@ async function loadYanasma() {
         const list = await r.json();
         document.getElementById('cnt_yanasma').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Yanaşma talebi yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_1">Talep No</th><th>Sefer</th><th>Acente</th><th>Hizmetler</th><th>Atanan</th><th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_1">Talep No</th><th>Sefer</th><th>Acente</th><th>Hizmetler</th><th>Atanan</th><th>Durum</th><th data-i18n="auto.cfs.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
             const hizmetler = [];
@@ -853,7 +853,7 @@ async function loadPosta() {
         const list = await r.json();
         document.getElementById('cnt_posta').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Posta talebi yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_2">Talep No</th><th>Sefer</th><th>Acente</th><th>Operasyon</th><th>Tahliye/Yükleme</th><th data-i18n="auto.cfs.th.vardiya_vinc">Vardiya × Vinç</th><th data-i18n="auto.cfs.th.tarih_aralg">Tarih Aralığı</th><th>Atanan</th><th>Durum</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_2">Talep No</th><th>Sefer</th><th>Acente</th><th>Operasyon</th><th data-i18n="auto.cfs.th.tahliye_yukleme">Tahliye/Yükleme</th><th data-i18n="auto.cfs.th.vardiya_vinc">Vardiya × Vinç</th><th data-i18n="auto.cfs.th.tarih_aralg">Tarih Aralığı</th><th>Atanan</th><th>Durum</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
             // Vardiya × vinc detayi (yeni format) varsa onu kullan, yoksa eski liste

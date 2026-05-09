@@ -227,7 +227,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title" data-i18n="auto.berth.h1.berth_rhtm_planlama">Berth / Rıhtım Planlama</h1>
-        <p class="page-subtitle">Gemi yanaşma takvimi (Gantt görünümü)</p>
+        <p class="page-subtitle" data-i18n="auto.berth.p.gemi_yanasma_takvimi_gantt_gorunumu">Gemi yanaşma takvimi (Gantt görünümü)</p>
     </div>
     <div class="flex gap-1">
         <button class="btn btn-secondary" onclick="toggleWallboard()" id="wbBtn" data-i18n="auto.berth.btn.farkl_ekran">📺 Farklı Ekran</button>
@@ -239,9 +239,9 @@
 
 <div class="berth-toolbar">
     <div class="toolbar-group" id="viewTabs">
-        <button class="toolbar-tab" data-view="day">Günlük</button>
-        <button class="toolbar-tab active" data-view="week">Haftalık</button>
-        <button class="toolbar-tab" data-view="month">Aylık</button>
+        <button class="toolbar-tab" data-view="day" data-i18n="auto.berth.button.gunluk">Günlük</button>
+        <button class="toolbar-tab active" data-view="week" data-i18n="auto.berth.button.haftalik">Haftalık</button>
+        <button class="toolbar-tab" data-view="month" data-i18n="auto.berth.button.aylik">Aylık</button>
     </div>
 
     <div class="toolbar-divider"></div>
@@ -249,17 +249,17 @@
     <button class="btn btn-sm btn-secondary" onclick="navigate(-1)">◀</button>
     <input type="date" id="anchorDate" style="padding:0.3rem; border:1px solid var(--border); border-radius:5px; font-size:0.85rem;">
     <button class="btn btn-sm btn-secondary" onclick="navigate(1)">▶</button>
-    <button class="btn btn-sm btn-secondary" onclick="goToday()">Bugün</button>
+    <button class="btn btn-sm btn-secondary" onclick="goToday()" data-i18n="auto.berth.button.bugun">Bugün</button>
 
     <div class="toolbar-divider"></div>
 
     <label style="font-size:0.85rem; color:var(--slate); display:flex; align-items:center; gap:0.4rem;">
         Servis:
         <select id="serviceFilter" style="padding:0.2rem; border:1px solid var(--border); border-radius:4px;">
-            <option value="">Tümü</option>
+            <option value="" data-i18n="auto.berth.option.tumu">Tümü</option>
             <option value="konteyner">Konteyner</option>
-            <option value="genel_yuk">Genel Yük</option>
-            <option value="sivi">Sıvı</option>
+            <option value="genel_yuk" data-i18n="auto.berth.option.genel_yuk">Genel Yük</option>
+            <option value="sivi" data-i18n="auto.berth.option.sivi">Sıvı</option>
             <option value="roro">RoRo</option>
             <option value="ropax">RoPax</option>
             <option value="tren">Tren</option>
@@ -306,8 +306,8 @@
                     <select class="form-select" id="allocServis">
                         <option value="">—</option>
                         <option value="konteyner">Konteyner</option>
-                        <option value="genel_yuk">Genel Yük</option>
-                        <option value="sivi">Sıvı</option>
+                        <option value="genel_yuk" data-i18n="auto.berth.option.genel_yuk">Genel Yük</option>
+                        <option value="sivi" data-i18n="auto.berth.option.sivi">Sıvı</option>
                         <option value="roro">RoRo</option>
                         <option value="ropax">RoPax</option>
                         <option value="tren">Tren</option>
@@ -363,23 +363,23 @@
             <div class="form-group">
                 <label class="form-label">Durum</label>
                 <select class="form-select" id="allocDurum">
-                    <option value="planli" selected>Planlı</option>
-                    <option value="yanasti">Yanaştı</option>
-                    <option value="tamamlandi">Tamamlandı</option>
+                    <option value="planli" selected data-i18n="auto.berth.option.planli">Planlı</option>
+                    <option value="yanasti" data-i18n="auto.berth.option.yanasti">Yanaştı</option>
+                    <option value="tamamlandi" data-i18n="auto.berth.option.tamamlandi">Tamamlandı</option>
                     <option value="demir">Demirde</option>
-                    <option value="iptal">İptal</option>
+                    <option value="iptal" data-i18n="auto.berth.option.i_ptal">İptal</option>
                 </select>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Açıklama</label>
+                <label class="form-label" data-i18n="auto.berth.label.aciklama">Açıklama</label>
                 <textarea class="form-input" id="allocAciklama" rows="2"></textarea>
             </div>
 
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" id="allocSubmitBtn" onclick="submitAlloc()" style="flex:1;">Kaydet</button>
-                <button id="allocDeleteBtn" class="btn btn-secondary" onclick="deleteAlloc()" style="display:none; background:var(--danger); color:white; border-color:var(--danger);">Sil</button>
-                <button class="btn btn-secondary" onclick="closeAllocModal()">İptal</button>
+                <button class="btn btn-primary" id="allocSubmitBtn" onclick="submitAlloc()" style="flex:1;" data-i18n="auto.berth.button.kaydet">Kaydet</button>
+                <button id="allocDeleteBtn" class="btn btn-secondary" onclick="deleteAlloc()" style="display:none; background:var(--danger); color:white; border-color:var(--danger);" data-i18n="auto.berth.button.sil">Sil</button>
+                <button class="btn btn-secondary" onclick="closeAllocModal()" data-i18n="auto.berth.button.i_ptal">İptal</button>
             </div>
         </div>
     </div>
@@ -401,12 +401,12 @@
                     <input class="form-input" id="newBerthKod" placeholder="PIER-08">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Tip</label>
+                    <label class="form-label" data-i18n="auto.berth.label.tip">Tip</label>
                     <select class="form-select" id="newBerthTip">
-                        <option value="rihtim">Rıhtım</option>
-                        <option value="demir">Demir alanı</option>
+                        <option value="rihtim" data-i18n="auto.berth.option.rihtim">Rıhtım</option>
+                        <option value="demir" data-i18n="auto.berth.option.demir_alani">Demir alanı</option>
                         <option value="peron">Peron (RoRo)</option>
-                        <option value="sivi">Sıvı yük</option>
+                        <option value="sivi" data-i18n="auto.berth.option.sivi_yuk">Sıvı yük</option>
                     </select>
                 </div>
             </div>
@@ -417,7 +417,7 @@
             <div class="form-grid-3">
                 <div class="form-group"><label class="form-label">Uzunluk (m)</label><input type="number" step="1" class="form-input" id="newBerthLen"></div>
                 <div class="form-group"><label class="form-label">Derinlik (m)</label><input type="number" step="0.1" class="form-input" id="newBerthDepth"></div>
-                <div class="form-group"><label class="form-label">Sıra</label><input type="number" class="form-input" id="newBerthSira" value="0"></div>
+                <div class="form-group"><label class="form-label" data-i18n="auto.berth.label.sira">Sıra</label><input type="number" class="form-input" id="newBerthSira" value="0"></div>
             </div>
             <button class="btn btn-primary" onclick="createBerth()" style="width:100%;" data-i18n="auto.berth.btn.rhtm_ekle">Rıhtım Ekle</button>
         </div>
@@ -534,7 +534,7 @@ async function loadTimeline() {
 function renderGantt(berths, rangeStart, rangeEnd) {
     if (berths.length === 0) {
         document.getElementById('ganttRoot').innerHTML =
-            '<div class="empty-state"><h3 data-i18n="auto.berth.h3.rhtm_yok">Rıhtım yok</h3><p>"Rıhtım Yönetimi" ile yeni rıhtım ekleyin.</p></div>';
+            '<div class="empty-state"><h3 data-i18n="auto.berth.h3.rhtm_yok">Rıhtım yok</h3><p data-i18n="auto.berth.p.rihtim_yonetimi_ile_yeni_rihtim_ekleyin">"Rıhtım Yönetimi" ile yeni rıhtım ekleyin.</p></div>';
         return;
     }
 
@@ -782,9 +782,9 @@ async function loadBerthMgmt() {
     const list = await (await fetch('/api/berth/berths?aktif_only=false')).json();
     let html = '';
     if (list.length === 0) {
-        html = '<p class="empty-state">Henüz rıhtım yok.</p>';
+        html = '<p class="empty-state" data-i18n="auto.berth.p.henuz_rihtim_yok">Henüz rıhtım yok.</p>';
     } else {
-        html = '<table style="width:100%; font-size:0.85rem;"><thead><tr><th>Kod</th><th>Ad</th><th>Tip</th><th class="text-right">Sıra</th><th>Durum</th><th class="text-right">Atama</th></tr></thead><tbody>';
+        html = '<table style="width:100%; font-size:0.85rem;"><thead><tr><th>Kod</th><th>Ad</th><th data-i18n="auto.berth.th.tip">Tip</th><th class="text-right" data-i18n="auto.berth.th.sira">Sıra</th><th>Durum</th><th class="text-right">Atama</th></tr></thead><tbody>';
         list.forEach(b => {
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(b.kod)}</td>

@@ -74,9 +74,9 @@
     <div class="icon">🚂</div>
     <div style="flex:1;">
         <h1 data-i18n="page.rail_gate">Demir Yolu Giriş/Çıkış</h1>
-        <p>Vagon ve tren bazlı gate operasyonu. Karayolu kapısından bağımsız, demir yolu rampası için özel ekran.</p>
+        <p data-i18n="auto.rail_gate.p.vagon_ve_tren_bazli_gate_operasyonu_kara">Vagon ve tren bazlı gate operasyonu. Karayolu kapısından bağımsız, demir yolu rampası için özel ekran.</p>
     </div>
-    <a href="/gate" style="background:rgba(255,255,255,0.18); color:white; text-decoration:none; padding:0.5rem 0.9rem; border-radius:6px; font-size:0.85rem; font-weight:600;">🚛 Karayolu Kapısı →</a>
+    <a href="/gate" style="background:rgba(255,255,255,0.18); color:white; text-decoration:none; padding:0.5rem 0.9rem; border-radius:6px; font-size:0.85rem; font-weight:600;" data-i18n="auto.rail_gate.a.karayolu_kapisi">🚛 Karayolu Kapısı →</a>
 </div>
 
 <!-- KPI satırı -->
@@ -99,7 +99,7 @@
         <div class="rg-form-row">
             <label data-i18n="auto.rail_gate.lbl.konteyner">Konteyner *</label>
             <input id="rgContNo" type="text" placeholder="örn: TCLU1234567" data-i18n-attr="placeholder:auto.rail_gate.ph.orn_tclu1234567" style="text-transform:uppercase; font-family:monospace;">
-            <small style="color:var(--slate); font-size:0.72rem;">Konteyner numarası — sistem otomatik bulur.</small>
+            <small style="color:var(--slate); font-size:0.72rem;" data-i18n="auto.rail_gate.small.konteyner_numarasi_sistem_otomatik_bulur">Konteyner numarası — sistem otomatik bulur.</small>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
@@ -117,17 +117,17 @@
             <label data-i18n="auto.rail_gate.lbl.kap_rampa">Kapı / Rampa *</label>
             <select id="rgKapi">
                 <option value="RAMP-1">RAMP-1 (Kuzey Rampa)</option>
-                <option value="RAMP-2">RAMP-2 (Güney Rampa)</option>
+                <option value="RAMP-2" data-i18n="auto.rail_gate.option.ramp_2_guney_rampa">RAMP-2 (Güney Rampa)</option>
                 <option value="RAMP-3">RAMP-3 (Yedek)</option>
             </select>
         </div>
 
         <div class="rg-form-row">
-            <label>Açıklama</label>
+            <label data-i18n="auto.rail_gate.label.aciklama">Açıklama</label>
             <input id="rgAciklama" type="text" placeholder="Opsiyonel not...">
         </div>
 
-        <button class="btn btn-primary" id="rgSubmitBtn" onclick="submitRail()" style="width:100%; margin-top:0.5rem;">Kaydet</button>
+        <button class="btn btn-primary" id="rgSubmitBtn" onclick="submitRail()" style="width:100%; margin-top:0.5rem;" data-i18n="auto.rail_gate.button.kaydet">Kaydet</button>
         <div id="rgResult" style="margin-top:0.6rem;"></div>
     </div>
 
@@ -205,7 +205,7 @@ async function loadRecent() {
         }).join('');
         document.getElementById('rgRecentBody').innerHTML =
             '<table class="rg-table"><thead><tr>' +
-            '<th>Tip</th><th>Konteyner</th><th>Vagon No</th><th>Tren No</th><th>Rampa</th><th>Zaman</th>' +
+            '<th data-i18n="auto.rail_gate.th.tip">Tip</th><th>Konteyner</th><th>Vagon No</th><th>Tren No</th><th>Rampa</th><th>Zaman</th>' +
             '</tr></thead><tbody>' + rows + '</tbody></table>';
     } catch (e) {
         document.getElementById('rgRecentBody').innerHTML =

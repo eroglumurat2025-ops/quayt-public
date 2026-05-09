@@ -53,7 +53,7 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title" id="rvTitle">Rapor</h1>
+        <h1 class="page-title" id="rvTitle" data-i18n="auto.report_view.h1.rapor">Rapor</h1>
         <p class="page-subtitle" id="rvSubtitle">Yukleniyor...</p>
     </div>
     <div class="flex gap-1"><a href="/reports" class="btn btn-secondary">← Raporlar</a></div>
@@ -115,7 +115,7 @@ function buildFilterBar(meta) {
         html += '</div>';
     });
     html += `<div class="rv-actions">
-        <button class="btn btn-sm btn-primary" onclick="loadReport()">Çalıştır</button>
+        <button class="btn btn-sm btn-primary" onclick="loadReport()" data-i18n="auto.report_view.button.calistir">Çalıştır</button>
         <button class="btn btn-sm btn-secondary" onclick="exportFile('excel')">Excel</button>
         <button class="btn btn-sm btn-secondary" onclick="exportFile('csv')">CSV</button>
     </div>`;

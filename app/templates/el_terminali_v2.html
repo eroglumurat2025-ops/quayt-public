@@ -54,7 +54,7 @@
 <div class="page-header">
     <div>
         <h1>📱 El Terminali v2 — Faz 23 Prototipi</h1>
-        <p>PWA + barkod kamera + offline kuyruk · Endüstriyel cihaz hazırlığı</p>
+        <p data-i18n="auto.el_terminali_v2.p.pwa_barkod_kamera_offline_kuyruk_endustr">PWA + barkod kamera + offline kuyruk · Endüstriyel cihaz hazırlığı</p>
     </div>
 </div>
 
@@ -68,7 +68,7 @@
 <!-- Test özellikleri (saha personeli için ana akışta benzer butonlar olur) -->
 <div class="et-card">
     <h3>📷 Barkod / QR Tarama</h3>
-    <p style="color:#6b7280; font-size:13px;">Konteyner numarası / mühür / IMO kodu okuma — kamera + hardware scanner</p>
+    <p style="color:#6b7280; font-size:13px;" data-i18n="auto.el_terminali_v2.p.konteyner_numarasi_muhur_imo_kodu_okuma">Konteyner numarası / mühür / IMO kodu okuma — kamera + hardware scanner</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="et-btn et-btn-primary" onclick="startScanner()" data-i18n="auto.el_terminali_v2.btn.kamera_ac">📷 Kamera Aç</button>
         <button class="et-btn et-btn-secondary" onclick="stopScanner()" data-i18n="auto.el_terminali_v2.btn.kapat">✕ Kapat</button>
@@ -88,7 +88,7 @@
 <!-- Offline kuyruk testi -->
 <div class="et-card">
     <h3>📥 Offline Kuyruk Testi</h3>
-    <p style="color:#6b7280; font-size:13px;">Sinyal yokken test aksiyonu kuyruğa eklenir, sinyal gelince otomatik gönderilir.</p>
+    <p style="color:#6b7280; font-size:13px;" data-i18n="auto.el_terminali_v2.p.sinyal_yokken_test_aksiyonu_kuyruga_ekle">Sinyal yokken test aksiyonu kuyruğa eklenir, sinyal gelince otomatik gönderilir.</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="et-btn et-btn-success" onclick="addTestQueue()" data-i18n="auto.el_terminali_v2.btn.test_kayt_ekle">📤 Test Kayıt Ekle</button>
         <button class="et-btn et-btn-primary" onclick="syncQueue()" data-i18n="auto.el_terminali_v2.btn.simdi_sync">🔄 Şimdi Sync</button>
@@ -100,7 +100,7 @@
 <!-- PWA Install -->
 <div class="et-card">
     <h3 data-i18n="auto.el_terminali_v2.h3.telefona_yukle_pwa">📲 Telefona Yükle (PWA)</h3>
-    <p style="color:#6b7280; font-size:13px;">Quayt'ı uygulama gibi telefona kur — Chrome menüsünden "Ana ekrana ekle".</p>
+    <p style="color:#6b7280; font-size:13px;" data-i18n="auto.el_terminali_v2.p.quayt_i_uygulama_gibi_telefona_kur_chrom">Quayt'ı uygulama gibi telefona kur — Chrome menüsünden "Ana ekrana ekle".</p>
     <button id="btn-install" class="et-btn et-btn-success" style="display:none;" onclick="installPWA()" data-i18n="auto.el_terminali_v2.btn.yukle">📲 Yükle</button>
     <span id="installHint" style="color:#6b7280; font-size:13px;">Chrome > ⋮ menü > "Uygulamayı yükle" / "Ana ekrana ekle"</span>
 </div>
@@ -110,12 +110,12 @@
     <h3 data-i18n="auto.el_terminali_v2.h3.i_bu_prototipin_ozeti">ℹ Bu prototipin özeti</h3>
     <table class="data-table" style="font-size:13px;">
         <tbody>
-            <tr><th style="width:200px;">Service Worker</th><td>✅ Kayıtlı (cache + offline)</td></tr>
+            <tr><th style="width:200px;">Service Worker</th><td data-i18n="auto.el_terminali_v2.td.kayitli_cache_offline">✅ Kayıtlı (cache + offline)</td></tr>
             <tr><th>BarcodeDetector API</th><td id="bd-support">⏳</td></tr>
             <tr><th>Hardware Scanner</th><td>✅ Klavye eventleri dinleniyor</td></tr>
             <tr><th>IndexedDB Queue</th><td>✅ ElTerminaliQueue API</td></tr>
             <tr><th data-i18n="auto.el_terminali_v2.th.pwa_manifest">PWA Manifest</th><td>✅ /static/manifest.json</td></tr>
-            <tr><th>Push Notification</th><td>✅ /guvenlik sayfasında</td></tr>
+            <tr><th>Push Notification</th><td data-i18n="auto.el_terminali_v2.td.guvenlik_sayfasinda">✅ /guvenlik sayfasında</td></tr>
         </tbody>
     </table>
 </div>
@@ -214,7 +214,7 @@ async function showQueue() {
     }
     div.innerHTML = `
         <table class="data-table" style="font-size:12px;">
-            <thead><tr><th>ID</th><th>Tip</th><th>URL</th><th>Yaş</th><th>Retry</th></tr></thead>
+            <thead><tr><th>ID</th><th data-i18n="auto.el_terminali_v2.th.tip">Tip</th><th>URL</th><th data-i18n="auto.el_terminali_v2.th.yas">Yaş</th><th>Retry</th></tr></thead>
             <tbody>
                 ${items.map(i => `
                     <tr>

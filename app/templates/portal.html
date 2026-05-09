@@ -52,12 +52,12 @@
 <div id="adminBanner" style="background:linear-gradient(90deg, #1E40AF, #3B82F6); color:white; border-radius:8px; padding:0.7rem 1rem; margin-bottom:1rem; display:flex; align-items:center; gap:0.85rem; font-size:0.88rem;">
     <div style="font-size:1.4rem;">⚙️</div>
     <div style="flex:1;">
-        <strong>Admin görünümü</strong> — şu an
+        <strong data-i18n="auto.portal.strong.admin_gorunumu">Admin görünümü</strong> — şu an
         <strong id="bannerMusteri" style="color:#FBBF24;">…</strong>
         portalını izliyorsunuz.
         Yapacağınız işlemler bu müşteriye yansır.
     </div>
-    <a href="/portal" style="background:rgba(255,255,255,0.18); color:white; text-decoration:none; padding:0.35rem 0.85rem; border-radius:5px; font-size:0.82rem; font-weight:600; white-space:nowrap;" title="Farklı müşteri seç">🔄 Müşteri Değiştir</a>
+    <a href="/portal" style="background:rgba(255,255,255,0.18); color:white; text-decoration:none; padding:0.35rem 0.85rem; border-radius:5px; font-size:0.82rem; font-weight:600; white-space:nowrap;" title="Farklı müşteri seç" data-i18n="auto.portal.a.musteri_degistir">🔄 Müşteri Değiştir</a>
 </div>
 <script>
 (function() {
@@ -121,7 +121,7 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:0.5rem;">
         <div>
             <h3 style="margin:0; font-size:1.05rem;" data-i18n="auto.portal.h3.takip_ettigim_gemiler">🛰 Takip Ettiğim Gemiler</h3>
-            <small style="color:var(--slate);">IMO numarası girin, sistem AIS verisi ile gemi pozisyonunu izlesin. Yaklaşma/demir/yanaşma anlarında size bildirim gelir.</small>
+            <small style="color:var(--slate);" data-i18n="auto.portal.small.imo_numarasi_girin_sistem_ais_verisi_ile">IMO numarası girin, sistem AIS verisi ile gemi pozisyonunu izlesin. Yaklaşma/demir/yanaşma anlarında size bildirim gelir.</small>
         </div>
         <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
             <span id="aisLastUpdate" style="font-size:0.78rem; color:var(--slate);" title="Sayfa otomatik 60 saniyede bir yenilenir; manuel için ↻ Yenile butonuna basın."></span>
@@ -141,12 +141,12 @@
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">IMO Numarası * <small>(7 hane)</small></label>
                 <input id="trk_imo" type="text" maxlength="7" placeholder="9876543" style="width:100%; padding:0.6rem 0.85rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:1.05rem; font-family:monospace; letter-spacing:1px;">
-                <small style="color:var(--slate);">7 haneli rakam. Örnek: 9876543</small>
+                <small style="color:var(--slate);" data-i18n="auto.portal.small.7_haneli_rakam_ornek_9876543">7 haneli rakam. Örnek: 9876543</small>
             </div>
             <div>
-                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">📡 MMSI (9 hane) <small>— aisstream gerçek zamanlı takip için</small></label>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">📡 MMSI (9 hane) <small data-i18n="auto.portal.small.aisstream_gercek_zamanli_takip_icin">— aisstream gerçek zamanlı takip için</small></label>
                 <input id="trk_mmsi" type="text" maxlength="9" placeholder="219019553" style="width:100%; padding:0.6rem 0.85rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:1.05rem; font-family:monospace; letter-spacing:1px;">
-                <small style="color:var(--slate);">Marinetraffic.com'da geminin sayfasında MMSI numarası bulunur. Boş bırakılırsa AIS canlı akışına dahil edilmez (sadece manuel pozisyon güncelleme).</small>
+                <small style="color:var(--slate);" data-i18n="auto.portal.small.marinetraffic_com_da_geminin_sayfasinda">Marinetraffic.com'da geminin sayfasında MMSI numarası bulunur. Boş bırakılırsa AIS canlı akışına dahil edilmez (sadece manuel pozisyon güncelleme).</small>
             </div>
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.gemi_ad_opsiyonel_bilinmiyorsa_bos_brakn">Gemi Adı (opsiyonel — bilinmiyorsa boş bırakın)</label>
@@ -181,7 +181,7 @@
         <div id="trackError" style="color:#DC2626; font-size:0.85rem; margin-top:0.5rem; min-height:1.2em;"></div>
 
         <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
-            <button class="btn btn-secondary" onclick="closeTrackModal()">İptal</button>
+            <button class="btn btn-secondary" onclick="closeTrackModal()" data-i18n="auto.portal.button.i_ptal">İptal</button>
             <button id="trackSaveBtn" class="btn btn-primary" onclick="submitTrack()">Takibe Al</button>
         </div>
     </div>
@@ -191,7 +191,7 @@
 <div id="pane-vesselEvents" class="portal-pane">
     <div style="margin-bottom:0.75rem;">
         <h3 style="margin:0; font-size:1.05rem;" data-i18n="auto.portal.h3.bildirim_gecmisi">🔔 Bildirim Geçmişi</h3>
-        <small style="color:var(--slate);">Takip ettiğiniz gemilerin zone değişiklikleri (yaklaşma / demir / yanaşma). Email + in-app bildirim olarak da gönderilir.</small>
+        <small style="color:var(--slate);" data-i18n="auto.portal.small.takip_ettiginiz_gemilerin_zone_degisikli">Takip ettiğiniz gemilerin zone değişiklikleri (yaklaşma / demir / yanaşma). Email + in-app bildirim olarak da gönderilir.</small>
     </div>
     <div id="vesselEventsBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
@@ -211,7 +211,7 @@
 <div id="pane-approvals" class="portal-pane">
     <div style="margin-bottom:0.75rem;">
         <h3 style="margin:0; font-size:1.05rem;" data-i18n="auto.portal.h3.onay_bekleyen_tahakkuklar">✅ Onay Bekleyen Tahakkuklar</h3>
-        <small style="color:var(--slate);">Tarife biriminden onaya gönderilen tahakkukları onaylayın veya reddedin. Onay sonrası cari kaydı açılır, finans takibe alır.</small>
+        <small style="color:var(--slate);" data-i18n="auto.portal.small.tarife_biriminden_onaya_gonderilen_tahak">Tarife biriminden onaya gönderilen tahakkukları onaylayın veya reddedin. Onay sonrası cari kaydı açılır, finans takibe alır.</small>
     </div>
     <div id="approvalsBody"><div class="empty-state">Yükleniyor...</div></div>
 </div>
@@ -232,7 +232,7 @@
         <div id="talepCustInfo" style="font-size:0.85rem; color:var(--slate); margin-bottom:1rem; display:none;"></div>
 
         <div id="talep3sahisHint" style="display:none; background:#FEF3C7; color:#92400E; padding:0.6rem 0.85rem; border-radius:6px; font-size:0.85rem; margin-bottom:0.85rem;">
-            ⚠ <strong>3. şahıs müşteri kuralı:</strong> Talep ertesi gün için açılır. Saat 17:00 sonrası → 2 gün sonrası. <strong>Bir gün öncesi 17:00'a kadar ödeme yapılmazsa talep programa alınmaz.</strong>
+            ⚠ <strong data-i18n="auto.portal.strong.3_sahis_musteri_kurali">3. şahıs müşteri kuralı:</strong> Talep ertesi gün için açılır. Saat 17:00 sonrası → 2 gün sonrası. <strong data-i18n="auto.portal.strong.bir_gun_oncesi_17_00_a_kadar_odeme_yapil">Bir gün öncesi 17:00'a kadar ödeme yapılmazsa talep programa alınmaz.</strong>
         </div>
 
         <div style="display:flex; flex-direction:column; gap:0.85rem;">
@@ -240,21 +240,21 @@
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.talep_tipi">Talep Tipi *</label>
                 <select id="t_kategori" onchange="onKategoriChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
                     <optgroup label="🚢 Gemi Talepleri">
-                        <option value="gemi_yanasma">Gemi Yanaşma Talebi (sefer + pilot/tug/rıhtım)</option>
-                        <option value="posta_talebi">Posta Talebi (vardiya + vinç + ek hizmet)</option>
+                        <option value="gemi_yanasma" data-i18n="auto.portal.option.gemi_yanasma_talebi_sefer_pilot_tug_riht">Gemi Yanaşma Talebi (sefer + pilot/tug/rıhtım)</option>
+                        <option value="posta_talebi" data-i18n="auto.portal.option.posta_talebi_vardiya_vinc_ek_hizmet">Posta Talebi (vardiya + vinç + ek hizmet)</option>
                     </optgroup>
                     <optgroup label="📦 CFS Talepleri" id="optgrpOp">
-                        <option value="stuffing">Konteyner İç Dolum (Stuffing)</option>
-                        <option value="stripping">Konteyner İç Boşaltma (Stripping)</option>
-                        <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+                        <option value="stuffing" data-i18n="auto.portal.option.konteyner_i_c_dolum_stuffing">Konteyner İç Dolum (Stuffing)</option>
+                        <option value="stripping" data-i18n="auto.portal.option.konteyner_i_c_bosaltma_stripping">Konteyner İç Boşaltma (Stripping)</option>
+                        <option value="dolu_cikis" data-i18n="auto.portal.option.konteyner_dolu_cikis">Konteyner Dolu Çıkış</option>
                     </optgroup>
                     <optgroup label="📋 Genel Talepler">
                         <option value="ekipman">Ekipman talebi</option>
-                        <option value="izin">İzin / yetki</option>
-                        <option value="rapor">Rapor talebi</option>
-                        <option value="ozel_islem">Özel işlem</option>
-                        <option value="sikayet">Şikayet</option>
-                        <option value="diger">Diğer</option>
+                        <option value="izin" data-i18n="auto.portal.option.i_zin_yetki">İzin / yetki</option>
+                        <option value="rapor" data-i18n="auto.portal.option.rapor_talebi">Rapor talebi</option>
+                        <option value="ozel_islem" data-i18n="auto.portal.option.ozel_islem">Özel işlem</option>
+                        <option value="sikayet" data-i18n="auto.portal.option.sikayet">Şikayet</option>
+                        <option value="diger" data-i18n="auto.portal.option.diger">Diğer</option>
                     </optgroup>
                 </select>
             </div>
@@ -263,7 +263,7 @@
             <div id="blNoField" style="display:none;">
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">BL No <span id="blNoZorunlu" style="color:#DC2626; display:none;">*</span></label>
                 <input id="t_bl_no" type="text" placeholder="Örn: R08883642" data-i18n-attr="placeholder:auto.portal.ph.orn_r08883642" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:monospace;">
-                <small id="blNoHint" style="color:var(--slate); font-size:0.78rem;">Acente için BL numarası zorunludur.</small>
+                <small id="blNoHint" style="color:var(--slate); font-size:0.78rem;" data-i18n="auto.portal.small.acente_icin_bl_numarasi_zorunludur">Acente için BL numarası zorunludur.</small>
             </div>
 
             <!-- Sprint 16 Faz V — Gemi Yanaşma Talebi -->
@@ -287,15 +287,15 @@
                 <div id="yanasma_mod_mevcut" style="margin-bottom:0.6rem;">
                     <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.sefer_vessel_call">Sefer (Vessel Call) *</label>
                     <select id="t_vessel_call_id_yan" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                        <option value="">— Yükleniyor —</option>
+                        <option value="" data-i18n="auto.portal.option.yukleniyor">— Yükleniyor —</option>
                     </select>
-                    <small style="color:var(--slate); font-size:0.72rem;">Liman sisteminde kayıtlı seferler. Yeni gemi için yan tarafa geç.</small>
+                    <small style="color:var(--slate); font-size:0.72rem;" data-i18n="auto.portal.small.liman_sisteminde_kayitli_seferler_yeni_g">Liman sisteminde kayıtlı seferler. Yeni gemi için yan tarafa geç.</small>
                 </div>
 
                 <!-- Mod 2: Manuel gemi (yeni) -->
                 <div id="yanasma_mod_manuel" style="display:none; margin-bottom:0.6rem; padding:0.6rem; background:#FEF9C3; border-radius:5px; border:1px dashed #F59E0B;">
                     <div style="font-size:0.78rem; color:#92400E; margin-bottom:0.5rem;">
-                        ℹ️ Liman bu bilgilerle <strong>sefer kaydı açacak</strong>. Doğru ETA ve IMO girmeniz önemlidir.
+                        ℹ️ Liman bu bilgilerle <strong data-i18n="auto.portal.strong.sefer_kaydi_acacak">sefer kaydı açacak</strong>. Doğru ETA ve IMO girmeniz önemlidir.
                     </div>
                     <div style="display:grid; grid-template-columns:2fr 1fr; gap:0.5rem; margin-bottom:0.5rem;">
                         <div>
@@ -347,19 +347,19 @@
                 <div style="margin-bottom:0.6rem;">
                     <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.sefer_vessel_call_1">Sefer (Vessel Call) *</label>
                     <select id="t_vessel_call_id_posta" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                        <option value="">— Yükleniyor —</option>
+                        <option value="" data-i18n="auto.portal.option.yukleniyor">— Yükleniyor —</option>
                     </select>
                 </div>
 
                 <div style="margin-bottom:0.6rem;">
                     <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Operasyon Tipi *</label>
                     <select id="t_operasyon_tipi" onchange="onOperasyonTipiChange()" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                        <option value="">— Seç —</option>
+                        <option value="" data-i18n="auto.portal.option.sec">— Seç —</option>
                         <option value="tahliye">Sadece Tahliye</option>
-                        <option value="yukleme">Sadece Yükleme</option>
-                        <option value="her_ikisi">Her İkisi (Tahliye + Yükleme)</option>
+                        <option value="yukleme" data-i18n="auto.portal.option.sadece_yukleme">Sadece Yükleme</option>
+                        <option value="her_ikisi" data-i18n="auto.portal.option.her_i_kisi_tahliye_yukleme">Her İkisi (Tahliye + Yükleme)</option>
                     </select>
-                    <small style="color:var(--slate); font-size:0.7rem;">Vinç sayısı her vardiya için ayrı ayrı seçilir (aşağıda).</small>
+                    <small style="color:var(--slate); font-size:0.7rem;" data-i18n="auto.portal.small.vinc_sayisi_her_vardiya_icin_ayri_ayri_s">Vinç sayısı her vardiya için ayrı ayrı seçilir (aşağıda).</small>
                 </div>
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; margin-bottom:0.6rem;">
@@ -388,7 +388,7 @@
                 <!-- Vardiyalar — 3 vardiya + her biri icin ayri vinc sayisi -->
                 <div>
                     <div style="font-size:0.85rem; font-weight:600; color:var(--slate); margin-bottom:0.4rem;">Vardiyalar (tarih aralığında çalışacak postalar)</div>
-                    <small style="color:var(--slate); font-size:0.7rem; display:block; margin-bottom:0.4rem;">Her vardiya için ayrı talep edilen vinç sayısı seçilebilir.</small>
+                    <small style="color:var(--slate); font-size:0.7rem; display:block; margin-bottom:0.4rem;" data-i18n="auto.portal.small.her_vardiya_icin_ayri_talep_edilen_vinc">Her vardiya için ayrı talep edilen vinç sayısı seçilebilir.</small>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.4rem; font-size:0.85rem;">
                         <div style="padding:0.4rem; background:white; border:1px solid var(--border); border-radius:5px;">
                             <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
@@ -398,10 +398,10 @@
                             <div id="t_vardiya_1_vinc_box" style="display:none; margin-top:0.4rem;">
                                 <label style="font-size:0.75rem; color:var(--slate);" data-i18n="auto.portal.lbl.vinc_says">Vinç sayısı:</label>
                                 <select id="t_vardiya_1_vinc" style="width:100%; padding:0.3rem; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
-                                    <option value="1">1 vinç</option>
-                                    <option value="2">2 vinç</option>
-                                    <option value="3">3 vinç</option>
-                                    <option value="4">4 vinç</option>
+                                    <option value="1" data-i18n="auto.portal.option.1_vinc">1 vinç</option>
+                                    <option value="2" data-i18n="auto.portal.option.2_vinc">2 vinç</option>
+                                    <option value="3" data-i18n="auto.portal.option.3_vinc">3 vinç</option>
+                                    <option value="4" data-i18n="auto.portal.option.4_vinc">4 vinç</option>
                                 </select>
                             </div>
                         </div>
@@ -413,10 +413,10 @@
                             <div id="t_vardiya_2_vinc_box" style="display:none; margin-top:0.4rem;">
                                 <label style="font-size:0.75rem; color:var(--slate);" data-i18n="auto.portal.lbl.vinc_says_1">Vinç sayısı:</label>
                                 <select id="t_vardiya_2_vinc" style="width:100%; padding:0.3rem; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
-                                    <option value="1">1 vinç</option>
-                                    <option value="2">2 vinç</option>
-                                    <option value="3">3 vinç</option>
-                                    <option value="4">4 vinç</option>
+                                    <option value="1" data-i18n="auto.portal.option.1_vinc">1 vinç</option>
+                                    <option value="2" data-i18n="auto.portal.option.2_vinc">2 vinç</option>
+                                    <option value="3" data-i18n="auto.portal.option.3_vinc">3 vinç</option>
+                                    <option value="4" data-i18n="auto.portal.option.4_vinc">4 vinç</option>
                                 </select>
                             </div>
                         </div>
@@ -428,10 +428,10 @@
                             <div id="t_vardiya_3_vinc_box" style="display:none; margin-top:0.4rem;">
                                 <label style="font-size:0.75rem; color:var(--slate);" data-i18n="auto.portal.lbl.vinc_says_2">Vinç sayısı:</label>
                                 <select id="t_vardiya_3_vinc" style="width:100%; padding:0.3rem; border:1px solid var(--border); border-radius:4px; font-size:0.85rem;">
-                                    <option value="1">1 vinç</option>
-                                    <option value="2">2 vinç</option>
-                                    <option value="3">3 vinç</option>
-                                    <option value="4">4 vinç</option>
+                                    <option value="1" data-i18n="auto.portal.option.1_vinc">1 vinç</option>
+                                    <option value="2" data-i18n="auto.portal.option.2_vinc">2 vinç</option>
+                                    <option value="3" data-i18n="auto.portal.option.3_vinc">3 vinç</option>
+                                    <option value="4" data-i18n="auto.portal.option.4_vinc">4 vinç</option>
                                 </select>
                             </div>
                         </div>
@@ -449,7 +449,7 @@
                         <input id="t_yuk_cinsi" type="text" list="yukCinsiList" autocomplete="off"
                                placeholder="örn: Demir çubuk" data-i18n-attr="placeholder:auto.portal.ph.orn_demir_cubuk" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
                         <datalist id="yukCinsiList"></datalist>
-                        <small style="color:var(--slate); font-size:0.72rem;">Önceki kayıtlardan seç veya yeni gir.</small>
+                        <small style="color:var(--slate); font-size:0.72rem;" data-i18n="auto.portal.small.onceki_kayitlardan_sec_veya_yeni_gir">Önceki kayıtlardan seç veya yeni gir.</small>
                     </div>
                     <div>
                         <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Paketleme Tipi *</label>
@@ -463,7 +463,7 @@
                     <div>
                         <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Kap Adedi *</label>
                         <input id="t_kap_adet" type="number" min="1" step="1" placeholder="örn: 50" data-i18n-attr="placeholder:auto.portal.ph.orn_50" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                        <small style="color:var(--slate); font-size:0.72rem;">Yük tarafı (paket/kap sayısı)</small>
+                        <small style="color:var(--slate); font-size:0.72rem;" data-i18n="auto.portal.small.yuk_tarafi_paket_kap_sayisi">Yük tarafı (paket/kap sayısı)</small>
                     </div>
                     <div>
                         <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Tonaj (kg) *</label>
@@ -476,13 +476,13 @@
                     <div style="font-weight:600; color:#0E7490; margin-bottom:0.4rem; font-size:0.85rem;">📦 Konteyner Detayı</div>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:0.7rem;">
                         <div>
-                            <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Adet *</label>
+                            <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.label.adet">Adet *</label>
                             <input id="t_konteyner_adet" type="number" min="1" step="1" placeholder="2" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
                         </div>
                         <div>
                             <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">Tipi *</label>
                             <select id="t_konteyner_tipi" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                                <option value="">— seç —</option>
+                                <option value="" data-i18n="auto.portal.option.sec_2">— seç —</option>
                                 <option value="20">20'</option>
                                 <option value="40">40'</option>
                                 <option value="45">45'</option>
@@ -494,7 +494,7 @@
                                    placeholder="22G1" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem; font-family:monospace; text-transform:uppercase;">
                             <datalist id="isoKodList">
                                 <option value="22G1">22G1 — 20' standart kuru</option>
-                                <option value="22G0">22G0 — 20' standart açık üst</option>
+                                <option value="22G0" data-i18n="auto.portal.option.22g0_20_standart_acik_ust">22G0 — 20' standart açık üst</option>
                                 <option value="22R1">22R1 — 20' reefer</option>
                                 <option value="22T0">22T0 — 20' tank</option>
                                 <option value="22U1">22U1 — 20' open top</option>
@@ -504,11 +504,11 @@
                                 <option value="42T0">42T0 — 40' tank</option>
                                 <option value="42U1">42U1 — 40' open top</option>
                                 <option value="42P1">42P1 — 40' platform/flat</option>
-                                <option value="45G1">45G1 — 40' yüksek küp (HC)</option>
-                                <option value="45R1">45R1 — 40' yüksek küp reefer</option>
-                                <option value="L5G1">L5G1 — 45' yüksek küp</option>
+                                <option value="45G1" data-i18n="auto.portal.option.45g1_40_yuksek_kup_hc">45G1 — 40' yüksek küp (HC)</option>
+                                <option value="45R1" data-i18n="auto.portal.option.45r1_40_yuksek_kup_reefer">45R1 — 40' yüksek küp reefer</option>
+                                <option value="L5G1" data-i18n="auto.portal.option.l5g1_45_yuksek_kup">L5G1 — 45' yüksek küp</option>
                             </datalist>
-                            <small style="color:var(--slate); font-size:0.72rem;">Opsiyonel — bilinmiyorsa boş bırak.</small>
+                            <small style="color:var(--slate); font-size:0.72rem;" data-i18n="auto.portal.small.opsiyonel_bilinmiyorsa_bos_birak">Opsiyonel — bilinmiyorsa boş bırak.</small>
                         </div>
                     </div>
                 </div>
@@ -517,7 +517,7 @@
             <!-- Sprint 16 — 3.SAHIS: Konteyner secimi (BL kapsami varsa hepsi, yoksa secim) -->
             <div id="sahisFields" style="display:none; padding:0.8rem; background:#FEF3C7; border-radius:6px; border:1px solid #FDE68A;">
                 <div style="font-weight:600; color:#92400E; margin-bottom:0.5rem; font-size:0.9rem;">📦 Konteyner Seçimi (3. Şahıs)</div>
-                <small style="color:#92400E; font-size:0.78rem; display:block; margin-bottom:0.5rem;">
+                <small style="color:#92400E; font-size:0.78rem; display:block; margin-bottom:0.5rem;" data-i18n="auto.portal.small.bl_no_girince_butun_konteynerler_dahil_o">
                     BL no girince bütün konteynerler dahil olur. Sadece bazı konteynerler için hizmet istiyorsanız aşağıdan seçin.
                 </small>
                 <div id="sahisContainerList" style="max-height:180px; overflow-y:auto; background:white; border-radius:4px; padding:0.4rem;">
@@ -544,9 +544,9 @@
                 <div id="ekipmanSecimField" style="display:none;">
                     <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.talep_edilen_ekipman">Talep Edilen Ekipman *</label>
                     <select id="t_ekipman_id" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                        <option value="">— Yükleniyor —</option>
+                        <option value="" data-i18n="auto.portal.option.yukleniyor">— Yükleniyor —</option>
                     </select>
-                    <small style="color:var(--slate); font-size:0.72rem;">Limanın mevcut ekipman listesinden seçin.</small>
+                    <small style="color:var(--slate); font-size:0.72rem;" data-i18n="auto.portal.small.limanin_mevcut_ekipman_listesinden_secin">Limanın mevcut ekipman listesinden seçin.</small>
                 </div>
 
                 <!-- İnsan gücü seçilince — kişi sayısı -->
@@ -558,22 +558,22 @@
                 <!-- Yuk Teslim Yeri -->
                 <div style="margin-top:1rem; padding-top:0.8rem; border-top:1px dashed #86EFAC;">
                     <div style="font-weight:600; color:#166534; margin-bottom:0.5rem; font-size:0.9rem;">📍 Yük Teslim Yeri *</div>
-                    <small style="color:#166534; font-size:0.75rem; display:block; margin-bottom:0.5rem;">Konteynerden çıkan yük nereye gidecek?</small>
+                    <small style="color:#166534; font-size:0.75rem; display:block; margin-bottom:0.5rem;" data-i18n="auto.portal.small.konteynerden_cikan_yuk_nereye_gidecek">Konteynerden çıkan yük nereye gidecek?</small>
                     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.4rem; margin-bottom:0.5rem;">
                         <label style="display:flex; flex-direction:column; align-items:center; gap:0.3rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; text-align:center; font-size:0.85rem;">
                             <input type="radio" name="teslim_yeri" value="kamyon" onchange="onTeslimYeriChange()">
                             <div>🚚 Kamyona</div>
-                            <small style="color:var(--slate); font-size:0.7rem;">Doğrudan teslim</small>
+                            <small style="color:var(--slate); font-size:0.7rem;" data-i18n="auto.portal.small.dogrudan_teslim">Doğrudan teslim</small>
                         </label>
                         <label style="display:flex; flex-direction:column; align-items:center; gap:0.3rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; text-align:center; font-size:0.85rem;">
                             <input type="radio" name="teslim_yeri" value="kapali_depo" onchange="onTeslimYeriChange()">
                             <div>🏭 Kapalı Depo</div>
-                            <small style="color:var(--slate); font-size:0.7rem;">FIFO lot oluşur</small>
+                            <small style="color:var(--slate); font-size:0.7rem;" data-i18n="auto.portal.small.fifo_lot_olusur">FIFO lot oluşur</small>
                         </label>
                         <label style="display:flex; flex-direction:column; align-items:center; gap:0.3rem; padding:0.6rem; background:white; border:1px solid var(--border); border-radius:5px; cursor:pointer; text-align:center; font-size:0.85rem;">
                             <input type="radio" name="teslim_yeri" value="acik_saha" onchange="onTeslimYeriChange()">
                             <div>🌾 Açık Saha</div>
-                            <small style="color:var(--slate); font-size:0.7rem;">Yard'a yığım</small>
+                            <small style="color:var(--slate); font-size:0.7rem;" data-i18n="auto.portal.small.yard_a_yigim">Yard'a yığım</small>
                         </label>
                     </div>
 
@@ -595,7 +595,7 @@
                     <div id="kapaliDepoField" style="display:none; padding:0.6rem; background:#F0F9FF; border-radius:5px;">
                         <label style="font-size:0.78rem; color:var(--slate);" data-i18n="auto.portal.lbl.kapal_depo_secimi">Kapalı Depo Seçimi *</label>
                         <select id="t_warehouse_id" style="width:100%; padding:0.45rem; border:1px solid var(--border); border-radius:4px;">
-                            <option value="">— Yükleniyor —</option>
+                            <option value="" data-i18n="auto.portal.option.yukleniyor">— Yükleniyor —</option>
                         </select>
                     </div>
 
@@ -603,7 +603,7 @@
                     <div id="acikSahaField" style="display:none; padding:0.6rem; background:#FFF7ED; border-radius:5px;">
                         <label style="font-size:0.78rem; color:var(--slate);" data-i18n="auto.portal.lbl.ack_saha_yard_blok">Açık Saha (Yard Blok) *</label>
                         <select id="t_yard_block_id" style="width:100%; padding:0.45rem; border:1px solid var(--border); border-radius:4px;">
-                            <option value="">— Yükleniyor —</option>
+                            <option value="" data-i18n="auto.portal.option.yukleniyor">— Yükleniyor —</option>
                         </select>
                     </div>
                 </div>
@@ -613,7 +613,7 @@
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.planlanan_operasyon_tarihi">Planlanan Operasyon Tarihi</label>
                 <input id="t_planlanan_tarih" type="date" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
-                <small id="tarihHint" style="color:var(--slate); font-size:0.78rem;">Operasyonu istediğiniz günü seçin (opsiyonel).</small>
+                <small id="tarihHint" style="color:var(--slate); font-size:0.78rem;" data-i18n="auto.portal.small.operasyonu_istediginiz_gunu_secin_opsiyo">Operasyonu istediğiniz günü seçin (opsiyonel).</small>
             </div>
 
             <!-- Sprint 16 Faz III — Vardiya secimi (puantor posta bekleme bu saatlere gore) -->
@@ -624,15 +624,15 @@
                     <option value="1">1. Vardiya (08:00 — 16:00)</option>
                     <option value="2">2. Vardiya (16:00 — 24:00)</option>
                 </select>
-                <small style="color:var(--slate); font-size:0.78rem;">Operasyon hangi vardiyada yapılacak? Puantör posta bekleme bu saatlere göre kayıt eder.</small>
+                <small style="color:var(--slate); font-size:0.78rem;" data-i18n="auto.portal.small.operasyon_hangi_vardiyada_yapilacak_puan">Operasyon hangi vardiyada yapılacak? Puantör posta bekleme bu saatlere göre kayıt eder.</small>
             </div>
 
             <div>
                 <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n="auto.portal.lbl.oncelik">Öncelik *</label>
                 <select id="t_oncelik" style="width:100%; padding:0.55rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:0.95rem;">
                     <option value="normal" selected>Normal</option>
-                    <option value="dusuk">Düşük</option>
-                    <option value="yuksek">Yüksek</option>
+                    <option value="dusuk" data-i18n="auto.portal.option.dusuk">Düşük</option>
+                    <option value="yuksek" data-i18n="auto.portal.option.yuksek">Yüksek</option>
                     <option value="acil">Acil</option>
                 </select>
             </div>
@@ -661,7 +661,7 @@
         <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
             <button class="btn btn-secondary" onclick="getFiyatTahmin()" style="background:#06B6D4; color:white;">💰 Fiyat Tahmin Et</button>
             <div style="display:flex; gap:0.5rem;">
-                <button class="btn btn-secondary" onclick="closeTalepModal()">İptal</button>
+                <button class="btn btn-secondary" onclick="closeTalepModal()" data-i18n="auto.portal.button.i_ptal">İptal</button>
                 <button id="talepSaveBtn" class="btn btn-primary" onclick="submitTalep()" data-i18n="auto.portal.btn.talep_gonder">Talep Gönder</button>
             </div>
         </div>
@@ -759,7 +759,7 @@ async function loadCalcs() {
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
             + '<th>Ref No</th><th>Gemi</th><th class="text-right">Kalem</th>'
             + '<th class="text-right" data-i18n="auto.portal.th.toplam_usd">Toplam USD</th><th class="text-right">Bakiye</th>'
-            + '<th>Durum</th><th>Tarih</th></tr></thead><tbody>';
+            + '<th>Durum</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(c => {
             const dt = new Date(c.created_at);
             html += `<tr>
@@ -838,8 +838,8 @@ async function loadInvoices() {
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th data-i18n="auto.portal.th.tahakkuk_no">Tahakkuk No</th><th>Tarih</th><th>Gemi</th>'
-            + '<th class="text-right">Toplam</th><th>Onay</th><th>İndir</th>'
+            + '<th data-i18n="auto.portal.th.tahakkuk_no">Tahakkuk No</th><th data-i18n="auto.portal.th.tarih">Tarih</th><th>Gemi</th>'
+            + '<th class="text-right" data-i18n="auto.portal.th.toplam">Toplam</th><th data-i18n="auto.portal.th.onay">Onay</th><th data-i18n="auto.portal.th.i_ndir">İndir</th>'
             + '<th>Aksiyon</th></tr></thead><tbody>';
         list.forEach(inv => {
             const onayDurum = inv.acente_onay_durumu || 'yok';
@@ -890,7 +890,7 @@ async function loadContainers() {
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th data-i18n="auto.portal.th.konteyner_no">Konteyner No</th><th>Tip</th><th>Durum</th><th>Rejim</th>'
+            + '<th data-i18n="auto.portal.th.konteyner_no">Konteyner No</th><th data-i18n="auto.portal.th.tip">Tip</th><th>Durum</th><th>Rejim</th>'
             + '<th data-i18n="auto.portal.th.yard_pozisyonu">Yard Pozisyonu</th></tr></thead><tbody>';
         list.forEach(c => {
             html += `<tr>
@@ -937,7 +937,7 @@ async function kontSorgula(){
     if (!d.events.length) {
         html += '<div class="empty-state">Olay yok.</div>';
     } else {
-        html += '<table style="width:100%;font-size:0.85rem;background:white;border:1px solid var(--border);border-radius:6px;overflow:hidden;"><thead><tr style="background:#F9FAFB;"><th style="padding:0.5rem;">Zaman</th><th>Kategori</th><th>Olay</th><th>Lokasyon</th><th>Kullanıcı</th></tr></thead><tbody>';
+        html += '<table style="width:100%;font-size:0.85rem;background:white;border:1px solid var(--border);border-radius:6px;overflow:hidden;"><thead><tr style="background:#F9FAFB;"><th style="padding:0.5rem;">Zaman</th><th>Kategori</th><th>Olay</th><th>Lokasyon</th><th data-i18n="auto.portal.th.kullanici">Kullanıcı</th></tr></thead><tbody>';
         d.events.forEach(e => {
             const z = e.zaman ? new Date(e.zaman).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}) : '—';
             html += `<tr style="border-top:1px solid var(--border);">
@@ -965,9 +965,9 @@ async function loadPayments() {
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th>#</th><th>Hesap</th><th>Tip</th>'
+            + '<th>#</th><th data-i18n="auto.portal.th.hesap">Hesap</th><th data-i18n="auto.portal.th.tip">Tip</th>'
             + '<th class="text-right">USD</th><th class="text-right">TL</th>'
-            + '<th>Veznedar</th><th>Tarih</th></tr></thead><tbody>';
+            + '<th>Veznedar</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(p => {
             const dt = new Date(p.tahsilat_tarihi);
             const opacity = p.durum === 'iade_edildi' ? 'style="opacity:0.6; text-decoration:line-through;"' : '';
@@ -1147,12 +1147,12 @@ async function loadRequests() {
     try {
         const list = await (await fetch('/api/portal/my-requests')).json();
         if (!list.length) {
-            document.getElementById('requestsBody').innerHTML = '<div class="empty-state">Henüz talep yok. <strong>+ Yeni Talep</strong> ile gönderebilirsiniz.</div>';
+            document.getElementById('requestsBody').innerHTML = '<div class="empty-state">Henüz talep yok. <strong data-i18n="auto.portal.strong.yeni_talep">+ Yeni Talep</strong> ile gönderebilirsiniz.</div>';
             return;
         }
         let html = '<table style="width:100%;"><thead><tr>'
-            + '<th data-i18n="auto.portal.th.talep_no">Talep No</th><th>Kategori</th><th>Başlık</th>'
-            + '<th>Öncelik</th><th>Durum</th><th data-i18n="auto.portal.th.cfs_fatura">CFS / Fatura</th><th>Tarih</th></tr></thead><tbody>';
+            + '<th data-i18n="auto.portal.th.talep_no">Talep No</th><th>Kategori</th><th data-i18n="auto.portal.th.baslik">Başlık</th>'
+            + '<th data-i18n="auto.portal.th.oncelik">Öncelik</th><th>Durum</th><th data-i18n="auto.portal.th.cfs_fatura">CFS / Fatura</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(t => {
             const dur = t.durum === 'yeni' ? '#0EA5E9'
                       : t.durum === 'atandi' ? '#7C3AED'
@@ -1301,7 +1301,7 @@ async function loadWarehouseList() {
         const sel = document.getElementById('t_warehouse_id');
         if (!sel) return;
         const tipEmoji = {genel: '🏭', gumrukle_antrepo: '🏢', sogutma: '❄️', tehlikeli: '☢️', gida: '🥫', dokme_acik: '🌾', dokme_kapali: '📦', silaj: '🌽'};
-        sel.innerHTML = '<option value="">— Seçiniz —</option>' + list.map(w => {
+        sel.innerHTML = '<option value="" data-i18n="auto.portal.option.seciniz">— Seçiniz —</option>' + list.map(w => {
             const cap = w.kapasite ? ` · ${w.kapasite} ${w.kapasite_birimi || ''}` : '';
             return `<option value="${w.id}">${tipEmoji[w.tip] || '🏭'} ${escapeHtml(w.kod)} — ${escapeHtml(w.ad)} (${w.alan_m2}m²${cap})</option>`;
         }).join('');
@@ -1318,7 +1318,7 @@ async function loadYardBlockList() {
         _ybCache = list;
         const sel = document.getElementById('t_yard_block_id');
         if (!sel) return;
-        sel.innerHTML = '<option value="">— Seçiniz —</option>' + list.map(b =>
+        sel.innerHTML = '<option value="" data-i18n="auto.portal.option.seciniz">— Seçiniz —</option>' + list.map(b =>
             `<option value="${b.kod}">${escapeHtml(b.kod)} ${b.ad && b.ad !== b.kod ? '— ' + escapeHtml(b.ad) : ''}</option>`
         ).join('');
     } catch (e) {}
@@ -1341,7 +1341,7 @@ async function loadEkipmanList() {
             if (!byTip[t]) byTip[t] = [];
             byTip[t].push(e);
         });
-        let html = '<option value="">— Seçiniz —</option>';
+        let html = '<option value="" data-i18n="auto.portal.option.seciniz">— Seçiniz —</option>';
         Object.keys(byTip).sort().forEach(tip => {
             html += `<optgroup label="${tip.toUpperCase()}">`;
             byTip[tip].forEach(e => {
@@ -1386,7 +1386,7 @@ async function loadVesselCallsForTalep() {
     } catch {}
 }
 function _fillVesselCallSelects(calls) {
-    const opts = '<option value="">— Sefer seç —</option>' + (calls || []).map(c =>
+    const opts = '<option value="" data-i18n="auto.portal.option.sefer_sec">— Sefer seç —</option>' + (calls || []).map(c =>
         `<option value="${c.id}">#${c.id} ${escapeHtml(c.sefer_no || '')} ${escapeHtml(c.vessel_ad || c.gemi_adi || '')} (${escapeHtml(c.durum || '?')})</option>`
     ).join('');
     ['t_vessel_call_id_yan', 't_vessel_call_id_posta'].forEach(id => {
@@ -1998,7 +1998,7 @@ async function loadApprovals() {
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.85rem; padding-top:0.6rem; border-top:1px solid var(--border); flex-wrap:wrap; gap:0.5rem;">
                     <span style="font-size:0.78rem; color:var(--slate);">Düzenleyen: ${escapeHtml(inv.olusturan_kullanici || '—')}</span>
                     <div style="display:flex; gap:0.5rem;">
-                        <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary">📄 PDF Görüntüle</a>
+                        <a href="/api/invoices/${inv.id}/pdf" target="_blank" class="btn btn-sm btn-secondary" data-i18n="auto.portal.a.pdf_goruntule">📄 PDF Görüntüle</a>
                         <button onclick="rejectInvoice(${inv.id}, '${escapeHtml(inv.fatura_no)}')" class="btn btn-sm" style="background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5;" data-i18n="auto.portal.btn.reddet_1">✕ Reddet</button>
                         <button onclick="approveInvoice(${inv.id}, '${escapeHtml(inv.fatura_no)}')" class="btn btn-sm btn-primary" style="background:#10B981;" data-i18n="auto.portal.btn.onayla_1">✓ Onayla</button>
                     </div>

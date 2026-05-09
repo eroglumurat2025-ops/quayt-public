@@ -425,14 +425,14 @@
     </div>
 </div>
 <div id="editHelp" style="display:none; background:#FEF3C7; color:#92400E; padding:0.625rem 1rem; border-radius:6px; margin-bottom:1rem; font-size:0.85rem;">
-    <strong>✏ Düzen modu açık.</strong>
+    <strong data-i18n="auto.yard.strong.duzen_modu_acik">✏ Düzen modu açık.</strong>
     <ul style="margin:0.3rem 0 0 1.2rem; padding:0;">
         <li>Boş hücreye <strong>+</strong> butonuyla tek tıkla ekle (default: genel tip, 2 TEU)</li>
-        <li>Boş hücreye <em>doğrudan</em> tıkla → <strong>detaylı ekleme</strong> modalı açılır (tip/genişlik seç)</li>
-        <li>Mevcut slota tıkla → <strong>düzenle</strong> (modal'da kırmızı <em>Sil</em>) veya hover'da <strong>×</strong> → tek tıkla sil</li>
+        <li>Boş hücreye <em>doğrudan</em> tıkla → <strong data-i18n="auto.yard.strong.detayli_ekleme">detaylı ekleme</strong> modalı açılır (tip/genişlik seç)</li>
+        <li>Mevcut slota tıkla → <strong data-i18n="auto.yard.strong.duzenle">düzenle</strong> (modal'da kırmızı <em>Sil</em>) veya hover'da <strong>×</strong> → tek tıkla sil</li>
         <li>Sıra etiketinin yanındaki <strong>📐</strong> butonu → o sırayı kompakt yap (örn 1,3,5 → 1,2,3)</li>
-        <li><a href="javascript:renumberAllRows()" style="color:#92400E; text-decoration:underline;">📐 Tüm bloğu kompakt yap</a></li>
-        <li>Atama geçmişi olan slot silinemez (kapatmak için aktif=hayır)</li>
+        <li><a href="javascript:renumberAllRows()" style="color:#92400E; text-decoration:underline;" data-i18n="auto.yard.a.tum_blogu_kompakt_yap">📐 Tüm bloğu kompakt yap</a></li>
+        <li data-i18n="auto.yard.li.atama_gecmisi_olan_slot_silinemez_kapatm">Atama geçmişi olan slot silinemez (kapatmak için aktif=hayır)</li>
     </ul>
     <div style="margin-top:0.4rem;">Slot türleri:
         <span style="color:#1E40AF;">■ reefer</span>
@@ -441,7 +441,7 @@
         <span style="color:#6B7280;">■ bos park</span>
     </div>
     <div style="margin-top:0.3rem; font-size:0.78rem; opacity:0.9;">
-        ℹ Düzen modu kapalıyken sıralar otomatik <strong>ortalanır</strong> (örn 4 slotlu sıra, 5 slotlu sıraya göre).
+        ℹ Düzen modu kapalıyken sıralar otomatik <strong data-i18n="auto.yard.strong.ortalanir">ortalanır</strong> (örn 4 slotlu sıra, 5 slotlu sıraya göre).
     </div>
 </div>
 
@@ -454,7 +454,7 @@
             🎯 <strong id="preselectInfo">—</strong>
             <span style="opacity:0.9; font-size:0.92rem; margin-left:0.5rem;">— yerleştirmek için bir slota tıklayın.</span>
         </div>
-        <button onclick="clearPreselect()" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.4); color:white; padding:0.3rem 0.85rem; border-radius:4px; font-size:0.85rem; cursor:pointer;">İptal</button>
+        <button onclick="clearPreselect()" style="background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.4); color:white; padding:0.3rem 0.85rem; border-radius:4px; font-size:0.85rem; cursor:pointer;" data-i18n="auto.yard.button.i_ptal">İptal</button>
     </div>
 </div>
 
@@ -498,13 +498,13 @@
                     <input class="form-input" id="nbKod" placeholder="A1, REEFER-1, IMO-A">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Tip</label>
+                    <label class="form-label" data-i18n="auto.yard.label.tip">Tip</label>
                     <select class="form-select" id="nbTip">
                         <option value="genel" selected>Genel</option>
                         <option value="reefer">Reefer</option>
                         <option value="imo">IMO (tehlikeli)</option>
                         <option value="oog">OOG (proje yuk)</option>
-                        <option value="bos">Bos park</option>
+                        <option value="bos" data-i18n="auto.yard.option.bos_park">Bos park</option>
                     </select>
                 </div>
             </div>
@@ -537,13 +537,13 @@
                 </label>
             </div>
             <div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.8rem; color:var(--slate);">
-                <strong>İpucu:</strong> Düzgün dikdörtgen saha için "otomatik doldur" kapali kalsin.
+                <strong data-i18n="auto.yard.strong.i_pucu">İpucu:</strong> Düzgün dikdörtgen saha için "otomatik doldur" kapali kalsin.
                 Irregular saha (L şekli, geçit yolları, farklı yükseklikler) için <strong>tikten kaldirin</strong>;
                 blok olusturulduktan sonra <em>Düzen Modu</em> ile manuel slot ekleyin.
             </div>
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" id="nbSubmitBtn" onclick="submitNewBlock()" style="flex:1;">Olustur</button>
-                <button class="btn btn-secondary" onclick="closeNewBlockModal()">Iptal</button>
+                <button class="btn btn-primary" id="nbSubmitBtn" onclick="submitNewBlock()" style="flex:1;" data-i18n="auto.yard.button.olustur">Olustur</button>
+                <button class="btn btn-secondary" onclick="closeNewBlockModal()" data-i18n="auto.yard.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -577,7 +577,7 @@
 
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="asSubmitBtn" onclick="submitAssign()" style="flex:1; background:var(--success);" disabled>Yerlestir</button>
-                <button class="btn btn-secondary" onclick="closeAssignModal()">Iptal</button>
+                <button class="btn btn-secondary" onclick="closeAssignModal()" data-i18n="auto.yard.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -606,8 +606,8 @@
                         <option value="genel">Genel</option>
                         <option value="reefer">Reefer</option>
                         <option value="imo">IMO (tehlikeli)</option>
-                        <option value="oog">OOG (proje yük)</option>
-                        <option value="bos">Boş park</option>
+                        <option value="oog" data-i18n="auto.yard.option.oog_proje_yuk">OOG (proje yük)</option>
+                        <option value="bos" data-i18n="auto.yard.option.bos_park_2">Boş park</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -629,8 +629,8 @@
             </div>
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="addSlotSubmitBtn" onclick="submitAddSlot()" style="flex:1;">Ekle</button>
-                <button id="addSlotDeleteBtn" class="btn btn-secondary" onclick="deleteSlot()" style="display:none; background:var(--danger); color:white; border-color:var(--danger);">Sil</button>
-                <button class="btn btn-secondary" onclick="closeAddSlotModal()">Iptal</button>
+                <button id="addSlotDeleteBtn" class="btn btn-secondary" onclick="deleteSlot()" style="display:none; background:var(--danger); color:white; border-color:var(--danger);" data-i18n="auto.yard.button.sil">Sil</button>
+                <button class="btn btn-secondary" onclick="closeAddSlotModal()" data-i18n="auto.yard.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -656,7 +656,7 @@
             </div>
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="rlSubmitBtn" onclick="submitRelease()" style="flex:1; background:var(--danger);" data-i18n="auto.yard.btn.tahliye_et">Tahliye Et</button>
-                <button class="btn btn-secondary" onclick="closeReleaseModal()">Iptal</button>
+                <button class="btn btn-secondary" onclick="closeReleaseModal()" data-i18n="auto.yard.button.iptal">Iptal</button>
             </div>
         </div>
     </div>
@@ -699,7 +699,7 @@ async function loadBlocks() {
 function renderBlocks() {
     if (BLOCKS_CACHE.length === 0) {
         document.getElementById('blocksList').innerHTML =
-            '<div class="empty-state" style="padding:1rem;"><p>Henuz blok yok. Yukaridan "+ Yeni Blok" ile baslayin.</p></div>';
+            '<div class="empty-state" style="padding:1rem;"><p data-i18n="auto.yard.p.henuz_blok_yok_yukaridan_yeni_blok_ile_b">Henuz blok yok. Yukaridan "+ Yeni Blok" ile baslayin.</p></div>';
         return;
     }
     const html = BLOCKS_CACHE.map(b => {

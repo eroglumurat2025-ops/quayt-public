@@ -135,24 +135,24 @@ body {
     </div>
 
     <div class="req-info">
-        <strong>ℹ Bu form 3. şahıs müşteriler içindir.</strong> Acente iseniz lütfen <a href="/login" style="color:#92400E; text-decoration:underline;">giriş yapın</a> — kendi panelinizde tüm talep tipleri ve canlı operasyon takibi mevcut.<br>
-        <span style="display:block; margin-top:0.5rem;">⏰ <strong>Önemli:</strong> Talep ertesi gün için açılır. Talep yaptığınız günün sonuna (23:59) kadar ödeme yapmazsanız talebiniz programa alınmaz, otomatik iptal olur.</span>
+        <strong data-i18n="auto.public_request.strong.bu_form_3_sahis_musteriler_icindir">ℹ Bu form 3. şahıs müşteriler içindir.</strong> Acente iseniz lütfen <a href="/login" style="color:#92400E; text-decoration:underline;" data-i18n="auto.public_request.a.giris_yapin">giriş yapın</a> — kendi panelinizde tüm talep tipleri ve canlı operasyon takibi mevcut.<br>
+        <span style="display:block; margin-top:0.5rem;">⏰ <strong data-i18n="auto.public_request.strong.onemli">Önemli:</strong> Talep ertesi gün için açılır. Talep yaptığınız günün sonuna (23:59) kadar ödeme yapmazsanız talebiniz programa alınmaz, otomatik iptal olur.</span>
     </div>
 
     <div id="errBox" class="req-error"></div>
     <div id="successBox" class="req-success">
-        <h2>✓ Talebiniz Alındı</h2>
-        <p>Talep numaranız:</p>
+        <h2 data-i18n="auto.public_request.h2.talebiniz_alindi">✓ Talebiniz Alındı</h2>
+        <p data-i18n="auto.public_request.p.talep_numaraniz">Talep numaranız:</p>
         <div class="talep-no" id="talepNo">—</div>
         <div class="uyari" id="successUyari">—</div>
         <div style="margin-top:1.2rem;">
-            <a href="/landing" style="color:#065F46; font-weight:600; text-decoration:underline;">← Anasayfaya dön</a>
+            <a href="/landing" style="color:#065F46; font-weight:600; text-decoration:underline;" data-i18n="auto.public_request.a.anasayfaya_don">← Anasayfaya dön</a>
         </div>
     </div>
 
     <form id="reqForm" class="req-form" onsubmit="return submitForm(event)">
         <div class="req-section">
-            <h3>🏢 Müşteri Bilgileri</h3>
+            <h3 data-i18n="auto.public_request.h3.musteri_bilgileri">🏢 Müşteri Bilgileri</h3>
             <div class="req-row single">
                 <div class="req-group">
                     <label>Firma / Müşteri Ünvanı <span class="req">*</span></label>
@@ -196,27 +196,27 @@ body {
         </div>
 
         <div class="req-section">
-            <h3>🔧 Talep Detayı</h3>
+            <h3 data-i18n="auto.public_request.h3.talep_detayi">🔧 Talep Detayı</h3>
             <div class="req-row">
                 <div class="req-group">
                     <label>Hizmet Tipi <span class="req">*</span></label>
                     <select id="f_kategori" required>
-                        <option value="ic_bosaltma">İç Boşaltma</option>
-                        <option value="ic_dolum">İç Dolum</option>
-                        <option value="dolu_cikis">Konteyner Dolu Çıkış</option>
+                        <option value="ic_bosaltma" data-i18n="auto.public_request.option.i_c_bosaltma">İç Boşaltma</option>
+                        <option value="ic_dolum" data-i18n="auto.public_request.option.i_c_dolum">İç Dolum</option>
+                        <option value="dolu_cikis" data-i18n="auto.public_request.option.konteyner_dolu_cikis">Konteyner Dolu Çıkış</option>
                         <option value="muayene">Muayene</option>
                         <option value="tam_tespit">Tam Tespit</option>
-                        <option value="aktarma_kapali_depo">Aktarma Kapalı Depoya</option>
-                        <option value="ilaclama">İlaçlama</option>
-                        <option value="yikama">Yıkama</option>
+                        <option value="aktarma_kapali_depo" data-i18n="auto.public_request.option.aktarma_kapali_depoya">Aktarma Kapalı Depoya</option>
+                        <option value="ilaclama" data-i18n="auto.public_request.option.i_laclama">İlaçlama</option>
+                        <option value="yikama" data-i18n="auto.public_request.option.yikama">Yıkama</option>
                         <option value="tamir">Tamir</option>
                         <option value="numune_alma">Numune Alma</option>
                     </select>
                 </div>
                 <div class="req-group">
-                    <label>Planlanan Tarih</label>
+                    <label data-i18n="auto.public_request.label.planlanan_tarih">Planlanan Tarih</label>
                     <input id="f_planlanan_tarih" type="date">
-                    <small id="tarihHint">Boş bırakılırsa otomatik en erken kabul edilebilir tarih kullanılır.</small>
+                    <small id="tarihHint" data-i18n="auto.public_request.small.bos_birakilirsa_otomatik_en_erken_kabul">Boş bırakılırsa otomatik en erken kabul edilebilir tarih kullanılır.</small>
                 </div>
             </div>
             <div class="req-row single">
@@ -227,19 +227,19 @@ body {
             </div>
             <div class="req-row single">
                 <div class="req-group">
-                    <label>Detay Açıklama</label>
+                    <label data-i18n="auto.public_request.label.detay_aciklama">Detay Açıklama</label>
                     <textarea id="f_aciklama" rows="3" maxlength="2000" placeholder="Detaylar, özel istekler, vs."></textarea>
                 </div>
             </div>
         </div>
 
-        <button type="submit" id="submitBtn" class="req-submit">📤 Talebi Gönder</button>
+        <button type="submit" id="submitBtn" class="req-submit" data-i18n="auto.public_request.button.talebi_gonder">📤 Talebi Gönder</button>
     </form>
 </div>
 
 <div class="public-footer">
     <p>Quayt — Intelligence that moves ports</p>
-    <p style="margin-top:0.4rem;"><a href="/landing">Anasayfa</a> · <a href="/sorgu">Konteyner Sorgula</a> · <a href="/login">Giriş Yap</a></p>
+    <p style="margin-top:0.4rem;"><a href="/landing">Anasayfa</a> · <a href="/sorgu">Konteyner Sorgula</a> · <a href="/login" data-i18n="auto.public_request.a.giris_yap">Giriş Yap</a></p>
 </div>
 
 <script>

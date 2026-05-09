@@ -33,9 +33,9 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
 <div class="page-header">
     <div>
         <h1 class="page-title">Entegrasyonlar</h1>
-        <p class="page-subtitle">Baplie EDI, gümrük, vinç (CCS), demo veri</p>
+        <p class="page-subtitle" data-i18n="auto.integrations.p.baplie_edi_gumruk_vinc_ccs_demo_veri">Baplie EDI, gümrük, vinç (CCS), demo veri</p>
     </div>
-    <div class="flex gap-1"><a href="/" class="btn btn-secondary">← Ana Menü</a></div>
+    <div class="flex gap-1"><a href="/" class="btn btn-secondary" data-i18n="auto.integrations.a.ana_menu">← Ana Menü</a></div>
 </div>
 
 <div id="alertBox"></div>
@@ -43,7 +43,7 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
 <!-- Demo veri yükleyici -->
 <div class="demo-card">
     <h2>🎲 Demo Verisi</h2>
-    <p>Sistemi tüm modülleriyle test etmek için sentetik liman verisi yükle. 5 müşteri, 8 gemi, 30 konteyner, 60+ slot, 10 hesap, 4 GYT, 6 CFS, 3 sıvı op, 8 talep, 12 puantor, 50 page-visit. Tek tıkla.</p>
+    <p data-i18n="auto.integrations.p.sistemi_tum_modulleriyle_test_etmek_icin">Sistemi tüm modülleriyle test etmek için sentetik liman verisi yükle. 5 müşteri, 8 gemi, 30 konteyner, 60+ slot, 10 hesap, 4 GYT, 6 CFS, 3 sıvı op, 8 talep, 12 puantor, 50 page-visit. Tek tıkla.</p>
     <button onclick="seedDemo()" data-i18n="auto.integrations.btn.demo_verisi_yukle">+ Demo Verisi Yükle</button>
     <button class="danger" onclick="wipeDemo()" title="Sadece DEMO- prefix kayıtları" data-i18n="auto.integrations.btn.demo_verisini_sil">🗑 Demo Verisini Sil</button>
 </div>
@@ -52,7 +52,7 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
     <!-- Baplie EDI -->
     <div class="int-card">
         <h3>📦 Baplie EDI <span class="badge aktif">aktif</span></h3>
-        <p>UN/EDIFACT D:95B konteyner stowage planı. Parse, üretim ve içe aktarma.</p>
+        <p data-i18n="auto.integrations.p.un_edifact_d_95b_konteyner_stowage_plani">UN/EDIFACT D:95B konteyner stowage planı. Parse, üretim ve içe aktarma.</p>
         <div class="actions">
             <button class="btn btn-sm btn-primary" onclick="loadSample()" data-i18n="auto.integrations.btn.ornek_uret">Örnek Üret</button>
             <button class="btn btn-sm btn-secondary" onclick="window.location.href='/api/integrations/baplie/export'" data-i18n="auto.integrations.btn.yard_dan_export">Yard'dan Export</button>
@@ -65,7 +65,7 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
     <!-- Gümrük -->
     <div class="int-card">
         <h3>🛂 Gümrük (BİLGE/GÜMSİS) <span class="badge mock">mock</span></h3>
-        <p>Konteyner gümrük durum sorgusu. Production'da BİLGE/GÜMSİS adapter'a bağlanır.</p>
+        <p data-i18n="auto.integrations.p.konteyner_gumruk_durum_sorgusu_productio">Konteyner gümrük durum sorgusu. Production'da BİLGE/GÜMSİS adapter'a bağlanır.</p>
         <div class="actions">
             <input id="customsKont" placeholder="Konteyner no (CCCU1234567)" data-i18n-attr="placeholder:auto.integrations.ph.konteyner_no_cccu1234567" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; flex:1;">
             <button class="btn btn-sm btn-primary" onclick="customsInquire()">Sorgula</button>
@@ -76,12 +76,12 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
     <!-- Vinç -->
     <div class="int-card">
         <h3>🏗 Vinç (CCS Bridge) <span class="badge mock">mock</span></h3>
-        <p>Vinç kontrol sistemine komut. Production'da TCP/WebSocket bridge çalışır.</p>
+        <p data-i18n="auto.integrations.p.vinc_kontrol_sistemine_komut_production">Vinç kontrol sistemine komut. Production'da TCP/WebSocket bridge çalışır.</p>
         <div class="actions">
             <input id="craneVinc" placeholder="Vinç kodu (RTG-3)" data-i18n-attr="placeholder:auto.integrations.ph.vinc_kodu_rtg_3" value="RTG-3" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; width:120px;">
             <select id="craneCommand" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
-                <option value="pickup">Kaldır (pickup)</option>
-                <option value="drop">İndir (drop)</option>
+                <option value="pickup" data-i18n="auto.integrations.option.kaldir_pickup">Kaldır (pickup)</option>
+                <option value="drop" data-i18n="auto.integrations.option.i_ndir_drop">İndir (drop)</option>
                 <option value="move">Hareket (move)</option>
             </select>
             <button class="btn btn-sm btn-primary" onclick="craneCommand()" data-i18n="auto.integrations.btn.komut_gonder">Komut Gönder</button>
@@ -138,7 +138,7 @@ async function importSample(content) {
     showAlert(`İçe aktarıldı: ${d.olusturulan_konteyner} konteyner, ${d.olusturulan_atama} yard ataması`, 'success');
     document.getElementById('baplieResult').innerHTML += `
         <div style="margin-top:0.5rem; font-size:0.85rem; color:#065F46;">
-            <strong>Sonuç:</strong> ${d.olusturulan_konteyner} konteyner + ${d.olusturulan_atama} atama
+            <strong data-i18n="auto.integrations.strong.sonuc">Sonuç:</strong> ${d.olusturulan_konteyner} konteyner + ${d.olusturulan_atama} atama
             ${d.notlar.length ? '<br><em>Notlar: ' + d.notlar.join(' | ') + '</em>' : ''}
         </div>`;
 }

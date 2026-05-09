@@ -52,7 +52,7 @@ code.aa-path { font-family:monospace; background:#F1F5F9; padding:0.15rem 0.4rem
     <div class="icon">🛡️</div>
     <div>
         <h1>Anonim Aktivite Denetimi</h1>
-        <p>Login olmamış / oturumu geçersiz kullanıcıların ziyaret ettiği sayfalar. Yeşil = public, kırmızı = güvenlik açığı şüphesi.</p>
+        <p data-i18n="auto.admin_anonim_aktivite.p.login_olmamis_oturumu_gecersiz_kullanici">Login olmamış / oturumu geçersiz kullanıcıların ziyaret ettiği sayfalar. Yeşil = public, kırmızı = güvenlik açığı şüphesi.</p>
     </div>
 </div>
 
@@ -77,10 +77,10 @@ code.aa-path { font-family:monospace; background:#F1F5F9; padding:0.15rem 0.4rem
     <h3 style="color:#92400E;">🧹 Temizlik Aksiyonu</h3>
     <p style="margin:0 0 0.85rem; font-size:0.88rem; color:#78350F;">
         Şüpheli görünen kayıtların büyük kısmı, sürüm <code>c74eb22</code> öncesi backend filtre yokken oluştu.
-        <strong>Auth middleware bu sayfaları zaten 302/401 ile koruyor</strong> — anonim kullanıcı bu sayfaları görmedi,
+        <strong data-i18n="auto.admin_anonim_aktivite.strong.auth_middleware_bu_sayfalari_zaten_302_4">Auth middleware bu sayfaları zaten 302/401 ile koruyor</strong> — anonim kullanıcı bu sayfaları görmedi,
         sadece <code>/api/usage/visit</code> POST'unda token expired/silinmiş user nedeniyle "anonim" loglandı.
     </p>
-    <p style="margin:0 0 0.85rem; font-size:0.88rem; color:#78350F;">
+    <p style="margin:0 0 0.85rem; font-size:0.88rem; color:#78350F;" data-i18n="auto.admin_anonim_aktivite.p.c74eb22_sonrasi_filtre_calisiyor_yeni_an">
         c74eb22 sonrası filtre çalışıyor — yeni anonim log auth-path için kabul edilmiyor.
         İstersen eski kayıtları silebilirsin (geri alınamaz):
     </p>
@@ -95,9 +95,9 @@ code.aa-path { font-family:monospace; background:#F1F5F9; padding:0.15rem 0.4rem
 <div class="aa-card">
     <h3 data-i18n="auto.admin_anonim_aktivite.h3.i_renk_kodlar">ℹ️ Renk Kodları</h3>
     <ul style="margin:0; padding-left:1.5rem; line-height:1.8; font-size:0.88rem;">
-        <li><span class="aa-pill public">PUBLIC</span> — Bu path login gerektirmez (landing, pricing, yardim, /sorgu vb). <strong>Sıkıntı yok.</strong></li>
+        <li><span class="aa-pill public">PUBLIC</span> — Bu path login gerektirmez (landing, pricing, yardim, /sorgu vb). <strong data-i18n="auto.admin_anonim_aktivite.strong.sikinti_yok">Sıkıntı yok.</strong></li>
         <li><span class="aa-pill unknown">İNCELE</span> — Public listesinde değil ama auth-bypass mantığında olabilir. Manuel incele.</li>
-        <li><span class="aa-pill danger">ŞÜPHELİ</span> — <strong>Auth gerektiren bir sayfa, anonim olarak loglandı.</strong> Bot/scanner veya gerçek bir güvenlik açığı. Acil müdahale.</li>
+        <li><span class="aa-pill danger">ŞÜPHELİ</span> — <strong data-i18n="auto.admin_anonim_aktivite.strong.auth_gerektiren_bir_sayfa_anonim_olarak">Auth gerektiren bir sayfa, anonim olarak loglandı.</strong> Bot/scanner veya gerçek bir güvenlik açığı. Acil müdahale.</li>
     </ul>
     <div style="margin-top:0.75rem; padding-top:0.75rem; border-top:1px solid var(--border); font-size:0.85rem; color:var(--slate);">
         💡 Şüpheli path varsa: rate limit (mevcut), User-Agent filtresi (önerilebilir), veya anonim erişim engelleme middleware'i ekleyebiliriz.
@@ -187,7 +187,7 @@ async function load() {
 
         document.getElementById('aaTableBody').innerHTML =
             '<table class="aa-table"><thead><tr>' +
-            '<th>Sınıf</th><th>Path</th><th>Modül</th><th style="text-align:right;">Sayaç</th><th>İlk</th><th>Son</th>' +
+            '<th data-i18n="auto.admin_anonim_aktivite.th.sinif">Sınıf</th><th>Path</th><th data-i18n="auto.admin_anonim_aktivite.th.modul">Modül</th><th style="text-align:right;" data-i18n="auto.admin_anonim_aktivite.th.sayac">Sayaç</th><th data-i18n="auto.admin_anonim_aktivite.th.i_lk">İlk</th><th>Son</th>' +
             '</tr></thead><tbody>' + rows + '</tbody></table>';
 
         // Şüpheli varsa hero'yu kırmızıya çevir

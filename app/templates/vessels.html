@@ -39,8 +39,8 @@
                 <th>MMSI</th>
                 <th>Konum</th>
                 <th class="text-right" data-i18n="auto.vessels.th.limana_uzaklk">Limana Uzaklık</th>
-                <th>Bölge</th>
-                <th class="text-right">Takipçi</th>
+                <th data-i18n="auto.vessels.th.bolge">Bölge</th>
+                <th class="text-right" data-i18n="auto.vessels.th.takipci">Takipçi</th>
                 <th></th>
             </tr>
         </thead>
@@ -73,7 +73,7 @@
     {% else %}
     <div class="empty-state">
         <h3 data-i18n="auto.vessels.h3.aktif_takipte_gemi_yok">Aktif takipte gemi yok</h3>
-        <p>Acente / müşteri portal'da bir gemi takibe alınca burada görünür. Manuel sicil eklemek için aşağıdaki butona basın.</p>
+        <p data-i18n="auto.vessels.p.acente_musteri_portal_da_bir_gemi_takibe">Acente / müşteri portal'da bir gemi takibe alınca burada görünür. Manuel sicil eklemek için aşağıdaki butona basın.</p>
         <button class="btn btn-primary" onclick="openNew()" data-i18n="auto.vessels.btn.yeni_gemi">+ Yeni Gemi</button>
     </div>
     {% endif %}
@@ -128,12 +128,12 @@
                 <div class="form-group">
                     <label class="form-label" data-i18n="auto.vessels.lbl.gemi_tipi">Gemi Tipi</label>
                     <select class="form-select" id="nvShipType">
-                        <option value="">— Seç —</option>
+                        <option value="" data-i18n="auto.vessels.option.sec">— Seç —</option>
                         <option value="70">70 - Konteyner</option>
                         <option value="80">80 - Tanker</option>
                         <option value="60">60 - Yolcu / RoRo</option>
                         <option value="71">71 - Bulk Carrier</option>
-                        <option value="90">90 - Diğer</option>
+                        <option value="90" data-i18n="auto.vessels.option.90_diger">90 - Diğer</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -152,8 +152,8 @@
                 </div>
             </div>
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" onclick="saveNew()" style="flex:1;">Kaydet</button>
-                <button class="btn btn-secondary" onclick="closeNew()">İptal</button>
+                <button class="btn btn-primary" onclick="saveNew()" style="flex:1;" data-i18n="auto.vessels.button.kaydet">Kaydet</button>
+                <button class="btn btn-secondary" onclick="closeNew()" data-i18n="auto.vessels.button.i_ptal">İptal</button>
             </div>
         </div>
     </div>

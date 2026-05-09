@@ -32,7 +32,7 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
 
 <div class="ai-hero">
     <h1>🤖 Quayt AI Asistan</h1>
-    <p>LLM Co-Pilot · AIS gemi takibi · Predictive ETA · OCR. Production'da gerçek API'lere bağlanır; geliştirmede mock yanıt verir.</p>
+    <p data-i18n="auto.ai_hub.p.llm_co_pilot_ais_gemi_takibi_predictive">LLM Co-Pilot · AIS gemi takibi · Predictive ETA · OCR. Production'da gerçek API'lere bağlanır; geliştirmede mock yanıt verir.</p>
 </div>
 
 <div id="alertBox"></div>
@@ -47,8 +47,8 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
     <!-- LLM Co-Pilot -->
     <div class="ai-card">
         <h3>💬 LLM Co-Pilot</h3>
-        <p style="font-size:0.85rem; color:var(--slate);">Doğal dilde sorgu — Claude API tool-calling.</p>
-        <a href="/ai/copilot" class="btn btn-sm btn-primary">Sohbeti Aç →</a>
+        <p style="font-size:0.85rem; color:var(--slate);" data-i18n="auto.ai_hub.p.dogal_dilde_sorgu_claude_api_tool_callin">Doğal dilde sorgu — Claude API tool-calling.</p>
+        <a href="/ai/copilot" class="btn btn-sm btn-primary" data-i18n="auto.ai_hub.a.sohbeti_ac">Sohbeti Aç →</a>
     </div>
 
     <!-- AIS -->
@@ -98,7 +98,7 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
         <h3 data-i18n="auto.ai_hub.h3.yard_doluluk_projeksiyonu">📈 Yard Doluluk Projeksiyonu</h3>
         <div style="display:flex; gap:0.4rem;">
             <input type="number" id="yardHours" value="24" min="1" max="168" style="width:90px; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
-            <button class="btn btn-sm btn-primary" onclick="getYardProj()">Sonraki saat</button>
+            <button class="btn btn-sm btn-primary" onclick="getYardProj()" data-i18n="auto.ai_hub.button.sonraki_saat">Sonraki saat</button>
         </div>
         <div id="yardResult" style="margin-top:0.5rem;"></div>
     </div>
@@ -106,11 +106,11 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
     <!-- OCR -->
     <div class="ai-card">
         <h3 data-i18n="auto.ai_hub.h3.ocr_konteyner_plaka_muhur">📷 OCR — Konteyner / Plaka / Mühür</h3>
-        <p style="font-size:0.85rem; color:var(--slate);">Görsel yükle → metin çıkar.</p>
+        <p style="font-size:0.85rem; color:var(--slate);" data-i18n="auto.ai_hub.p.gorsel_yukle_metin_cikar">Görsel yükle → metin çıkar.</p>
         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
             <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='container';">Konteyner</button>
             <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='plate';">Plaka</button>
-            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='seal';">Mühür</button>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='seal';" data-i18n="auto.ai_hub.button.muhur">Mühür</button>
             <input type="file" id="ocrFile" accept="image/*" style="display:none;" onchange="ocrUpload(this.files[0])">
         </div>
         <div id="ocrResult" style="margin-top:0.5rem;"></div>

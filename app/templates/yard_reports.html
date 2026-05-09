@@ -145,7 +145,7 @@ function renderReport(r) {
     // Tip bazinda kirilim
     if (Object.keys(r.tip_bazinda).length > 0) {
         html += '<div class="card mb-2"><div class="card-header"><h2 class="card-title" data-i18n="auto.yard_reports.h2.slot_turu_bazinda">Slot Türü Bazinda</h2></div>';
-        html += '<table style="width:100%;"><thead><tr><th>Tip</th><th class="text-right">Toplam</th><th class="text-right">Dolu</th><th class="text-right">Bos</th><th>Doluluk</th></tr></thead><tbody>';
+        html += '<table style="width:100%;"><thead><tr><th data-i18n="auto.yard_reports.th.tip">Tip</th><th class="text-right" data-i18n="auto.yard_reports.th.toplam">Toplam</th><th class="text-right" data-i18n="auto.yard_reports.th.dolu">Dolu</th><th class="text-right" data-i18n="auto.yard_reports.th.bos">Bos</th><th>Doluluk</th></tr></thead><tbody>';
         Object.entries(r.tip_bazinda).sort((a, b) => b[1].toplam - a[1].toplam).forEach(([tipi, v]) => {
             const cls = classFor(v.doluluk_pct);
             html += `<tr>
@@ -172,9 +172,9 @@ function renderReport(r) {
         html += '<div class="empty-state">Henuz tanimli blok yok. <a href="/yard">Yard sayfasindan</a> blok olusturun.</div>';
     } else {
         html += '<table style="width:100%;"><thead><tr>'
-            + '<th>Kod</th><th>Ad</th><th>Tip</th>'
+            + '<th>Kod</th><th>Ad</th><th data-i18n="auto.yard_reports.th.tip">Tip</th>'
             + '<th class="text-right">Kapasite</th><th class="text-right">Tanimli</th>'
-            + '<th class="text-right">Dolu</th><th>Doluluk</th>'
+            + '<th class="text-right" data-i18n="auto.yard_reports.th.dolu">Dolu</th><th>Doluluk</th>'
             + '</tr></thead><tbody>';
         r.bloklar.forEach(b => {
             const cls = classFor(b.doluluk_pct);

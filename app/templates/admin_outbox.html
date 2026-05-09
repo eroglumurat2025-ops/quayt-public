@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 data-i18n="auto.admin_outbox.h1.ds_sistem_mesajlar_outbox">📤 Dış Sistem Mesajları (Outbox)</h1>
-        <p>Faz 18 — EDI / ERP / VTS / Webhook gönderim kuyruğu</p>
+        <p data-i18n="auto.admin_outbox.p.faz_18_edi_erp_vts_webhook_gonderim_kuyr">Faz 18 — EDI / ERP / VTS / Webhook gönderim kuyruğu</p>
     </div>
     <div style="display:flex; gap:8px;">
         <button class="btn btn-secondary" onclick="loadStats()" data-i18n="auto.admin_outbox.btn.yenile">🔄 Yenile</button>
@@ -24,15 +24,15 @@
         <select id="filter-status" onchange="loadMessages()" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
             <option value="">Hepsi</option>
             <option value="pending">Bekliyor</option>
-            <option value="sending">Gönderiliyor</option>
-            <option value="sent">Gönderildi</option>
-            <option value="failed">Başarısız</option>
-            <option value="cancelled">İptal</option>
+            <option value="sending" data-i18n="auto.admin_outbox.option.gonderiliyor">Gönderiliyor</option>
+            <option value="sent" data-i18n="auto.admin_outbox.option.gonderildi">Gönderildi</option>
+            <option value="failed" data-i18n="auto.admin_outbox.option.basarisiz">Başarısız</option>
+            <option value="cancelled" data-i18n="auto.admin_outbox.option.i_ptal">İptal</option>
         </select>
         <label style="font-size:13px;">Hedef:</label>
         <select id="filter-target" onchange="loadMessages()" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
             <option value="">Hepsi</option>
-            <option value="gumruk_edi">Gümrük EDI</option>
+            <option value="gumruk_edi" data-i18n="auto.admin_outbox.option.gumruk_edi">Gümrük EDI</option>
             <option value="erp_logo">ERP Logo</option>
             <option value="erp_sap">ERP SAP</option>
             <option value="erp_mikro">ERP Mikro</option>
@@ -49,16 +49,16 @@
             <tr>
                 <th>ID</th>
                 <th>Hedef</th>
-                <th>Tip</th>
+                <th data-i18n="auto.admin_outbox.th.tip">Tip</th>
                 <th>Durum</th>
                 <th>Retry</th>
-                <th>Tarih</th>
-                <th>Hata</th>
+                <th data-i18n="auto.admin_outbox.th.tarih">Tarih</th>
+                <th data-i18n="auto.admin_outbox.th.hata">Hata</th>
                 <th>Aksiyon</th>
             </tr>
         </thead>
         <tbody id="msg-tbody">
-            <tr><td colspan="8" style="text-align:center; padding:32px; color:#6b7280;">Yükleniyor...</td></tr>
+            <tr><td colspan="8" style="text-align:center; padding:32px; color:#6b7280;" data-i18n="auto.admin_outbox.td.yukleniyor">Yükleniyor...</td></tr>
         </tbody>
     </table>
 </div>
@@ -109,7 +109,7 @@ async function loadMessages() {
         const rows = await r.json();
         const tbody = document.getElementById('msg-tbody');
         if (rows.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:#6b7280;">Mesaj bulunamadı</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:#6b7280;" data-i18n="auto.admin_outbox.td.mesaj_bulunamadi">Mesaj bulunamadı</td></tr>';
             return;
         }
         tbody.innerHTML = rows.map(m => `

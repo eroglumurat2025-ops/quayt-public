@@ -432,8 +432,8 @@ function renderResults(data) {
             html += '<div class="tr-services-empty">Bu konteyner için kesinleşmiş hizmet kaydı yok.</div>';
         } else {
             html += `<table class="tr-services-table"><thead><tr>
-                <th>Hizmet Kodu</th><th>Hizmet Adı</th>
-                <th class="text-right">Miktar</th><th class="text-right">Gün</th>
+                <th>Hizmet Kodu</th><th data-i18n="auto.track.th.hizmet_adi">Hizmet Adı</th>
+                <th class="text-right">Miktar</th><th class="text-right" data-i18n="auto.track.th.gun">Gün</th>
             </tr></thead><tbody>`;
             services.forEach(s => {
                 html += `<tr>

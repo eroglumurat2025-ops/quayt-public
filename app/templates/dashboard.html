@@ -90,7 +90,7 @@
         <a href="/wallboard" class="btn btn-secondary">⛶ Wallboard</a>
         <a href="/bi" class="btn btn-secondary">📊 BI</a>
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
-        <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
+        <a href="/calculations/new" class="btn btn-primary" data-i18n="auto.dashboard.a.yeni_hesap">+ Yeni Hesap</a>
     </div>
 </div>
 
@@ -131,7 +131,7 @@
         {% if recent_calcs %}
         <table>
             <thead>
-                <tr><th>Ref No</th><th>Müşteri</th><th>Gemi</th><th>Durum</th><th class="text-right">Tutar</th><th>Tarih</th></tr>
+                <tr><th>Ref No</th><th data-i18n="auto.dashboard.th.musteri">Müşteri</th><th>Gemi</th><th>Durum</th><th class="text-right">Tutar</th><th data-i18n="auto.dashboard.th.tarih">Tarih</th></tr>
             </thead>
             <tbody>
                 {% for calc in recent_calcs %}
@@ -154,7 +154,7 @@
         {% else %}
         <div class="empty-state">
             <h3 data-i18n="auto.dashboard.h3.henuz_hesap_yok">Henüz hesap yok</h3>
-            <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
+            <a href="/calculations/new" class="btn btn-primary" data-i18n="auto.dashboard.a.yeni_hesap">+ Yeni Hesap</a>
         </div>
         {% endif %}
     </div>
@@ -195,7 +195,7 @@
 <div class="dash-modal-bg" id="dashLayoutModal" onclick="if (event.target===this) DashLayout.closeModal()">
     <div class="dash-modal">
         <h2 data-i18n="auto.dashboard.h2.pano_gorunum_tercihleri">⚙️ Pano Görünüm Tercihleri</h2>
-        <p class="sub">Önce bir hazır şablon seç, sonra istediğin widget'ı kapatıp açabilirsin. Tercih sadece senin tarayıcına kayıt olur.</p>
+        <p class="sub" data-i18n="auto.dashboard.p.once_bir_hazir_sablon_sec_sonra_istedigi">Önce bir hazır şablon seç, sonra istediğin widget'ı kapatıp açabilirsin. Tercih sadece senin tarayıcına kayıt olur.</p>
 
         <div class="preset-grid">
             <div class="preset-card" data-preset="operasyon" onclick="DashLayout.applyPreset('operasyon')">
@@ -602,7 +602,7 @@ const DashLayout = (() => {
                 const color = zoneColor[v.zone] || '#64748B';
                 const emoji = zoneEmoji[v.zone] || '🚢';
                 const cta = v.can_open_arrival
-                    ? `<a href="/arrival" class="btn btn-sm btn-primary" style="font-size:0.78rem; padding:0.3rem 0.7rem;" title="Yanaşma talebi (GYT) aç">+ GYT Aç</a>`
+                    ? `<a href="/arrival" class="btn btn-sm btn-primary" style="font-size:0.78rem; padding:0.3rem 0.7rem;" title="Yanaşma talebi (GYT) aç" data-i18n="auto.dashboard.a.gyt_ac">+ GYT Aç</a>`
                     : '';
                 return `<div style="display:grid; grid-template-columns:32px 1fr auto auto; gap:0.65rem; align-items:center; padding:0.5rem 0; border-bottom:1px solid var(--border);">
                     <div style="font-size:1.4rem;">${emoji}</div>

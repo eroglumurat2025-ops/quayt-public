@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 data-i18n="auto.saas_admin.h1.plan_tenant_yonetimi">💼 Plan & Tenant Yönetimi</h1>
-        <p>Faz 21 — Plan tier, white-label, onboarding, dil ayarları</p>
+        <p data-i18n="auto.saas_admin.p.faz_21_plan_tier_white_label_onboarding">Faz 21 — Plan tier, white-label, onboarding, dil ayarları</p>
     </div>
 </div>
 
@@ -27,7 +27,7 @@
 <!-- White-label (sadece enterprise) -->
 <div class="card" style="padding:24px; margin-top:24px;" id="white-label-card">
     <h2 style="margin:0 0 8px;">🎨 White-Label (Enterprise)</h2>
-    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;" data-i18n="auto.saas_admin.p.logo_ana_renk_ozellestir_sadece_enterpri">
         Logo + ana renk özelleştir. Sadece enterprise plan'da aktif.
     </p>
     <div id="wl-form-area"></div>
@@ -36,7 +36,7 @@
 <!-- Yeni Tenant Onboarding -->
 <div class="card" style="padding:24px; margin-top:24px;">
     <h2 style="margin:0 0 8px;" data-i18n="auto.saas_admin.h2.yeni_tenant_ekle_onboarding_wizard">➕ Yeni Tenant Ekle (Onboarding Wizard)</h2>
-    <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
+    <p class="text-muted" style="font-size:13px; margin:0 0 16px;" data-i18n="auto.saas_admin.p.yeni_liman_firma_icin_tenant_admin_kulla">
         Yeni liman/firma için tenant + admin kullanıcı tek formda oluştur.
     </p>
     <button class="btn btn-primary" onclick="openOnboarding()" data-i18n="auto.saas_admin.btn.yeni_tenant_olustur">+ Yeni Tenant Oluştur</button>
@@ -58,9 +58,9 @@
             <div style="margin-bottom:12px;">
                 <label style="display:block; font-size:13px; margin-bottom:4px;">Plan</label>
                 <select id="ob-plan" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
-                    <option value="free">Free (30 gün trial)</option>
+                    <option value="free" data-i18n="auto.saas_admin.option.free_30_gun_trial">Free (30 gün trial)</option>
                     <option value="pro">Pro (4.900 TL/ay)</option>
-                    <option value="enterprise">Enterprise (özel teklif)</option>
+                    <option value="enterprise" data-i18n="auto.saas_admin.option.enterprise_ozel_teklif">Enterprise (özel teklif)</option>
                 </select>
             </div>
             <div style="margin-bottom:12px;">
@@ -68,7 +68,7 @@
                 <input type="email" id="ob-eposta" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
             </div>
             <hr style="margin:20px 0;">
-            <h4>İlk Admin Kullanıcı</h4>
+            <h4 data-i18n="auto.saas_admin.h4.i_lk_admin_kullanici">İlk Admin Kullanıcı</h4>
             <div style="margin-bottom:12px;">
                 <label style="display:block; font-size:13px; margin-bottom:4px;" data-i18n="auto.saas_admin.lbl.kullanc_ad">Kullanıcı Adı</label>
                 <input type="text" id="ob-user" required minlength="3" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
@@ -82,8 +82,8 @@
                 <input type="text" id="ob-adsoyad" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
             </div>
             <div style="display:flex; gap:8px; justify-content:flex-end;">
-                <button type="button" class="btn btn-secondary" onclick="closeOnboarding()">İptal</button>
-                <button type="submit" class="btn btn-primary">Oluştur</button>
+                <button type="button" class="btn btn-secondary" onclick="closeOnboarding()" data-i18n="auto.saas_admin.button.i_ptal">İptal</button>
+                <button type="submit" class="btn btn-primary" data-i18n="auto.saas_admin.button.olustur">Oluştur</button>
             </div>
         </form>
     </div>
@@ -160,7 +160,7 @@ function renderWhiteLabel(myData) {
             <label style="display:block; font-size:13px; margin-bottom:4px;">Ana Renk (#hex)</label>
             <input type="color" id="wl-color" value="${branding.primary_color || '#1e40af'}" style="width:120px; height:40px; padding:4px; border:1px solid #d1d5db; border-radius:4px;">
         </div>
-        <button class="btn btn-primary" onclick="saveWhiteLabel()">Kaydet</button>
+        <button class="btn btn-primary" onclick="saveWhiteLabel()" data-i18n="auto.saas_admin.button.kaydet">Kaydet</button>
     `;
 }
 
