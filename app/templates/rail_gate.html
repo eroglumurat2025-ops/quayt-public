@@ -90,31 +90,31 @@
 <div class="rg-grid">
     <!-- Sol: vagon giriş/çıkış formu -->
     <div class="rg-card">
-        <h3>📝 Vagon Hareketi Kaydet</h3>
+        <h3 data-i18n="auto.rail_gate.h3.vagon_hareketi_kaydet">📝 Vagon Hareketi Kaydet</h3>
         <div class="rg-toggle">
-            <button class="active" id="modeBtnIn" onclick="setMode('in')">⬇ Vagon Girişi</button>
-            <button id="modeBtnOut" onclick="setMode('out')">⬆ Vagon Çıkışı</button>
+            <button class="active" id="modeBtnIn" onclick="setMode('in')" data-i18n="auto.rail_gate.btn.vagon_girisi">⬇ Vagon Girişi</button>
+            <button id="modeBtnOut" onclick="setMode('out')" data-i18n="auto.rail_gate.btn.vagon_cks">⬆ Vagon Çıkışı</button>
         </div>
 
         <div class="rg-form-row">
-            <label>Konteyner *</label>
-            <input id="rgContNo" type="text" placeholder="örn: TCLU1234567" style="text-transform:uppercase; font-family:monospace;">
+            <label data-i18n="auto.rail_gate.lbl.konteyner">Konteyner *</label>
+            <input id="rgContNo" type="text" placeholder="örn: TCLU1234567" data-i18n-attr="placeholder:auto.rail_gate.ph.orn_tclu1234567" style="text-transform:uppercase; font-family:monospace;">
             <small style="color:var(--slate); font-size:0.72rem;">Konteyner numarası — sistem otomatik bulur.</small>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem;">
             <div class="rg-form-row">
                 <label>Vagon No *</label>
-                <input id="rgVagonNo" type="text" placeholder="örn: 12345" style="font-family:monospace;">
+                <input id="rgVagonNo" type="text" placeholder="örn: 12345" data-i18n-attr="placeholder:auto.rail_gate.ph.orn_12345" style="font-family:monospace;">
             </div>
             <div class="rg-form-row">
                 <label>Tren No</label>
-                <input id="rgTrenNo" type="text" placeholder="örn: TR-2026-145">
+                <input id="rgTrenNo" type="text" placeholder="örn: TR-2026-145" data-i18n-attr="placeholder:auto.rail_gate.ph.orn_tr_2026_145">
             </div>
         </div>
 
         <div class="rg-form-row">
-            <label>Kapı / Rampa *</label>
+            <label data-i18n="auto.rail_gate.lbl.kap_rampa">Kapı / Rampa *</label>
             <select id="rgKapi">
                 <option value="RAMP-1">RAMP-1 (Kuzey Rampa)</option>
                 <option value="RAMP-2">RAMP-2 (Güney Rampa)</option>
@@ -136,7 +136,7 @@
         <h3>📋 Son Vagon Hareketleri</h3>
         <div style="display:flex; gap:0.4rem; margin-bottom:0.7rem; font-size:0.85rem;">
             <input id="rgFilterTren" type="text" placeholder="Tren no ile filtrele..." style="flex:1; padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;" oninput="loadRecent()">
-            <button class="btn btn-secondary btn-sm" onclick="loadRecent()" style="padding:0.4rem 0.85rem;">🔄 Yenile</button>
+            <button class="btn btn-secondary btn-sm" onclick="loadRecent()" style="padding:0.4rem 0.85rem;" data-i18n="auto.rail_gate.btn.yenile">🔄 Yenile</button>
         </div>
         <div id="rgRecentBody">
             <div class="rg-empty">⏳ Yükleniyor...</div>

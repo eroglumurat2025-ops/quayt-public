@@ -15,7 +15,7 @@
 
     <!-- 1) ETA Prediction -->
     <div class="card" style="padding:20px;">
-        <h3 style="margin:0 0 8px;">🚢 Gemi ETA Tahmini</h3>
+        <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.gemi_eta_tahmini">🚢 Gemi ETA Tahmini</h3>
         <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
             AIS pozisyon + hız + hava bilgisi ile tahmini varış zamanı (haversine + 1.10x hava factor).
         </p>
@@ -30,29 +30,29 @@
 
     <!-- 2) Yard Slot Suggest -->
     <div class="card" style="padding:20px;">
-        <h3 style="margin:0 0 8px;">📦 Yard Slot Önerisi</h3>
+        <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.yard_slot_onerisi">📦 Yard Slot Önerisi</h3>
         <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
             Konteyner için optimal slot — POD komşuluğu, boy/tip, ağırlık skoru.
         </p>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; font-size:13px;">
-            <input type="text" id="ys-no" placeholder="Konteyner No" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
-            <input type="text" id="ys-pod" placeholder="POD (örn: HKHKG)" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <input type="text" id="ys-no" placeholder="Konteyner No" data-i18n-attr="placeholder:auto.ai_dashboard.ph.konteyner_no" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <input type="text" id="ys-pod" placeholder="POD (örn: HKHKG)" data-i18n-attr="placeholder:auto.ai_dashboard.ph.pod_orn_hkhkg" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
             <input type="text" id="ys-iso" placeholder="ISO Tip (22G1)" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
-            <input type="number" id="ys-kg" placeholder="Ağırlık (kg)" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
+            <input type="number" id="ys-kg" placeholder="Ağırlık (kg)" data-i18n-attr="placeholder:auto.ai_dashboard.ph.agrlk_kg" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
         </div>
-        <button class="btn btn-primary" style="margin-top:8px;" onclick="suggestYard()">Slot Öner</button>
+        <button class="btn btn-primary" style="margin-top:8px;" onclick="suggestYard()" data-i18n="auto.ai_dashboard.btn.slot_oner">Slot Öner</button>
         <div id="yard-result" style="margin-top:12px;"></div>
     </div>
 
     <!-- 3) Crane Suggest -->
     <div class="card" style="padding:20px;">
-        <h3 style="margin:0 0 8px;">🏗️ Vinç Önerisi</h3>
+        <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.vinc_onerisi">🏗️ Vinç Önerisi</h3>
         <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
             Sefere uygun vinç — son 24 saat operasyon yüküne göre dengeleme.
         </p>
         <div style="display:flex; gap:8px; font-size:13px;">
-            <input type="number" id="crane-call" placeholder="Sefer (vessel_call) ID" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; flex:1;">
-            <button class="btn btn-primary" onclick="suggestCrane()">Vinç Öner</button>
+            <input type="number" id="crane-call" placeholder="Sefer (vessel_call) ID" data-i18n-attr="placeholder:auto.ai_dashboard.ph.sefer_vessel_call_id" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; flex:1;">
+            <button class="btn btn-primary" onclick="suggestCrane()" data-i18n="auto.ai_dashboard.btn.vinc_oner">Vinç Öner</button>
         </div>
         <div id="crane-result" style="margin-top:12px;"></div>
     </div>
@@ -64,7 +64,7 @@
             Son 8 saat container_moves z-score analizi (ortalama hızdan sapma).
         </p>
         <div style="display:flex; gap:8px; font-size:13px;">
-            <input type="number" id="anomaly-call" placeholder="Sefer (vessel_call) ID" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; flex:1;">
+            <input type="number" id="anomaly-call" placeholder="Sefer (vessel_call) ID" data-i18n-attr="placeholder:auto.ai_dashboard.ph.sefer_vessel_call_id_1" style="padding:6px; border:1px solid #d1d5db; border-radius:4px; flex:1;">
             <button class="btn btn-primary" onclick="checkAnomaly()">Tespit Et</button>
         </div>
         <div id="anomaly-result" style="margin-top:12px;"></div>
@@ -73,12 +73,12 @@
 
 <!-- Inactive Customers (admin) -->
 <div class="card" style="padding:20px; margin-top:16px;">
-    <h3 style="margin:0 0 8px;">👋 Müşteri Aktif Olmama Tespiti (Churn)</h3>
+    <h3 style="margin:0 0 8px;" data-i18n="auto.ai_dashboard.h3.musteri_aktif_olmama_tespiti_churn">👋 Müşteri Aktif Olmama Tespiti (Churn)</h3>
     <p class="text-muted" style="font-size:13px; margin:0 0 12px;">
         Son N gündür hareket etmemiş müşteriler — pazarlama / iletişim için early warning.
     </p>
     <div style="display:flex; gap:8px; align-items:center; font-size:13px;">
-        <label>Eşik:</label>
+        <label data-i18n="auto.ai_dashboard.lbl.esik">Eşik:</label>
         <select id="churn-days" style="padding:6px; border:1px solid #d1d5db; border-radius:4px;">
             <option value="30">30 gün</option>
             <option value="60">60 gün</option>
@@ -113,8 +113,8 @@ async function predictETA() {
             <table class="data-table" style="font-size:13px;">
                 <tbody>
                     <tr><th>Mesafe</th><td>${fmt(d.distance_nm)} NM</td></tr>
-                    <tr><th>Mevcut Hız</th><td>${fmt(d.current_speed_kn)} knot</td></tr>
-                    <tr><th>Tahmini Süre</th><td>${fmt(d.estimated_hours)} saat</td></tr>
+                    <tr><th data-i18n="auto.ai_dashboard.th.mevcut_hz">Mevcut Hız</th><td>${fmt(d.current_speed_kn)} knot</td></tr>
+                    <tr><th data-i18n="auto.ai_dashboard.th.tahmini_sure">Tahmini Süre</th><td>${fmt(d.estimated_hours)} saat</td></tr>
                     <tr><th>ETA</th><td><strong>${d.eta ? new Date(d.eta).toLocaleString('tr-TR') : '-'}</strong></td></tr>
                     <tr><th>Güvenilirlik</th><td>${conf} ${d.confidence || '-'}</td></tr>
                 </tbody>
@@ -216,7 +216,7 @@ async function loadInactiveCustomers() {
         div.innerHTML = `
             <div style="margin-bottom:8px;">Toplam: <strong>${d.count}</strong> aktif olmayan müşteri</div>
             <table class="data-table" style="font-size:13px;">
-                <thead><tr><th>Müşteri</th><th>Tip</th><th>Son Aktivite</th><th>Kaç Gündür</th><th>Önem</th></tr></thead>
+                <thead><tr><th>Müşteri</th><th>Tip</th><th>Son Aktivite</th><th data-i18n="auto.ai_dashboard.th.kac_gundur">Kaç Gündür</th><th>Önem</th></tr></thead>
                 <tbody>
                     ${d.inactive_customers.slice(0, 20).map(c => `
                         <tr>

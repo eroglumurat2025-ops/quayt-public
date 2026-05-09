@@ -76,7 +76,7 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Yard Raporlari</h1>
+        <h1 class="page-title" data-i18n="auto.yard_reports.h1.yard_raporlari">Yard Raporlari</h1>
         <p class="page-subtitle">Saha doluluk ve blok bazinda durum ozeti</p>
     </div>
     <div class="flex gap-1">
@@ -144,7 +144,7 @@ function renderReport(r) {
 
     // Tip bazinda kirilim
     if (Object.keys(r.tip_bazinda).length > 0) {
-        html += '<div class="card mb-2"><div class="card-header"><h2 class="card-title">Slot Türü Bazinda</h2></div>';
+        html += '<div class="card mb-2"><div class="card-header"><h2 class="card-title" data-i18n="auto.yard_reports.h2.slot_turu_bazinda">Slot Türü Bazinda</h2></div>';
         html += '<table style="width:100%;"><thead><tr><th>Tip</th><th class="text-right">Toplam</th><th class="text-right">Dolu</th><th class="text-right">Bos</th><th>Doluluk</th></tr></thead><tbody>';
         Object.entries(r.tip_bazinda).sort((a, b) => b[1].toplam - a[1].toplam).forEach(([tipi, v]) => {
             const cls = classFor(v.doluluk_pct);

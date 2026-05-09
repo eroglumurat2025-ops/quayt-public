@@ -35,13 +35,13 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">📩 Hizmet Talepleri (Operasyon)</h1>
+        <h1 class="page-title" data-i18n="auto.talepler.h1.hizmet_talepleri_operasyon">📩 Hizmet Talepleri (Operasyon)</h1>
         <p class="page-subtitle">Acente ve müşterilerden gelen operasyon hizmet talepleri — iç boşaltma, dolum, muayene, ilaçlama, tamir vs.</p>
     </div>
     <div class="flex gap-1">
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
-        <button class="btn btn-secondary" onclick="openProgramModal()">📅 Ertesi Gün Programı</button>
-        <button class="btn btn-primary" onclick="openNew()">+ Yeni Talep</button>
+        <button class="btn btn-secondary" onclick="openProgramModal()" data-i18n="auto.talepler.btn.ertesi_gun_program">📅 Ertesi Gün Programı</button>
+        <button class="btn btn-primary" onclick="openNew()" data-i18n="auto.talepler.btn.yeni_talep">+ Yeni Talep</button>
     </div>
 </div>
 
@@ -93,11 +93,11 @@
     <table>
         <thead>
             <tr>
-                <th>Talep No</th>
+                <th data-i18n="auto.talepler.th.talep_no">Talep No</th>
                 <th>Kategori</th>
                 <th>Başlık</th>
                 <th>Müşteri</th>
-                <th>Konteyner / BL</th>
+                <th data-i18n="auto.talepler.th.konteyner_bl">Konteyner / BL</th>
                 <th>Plan</th>
                 <th>Öncelik</th>
                 <th>Durum</th>
@@ -115,11 +115,11 @@
 <div id="programModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
     <div style="background:white; border-radius:12px; max-width:920px; width:100%; max-height:92vh; overflow-y:auto;">
         <div style="padding:1.25rem 1.5rem; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
-            <h2 style="margin:0; font-size:1.2rem;">📅 Operasyon Hizmet Programı</h2>
+            <h2 style="margin:0; font-size:1.2rem;" data-i18n="auto.talepler.h2.operasyon_hizmet_program">📅 Operasyon Hizmet Programı</h2>
             <div style="display:flex; gap:0.5rem; align-items:center;">
                 <input id="programTarih" type="date" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
                 <button class="btn btn-sm btn-secondary" onclick="loadProgram()">Yenile</button>
-                <button class="btn btn-sm btn-secondary" onclick="window.print()">🖨 Yazdır</button>
+                <button class="btn btn-sm btn-secondary" onclick="window.print()" data-i18n="auto.talepler.btn.yazdr">🖨 Yazdır</button>
                 <button class="btn btn-sm btn-secondary" onclick="closeProgramModal()">Kapat</button>
             </div>
         </div>
@@ -131,7 +131,7 @@
 <div id="modal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center; padding:1rem;">
     <div class="card" style="max-width:620px; width:100%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title" id="mTitle">Yeni Talep</h2>
+            <h2 class="card-title" id="mTitle" data-i18n="auto.talepler.h2.yeni_talep">Yeni Talep</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button>
         </div>
         <div style="padding:1rem;" id="mBody"></div>
@@ -206,7 +206,7 @@ async function loadList() {
                 actions += `<button class="danger" onclick="event.stopPropagation(); cancelReq(${r.id})">✕</button>`;
             }
             if (r.odeme_durumu === 'beklemede' && cust && cust.tip === '3_sahis') {
-                actions += `<button class="success" onclick="event.stopPropagation(); odemeOnay(${r.id}, 'onaylandi')">$ Onayla</button>`;
+                actions += `<button class="success" onclick="event.stopPropagation(); odemeOnay(${r.id}, 'onaylandi')" data-i18n="auto.talepler.btn.onayla">$ Onayla</button>`;
             }
 
             return `<tr style="cursor:pointer;" onclick="openDetail(${r.id})">
@@ -264,14 +264,14 @@ function openNew() {
                 </select>
             </div>
         </div>
-        <div class="form-group"><label class="form-label">Başlık *</label><input class="form-input" id="fNbaslik"></div>
+        <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.baslk">Başlık *</label><input class="form-input" id="fNbaslik"></div>
         <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="fNaciklama" rows="3"></textarea></div>
         <div class="form-grid-2">
             <div class="form-group"><label class="form-label">BL No</label><input class="form-input" id="fNbl" placeholder="opsiyonel"></div>
-            <div class="form-group"><label class="form-label">Planlanan Tarih</label><input class="form-input" id="fNtarih" type="date"></div>
+            <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.planlanan_tarih">Planlanan Tarih</label><input class="form-input" id="fNtarih" type="date"></div>
         </div>
         <div class="form-grid-2">
-            <div class="form-group"><label class="form-label">İletişim Adı</label><input class="form-input" id="fNad"></div>
+            <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.iletisim_ad">İletişim Adı</label><input class="form-input" id="fNad"></div>
             <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" id="fNtel"></div>
         </div>
         <div class="flex gap-1 mt-2">
@@ -318,12 +318,12 @@ function openDetail(id) {
     if (r.durum === 'atandi') actions += `<button class="btn btn-sm" onclick="start(${r.id})">Başlat</button>`;
     if (['atandi', 'islemde'].includes(r.durum)) actions += `<button class="btn btn-sm btn-primary" onclick="resolve(${r.id})" style="background:#10B981;">Çöz</button>`;
     if (!['tamamlandi', 'iptal'].includes(r.durum)) {
-        actions += `<button class="btn btn-sm btn-secondary" onclick="openEdit(${r.id})">✎ Düzenle</button>`;
-        actions += `<button class="btn btn-sm" onclick="cancelReq(${r.id})" style="color:#DC2626; border-color:#FCA5A5;">✕ İptal</button>`;
+        actions += `<button class="btn btn-sm btn-secondary" onclick="openEdit(${r.id})" data-i18n="auto.talepler.btn.duzenle">✎ Düzenle</button>`;
+        actions += `<button class="btn btn-sm" onclick="cancelReq(${r.id})" style="color:#DC2626; border-color:#FCA5A5;" data-i18n="auto.talepler.btn.iptal">✕ İptal</button>`;
     }
     if (r.odeme_durumu === 'beklemede' && cust && cust.tip === '3_sahis') {
-        actions += `<button class="btn btn-sm" onclick="odemeOnay(${r.id}, 'onaylandi')" style="color:#10B981; border-color:#A7F3D0;">$ Ödeme Onayla</button>`;
-        actions += `<button class="btn btn-sm" onclick="odemeOnay(${r.id}, 'iptal')" style="color:#DC2626; border-color:#FCA5A5;">$ Ödeme İptal</button>`;
+        actions += `<button class="btn btn-sm" onclick="odemeOnay(${r.id}, 'onaylandi')" style="color:#10B981; border-color:#A7F3D0;" data-i18n="auto.talepler.btn.odeme_onayla">$ Ödeme Onayla</button>`;
+        actions += `<button class="btn btn-sm" onclick="odemeOnay(${r.id}, 'iptal')" style="color:#DC2626; border-color:#FCA5A5;" data-i18n="auto.talepler.btn.odeme_iptal">$ Ödeme İptal</button>`;
     }
 
     document.getElementById('mBody').innerHTML = `
@@ -357,7 +357,7 @@ function openEdit(id) {
     document.getElementById('mTitle').textContent = `Düzenle: ${r.talep_no}`;
     const tarih = r.planlanan_tarih ? r.planlanan_tarih.slice(0, 10) : '';
     document.getElementById('mBody').innerHTML = `
-        <div class="form-group"><label class="form-label">Başlık *</label><input class="form-input" id="eBaslik" value="${escapeHtml(r.baslik)}"></div>
+        <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.baslk_1">Başlık *</label><input class="form-input" id="eBaslik" value="${escapeHtml(r.baslik)}"></div>
         <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="eAciklama" rows="3">${escapeHtml(r.aciklama||'')}</textarea></div>
         <div class="form-grid-2">
             <div class="form-group"><label class="form-label">Öncelik</label>
@@ -368,7 +368,7 @@ function openEdit(id) {
                     <option value="acil" ${r.oncelik==='acil'?'selected':''}>Acil</option>
                 </select>
             </div>
-            <div class="form-group"><label class="form-label">Planlanan Tarih</label><input class="form-input" id="eTarih" type="date" value="${tarih}"></div>
+            <div class="form-group"><label class="form-label" data-i18n="auto.talepler.lbl.planlanan_tarih_1">Planlanan Tarih</label><input class="form-input" id="eTarih" type="date" value="${tarih}"></div>
         </div>
         <div class="form-grid-2">
             <div class="form-group"><label class="form-label">BL No</label><input class="form-input" id="eBl" value="${escapeHtml(r.bl_no||'')}"></div>
@@ -470,10 +470,10 @@ async function loadProgram() {
                     ${escapeHtml(g.kategori_label)} <span style="background:#00A0A4; color:white; padding:0.15rem 0.6rem; border-radius:10px; font-size:0.78rem; margin-left:0.5rem;">${g.adet}</span>
                 </h3>
                 <table style="width:100%; font-size:0.88rem;"><thead><tr style="background:var(--mist);">
-                    <th style="text-align:left; padding:0.4rem;">Talep No</th>
+                    <th style="text-align:left; padding:0.4rem;" data-i18n="auto.talepler.th.talep_no_1">Talep No</th>
                     <th style="text-align:left; padding:0.4rem;">Müşteri</th>
                     <th style="text-align:left; padding:0.4rem;">BL/Konteyner</th>
-                    <th style="text-align:left; padding:0.4rem;">Başlık + Detay</th>
+                    <th style="text-align:left; padding:0.4rem;" data-i18n="auto.talepler.th.baslk_detay">Başlık + Detay</th>
                     <th style="text-align:left; padding:0.4rem;">Öncelik</th>
                 </tr></thead><tbody>`;
             g.talepler.forEach(t => {

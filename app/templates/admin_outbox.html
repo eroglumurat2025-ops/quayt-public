@@ -5,12 +5,12 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1>📤 Dış Sistem Mesajları (Outbox)</h1>
+        <h1 data-i18n="auto.admin_outbox.h1.ds_sistem_mesajlar_outbox">📤 Dış Sistem Mesajları (Outbox)</h1>
         <p>Faz 18 — EDI / ERP / VTS / Webhook gönderim kuyruğu</p>
     </div>
     <div style="display:flex; gap:8px;">
-        <button class="btn btn-secondary" onclick="loadStats()">🔄 Yenile</button>
-        <button class="btn btn-primary" onclick="triggerDispatch()">⚡ Manuel Çalıştır</button>
+        <button class="btn btn-secondary" onclick="loadStats()" data-i18n="auto.admin_outbox.btn.yenile">🔄 Yenile</button>
+        <button class="btn btn-primary" onclick="triggerDispatch()" data-i18n="auto.admin_outbox.btn.manuel_calstr">⚡ Manuel Çalıştır</button>
     </div>
 </div>
 

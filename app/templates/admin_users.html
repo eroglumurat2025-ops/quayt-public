@@ -90,7 +90,7 @@
     </div>
     <div class="flex gap-1">
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
-        <button class="btn btn-primary" onclick="openCreateModal()">+ Yeni Kullanici</button>
+        <button class="btn btn-primary" onclick="openCreateModal()" data-i18n="auto.admin_users.btn.yeni_kullanici">+ Yeni Kullanici</button>
     </div>
 </div>
 
@@ -141,7 +141,7 @@
 <!-- ============================ MODAL ============================ -->
 <div id="userModal" class="au-modal-bg">
     <div class="au-modal">
-        <h2 id="modalTitle">Yeni Kullanici</h2>
+        <h2 id="modalTitle" data-i18n="auto.admin_users.h2.yeni_kullanici">Yeni Kullanici</h2>
 
         <div class="form-row">
             <div class="form-group">
@@ -167,7 +167,7 @@
 
         <div class="form-row">
             <div class="form-group">
-                <label>Rol *</label>
+                <label data-i18n="auto.admin_users.lbl.rol">Rol *</label>
                 <select id="f_rol" required onchange="onRolChange()">
                     <option value="operator">Operator (saha + ofis)</option>
                     <option value="admin">Admin (sistem yöneticisi)</option>
@@ -179,7 +179,7 @@
                 <small>Acente kullanıcısı için: <strong>Rol = Müşteri</strong> seçin, alttaki müşteri listesinden ilgili acenteyi seçin (müşteri tipi "Acente" olarak tanımlanmış olmalı).</small>
             </div>
             <div class="form-group">
-                <label>İlgili Müşteri</label>
+                <label data-i18n="auto.admin_users.lbl.ilgili_musteri">İlgili Müşteri</label>
                 <select id="f_customer_id" onchange="onCustomerChange()">
                     <option value="">— Yok —</option>
                 </select>
@@ -191,7 +191,7 @@
         <!-- Faz 15a — Puantor tipi -->
         <div class="form-row" style="grid-template-columns:1fr;">
             <div class="form-group">
-                <label>📲 Puantör Tipi (El Terminali için)</label>
+                <label data-i18n="auto.admin_users.lbl.puantor_tipi_el_terminali_icin">📲 Puantör Tipi (El Terminali için)</label>
                 <select id="f_puantor_tipi">
                     <option value="">— Puantör değil —</option>
                     <option value="gemi">🚢 Gemi puantörü (rıhtım iş emirleri)</option>
@@ -238,7 +238,7 @@
         <h2>Sifre Sifirla</h2>
         <p style="font-size:0.9rem; color:var(--slate);">Kullanici: <strong id="pwdUserName"></strong></p>
         <div class="form-group" style="margin-top:1rem;">
-            <label>Yeni Sifre *</label>
+            <label data-i18n="auto.admin_users.lbl.yeni_sifre">Yeni Sifre *</label>
             <input id="f_new_pwd" type="password" minlength="6">
         </div>
         <div id="pwdError" class="au-error"></div>

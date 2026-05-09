@@ -42,12 +42,12 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">⚓ Demir Alanları (Anchor Zones)</h1>
+        <h1 class="page-title" data-i18n="auto.admin_anchor_zones.h1.demir_alanlar_anchor_zones">⚓ Demir Alanları (Anchor Zones)</h1>
         <p class="page-subtitle">AIS tracker bu polygon'lara giren gemileri "demirde" olarak işaretler ve takip edenlere bildirim gönderir.</p>
     </div>
     <div class="flex gap-1">
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
-        <button class="btn btn-primary" onclick="openCreate()">+ Yeni Demir Alanı</button>
+        <button class="btn btn-primary" onclick="openCreate()" data-i18n="auto.admin_anchor_zones.btn.yeni_demir_alan">+ Yeni Demir Alanı</button>
     </div>
 </div>
 
@@ -75,7 +75,7 @@
 <!-- Modal -->
 <div id="zoneModal" class="az-modal-bg">
     <div class="az-modal">
-        <h2 id="modalTitle">Yeni Demir Alanı</h2>
+        <h2 id="modalTitle" data-i18n="auto.admin_anchor_zones.h2.yeni_demir_alan">Yeni Demir Alanı</h2>
 
         <div class="az-form-row">
             <div class="az-form-group">
@@ -95,7 +95,7 @@
         <div class="az-form-row">
             <div class="az-form-group">
                 <label>Ad *</label>
-                <input id="f_ad" type="text" placeholder="Mombasa Dış Demir Alanı">
+                <input id="f_ad" type="text" placeholder="Mombasa Dış Demir Alanı" data-i18n-attr="placeholder:auto.admin_anchor_zones.ph.mombasa_ds_demir_alan">
             </div>
             <div class="az-form-group">
                 <label>Liman Kodu (PORT_COORDS)</label>
@@ -107,7 +107,7 @@
 
         <div class="az-form-group" style="margin-bottom:0.85rem;">
             <label>Açıklama</label>
-            <input id="f_aciklama" type="text" placeholder="Kısa not...">
+            <input id="f_aciklama" type="text" placeholder="Kısa not..." data-i18n-attr="placeholder:auto.admin_anchor_zones.ph.ksa_not">
         </div>
 
         <div class="az-form-group" style="margin-bottom:0.85rem;">
@@ -185,8 +185,8 @@ function renderTable() {
         <td>${z.aktif ? '<span class="badge">AKTİF</span>' : '<span class="badge pasif">Pasif</span>'}</td>
         <td>
             <div class="row-actions">
-                <button onclick="openEdit(${z.id})">✎ Düzenle</button>
-                <button class="danger" onclick="deleteZone(${z.id})">✕ Sil</button>
+                <button onclick="openEdit(${z.id})" data-i18n="auto.admin_anchor_zones.btn.duzenle">✎ Düzenle</button>
+                <button class="danger" onclick="deleteZone(${z.id})" data-i18n="auto.admin_anchor_zones.btn.sil">✕ Sil</button>
             </div>
         </td>
     </tr>`).join('');

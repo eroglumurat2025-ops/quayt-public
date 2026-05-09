@@ -15,19 +15,19 @@
 </style>
 
 <div class="page-header">
-    <div><h1 class="page-title">📊 Raporlar — Toplam Özet</h1>
+    <div><h1 class="page-title" data-i18n="auto.raporlar.h1.raporlar_toplam_ozet">📊 Raporlar — Toplam Özet</h1>
     <p class="page-subtitle">Operasyonel sayılar (tahakkuk dahil değil — sadece hareket)</p></div>
 </div>
 
 <div class="filt">
-    <label>Başlangıç:</label>
+    <label data-i18n="auto.raporlar.lbl.baslangc">Başlangıç:</label>
     <input id="fBas" type="date">
-    <label>Bitiş:</label>
+    <label data-i18n="auto.raporlar.lbl.bitis">Bitiş:</label>
     <input id="fBit" type="date">
     <button class="btn btn-primary" onclick="yukle()">Filtrele</button>
     <button class="btn btn-secondary" onclick="bugun()">Bugün</button>
     <button class="btn btn-secondary" onclick="buAy()">Bu ay</button>
-    <button class="btn btn-secondary" onclick="buYil()">Bu yıl</button>
+    <button class="btn btn-secondary" onclick="buYil()" data-i18n="auto.raporlar.btn.bu_yl">Bu yıl</button>
     <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.25rem;">
         Tarih boş bırakılırsa tüm dönem. Acente/3.şahıs kullanıcılar sadece kendi kayıtlarını görür.
     </small>
@@ -64,7 +64,7 @@ function render(d){
 
     // Konteyner
     html += `<div class="r-card">
-        <h3>📦 Konteyner Stok</h3>
+        <h3 data-i18n="auto.raporlar.h3.konteyner_stok">📦 Konteyner Stok</h3>
         <div class="big-num">${d.konteyner.toplam}</div>
         <div class="r-line"><span>Dolu</span><b>${d.konteyner.dolu}</b></div>
         <div class="r-line"><span>Boş</span><b>${d.konteyner.bos}</b></div>
@@ -72,7 +72,7 @@ function render(d){
 
     // Kapı event
     html += `<div class="r-card">
-        <h3>🚪 Kapı Hareket</h3>
+        <h3 data-i18n="auto.raporlar.h3.kap_hareket">🚪 Kapı Hareket</h3>
         <div class="big-num">${d.kapi_event.toplam}</div>
         <div class="r-line"><span>Giriş (gate-in)</span><b>${d.kapi_event.gate_in}</b></div>
         <div class="r-line"><span>Çıkış (gate-out)</span><b>${d.kapi_event.gate_out}</b></div>
@@ -80,7 +80,7 @@ function render(d){
 
     // CFS
     html += `<div class="r-card">
-        <h3>📥 CFS Talepler</h3>
+        <h3 data-i18n="auto.raporlar.h3.cfs_talepler">📥 CFS Talepler</h3>
         <div class="big-num">${d.cfs.toplam}</div>
         <div class="r-line"><span>Aktif</span><b>${d.cfs.aktif}</b></div>
         <div class="r-line"><span>Kapalı</span><b>${d.cfs.kapali}</b></div>`;
@@ -91,7 +91,7 @@ function render(d){
 
     // Service Request
     html += `<div class="r-card">
-        <h3>📋 Talepler (kategori bazlı)</h3>
+        <h3 data-i18n="auto.raporlar.h3.talepler_kategori_bazl">📋 Talepler (kategori bazlı)</h3>
         <div class="big-num">${d.service_request.toplam}</div>`;
     const sr_kats = d.service_request.kategori_bazli || {};
     Object.entries(sr_kats).forEach(([k, v]) => {
@@ -102,7 +102,7 @@ function render(d){
     // Work Order
     if (!d.is_musteri) {
         html += `<div class="r-card">
-            <h3>🛠 İş Emirleri</h3>
+            <h3 data-i18n="auto.raporlar.h3.is_emirleri">🛠 İş Emirleri</h3>
             <div class="big-num">${d.work_order.toplam}</div>
         </div>`;
     }

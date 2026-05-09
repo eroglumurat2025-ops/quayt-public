@@ -57,9 +57,9 @@
     </table>
     {% else %}
     <div class="empty-state">
-        <h3>Henüz müşteri yok</h3>
+        <h3 data-i18n="auto.customers.h3.henuz_musteri_yok">Henüz müşteri yok</h3>
         <p>İlk müşterini eklemek için düğmeye tıkla.</p>
-        <button class="btn btn-primary" onclick="showAddCustomer()">+ Yeni Müşteri</button>
+        <button class="btn btn-primary" onclick="showAddCustomer()" data-i18n="auto.customers.btn.yeni_musteri">+ Yeni Müşteri</button>
     </div>
     {% endif %}
 </div>
@@ -67,13 +67,13 @@
 <!-- Yeni Müşteri Modal -->
 <div id="addCustomerModal" class="modal-overlay" style="display:none;">
     <div class="modal-content" style="max-width:600px;">
-        <h3 style="margin-bottom:1rem;">Yeni Müşteri Ekle</h3>
+        <h3 style="margin-bottom:1rem;" data-i18n="auto.customers.h3.yeni_musteri_ekle">Yeni Müşteri Ekle</h3>
         <div class="form-group">
             <label>Unvan *</label>
-            <input type="text" class="form-control" id="newUnvan" placeholder="Arkas Denizcilik A.Ş." autofocus>
+            <input type="text" class="form-control" id="newUnvan" placeholder="Arkas Denizcilik A.Ş." data-i18n-attr="placeholder:auto.customers.ph.arkas_denizcilik_a_s" autofocus>
         </div>
         <div class="form-group">
-            <label>Müşteri Tipi *</label>
+            <label data-i18n="auto.customers.lbl.musteri_tipi">Müşteri Tipi *</label>
             <select class="form-control" id="newTip">
                 <option value="1_sahis" selected>👤 1. Şahıs Müşteri (kendi adına ihracatçı/ithalatçı)</option>
                 <option value="acente">🏢 Acente (gemi acentesi — Maersk, MSC vs.)</option>

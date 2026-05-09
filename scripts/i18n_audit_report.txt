@@ -1,0 +1,914 @@
+============================================================
+QUAYT i18n AUDIT — ozet
+============================================================
+Toplam TR metin tespit: 740
+Benzersiz metin: 646
+Etkilenen dosya: 70
+
+Tipe gore dagilim:
+  label          172
+  button         167
+  h3             109
+  h2              86
+  placeholder     80
+  th              75
+  h1              29
+  title           22
+
+En cok TR icerikli dosyalar (top 15):
+    73  portal.html
+    43  vessel_call_detail.html
+    37  gate.html
+    34  el_terminali.html
+    32  puantor.html
+    30  cfs.html
+    30  yardim.html
+    27  calculation_detail.html
+    26  tartim.html
+    21  yard.html
+    20  talepler.html
+    15  admin_system_update.html
+    15  ai_dashboard.html
+    15  berth.html
+    15  saas_admin.html
+
+
+=== 2fa_setup_required.html (5 TR metin) ===
+  [h1         ] İki Faktörlü Kimlik Doğrulama Zorunlu
+  [h3         ] 📱 Authenticator uygulaması indir
+  [h3         ] 🔑 QR kodunu oluştur ve tara
+  [button     ] QR Kodu Oluştur
+  [button     ] Doğrula ve Aktif Et
+
+=== about.html (5 TR metin) ===
+  [h2         ] Tasarım İlkeleri
+  [h3         ] 🌐 Web öncelikli
+  [h3         ] 🔓 Açık standart
+  [h3         ] 🤖 AI yerleşik
+  [h3         ] 📈 Şeffaf fiyat
+
+=== acente_fatura.html (5 TR metin) ===
+  [h1         ] 🧾 Acente Faturalandırma
+  [button     ] 🔄 Yenile
+  [label      ] Sefer:
+  [th         ] Toplam USD
+  [th         ] Genel Toplam
+
+=== admin_anchor_zones.html (7 TR metin) ===
+  [h1         ] ⚓ Demir Alanları (Anchor Zones)
+  [h2         ] Yeni Demir Alanı
+  [button     ] + Yeni Demir Alanı
+  [button     ] ✎ Düzenle
+  [button     ] ✕ Sil
+  [placeholder] Mombasa Dış Demir Alanı
+  [placeholder] Kısa not...
+
+=== admin_anonim_aktivite.html (4 TR metin) ===
+  [h3         ] 📋 Anonim Ziyaret Edilen Path'ler (son 30 gün)
+  [h3         ] ℹ️ Renk Kodları
+  [button     ] Son 30 günü temizle
+  [button     ] Tüm anonim kayıtları sil
+
+=== admin_compliance.html (10 TR metin) ===
+  [h2         ] 👤 KVKK Kullanıcı İşlemleri
+  [h2         ] 🛡️ ISPS Code — Ziyaretçi Kaydı
+  [button     ] ⚠️ Süresi Dolan Kayıtları Sil
+  [button     ] 🛑 Anonimleştir
+  [button     ] 📝 Giriş Kaydı Oluştur
+  [label      ] Ziyaret Amacı *
+  [th         ] Silinecek (silmedi)
+  [th         ] Cutoff Tarihi
+  [placeholder] Kullanıcı ID
+  [placeholder] Bakım, kontrol, görüşme...
+
+=== admin_outbox.html (3 TR metin) ===
+  [h1         ] 📤 Dış Sistem Mesajları (Outbox)
+  [button     ] 🔄 Yenile
+  [button     ] ⚡ Manuel Çalıştır
+
+=== admin_system_update.html (15 TR metin) ===
+  [h1         ] 🔄 Sistem Güncellemesi
+  [h2         ] Sistem güncel
+  [h2         ] Güncelleme uygulanıyor...
+  [h2         ] Yeni sürüm hazır
+  [h2         ] Güncelleme başarısız
+  [h3         ] Manuel Bakım Modu
+  [button     ] ✓ Şimdi uygula
+  [button     ] Bakım modunu kapat
+  [button     ] Bakım modunu aç
+  [th         ] Mevcut sürüm
+  [th         ] Yeni sürüm
+  [th         ] Değişen dosya
+  [th         ] Veritabanı değişikliği
+  [th         ] Bağımlılık değişikliği
+  [th         ] Tahmini bakım süresi
+
+=== admin_users.html (7 TR metin) ===
+  [h2         ] Yeni Kullanici
+  [button     ] + Yeni Kullanici
+  [label      ] Rol *
+  [label      ] İlgili Müşteri
+  [label      ] 📲 Puantör Tipi (El Terminali için)
+  [label      ] Yeni Sifre *
+  [title      ] Sil (pasiflestir)
+
+=== ai_copilot.html (2 TR metin) ===
+  [button     ] ↻ Yeni Sohbet
+  [placeholder] Mesajını yaz... (Ctrl+Enter gönderir)
+
+=== ai_dashboard.html (15 TR metin) ===
+  [h3         ] 🚢 Gemi ETA Tahmini
+  [h3         ] 📦 Yard Slot Önerisi
+  [h3         ] 🏗️ Vinç Önerisi
+  [h3         ] 👋 Müşteri Aktif Olmama Tespiti (Churn)
+  [button     ] Slot Öner
+  [button     ] Vinç Öner
+  [label      ] Eşik:
+  [th         ] Mevcut Hız
+  [th         ] Tahmini Süre
+  [th         ] Kaç Gündür
+  [placeholder] Konteyner No
+  [placeholder] POD (örn: HKHKG)
+  [placeholder] Ağırlık (kg)
+  [placeholder] Sefer (vessel_call) ID
+  [placeholder] Sefer (vessel_call) ID
+
+=== ai_hub.html (4 TR metin) ===
+  [h3         ] 🛰 AIS Pozisyon
+  [h3         ] 📈 Yard Doluluk Projeksiyonu
+  [h3         ] 📷 OCR — Konteyner / Plaka / Mühür
+  [placeholder] IMO numarası
+
+=== arrival.html (10 TR metin) ===
+  [h1         ] GYT — Gemi/Tren Yanaşma Talepleri
+  [h2         ] Yeni GYT
+  [button     ] + Yeni GYT
+  [button     ] Talep Oluştur
+  [button     ] Operasyonu Başlat
+  [label      ] Gemi Adı *
+  [label      ] Varış Sefer
+  [label      ] Kalkış Sefer
+  [th         ] Talep No
+  [th         ] Talep Tarihi
+
+=== base.html (5 TR metin) ===
+  [placeholder] Modül ara...
+  [title      ] Yeni sistem guncellemesi var
+  [title      ] Çeviri yakında
+  [title      ] Çeviri yakında
+  [title      ] Yardim & Kilavuz
+
+=== berth.html (15 TR metin) ===
+  [h1         ] Berth / Rıhtım Planlama
+  [h2         ] Yeni Yanaşma Atama
+  [h2         ] Rıhtım Yönetimi
+  [h3         ] + Yeni Rıhtım
+  [h3         ] Rıhtım yok
+  [button     ] 📺 Farklı Ekran
+  [button     ] + Yeni Yanaşma
+  [button     ] 🔄 Yenile
+  [button     ] Rıhtım Yönetimi
+  [button     ] Rıhtım Ekle
+  [label      ] Rıhtım *
+  [label      ] Gemi Adı *
+  [label      ] Sefer No
+  [label      ] Yanaşma Başlangıç *
+  [label      ] Yanaşma Bitiş *
+
+=== bi.html (12 TR metin) ===
+  [h3         ] 📦 Yard Giriş/Çıkış Trendi
+  [h3         ] 🥇 Top 10 Müşteri (Ciro)
+  [h3         ] 📊 Hesap Durum Dağılımı
+  [h3         ] ⏱ Saat Bazlı Aktivite
+  [h3         ] ⚡ Vinç Verim Trendi (GMpH)
+  [h3         ] 🛠 Hizmet Karışımı
+  [h3         ] 📋 İş Emri Özeti
+  [h3         ] 🥇 Müşteri Gelir Payı (son 90 gün)
+  [button     ] 🖨 Yazdır
+  [button     ] ↻ Yenile
+  [label      ] Tarih aralığı:
+  [th         ] Toplam (USD)
+
+=== calculation_detail.html (27 TR metin) ===
+  [h2         ] Hesap Kalemleri
+  [h2         ] Service Ekle
+  [h2         ] Manifestodan Konteyner
+  [h2         ] Hesap Bilgilerini Duzenle
+  [h2         ] Manuel Hizmet Ekle
+  [h2         ] Multi-Service: BL veya Konteyner Bazli Hizmet Ekle
+  [h2         ] ★ Toplu Hizmet Ekle
+  [button     ] + Service Ekle
+  [button     ] + Multi-Service (BL/Konteyner)
+  [button     ] ★ Toplu Hizmet Ekle (YENİ)
+  [button     ] Manifestodan Ekle
+  [button     ] Hesapla ve Ekle
+  [button     ] 0 Ekle
+  [button     ] 📤 Acente'ye Gönder
+  [button     ] Hesapla ve Ekle
+  [button     ] Hesapla ve Ekle (0 hizmet)
+  [label      ] Gemi Adi
+  [label      ] Sefer No
+  [label      ] Gemi Gelis
+  [label      ] Gemi Gidis
+  [label      ] 3. Manifest
+  [label      ] Giris Tarihi
+  [label      ] Cikis Tarihi
+  [th         ] Konteyner No
+  [placeholder] Manifestodan otomatik doldurmak icin yazip TAB tusuna basin
+  [placeholder] orn: Acente komisyonu, Ozel sevkiyat ucreti
+  [title      ] Veznede barkod okutulabilir
+
+=== calculation_new.html (7 TR metin) ===
+  [h1         ] Yeni Hesap
+  [h3         ] Gemi Bilgileri
+  [button     ] Hesap Olustur
+  [label      ] Gemi Adi
+  [label      ] Sefer No
+  [label      ] Gemi Gelis
+  [label      ] Gemi Gidis
+
+=== calculations.html (1 TR metin) ===
+  [h3         ] Henüz hesap yok
+
+=== cari.html (2 TR metin) ===
+  [h1         ] 📊 Cari Hesaplar
+  [th         ] Onay Tarihi
+
+=== cfs.html (30 TR metin) ===
+  [h1         ] Talepler & Operasyon
+  [h2         ] Yeni CFS
+  [h2         ] CFS Detayı
+  [h3         ] Saha Puantörüne Ata
+  [h3         ] Konteyner Ekle
+  [h3         ] Posta Bekleme Başlat
+  [button     ] + Konteyner Ekle
+  [button     ] ⏸ Bekleme Başlat
+  [button     ] ▶ Başlat
+  [button     ] ✓ Tamamla
+  [button     ] ⚠ Hata
+  [button     ] 💾 Kaydet
+  [button     ] ⏸ Başlat
+  [label      ] Konteyner No
+  [label      ] Toplam Ağırlık (kg)
+  [label      ] Paket Sayısı
+  [label      ] Yük Açıklaması
+  [label      ] Saha Puantörü
+  [label      ] Konteyner No (opsiyonel)
+  [label      ] Açıklama / Detay *
+  [th         ] Talep No
+  [th         ] Atanan Puantör
+  [th         ] Mühür (Acente / Liman / Gümrük)
+  [th         ] Başla / Bitir
+  [th         ] Talep No
+  [th         ] Talep No
+  [th         ] Vardiya × Vinç
+  [th         ] Tarih Aralığı
+  [placeholder] Konteyner no
+  [placeholder] Sebep detayı (zorunlu)
+
+=== container_detail.html (2 TR metin) ===
+  [h2         ] Saha (Yard) Pozisyonu
+  [h2         ] Konteyner Bilgileri
+
+=== containers.html (3 TR metin) ===
+  [label      ] Arama (Konteyner / BL / Muhur)
+  [th         ] Konteyner No
+  [th         ] Gemi / Sefer
+
+=== customer_detail.html (6 TR metin) ===
+  [h2         ] Ozel Tarifeler (Aktif)
+  [h2         ] Yeni Ozel Tarife
+  [button     ] + Yeni Tarife Ekle
+  [label      ] Müşteri Tipi *
+  [th         ] Iptal Tarihi
+  [placeholder] Hızlı ara: kod, ad, kategori...
+
+=== customers.html (5 TR metin) ===
+  [h3         ] Henüz müşteri yok
+  [h3         ] Yeni Müşteri Ekle
+  [button     ] + Yeni Müşteri
+  [label      ] Müşteri Tipi *
+  [placeholder] Arkas Denizcilik A.Ş.
+
+=== dashboard.html (10 TR metin) ===
+  [h2         ] Son Hesaplar
+  [h2         ] Modül Kullanım (7 gün)
+  [h2         ] ⚙️ Pano Görünüm Tercihleri
+  [h3         ] Henüz hesap yok
+  [h3         ] KPI Kartları
+  [h3         ] Büyük Bloklar
+  [button     ] ⚙️ Görünüm
+  [button     ] ↺ Sıfırla
+  [title      ] Pano görünüm tercihleri
+  [title      ] Yanaşma talebi (GYT) aç
+
+=== demo_request.html (1 TR metin) ===
+  [h1         ] Demo İste
+
+=== el_terminali.html (34 TR metin) ===
+  [h3         ] 📥 Hızlı Tahliye
+  [h3         ] 📤 Hızlı Yükleme
+  [h3         ] İş Emrini Tamamla
+  [button     ] 📤 Yükleme
+  [button     ] 📥 Tahliye
+  [button     ] 🏢 Yard Yerleşim
+  [button     ] 🔄 Yenile
+  [button     ] + Sayım Kaydet
+  [button     ] ▶ Başla
+  [button     ] ✓ Onayla
+  [button     ] ▶ Başla
+  [button     ] + Sayım
+  [button     ] ✓ Onayla
+  [button     ] ▶ Başla
+  [button     ] ▶ Başlat
+  [button     ] Yükle →
+  [button     ] ✓ Hızlı Tahliye
+  [label      ] Sefer:
+  [label      ] 📷 Konteyner No Oku → Yükle
+  [label      ] Sefer:
+  [label      ] 📷 Konteyner No Oku
+  [label      ] 📷 Konteyner No Oku → Yard'a Yerleştir
+  [label      ] Saha notları
+  [label      ] Konteyner No
+  [label      ] Sayım (adet)
+  [label      ] Ağırlık (kg)
+  [label      ] 📷 Mühür No (oku)
+  [label      ] Konteyner No (oku — eşleşme kontrolü için)
+  [label      ] Hasar Var mı?
+  [label      ] ❄ Set Sıcaklık (°C)
+  [label      ] ❄ Gerçek Sıcaklık (°C)
+  [placeholder] Mühür barkodu / numarası
+  [placeholder] Boş = aynı (${escapeHtml(konteynerNo)})
+  [placeholder] Hasar açıklaması
+
+=== el_terminali_v2.html (8 TR metin) ===
+  [h3         ] 📲 Telefona Yükle (PWA)
+  [h3         ] ℹ Bu prototipin özeti
+  [button     ] 📷 Kamera Aç
+  [button     ] 📤 Test Kayıt Ekle
+  [button     ] 🔄 Şimdi Sync
+  [button     ] 📋 Kuyruk Göster
+  [button     ] 📲 Yükle
+  [th         ] PWA Manifest
+
+=== equipment.html (2 TR metin) ===
+  [h2         ] Yeni Ekipman
+  [label      ] Üretim Yılı
+
+=== forbidden.html (1 TR metin) ===
+  [h1         ] Erisim Yetkisi Yok
+
+=== gate.html (37 TR metin) ===
+  [h1         ] Gate / Kapı
+  [h2         ] Şu An Limanda
+  [h2         ] 📋 Konteyner Interchange Kaydı (EIR)
+  [button     ] ↘ Gate-In Kaydet
+  [button     ] ↗ Gate-Out Kaydet
+  [button     ] ✓ EIR Kaydı Yap
+  [label      ] Konteyner No (en az 4 karakter ile arayın)
+  [label      ] Tır Plaka *
+  [label      ] Sürücü Ad Soyad
+  [label      ] Sürücü Kimlik (TC)
+  [label      ] Nakliye Firması
+  [label      ] Kapı No
+  [label      ] Taşıma Modu
+  [label      ] Açıklama (ops.)
+  [label      ] Konteyner No (limandakiler arasından)
+  [label      ] Tır Plaka
+  [label      ] Sürücü Ad Soyad
+  [label      ] Nakliye Firması
+  [label      ] Kapı No
+  [label      ] Taşıma Modu
+  [label      ] Yard'daki slot otomatik tahliye edilsin
+  [label      ] Açıklama (ops.)
+  [label      ] Mühür Durumu
+  [label      ] Mühür No
+  [label      ] Genel Sınıf
+  [th         ] Yard Slot
+  [placeholder] Firma adı
+  [placeholder] Vagon numarası
+  [placeholder] Firma adı
+  [placeholder] Vagon numarası
+  [placeholder] Örn: ABC123456
+  [placeholder] ÖN bölge hasar açıklaması...
+  [placeholder] ARKA bölge hasar açıklaması...
+  [placeholder] SOL bölge hasar açıklaması...
+  [placeholder] SAĞ bölge hasar açıklaması...
+  [placeholder] ÜST bölge hasar açıklaması...
+  [placeholder] ALT bölge hasar açıklaması...
+
+=== guvenlik.html (4 TR metin) ===
+  [h2         ] 🔔 Bildirim Aboneliği
+  [h3         ] Kayıtlı Cihazlarım
+  [button     ] 🔔 Bu cihazda bildirim aç
+  [placeholder] Cihaz adı (örn: Murat-iPhone)
+
+=== hub.html (1 TR metin) ===
+  [h1         ] Quayt — Liman Yönetimi Merkezi
+
+=== integrations.html (10 TR metin) ===
+  [button     ] + Demo Verisi Yükle
+  [button     ] 🗑 Demo Verisini Sil
+  [button     ] Örnek Üret
+  [button     ] Yard'dan Export
+  [button     ] Dosya Yükle (Parse)
+  [button     ] Komut Gönder
+  [button     ] Bu içeriği Quayt'a İçe Aktar
+  [placeholder] Konteyner no (CCCU1234567)
+  [placeholder] Vinç kodu (RTG-3)
+  [title      ] Sadece DEMO- prefix kayıtları
+
+=== konteyner_sorgu.html (3 TR metin) ===
+  [h1         ] 🔍 Konteyner Sorgu
+  [button     ] Tümü (${oz.toplam})
+  [placeholder] Konteyner numarası — örn TCLU1234567
+
+=== landing.html (13 TR metin) ===
+  [h2         ] Operasyonun her köşesini kapsar
+  [h2         ] 25+ entegre modül
+  [h2         ] Eski TOS sistemleriyle kıyas
+  [h2         ] Şeffaf fiyatlandırma
+  [h2         ] Sıkça Sorulanlar
+  [h2         ] Limanın için canlı bir demo iste
+  [h3         ] Esnek Yard
+  [h3         ] Gate + Tartım
+  [h3         ] Gemi Yanaşma (Gantt)
+  [h3         ] Vezne + Tahakkuk
+  [h3         ] GYT, CFS, Sıvı
+  [h3         ] EDI + Gümrük
+  [placeholder] Konteyner no veya BL no
+
+=== liquid.html (11 TR metin) ===
+  [h1         ] Sıvı Yük Operasyonu
+  [h2         ] Yeni Tank
+  [h2         ] Yeni Sıvı Operasyon
+  [button     ] + Yeni Operasyon
+  [button     ] Operasyon Aç
+  [label      ] Akışkan *
+  [label      ] Yön *
+  [label      ] Gemi Adı *
+  [label      ] Akışkan Tipi *
+  [label      ] Plan Başla
+  [label      ] Plan Bitiş
+
+=== login.html (2 TR metin) ===
+  [label      ] Kullanıcı Adı
+  [label      ] Beni hatırla (30 gün)
+
+=== maintenance.html (1 TR metin) ===
+  [h1         ] Sistem Güncellemesi
+
+=== manifest_detail.html (6 TR metin) ===
+  [h2         ] Manifesto Bilgileri
+  [h2         ] Tum Konteynerler — {{ containers|length }} adet
+  [button     ] 🗑 Sil
+  [button     ] Konteynerleri Gor
+  [th         ] Konteyner No
+  [placeholder] Konteyner no ara...
+
+=== manifest_upload.html (2 TR metin) ===
+  [h1         ] Manifesto Yukle
+  [label      ] Manifesto Dosyasi *
+
+=== manifests.html (2 TR metin) ===
+  [th         ] Manifesto No
+  [th         ] Gelis Tarihi
+
+=== offline.html (1 TR metin) ===
+  [h1         ] Bağlantı Yok
+
+=== portal.html (73 TR metin) ===
+  [h1         ] Müşteri Portalı
+  [h2         ] 🛰 Gemi Takibe Al
+  [h2         ] Yeni Talep
+  [h3         ] 🛰 Takip Ettiğim Gemiler
+  [h3         ] 🔔 Bildirim Geçmişi
+  [h3         ] ✅ Onay Bekleyen Tahakkuklar
+  [button     ] 🚢 Gemilerim
+  [button     ] 🛰 Gemi Takip (AIS)
+  [button     ] 🔔 Bildirim Geçmişi
+  [button     ] 🔴 Canlı Operasyon
+  [button     ] 📩 Taleplerim
+  [button     ] 📦 Konteynerler
+  [button     ] 🔍 Konteyner Sorgu
+  [button     ] 📋 Hesaplar
+  [button     ] ↻ Yenile
+  [button     ] + Gemi Takip Ekle
+  [button     ] 🔄 Yenile
+  [button     ] + Yeni Talep
+  [button     ] 💰 Hizmet Hesabı Al
+  [button     ] Talep Gönder
+  [button     ] ✓ Onayla
+  [button     ] ✗ Reddet
+  [button     ] 💳 Online Öde
+  [button     ] Takibi Bırak
+  [button     ] ✕ Reddet
+  [button     ] ✓ Onayla
+  [label      ] Gemi Adı (opsiyonel — bilinmiyorsa boş bırakın)
+  [label      ] Talep Tipi *
+  [label      ] Sefer (Vessel Call) *
+  [label      ] Gemi Adı *
+  [label      ] Sefer No
+  [label      ] Tahmini Varış (ETA)
+  [label      ] Sefer (Vessel Call) *
+  [label      ] Tahliye Konteyner Adet
+  [label      ] Yükleme Konteyner Adet
+  [label      ] Başlangıç Tarihi *
+  [label      ] Bitiş Tarihi *
+  [label      ] Vinç sayısı:
+  [label      ] Vinç sayısı:
+  [label      ] Vinç sayısı:
+  [label      ] Yük Cinsi *
+  [label      ] Talep Edilen Ekipman *
+  [label      ] Talep Edilen Kişi Sayısı
+  [label      ] Sürücü Adı
+  [label      ] Kapalı Depo Seçimi *
+  [label      ] Açık Saha (Yard Blok) *
+  [label      ] Planlanan Operasyon Tarihi
+  [label      ] Öncelik *
+  [label      ] Başlık *
+  [label      ] Detay açıklama
+  [label      ] İletişim telefon (ops.)
+  [th         ] Toplam USD
+  [th         ] Konteyner No
+  [th         ] Yard Pozisyonu
+  [th         ] Talep No
+  [placeholder] Sefer no, beklenen yük tipi, vs.
+  [placeholder] Örn: R08883642
+  [placeholder] örn: MSC ARIES
+  [placeholder] örn: 245W
+  [placeholder] örn: ARKAS Denizcilik
+  [placeholder] örn: 350
+  [placeholder] örn: 280
+  [placeholder] örn: Demir çubuk
+  [placeholder] örn: Palet, Çuval
+  [placeholder] örn: 50
+  [placeholder] örn: 1500
+  [placeholder] örn: 4
+  [placeholder] Kısa özet
+  [placeholder] Konteyner numaraları, miktar, özel notlar (opsiyonel)
+  [placeholder] Konteyner No (örn TCLU1234567)
+  [title      ] Farklı müşteri seç
+  [title      ] Sayfa otomatik 60 saniyede bir yenilenir; manuel için ↻ Yenile butonuna basın.
+  [title      ] Şimdi yenile
+
+=== portal_admin_select.html (2 TR metin) ===
+  [h1         ] ⚙️ Admin — Müşteri Portal Görünümü
+  [placeholder] 🔍 Müşteri ara (ünvan, vergi no, tip)...
+
+=== pricing.html (2 TR metin) ===
+  [h2         ] Limanınız için doğru çözüm
+  [h2         ] Sık Sorulan Sorular
+
+=== puantor.html (32 TR metin) ===
+  [h1         ] 👥 Vardiya Yönetimi
+  [h2         ] Tespit Detayı
+  [h2         ] Yeni Puantör Tespiti
+  [button     ] + Yeni Tespit
+  [button     ] 🔍 Tespit Kayıtları
+  [label      ] Konteyner No
+  [label      ] Hasar Var mı?
+  [label      ] Mühür Durumu
+  [label      ] Müşteri/Acente Mühür
+  [label      ] Liman Mühür
+  [label      ] Gümrük Mühür
+  [label      ] Diğer Mühür
+  [label      ] Sayım (kap adet)
+  [label      ] Net Ağırlık (kg)
+  [label      ] İlgili CFS Talep ID
+  [label      ] CFS Altındaki Konteyner (varsa)
+  [label      ] Hasar Var mı?
+  [label      ] Set Sıcaklık (°C)
+  [label      ] Gerçek Sıcaklık (°C)
+  [label      ] Brüt Ağırlık (kg)
+  [label      ] VGM Onaylı?
+  [label      ] Gemi/Sefer (vessel call ID)
+  [label      ] IMO Sınıfı
+  [label      ] Brüt Ağırlık (kg)
+  [label      ] Mühür Durumu
+  [label      ] Foto URL'leri (her satır 1)
+  [label      ] Belge URL'leri (her satır 1)
+  [th         ] Aktif Sefer
+  [th         ] Aktif Atama
+  [th         ] Başlık / Talep
+  [th         ] Atanan Puantör
+  [placeholder] Konteyner no
+
+=== public_request.html (12 TR metin) ===
+  [h2         ] ✓ Talebiniz Alındı
+  [h3         ] 🏢 Müşteri Bilgileri
+  [h3         ] 🔧 Talep Detayı
+  [button     ] 📤 Talebi Gönder
+  [label      ] Konteyner No
+  [label      ] Planlanan Tarih
+  [label      ] Detay Açıklama
+  [placeholder] Şirket ünvanı
+  [placeholder] Örn: TCLU1234567
+  [placeholder] Örn: R08883642
+  [placeholder] Talebinizin kısa özeti
+  [placeholder] Detaylar, özel istekler, vs.
+
+=== rail_gate.html (10 TR metin) ===
+  [h1         ] Demir Yolu Giriş/Çıkış
+  [h3         ] 📝 Vagon Hareketi Kaydet
+  [button     ] ⬇ Vagon Girişi
+  [button     ] ⬆ Vagon Çıkışı
+  [button     ] 🔄 Yenile
+  [label      ] Konteyner *
+  [label      ] Kapı / Rampa *
+  [placeholder] örn: TCLU1234567
+  [placeholder] örn: 12345
+  [placeholder] örn: TR-2026-145
+
+=== raporlar.html (9 TR metin) ===
+  [h1         ] 📊 Raporlar — Toplam Özet
+  [h3         ] 📦 Konteyner Stok
+  [h3         ] 🚪 Kapı Hareket
+  [h3         ] 📥 CFS Talepler
+  [h3         ] 📋 Talepler (kategori bazlı)
+  [h3         ] 🛠 İş Emirleri
+  [button     ] Bu yıl
+  [label      ] Başlangıç:
+  [label      ] Bitiş:
+
+=== saas_admin.html (15 TR metin) ===
+  [h1         ] 💼 Plan & Tenant Yönetimi
+  [h2         ] 💵 Plan Karşılaştırma
+  [h2         ] ➕ Yeni Tenant Ekle (Onboarding Wizard)
+  [h3         ] Yeni Tenant Oluştur
+  [button     ] + Yeni Tenant Oluştur
+  [label      ] Tenant Adı (görünür)
+  [label      ] İletişim E-posta
+  [label      ] Kullanıcı Adı
+  [label      ] Parola (en az 8 karakter)
+  [th         ] Maks Kullanıcı
+  [th         ] Maks Kayıt
+  [th         ] AI Önerileri
+  [th         ] Gelişmiş Raporlar
+  [th         ] API Erişim
+  [placeholder] Örnek Limanı A.Ş.
+
+=== saha_discharge.html (3 TR metin) ===
+  [h2         ] 2. Slot Sec
+  [h2         ] 3. Konteyner Onayi
+  [button     ] ← Slot listesine don
+
+=== saha_load.html (4 TR metin) ===
+  [h2         ] 1. Konteyner No
+  [h2         ] ÖNERILEN SLOT
+  [button     ] 🔍 Slot Onerisi Al
+  [button     ] ← Yeni konteyner
+
+=== sector_reports.html (11 TR metin) ===
+  [h3         ] Gümrük — Konteyner Hareket
+  [h3         ] Gümrük — Yük / BL Dökümü
+  [h3         ] Sektör — Aylık İstatistik
+  [h3         ] Acente — Operasyon Özeti
+  [h3         ] Aylık İstatistik
+  [button     ] 📊 Hesapla
+  [th         ] Sefer Sayısı
+  [th         ] Konteyner Hareket Sayısı
+  [th         ] Gate-In Sayısı
+  [th         ] Gate-Out Sayısı
+  [th         ] Toplam Tahakkuk (USD)
+
+=== service_detail.html (3 TR metin) ===
+  [h3         ] Yeni Tarife Ekle
+  [button     ] + Yeni Tarife Ekle
+  [button     ] Tarife Ekle
+
+=== services.html (5 TR metin) ===
+  [h2         ] Yeni Hizmet Ekle
+  [button     ] + Yeni Hizmet
+  [label      ] Muhasebe Hesap Kodu (ops.)
+  [label      ] Konteyner Filtreleri (ops.)
+  [placeholder] orn: Konteyner Reefer Plug, Ozel temizlik
+
+=== talepler.html (20 TR metin) ===
+  [h1         ] 📩 Hizmet Talepleri (Operasyon)
+  [h2         ] 📅 Operasyon Hizmet Programı
+  [h2         ] Yeni Talep
+  [button     ] 📅 Ertesi Gün Programı
+  [button     ] + Yeni Talep
+  [button     ] 🖨 Yazdır
+  [button     ] $ Onayla
+  [button     ] ✎ Düzenle
+  [button     ] ✕ İptal
+  [button     ] $ Ödeme Onayla
+  [button     ] $ Ödeme İptal
+  [label      ] Başlık *
+  [label      ] Planlanan Tarih
+  [label      ] İletişim Adı
+  [label      ] Başlık *
+  [label      ] Planlanan Tarih
+  [th         ] Talep No
+  [th         ] Konteyner / BL
+  [th         ] Talep No
+  [th         ] Başlık + Detay
+
+=== tariff.html (15 TR metin) ===
+  [h1         ] Tarife Yönetimi
+  [h2         ] Tarife Düzenle
+  [h2         ] Yeni Tarife Yılı
+  [h3         ] Değişiklik Geçmişi
+  [button     ] + Yeni Yıl
+  [button     ] Yıl Ekle
+  [button     ] + Yeni Kalem
+  [button     ] ✏ Düzenle
+  [button     ] 💾 Kaydet
+  [button     ] 📜 Geçmiş
+  [label      ] Kaynak Yıl (opsiyonel)
+  [label      ] Değişiklik Sebebi (opsiyonel)
+  [th         ] Ad / Açıklama
+  [th         ] Son Güncelleme
+  [placeholder] Fiyat artışı, tashih, vs.
+
+=== tartim.html (26 TR metin) ===
+  [h2         ] Yeni VGM Tartım Kaydı
+  [h2         ] Kantar Firmaları
+  [h3         ] 📦 Konteyner Bilgisi
+  [h3         ] ⭐ Doğrulanmış Brüt Ağırlık
+  [h3         ] 🚚 Yükleme
+  [h3         ] 👤 Operatör (Kantar Görevlisi)
+  [h3         ] 🚛 Araç
+  [h3         ] + Yeni / Düzenle
+  [button     ] ⚖ Kantar Firmaları
+  [button     ] + Yeni Tartım
+  [button     ] Tartımı Kaydet
+  [label      ] Yükleneceği Yurtiçi Terminal
+  [label      ] Yükleten Vergi No
+  [label      ] Yükleten Ünvan
+  [label      ] Boş Ağırlık (KG)
+  [th         ] Tartım Tarihi
+  [th         ] Brüt Ağırlık
+  [th         ] Operatör No
+  [placeholder] Konteyner No
+  [placeholder] Araç Plaka
+  [placeholder] TCE EGE KONTEYNER TERMİNAL İŞLETMELERİ A.Ş.
+  [placeholder] RAMAZAN AĞAR
+  [placeholder] Örn: 1625
+  [placeholder] ARMA KANTAR NAKLİYAT VE DIŞ TİCARET A.Ş.
+  [title      ] PDF Aç
+  [title      ] İptal et
+
+=== track.html (2 TR metin) ===
+  [th         ] Hizmet Adı
+  [placeholder] Örn: TCLU1234567
+
+=== vessel_call_detail.html (43 TR metin) ===
+  [h3         ] 📥 Önceki Seferden Stowage Yükle
+  [h3         ] 📋 Tahliye Sirasi
+  [h3         ] 📤 Tahliye Onayla
+  [h3         ] 📥 Yukleme Onayla
+  [h3         ] 📋 Yeni Move Kaydi
+  [h3         ] Yeni Vinc Atamasi
+  [h3         ] Yeni Vardiya Postasi
+  [h3         ] 🛠 Yardimci Hizmetler
+  [h3         ] Yeni Hizmet
+  [h3         ] 📋 İş Emirleri
+  [h3         ] Yeni Tahakkuk Olustur
+  [h3         ] Manuel Kalem Ekle
+  [h3         ] 🧾 Acente Toplu Faturalama
+  [h3         ] Manuel Olay Ekle
+  [button     ] 📋 Plan İşlemleri ▾
+  [button     ] 🎯 Sıfırla
+  [button     ] + Yeni Vinc Atamasi
+  [button     ] Move Kaydet
+  [button     ] + Yeni Vardiya
+  [button     ] + Yeni Hizmet
+  [button     ] 🔄 Yenile
+  [button     ] 🔄 Oneriyi Yenile
+  [button     ] + Yeni Tahakkuk
+  [button     ] 🔄 Yenile
+  [button     ] Kaydet (NOR Tender)
+  [button     ] Olay Ekle
+  [button     ] 🗑 Sil
+  [button     ] 📥 Yükle
+  [button     ] ✗ Red
+  [label      ] Konteyner No
+  [label      ] Vardiya (ops)
+  [th         ] Sefer #
+  [th         ] Slot A
+  [th         ] Slot B
+  [th         ] Ara Toplam
+  [th         ] Ara Toplam
+  [placeholder] Konteyner no (TCLU1234567)
+  [placeholder] Slot kodu (0050286)
+  [title      ] Saha operatoru tahliye ekrani (mobil)
+  [title      ] Saha operatoru yukleme ekrani (mobil)
+  [title      ] Geminin gecmis seferlerinden plan yukle
+  [title      ] 3D gemi görünümü (yük dağılımı kuş bakışı)
+  [title      ] ${escapeHtml(s.slot_kodu)} (boş)
+
+=== vessel_calls.html (3 TR metin) ===
+  [h2         ] Yeni Sefer
+  [label      ] Sefer No
+  [th         ] Sefer No
+
+=== vessels.html (11 TR metin) ===
+  [h2         ] Takip Eden Müşteriler
+  [h2         ] Yeni Gemi
+  [h3         ] Aktif takipte gemi yok
+  [button     ] {{ v.subscriber_count }} müşteri
+  [button     ] AIS Sorgu
+  [button     ] + Yeni Gemi
+  [label      ] Çağrı İşareti
+  [label      ] Gemi Tipi
+  [label      ] Genişlik (m)
+  [th         ] Gemi Adı
+  [th         ] Limana Uzaklık
+
+=== vezne.html (8 TR metin) ===
+  [h2         ] Hesap Sorgulama
+  [button     ] 🔄 Bekleyen Talepler
+  [button     ] ✓ Ödeme Onayla
+  [button     ] ⊘ İptal
+  [label      ] Vade Tarihi
+  [label      ] Veznedar (bos = tum)
+  [th         ] Talep No
+  [placeholder] Hesap no veya barkod (orn: ADM-2026-0002)
+
+=== warehouses.html (12 TR metin) ===
+  [h2         ] Depo Detayı
+  [h3         ] 📦 Lot Listesi (FIFO sırası)
+  [h3         ] Yeni Kapalı Depo
+  [button     ] 📥 Yeni Yük Girişi (Lot)
+  [button     ] 📤 Çıkış (FIFO)
+  [button     ] 📊 Ardiye Raporu
+  [label      ] Yükseklik (m)
+  [th         ] Mevcut Yük
+  [th         ] Müşteri / BL
+  [placeholder] Kapalı Depo No 1
+  [placeholder] örn: 500
+  [placeholder] Rıhtım 2 arkası
+
+=== work_orders.html (10 TR metin) ===
+  [h2         ] 📋 İş Emirleri
+  [h3         ] İş Emri
+  [h3         ] Yeni İş Emri
+  [label      ] Başlık *
+  [label      ] Planlanan başlangıç
+  [label      ] Tedarikçi (firma)
+  [label      ] Tahmini süre (dk)
+  [label      ] Planlanan başlangıç
+  [th         ] Talep No
+  [th         ] Atanan Puantör
+
+=== yard.html (21 TR metin) ===
+  [h1         ] Yard Yönetimi
+  [h2         ] Yeni Blok Tanimla
+  [h2         ] Konteyner Yerlestir
+  [h2         ] Slot Ekle
+  [h2         ] Slot Tahliyesi
+  [button     ] ⛶ Büyüt
+  [button     ] ✏ Düzen Modu
+  [button     ] + Yeni Blok
+  [button     ] ⤢ Küçült
+  [button     ] Tahliye Et
+  [label      ] Tüm grid'i otomatik doldur
+  [label      ] Konteyner No (en az 4 karakter ile arayin)
+  [label      ] Slot Türü
+  [label      ] Genişlik (TEU)
+  [label      ] Aktif (kapali yapilirsa atama yapilamaz)
+  [label      ] Açıklama (ops.)
+  [label      ] Tahliye Notu (ops.)
+  [placeholder] orn: Vinç ayağı, geçit yolu kenarı
+  [title      ] Bu sırayı kompakt yeniden numarala
+  [title      ] Tıkla: detaylı ekle | + butonu: tek tıkla ekle
+  [title      ] Slotu sil
+
+=== yard_reports.html (2 TR metin) ===
+  [h1         ] Yard Raporlari
+  [h2         ] Slot Türü Bazinda
+
+=== yardim.html (30 TR metin) ===
+  [h2         ] 🚀 Başlangıç
+  [h2         ] 📦 CFS Talepleri
+  [h2         ] 🚪 Kapı (Gate)
+  [h2         ] ⚖️ Tartım
+  [h2         ] 🌐 Yard / Saha
+  [h2         ] 🏭 Kapalı Depolar
+  [h2         ] 👥 Vardiya Yönetimi
+  [h2         ] 🚢 Sefer Yönetimi (Vessel Call)
+  [h2         ] 📋 Manifestolar
+  [h2         ] ⚓ GYT (Yanaşma Talebi)
+  [h2         ] 💳 Vezne
+  [h2         ] 🔄 Sistem Güncelleme
+  [h2         ] ❓ Sık Sorulan Sorular
+  [h3         ] Saha Operasyon
+  [h3         ] Rıhtım Operasyon
+  [h3         ] Hızlı turlar
+  [h3         ] Talep türleri
+  [h3         ] Yeni talep oluşturma
+  [h3         ] Talep listesi (CFS sayfası)
+  [h3         ] Yeni depo
+  [h3         ] FIFO çıkış
+  [h3         ] El Terminali v2 (Faz 23 hazırlığı)
+  [h3         ] Yaşam döngüsü
+  [h3         ] Şifremi unuttum, ne yapmalıyım?
+  [h3         ] Bir konteyner yanlış slota düşmüş, nasıl düzeltilir?
+  [h3         ] Yeni güncelleme yapınca site duruyor, neden?
+  [h3         ] El terminali sinyal yoksa çalışıyor mu?
+  [h3         ] Kantar yazılımım Quayt'a nasıl bağlanır?
+  [h3         ] Çoklu liman aynı sistemde olabilir mi?
+  [h3         ] Hangi tarayıcıyı önerirsiniz?

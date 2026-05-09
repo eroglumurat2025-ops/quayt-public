@@ -33,10 +33,10 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">GYT — Gemi/Tren Yanaşma Talepleri</h1>
+        <h1 class="page-title" data-i18n="auto.arrival.h1.gyt_gemi_tren_yanasma_talepleri">GYT — Gemi/Tren Yanaşma Talepleri</h1>
         <p class="page-subtitle">Acente yanaşma talepleri, onay → berth ataması</p>
     </div>
-    <button class="btn btn-primary" onclick="openNewModal()" style="background:#7C3AED;">+ Yeni GYT</button>
+    <button class="btn btn-primary" onclick="openNewModal()" style="background:#7C3AED;" data-i18n="auto.arrival.btn.yeni_gyt">+ Yeni GYT</button>
 </div>
 
 <div id="alertBox" class="alert"></div>
@@ -75,7 +75,7 @@
 <div id="gytModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:680px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title" id="modalTitle">Yeni GYT</h2>
+            <h2 class="card-title" id="modalTitle" data-i18n="auto.arrival.h2.yeni_gyt">Yeni GYT</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button>
         </div>
         <div style="padding:1rem;" id="modalBody"></div>
@@ -103,9 +103,9 @@ async function loadList() {
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th>Talep No</th><th>Gemi</th><th>Servis</th>'
+            + '<th data-i18n="auto.arrival.th.talep_no">Talep No</th><th>Gemi</th><th>Servis</th>'
             + '<th>Acente</th><th>ETA</th>'
-            + '<th>Durum</th><th>Berth</th><th>Talep Tarihi</th>'
+            + '<th>Durum</th><th>Berth</th><th data-i18n="auto.arrival.th.talep_tarihi">Talep Tarihi</th>'
             + '</tr></thead><tbody>';
         list.forEach(r => {
             const eta = r.eta ? new Date(r.eta).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '-';
@@ -143,12 +143,12 @@ function openNewModal() {
                     <option value="proje">Proje</option>
                 </select>
             </div>
-            <div class="form-group"><label class="form-label">Gemi Adı *</label><input class="form-input" id="fGemi"></div>
+            <div class="form-group"><label class="form-label" data-i18n="auto.arrival.lbl.gemi_ad">Gemi Adı *</label><input class="form-input" id="fGemi"></div>
         </div>
         <div class="form-grid-3">
             <div class="form-group"><label class="form-label">IMO</label><input type="number" class="form-input" id="fImo"></div>
-            <div class="form-group"><label class="form-label">Varış Sefer</label><input class="form-input" id="fVaris"></div>
-            <div class="form-group"><label class="form-label">Kalkış Sefer</label><input class="form-input" id="fKalkis"></div>
+            <div class="form-group"><label class="form-label" data-i18n="auto.arrival.lbl.vars_sefer">Varış Sefer</label><input class="form-input" id="fVaris"></div>
+            <div class="form-group"><label class="form-label" data-i18n="auto.arrival.lbl.kalks_sefer">Kalkış Sefer</label><input class="form-input" id="fKalkis"></div>
         </div>
         <div class="form-grid-2">
             <div class="form-group"><label class="form-label">Acente</label><input class="form-input" id="fAcente"></div>
@@ -160,7 +160,7 @@ function openNewModal() {
         </div>
         <div class="form-group"><label class="form-label">Açıklama</label><textarea class="form-input" id="fAciklama" rows="2"></textarea></div>
         <div class="flex gap-1 mt-2">
-            <button class="btn btn-primary" onclick="submitNew()" style="flex:1;">Talep Oluştur</button>
+            <button class="btn btn-primary" onclick="submitNew()" style="flex:1;" data-i18n="auto.arrival.btn.talep_olustur">Talep Oluştur</button>
             <button class="btn btn-secondary" onclick="closeModal()">İptal</button>
         </div>
     `;
@@ -205,7 +205,7 @@ async function openDetail(id) {
             <button class="btn btn-sm" onclick="cancelReq(${r.id})" style="background:#EF4444; color:white;">İptal</button>
         `;
     } else if (r.durum === 'onaylandi') {
-        actions = `<button class="btn btn-sm btn-primary" onclick="startOp(${r.id})">Operasyonu Başlat</button>`;
+        actions = `<button class="btn btn-sm btn-primary" onclick="startOp(${r.id})" data-i18n="auto.arrival.btn.operasyonu_baslat">Operasyonu Başlat</button>`;
     } else if (r.durum === 'operasyonda') {
         actions = `<button class="btn btn-sm btn-primary" onclick="completeOp(${r.id})" style="background:#10B981;">Tamamla</button>`;
     }

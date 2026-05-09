@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Manifesto Yukle</h1>
+        <h1 class="page-title" data-i18n="auto.manifest_upload.h1.manifesto_yukle">Manifesto Yukle</h1>
         <p class="page-subtitle">EDIFACT formatinda TXT dosyasi yukleyin</p>
     </div>
     <a href="/manifests" class="btn btn-secondary">← Manifestolar</a>
@@ -14,7 +14,7 @@
 <div class="card">
     <form id="uploadForm" onsubmit="submitUpload(event)">
         <div class="form-group">
-            <label class="form-label">Manifesto Dosyasi *</label>
+            <label class="form-label" data-i18n="auto.manifest_upload.lbl.manifesto_dosyasi">Manifesto Dosyasi *</label>
             <input type="file" class="form-input" id="file" 
                    accept=".txt,.edi" required
                    style="padding: 0.5rem;">

@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Yeni Hesap</h1>
+        <h1 class="page-title" data-i18n="auto.calculation_new.h1.yeni_hesap">Yeni Hesap</h1>
         <p class="page-subtitle">Yeni bir tarife hesaplaması oluştur</p>
     </div>
     <a href="/calculations" class="btn btn-secondary">← Geri</a>
@@ -28,24 +28,24 @@
         </div>
     </div>
 
-    <h3 style="margin: 1.5rem 0 0.75rem; font-size: 1rem;">Gemi Bilgileri</h3>
+    <h3 style="margin: 1.5rem 0 0.75rem; font-size: 1rem;" data-i18n="auto.calculation_new.h3.gemi_bilgileri">Gemi Bilgileri</h3>
     <div class="form-grid-2">
         <div class="form-group">
-            <label class="form-label">Gemi Adi</label>
+            <label class="form-label" data-i18n="auto.calculation_new.lbl.gemi_adi">Gemi Adi</label>
             <input type="text" class="form-input" id="gemi_adi" placeholder="MSC LILLIAN">
         </div>
         <div class="form-group">
-            <label class="form-label">Sefer No</label>
+            <label class="form-label" data-i18n="auto.calculation_new.lbl.sefer_no">Sefer No</label>
             <input type="text" class="form-input" id="sefer_no" placeholder="ML-2026-042">
         </div>
     </div>
     <div class="form-grid-2">
         <div class="form-group">
-            <label class="form-label">Gemi Gelis</label>
+            <label class="form-label" data-i18n="auto.calculation_new.lbl.gemi_gelis">Gemi Gelis</label>
             <input type="date" class="form-input" id="gemi_gelis">
         </div>
         <div class="form-group">
-            <label class="form-label">Gemi Gidis</label>
+            <label class="form-label" data-i18n="auto.calculation_new.lbl.gemi_gidis">Gemi Gidis</label>
             <input type="date" class="form-input" id="gemi_gidis">
         </div>
     </div>
@@ -73,7 +73,7 @@
     </div>
 
     <div class="flex gap-1 mt-2">
-        <button class="btn btn-primary" onclick="createCalc()" style="flex:1;">Hesap Olustur</button>
+        <button class="btn btn-primary" onclick="createCalc()" style="flex:1;" data-i18n="auto.calculation_new.btn.hesap_olustur">Hesap Olustur</button>
         <a href="/calculations" class="btn btn-secondary">Iptal</a>
     </div>
 </div>

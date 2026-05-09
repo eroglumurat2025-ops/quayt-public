@@ -39,19 +39,19 @@
     <div class="flex gap-1">
         <a href="/dashboard" class="btn btn-secondary">← Dashboard</a>
         <a href="/wallboard" class="btn btn-secondary">⛶ Wallboard</a>
-        <button class="btn btn-secondary" onclick="window.print()">🖨 Yazdır</button>
+        <button class="btn btn-secondary" onclick="window.print()" data-i18n="auto.bi.btn.yazdr">🖨 Yazdır</button>
     </div>
 </div>
 
 <div class="bi-controls">
-    <label>Tarih aralığı:</label>
+    <label data-i18n="auto.bi.lbl.tarih_aralg">Tarih aralığı:</label>
     <select id="biRange" onchange="loadAll()">
         <option value="7">Son 7 gün</option>
         <option value="14">Son 14 gün</option>
         <option value="30" selected>Son 30 gün</option>
         <option value="90">Son 90 gün</option>
     </select>
-    <button class="btn btn-sm btn-primary" onclick="loadAll()">↻ Yenile</button>
+    <button class="btn btn-sm btn-primary" onclick="loadAll()" data-i18n="auto.bi.btn.yenile">↻ Yenile</button>
 </div>
 
 <div class="bi-kpi-row" id="biKpis">
@@ -63,7 +63,7 @@
 
 <div class="bi-grid">
     <div class="bi-card">
-        <h3>💰 Tahsilat Trendi</h3>
+        <h3 data-i18n="auto.bi.h3.tahsilat_trendi">💰 Tahsilat Trendi</h3>
         <canvas id="chartRevenue" height="160"></canvas>
         <div class="bi-meta" id="metaRevenue"></div>
     </div>
@@ -73,25 +73,25 @@
         <div class="bi-meta">Saat × Hafta günü matrisi (toplam hareket)</div>
     </div>
     <div class="bi-card">
-        <h3>📦 Yard Giriş/Çıkış Trendi</h3>
+        <h3 data-i18n="auto.bi.h3.yard_giris_cks_trendi">📦 Yard Giriş/Çıkış Trendi</h3>
         <canvas id="chartYard" height="160"></canvas>
     </div>
     <div class="bi-card">
-        <h3>🥇 Top 10 Müşteri (Ciro)</h3>
+        <h3 data-i18n="auto.bi.h3.top_10_musteri_ciro">🥇 Top 10 Müşteri (Ciro)</h3>
         <canvas id="chartTopCustomers" height="160"></canvas>
     </div>
     <div class="bi-card">
-        <h3>📊 Hesap Durum Dağılımı</h3>
+        <h3 data-i18n="auto.bi.h3.hesap_durum_daglm">📊 Hesap Durum Dağılımı</h3>
         <canvas id="chartStatus" height="160"></canvas>
     </div>
     <div class="bi-card">
-        <h3>⏱ Saat Bazlı Aktivite</h3>
+        <h3 data-i18n="auto.bi.h3.saat_bazl_aktivite">⏱ Saat Bazlı Aktivite</h3>
         <canvas id="chartHourly" height="160"></canvas>
     </div>
 
     <!-- Faz 10g — Patron Cards -->
     <div class="bi-card">
-        <h3>⚡ Vinç Verim Trendi (GMpH)</h3>
+        <h3 data-i18n="auto.bi.h3.vinc_verim_trendi_gmph">⚡ Vinç Verim Trendi (GMpH)</h3>
         <canvas id="chartProductivity" height="160"></canvas>
         <div class="bi-meta">Sefer başına ortalama Gross Moves per Hour. Trend yüksekse vinç verim iyi.</div>
     </div>
@@ -101,22 +101,22 @@
         <div class="bi-meta">Gemilerin limanda kalış süresi (saat). Düşük = hızlı operasyon.</div>
     </div>
     <div class="bi-card">
-        <h3>🛠 Hizmet Karışımı</h3>
+        <h3 data-i18n="auto.bi.h3.hizmet_karsm">🛠 Hizmet Karışımı</h3>
         <canvas id="chartServiceMix" height="160"></canvas>
         <div class="bi-meta" id="metaServiceMix">Pilot/Tug/Bunker vb. hizmet kalemlerinin payı.</div>
     </div>
     <div class="bi-card">
-        <h3>📋 İş Emri Özeti</h3>
+        <h3 data-i18n="auto.bi.h3.is_emri_ozeti">📋 İş Emri Özeti</h3>
         <div id="woSummary">—</div>
         <canvas id="chartWoStatus" height="120"></canvas>
     </div>
     <div class="bi-card" style="grid-column: 1 / -1;">
-        <h3>🥇 Müşteri Gelir Payı (son 90 gün)</h3>
+        <h3 data-i18n="auto.bi.h3.musteri_gelir_pay_son_90_gun">🥇 Müşteri Gelir Payı (son 90 gün)</h3>
         <table class="table table-sm" id="customerShareTable" style="margin:0;">
             <thead><tr>
                 <th>#</th><th>Müşteri</th>
                 <th class="text-right">Hesap</th>
-                <th class="text-right">Toplam (USD)</th>
+                <th class="text-right" data-i18n="auto.bi.th.toplam_usd">Toplam (USD)</th>
                 <th class="text-right">Pay (%)</th>
                 <th>Bar</th>
             </tr></thead>

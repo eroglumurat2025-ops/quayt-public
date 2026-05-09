@@ -18,7 +18,7 @@
 
 <div class="page-header" style="display:flex; justify-content:space-between; align-items:start;">
     <div>
-        <h2>📋 İş Emirleri</h2>
+        <h2 data-i18n="auto.work_orders.h2.is_emirleri">📋 İş Emirleri</h2>
         <p class="text-muted">Anlık durum takip — görüntüleme (salt-okur)</p>
     </div>
     <a href="/vardiya-yonetimi" class="btn btn-secondary" style="background:#FEF3C7; color:#92400E; text-decoration:none;">👥 Atamalar için Vardiya Yönetimi →</a>
@@ -62,13 +62,13 @@
             <!-- CFS tab tablosu (yalnizca cfs tab aktif iken) -->
             <table class="table table-sm" id="cfsTable" style="margin:0; display:none;">
                 <thead><tr>
-                    <th>Talep No</th>
+                    <th data-i18n="auto.work_orders.th.talep_no">Talep No</th>
                     <th>Tip</th>
                     <th>Konteyner</th>
                     <th>Acente</th>
                     <th class="text-right">Ağırlık</th>
                     <th>Durum</th>
-                    <th>Atanan Puantör</th>
+                    <th data-i18n="auto.work_orders.th.atanan_puantor">Atanan Puantör</th>
                     <th>Sebep</th>
                     <th>Tarih</th>
                 </tr></thead>
@@ -82,7 +82,7 @@
 <div id="detayModal" class="modal" style="display:none;">
     <div class="modal-content" style="max-width:760px;">
         <div class="modal-header">
-            <h3 id="detayTitle">İş Emri</h3>
+            <h3 id="detayTitle" data-i18n="auto.work_orders.h3.is_emri">İş Emri</h3>
             <button class="modal-close" onclick="closeDetay()">&times;</button>
         </div>
         <div class="modal-body" id="detayBody">—</div>
@@ -95,12 +95,12 @@
 <!-- Yeni iş emri modal -->
 <div id="createModal" class="modal" style="display:none;">
     <div class="modal-content" style="max-width:560px;">
-        <div class="modal-header"><h3>Yeni İş Emri</h3>
+        <div class="modal-header"><h3 data-i18n="auto.work_orders.h3.yeni_is_emri">Yeni İş Emri</h3>
             <button class="modal-close" onclick="closeCreate()">&times;</button></div>
         <div class="modal-body">
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Hizmet Tipi *</label>
+                    <label class="form-label" data-i18n="auto.work_orders.lbl.hizmet_tipi">Hizmet Tipi *</label>
                     <select id="cHizmet" class="form-select">
                         <option value="pilot">Pilot</option>
                         <option value="tug">Tug / Romorkör</option>
@@ -124,7 +124,7 @@
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">Başlık *</label>
+                <label class="form-label" data-i18n="auto.work_orders.lbl.baslk">Başlık *</label>
                 <input id="cBaslik" class="form-input">
             </div>
             <div class="form-group">
@@ -139,7 +139,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Planlanan başlangıç</label>
+                    <label class="form-label" data-i18n="auto.work_orders.lbl.planlanan_baslangc">Planlanan başlangıç</label>
                     <input id="cPlanlanan" type="datetime-local" class="form-input">
                 </div>
             </div>
@@ -159,7 +159,7 @@
         <div class="modal-body">
             <input type="hidden" id="aWoId">
             <div class="form-group">
-                <label class="form-label">Tedarikçi (firma)</label>
+                <label class="form-label" data-i18n="auto.work_orders.lbl.tedarikci_firma">Tedarikçi (firma)</label>
                 <select id="aTedarikci" class="form-select"><option value="">—</option></select>
             </div>
             <div class="form-group">
@@ -167,16 +167,16 @@
                 <select id="aEkipman" class="form-select"><option value="">—</option></select>
             </div>
             <div class="form-group">
-                <label class="form-label">Atanan saha sorumlusu</label>
+                <label class="form-label" data-i18n="auto.work_orders.lbl.atanan_saha_sorumlusu">Atanan saha sorumlusu</label>
                 <select id="aUser" class="form-select"><option value="">—</option></select>
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Tahmini süre (dk)</label>
+                    <label class="form-label" data-i18n="auto.work_orders.lbl.tahmini_sure_dk">Tahmini süre (dk)</label>
                     <input id="aSure" type="number" class="form-input">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Planlanan başlangıç</label>
+                    <label class="form-label" data-i18n="auto.work_orders.lbl.planlanan_baslangc_1">Planlanan başlangıç</label>
                     <input id="aPlanlanan" type="datetime-local" class="form-input">
                 </div>
             </div>

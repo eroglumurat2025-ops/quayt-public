@@ -86,7 +86,7 @@
         </div>
 
         <div class="toc-section">
-            <h3>Rıhtım Operasyon</h3>
+            <h3 data-i18n="auto.yardim.h3.rhtm_operasyon">Rıhtım Operasyon</h3>
             <a href="#sefer">🚢 Sefer Yönetimi</a>
             <a href="#manifesto">📋 Manifestolar</a>
             <a href="#yanasma">⚓ GYT (Yanaşma)</a>
@@ -115,9 +115,9 @@
 
     <!-- Content -->
     <article class="help-content">
-        <h2 id="basla">🚀 Başlangıç</h2>
+        <h2 id="basla" data-i18n="auto.yardim.h2.baslangc">🚀 Başlangıç</h2>
         <p>Quayt — liman terminali operasyonel yönetim sistemidir (TOS). Sefer yönetiminden faturasına, gate'den yard'a kadar tüm operasyonel akışı tek yerden yönetir.</p>
-        <h3>Hızlı turlar</h3>
+        <h3 data-i18n="auto.yardim.h3.hzl_turlar">Hızlı turlar</h3>
         <ul>
             <li><strong>Müdür / patron</strong> → Dashboard'dan başla, KPI'ları gör</li>
             <li><strong>Operasyon</strong> → Sefer Yönetimi + Yard + Kapı</li>
@@ -128,16 +128,16 @@
         </ul>
         <div class="tip">💡 <strong>Hızlı erişim:</strong> Sol panelde <em>Sık Kullanılan</em> bölümüne kullandığın 3 modülü ekleyebilirsin (yıldız ikonu).</div>
 
-        <h2 id="cfs">📦 CFS Talepleri</h2>
+        <h2 id="cfs" data-i18n="auto.yardim.h2.cfs_talepleri">📦 CFS Talepleri</h2>
         <p>Konteyner içi dolum/boşaltım, aktarma, muayene gibi operasyonel hizmet talepleri.</p>
-        <h3>Talep türleri</h3>
+        <h3 data-i18n="auto.yardim.h3.talep_turleri">Talep türleri</h3>
         <ul>
             <li><strong>Stuffing</strong> — boş konteyneri yükle (ihracat)</li>
             <li><strong>Stripping (İç Boşaltma)</strong> — dolu konteyneri boşalt (ithalat)</li>
             <li><strong>Aktarma kapalı depo</strong> — yükü depo arası taşı</li>
             <li><strong>Muayene / Tam tespit / İlaclama / Yıkama</strong> — özel hizmetler</li>
         </ul>
-        <h3>Yeni talep oluşturma</h3>
+        <h3 data-i18n="auto.yardim.h3.yeni_talep_olusturma">Yeni talep oluşturma</h3>
         <ol>
             <li>Müşteri portalından "Yeni Talep" butonu</li>
             <li>Talep tipi seç (CFS / Gemi Yanaşma / Posta)</li>
@@ -146,10 +146,10 @@
             <li>Stripping ise: <strong>Boşaltma şekli</strong> (insan/ekipman) + <strong>Teslim yeri</strong> (kamyon/depo/saha) seç</li>
         </ol>
 
-        <h3>Talep listesi (CFS sayfası)</h3>
+        <h3 data-i18n="auto.yardim.h3.talep_listesi_cfs_sayfas">Talep listesi (CFS sayfası)</h3>
         <p>3 sekme: <strong>CFS / Yanaşma / Posta</strong>. Her sekme kendi kategorisindeki talepleri gösterir. Atanan puantör, durum, vinç sayısı sütunlarda.</p>
 
-        <h2 id="kapi">🚪 Kapı (Gate)</h2>
+        <h2 id="kapi" data-i18n="auto.yardim.h2.kap_gate">🚪 Kapı (Gate)</h2>
         <p>Konteyner giriş/çıkış kayıtları — TIR, vagon (demir yolu), gemi.</p>
         <h3>Gate-In</h3>
         <ol>
@@ -168,7 +168,7 @@
         <h3>EIR (Equipment Interchange Receipt)</h3>
         <p>Gate-in/out sırasında konteyner durumu kontrol formu. Hasar varsa fotoğraf + açıklama.</p>
 
-        <h2 id="tartim">⚖️ Tartım</h2>
+        <h2 id="tartim" data-i18n="auto.yardim.h2.tartm">⚖️ Tartım</h2>
         <p>VGM (Doğrulanmış Brüt Ağırlık) ve genel kantar tartımı.</p>
         <h3>Otomatik kantar entegrasyonu</h3>
         <p>Liman kantar yazılımı POST <code>/api/scale/webhook</code> ile tartım sonucunu gönderir. Quayt otomatik olarak <code>WeighingRecord</code> oluşturur, plaka veya konteyner numarası ile eşleştirir.</p>
@@ -183,22 +183,22 @@ Body: {
 }</pre>
         <div class="tip">⚙ <strong>Provider seçimi:</strong> SCALE_PROVIDER env ile (mock | webhook). Yeni kantar yazılımı için adapter yazılabilir.</div>
 
-        <h2 id="yard">🌐 Yard / Saha</h2>
+        <h2 id="yard" data-i18n="auto.yardim.h2.yard_saha">🌐 Yard / Saha</h2>
         <p>Açık konteyner sahası — Block × Slot × Tier yapısı. Drag-drop ile konteyner yerleştirme.</p>
 
-        <h2 id="depolar">🏭 Kapalı Depolar</h2>
+        <h2 id="depolar" data-i18n="auto.yardim.h2.kapal_depolar">🏭 Kapalı Depolar</h2>
         <p>Bina depolama (kapalı + açık dökme + silaj). m² + kapasite + FIFO lot yönetimi.</p>
-        <h3>Yeni depo</h3>
+        <h3 data-i18n="auto.yardim.h3.yeni_depo">Yeni depo</h3>
         <ol>
             <li>"+ Yeni Alan" butonu</li>
             <li>En × Boy × Yükseklik gir → m² + m³ otomatik hesaplanır</li>
             <li>Kapasite (palet/ton/koli/kg) — manuel</li>
             <li>Tip (genel/gümrüklü/soğutma/tehlikeli/gıda/dökme/silaj)</li>
         </ol>
-        <h3>FIFO çıkış</h3>
+        <h3 data-i18n="auto.yardim.h3.fifo_cks">FIFO çıkış</h3>
         <p>"📤 Çıkış (FIFO)" butonu — talep edilen miktar en eski lot'tan başlayarak tüketilir. Birden fazla lot tüketilebilir. Ardiye için yas_gun raporu döner.</p>
 
-        <h2 id="vardiya">👥 Vardiya Yönetimi</h2>
+        <h2 id="vardiya" data-i18n="auto.yardim.h2.vardiya_yonetimi">👥 Vardiya Yönetimi</h2>
         <p>Atama merkezi — Puantör + Makine + El Terminali atamaları + Tespit kayıtları.</p>
         <p>4 sekme:</p>
         <ul>
@@ -210,7 +210,7 @@ Body: {
 
         <h2 id="el-terminali">📱 El Terminali</h2>
         <p>Saha personelinin kullandığı mobil arayüz. Atanan WO + CFS + sefer'ler.</p>
-        <h3>El Terminali v2 (Faz 23 hazırlığı)</h3>
+        <h3 data-i18n="auto.yardim.h3.el_terminali_v2_faz_23_hazrlg">El Terminali v2 (Faz 23 hazırlığı)</h3>
         <ul>
             <li>📷 <strong>Barkod kamera tarama</strong> — Chrome Android'de native</li>
             <li>⚡ <strong>Hardware scanner desteği</strong> (Zebra TC22 vb.)</li>
@@ -218,7 +218,7 @@ Body: {
             <li>📲 <strong>PWA</strong> — uygulamayı ana ekrana ekle</li>
         </ul>
 
-        <h2 id="sefer">🚢 Sefer Yönetimi (Vessel Call)</h2>
+        <h2 id="sefer" data-i18n="auto.yardim.h2.sefer_yonetimi_vessel_call">🚢 Sefer Yönetimi (Vessel Call)</h2>
         <p>Gemi seferi yaşam döngüsü: ETA → yanaşma → tahliye/yükleme → kalkış.</p>
         <ul>
             <li>BAPLIE/COPRAR import — gelen yükler</li>
@@ -227,15 +227,15 @@ Body: {
             <li>NOR/SOF — Notice of Readiness + Statement of Facts</li>
         </ul>
 
-        <h2 id="manifesto">📋 Manifestolar</h2>
+        <h2 id="manifesto" data-i18n="auto.yardim.h2.manifestolar">📋 Manifestolar</h2>
         <p>Geminin ilan ettiği yük listesi — manifesto bağlı BL'ler ve konteynerler.</p>
 
-        <h2 id="yanasma">⚓ GYT (Yanaşma Talebi)</h2>
+        <h2 id="yanasma" data-i18n="auto.yardim.h2.gyt_yanasma_talebi">⚓ GYT (Yanaşma Talebi)</h2>
         <p>Acente sefer için yanaşma talebi açar. Hizmet seçenekleri: Yanaşma, Kalış, Pilot (giriş/çıkış), Tug (giriş/çıkış), Su, MARPOL, Bunker, Lashing.</p>
 
-        <h2 id="tahakkuk">💰 Tahakkuk</h2>
+        <h2 id="tahakkuk" data-i18n="auto.yardim.h2.tahakkuk">💰 Tahakkuk</h2>
         <p>Fatura öncesi hesap kaydı. Sefer veya CFS bazlı.</p>
-        <h3>Yaşam döngüsü</h3>
+        <h3 data-i18n="auto.yardim.h3.yasam_dongusu">Yaşam döngüsü</h3>
         <ol>
             <li><strong>taslak</strong> — operasyon devam ediyor, kalemler eklenir</li>
             <li><strong>kesinleşmiş</strong> — kalemler kilitli, fatura kesilebilir</li>
@@ -243,13 +243,13 @@ Body: {
             <li><strong>tahsil</strong> — ödeme alındı</li>
         </ol>
 
-        <h2 id="fatura">🧾 Fatura</h2>
+        <h2 id="fatura" data-i18n="auto.yardim.h2.fatura">🧾 Fatura</h2>
         <p>e-Fatura (UBL-TR XML) destekli. Acente onay akışı + KDV + döviz kuru otomasyonu.</p>
 
-        <h2 id="vezne">💳 Vezne</h2>
+        <h2 id="vezne" data-i18n="auto.yardim.h2.vezne">💳 Vezne</h2>
         <p>Tahsilat kaydı. 3.şahıs talepler için online ödeme (sanal POS) entegre.</p>
 
-        <h2 id="sistem-update">🔄 Sistem Güncelleme</h2>
+        <h2 id="sistem-update" data-i18n="auto.yardim.h2.sistem_guncelleme">🔄 Sistem Güncelleme</h2>
         <p>Faz 16 — Kontrollü Deploy mekanizması.</p>
         <h3>Akış</h3>
         <ol>
@@ -281,30 +281,30 @@ Body: {
             <li><strong>Sektör Raporları</strong> (Faz 22) — Gümrük + acente + aylık (CSV/JSON)</li>
         </ul>
 
-        <h2 id="sss">❓ Sık Sorulan Sorular</h2>
+        <h2 id="sss" data-i18n="auto.yardim.h2.sk_sorulan_sorular">❓ Sık Sorulan Sorular</h2>
 
-        <h3>Şifremi unuttum, ne yapmalıyım?</h3>
+        <h3 data-i18n="auto.yardim.h3.sifremi_unuttum_ne_yapmalym">Şifremi unuttum, ne yapmalıyım?</h3>
         <p>Admin sana yeni şifre verir. Admin yoksa SSH ile <code>python -m app.cli reset_password</code> komutu çalıştırılır.</p>
 
-        <h3>Bir konteyner yanlış slota düşmüş, nasıl düzeltilir?</h3>
+        <h3 data-i18n="auto.yardim.h3.bir_konteyner_yanls_slota_dusmus_nasl_du">Bir konteyner yanlış slota düşmüş, nasıl düzeltilir?</h3>
         <p>Sefer Yönetimi → Sefer detayı → Stowage tabı → ilgili slot'a tıkla → "Konteyneri kaldır" + doğru slota yeniden bırak.</p>
 
-        <h3>Yeni güncelleme yapınca site duruyor, neden?</h3>
+        <h3 data-i18n="auto.yardim.h3.yeni_guncelleme_yapnca_site_duruyor_nede">Yeni güncelleme yapınca site duruyor, neden?</h3>
         <p>Faz 16'dan sonra durmaz. Sistem 30-60 saniye bakım sayfası gösterir, sonra otomatik açılır. Admin onaylamazsa hiç güncellenmez (mevcut kullanıcılar etkilenmez).</p>
 
-        <h3>El terminali sinyal yoksa çalışıyor mu?</h3>
+        <h3 data-i18n="auto.yardim.h3.el_terminali_sinyal_yoksa_calsyor_mu">El terminali sinyal yoksa çalışıyor mu?</h3>
         <p>Faz 23 ile evet — kayıtlar IndexedDB kuyruğuna alınır, sinyal gelince otomatik sync olur. Şu an v2 prototipinde test edilebilir (<code>/el-terminali-v2</code>).</p>
 
-        <h3>Kantar yazılımım Quayt'a nasıl bağlanır?</h3>
+        <h3 data-i18n="auto.yardim.h3.kantar_yazlmm_quayt_a_nasl_baglanr">Kantar yazılımım Quayt'a nasıl bağlanır?</h3>
         <p><code>POST /api/scale/webhook?provider=webhook</code> endpoint'ine HMAC-SHA256 imza ile JSON gönderir. Detay yukarıda <em>Tartım</em> bölümünde.</p>
 
-        <h3>Çoklu liman aynı sistemde olabilir mi?</h3>
+        <h3 data-i18n="auto.yardim.h3.coklu_liman_ayn_sistemde_olabilir_mi">Çoklu liman aynı sistemde olabilir mi?</h3>
         <p>Evet — multi-tenant SaaS yapısı. Her liman ayrı tenant. Plan tier ile özellik kısıtlaması (free/pro/enterprise).</p>
 
         <h3>Veri yedeklemesi otomatik mi?</h3>
         <p>Evet — Faz 15.4 ile her gece 03:00'te otomatik yedek + Pazar 04:00'te restore drill. <code>/health/backup</code> endpoint'inden son yedek durumu görülebilir.</p>
 
-        <h3>Hangi tarayıcıyı önerirsiniz?</h3>
+        <h3 data-i18n="auto.yardim.h3.hangi_taraycy_onerirsiniz">Hangi tarayıcıyı önerirsiniz?</h3>
         <p>Chrome / Edge — modern özellikler (PWA, Web Push, BarcodeDetector) tam destek. Safari kısmen, Firefox iyi.</p>
 
         <hr style="margin:32px 0;">

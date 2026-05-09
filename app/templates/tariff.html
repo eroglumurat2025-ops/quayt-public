@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Tarife Yönetimi</h1>
+        <h1 class="page-title" data-i18n="auto.tariff.h1.tarife_yonetimi">Tarife Yönetimi</h1>
         <p class="page-subtitle">Alport İzmir Alsancak • Admin Paneli</p>
     </div>
     <div class="flex gap-1">
@@ -14,7 +14,7 @@
             <option value="{{ y.yil }}" {% if y.yil == selected_year %}selected{% endif %}>{{ y.yil }} ({{ y.genelge or "—" }})</option>
             {% endfor %}
         </select>
-        <button class="btn btn-primary" onclick="showNewYear()">+ Yeni Yıl</button>
+        <button class="btn btn-primary" onclick="showNewYear()" data-i18n="auto.tariff.btn.yeni_yl">+ Yeni Yıl</button>
     </div>
 </div>
 
@@ -30,7 +30,7 @@
 <div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:500px; width:90%;">
         <div class="card-header">
-            <h2 class="card-title" id="editModalTitle">Tarife Düzenle</h2>
+            <h2 class="card-title" id="editModalTitle" data-i18n="auto.tariff.h2.tarife_duzenle">Tarife Düzenle</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeEdit()">✕</button>
         </div>
         <div id="editModalBody"></div>
@@ -41,7 +41,7 @@
 <div id="yearModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:500px; width:90%;">
         <div class="card-header">
-            <h2 class="card-title">Yeni Tarife Yılı</h2>
+            <h2 class="card-title" data-i18n="auto.tariff.h2.yeni_tarife_yl">Yeni Tarife Yılı</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeYearModal()">✕</button>
         </div>
         <div class="form-grid-2">
@@ -65,7 +65,7 @@
             </div>
         </div>
         <div class="form-group">
-            <label class="form-label">Kaynak Yıl (opsiyonel)</label>
+            <label class="form-label" data-i18n="auto.tariff.lbl.kaynak_yl_opsiyonel">Kaynak Yıl (opsiyonel)</label>
             <select class="form-select" id="ny_copy_from">
                 <option value="">-- Boş başla --</option>
                 {% for y in years %}
@@ -76,7 +76,7 @@
                 Seçilirse o yılın tüm tarifeleri yeni yıla kopyalanır.
             </p>
         </div>
-        <button class="btn btn-primary" onclick="createYear()" style="width:100%">Yıl Ekle</button>
+        <button class="btn btn-primary" onclick="createYear()" style="width:100%" data-i18n="auto.tariff.btn.yl_ekle">Yıl Ekle</button>
     </div>
 </div>
 
@@ -142,15 +142,15 @@ function renderCategory(cat) {
         <div class="card">
             <div class="card-header">
                 <h2 class="card-title">${CATEGORY_LABELS[cat] || cat} <span class="text-muted" style="font-weight:400; font-size:0.875rem;">(${items.length} kalem)</span></h2>
-                <button class="btn btn-primary btn-sm" onclick="showAddRate('${cat}')">+ Yeni Kalem</button>
+                <button class="btn btn-primary btn-sm" onclick="showAddRate('${cat}')" data-i18n="auto.tariff.btn.yeni_kalem">+ Yeni Kalem</button>
             </div>
             <table>
                 <thead>
                     <tr>
                         <th style="width:180px;">Kod</th>
-                        <th>Ad / Açıklama</th>
+                        <th data-i18n="auto.tariff.th.ad_acklama">Ad / Açıklama</th>
                         <th>Değer</th>
-                        <th>Son Güncelleme</th>
+                        <th data-i18n="auto.tariff.th.son_guncelleme">Son Güncelleme</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -170,7 +170,7 @@ function renderCategory(cat) {
                 <td class="text-bold">${valueHtml}</td>
                 <td class="text-muted" style="font-size:0.813rem;">${upd}</td>
                 <td class="text-right">
-                    <button class="btn btn-sm btn-secondary" onclick="editRate(${item.id})">✏ Düzenle</button>
+                    <button class="btn btn-sm btn-secondary" onclick="editRate(${item.id})" data-i18n="auto.tariff.btn.duzenle">✏ Düzenle</button>
                 </td>
             </tr>
         `;
@@ -229,12 +229,12 @@ function editRate(rateId) {
     
     body += `
         <div class="form-group">
-            <label class="form-label">Değişiklik Sebebi (opsiyonel)</label>
-            <input type="text" class="form-input" id="edit_sebep" placeholder="Fiyat artışı, tashih, vs.">
+            <label class="form-label" data-i18n="auto.tariff.lbl.degisiklik_sebebi_opsiyonel">Değişiklik Sebebi (opsiyonel)</label>
+            <input type="text" class="form-input" id="edit_sebep" placeholder="Fiyat artışı, tashih, vs." data-i18n-attr="placeholder:auto.tariff.ph.fiyat_arts_tashih_vs">
         </div>
         <div class="flex gap-1">
-            <button class="btn btn-primary" onclick="saveRate(${rate.id})" style="flex:1;">💾 Kaydet</button>
-            <button class="btn btn-secondary" onclick="showHistory(${rate.id})">📜 Geçmiş</button>
+            <button class="btn btn-primary" onclick="saveRate(${rate.id})" style="flex:1;" data-i18n="auto.tariff.btn.kaydet">💾 Kaydet</button>
+            <button class="btn btn-secondary" onclick="showHistory(${rate.id})" data-i18n="auto.tariff.btn.gecmis">📜 Geçmiş</button>
         </div>
     `;
     
@@ -284,7 +284,7 @@ async function showHistory(rateId) {
     if (!res.ok) { alert('Geçmiş yüklenemedi'); return; }
     const history = await res.json();
     
-    let body = `<h3 style="margin-bottom:1rem;">Değişiklik Geçmişi</h3>`;
+    let body = `<h3 style="margin-bottom:1rem;" data-i18n="auto.tariff.h3.degisiklik_gecmisi">Değişiklik Geçmişi</h3>`;
     if (history.length === 0) {
         body += '<p class="text-muted">Henüz değişiklik yok.</p>';
     } else {

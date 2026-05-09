@@ -63,8 +63,8 @@
 <!-- Active Tariffs -->
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Ozel Tarifeler (Aktif)</h2>
-        <button class="btn btn-primary btn-sm" onclick="showAddTariff()">+ Yeni Tarife Ekle</button>
+        <h2 class="card-title" data-i18n="auto.customer_detail.h2.ozel_tarifeler_aktif">Ozel Tarifeler (Aktif)</h2>
+        <button class="btn btn-primary btn-sm" onclick="showAddTariff()" data-i18n="auto.customer_detail.btn.yeni_tarife_ekle">+ Yeni Tarife Ekle</button>
     </div>
 
     {% if active_tariffs %}
@@ -72,7 +72,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>Hizmet Kodu</th>
+                    <th data-i18n="auto.customer_detail.th.hizmet_kodu">Hizmet Kodu</th>
                     <th>Tip</th>
                     <th class="text-right">Deger</th>
                     <th>Aciklama</th>
@@ -126,11 +126,11 @@
         <table>
             <thead>
                 <tr>
-                    <th>Hizmet Kodu</th>
+                    <th data-i18n="auto.customer_detail.th.hizmet_kodu_1">Hizmet Kodu</th>
                     <th>Tip</th>
                     <th class="text-right">Deger</th>
                     <th>Aciklama</th>
-                    <th>Iptal Tarihi</th>
+                    <th data-i18n="auto.customer_detail.th.iptal_tarihi">Iptal Tarihi</th>
                 </tr>
             </thead>
             <tbody>
@@ -155,12 +155,12 @@
 <div id="addTariffModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:500px; width:95%;">
         <div class="card-header">
-            <h2 class="card-title">Yeni Ozel Tarife</h2>
+            <h2 class="card-title" data-i18n="auto.customer_detail.h2.yeni_ozel_tarife">Yeni Ozel Tarife</h2>
         </div>
         <div style="padding:1rem;">
             <div class="form-group">
                 <label>Hizmet</label>
-                <input type="text" id="newTariffSearch" class="form-input" placeholder="Hızlı ara: kod, ad, kategori..." style="margin-bottom:0.4rem;" oninput="filterServiceList()">
+                <input type="text" id="newTariffSearch" class="form-input" placeholder="Hızlı ara: kod, ad, kategori..." data-i18n-attr="placeholder:auto.customer_detail.ph.hzl_ara_kod_ad_kategori" style="margin-bottom:0.4rem;" oninput="filterServiceList()">
                 <select class="form-select" id="newTariffHizmet" size="10" style="height:auto; min-height:200px;">
                     <option value="">-- Hizmet Sec --</option>
                 </select>
@@ -202,7 +202,7 @@
                 <input type="text" class="form-control" id="editUnvan" value="{{ customer.unvan }}">
             </div>
             <div class="form-group">
-                <label>Müşteri Tipi *</label>
+                <label data-i18n="auto.customer_detail.lbl.musteri_tipi">Müşteri Tipi *</label>
                 <select class="form-control" id="editTip">
                     <option value="1_sahis" {% if customer.tip == '1_sahis' %}selected{% endif %}>👤 1. Şahıs Müşteri</option>
                     <option value="acente" {% if customer.tip == 'acente' %}selected{% endif %}>🏢 Acente</option>

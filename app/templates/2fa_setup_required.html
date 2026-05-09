@@ -52,7 +52,7 @@
     <div class="tfa-hero">
         <div class="icon">🔐</div>
         <div>
-            <h1>İki Faktörlü Kimlik Doğrulama Zorunlu</h1>
+            <h1 data-i18n="auto.2fa_setup_required.h1.iki_faktorlu_kimlik_dogrulama_zorunlu">İki Faktörlü Kimlik Doğrulama Zorunlu</h1>
             <p>Sistemde işlem yapabilmek için 2FA kurulumu gerekli — <strong>{{ kullanici }}</strong> ({{ rol }})</p>
         </div>
     </div>
@@ -66,7 +66,7 @@
         <div class="tfa-step" id="step1">
             <div class="num">1</div>
             <div class="body">
-                <h3>📱 Authenticator uygulaması indir</h3>
+                <h3 data-i18n="auto.2fa_setup_required.h3.authenticator_uygulamas_indir">📱 Authenticator uygulaması indir</h3>
                 <p>Telefonunuza şu uygulamalardan birini yükleyin:</p>
                 <ul style="margin:0.3rem 0; padding-left:1.5rem; font-size:0.85rem;">
                     <li><strong>Google Authenticator</strong> (App Store / Play Store)</li>
@@ -80,9 +80,9 @@
         <div class="tfa-step" id="step2">
             <div class="num">2</div>
             <div class="body">
-                <h3>🔑 QR kodunu oluştur ve tara</h3>
+                <h3 data-i18n="auto.2fa_setup_required.h3.qr_kodunu_olustur_ve_tara">🔑 QR kodunu oluştur ve tara</h3>
                 <p>Aşağıdaki butona tıkla, QR kodu uygulamayla tara.</p>
-                <button id="setupBtn" class="btn btn-primary" onclick="generateSetup()">QR Kodu Oluştur</button>
+                <button id="setupBtn" class="btn btn-primary" onclick="generateSetup()" data-i18n="auto.2fa_setup_required.btn.qr_kodu_olustur">QR Kodu Oluştur</button>
                 <div id="setupBox" style="display:none;">
                     <div class="tfa-qr-box">
                         <img id="qrImg" src="" alt="QR Kodu">
@@ -102,7 +102,7 @@
                 <h3>✅ Uygulamadaki kodu gir</h3>
                 <p>Authenticator uygulaması 6 haneli bir kod gösterecek (30 saniyede bir değişir). Kodu aşağıya yaz:</p>
                 <input type="text" id="verifyCode" class="tfa-input" placeholder="------" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="off">
-                <button id="verifyBtn" class="btn btn-primary" onclick="verifyCode()" style="width:100%; margin-top:0.6rem;" disabled>Doğrula ve Aktif Et</button>
+                <button id="verifyBtn" class="btn btn-primary" onclick="verifyCode()" style="width:100%; margin-top:0.6rem;" disabled data-i18n="auto.2fa_setup_required.btn.dogrula_ve_aktif_et">Doğrula ve Aktif Et</button>
                 <div id="verifyResult" style="margin-top:0.5rem; font-size:0.88rem;"></div>
             </div>
         </div>

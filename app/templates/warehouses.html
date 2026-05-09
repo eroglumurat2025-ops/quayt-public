@@ -20,18 +20,18 @@
 <div id="wh-detail-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; padding:32px; overflow:auto;">
     <div style="max-width:1000px; margin:0 auto; background:white; border-radius:8px; padding:24px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-            <h2 id="wh-detail-title" style="margin:0;">Depo Detayı</h2>
-            <button class="btn btn-secondary" onclick="closeDetailModal()">✕ Kapat</button>
+            <h2 id="wh-detail-title" style="margin:0;" data-i18n="auto.warehouses.h2.depo_detay">Depo Detayı</h2>
+            <button class="btn btn-secondary" onclick="closeDetailModal()" data-i18n="auto.warehouses.btn.kapat">✕ Kapat</button>
         </div>
         <div id="wh-detail-info" style="margin-bottom:16px;"></div>
 
         <div style="display:flex; gap:8px; margin-bottom:16px;">
-            <button class="btn btn-primary" onclick="openLotCreate()">📥 Yeni Yük Girişi (Lot)</button>
-            <button class="btn btn-warning" onclick="openCikisFifo()">📤 Çıkış (FIFO)</button>
-            <button class="btn btn-secondary" onclick="loadArdiye()">📊 Ardiye Raporu</button>
+            <button class="btn btn-primary" onclick="openLotCreate()" data-i18n="auto.warehouses.btn.yeni_yuk_girisi_lot">📥 Yeni Yük Girişi (Lot)</button>
+            <button class="btn btn-warning" onclick="openCikisFifo()" data-i18n="auto.warehouses.btn.cks_fifo">📤 Çıkış (FIFO)</button>
+            <button class="btn btn-secondary" onclick="loadArdiye()" data-i18n="auto.warehouses.btn.ardiye_raporu">📊 Ardiye Raporu</button>
         </div>
 
-        <h3>📦 Lot Listesi (FIFO sırası)</h3>
+        <h3 data-i18n="auto.warehouses.h3.lot_listesi_fifo_sras">📦 Lot Listesi (FIFO sırası)</h3>
         <div id="wh-lots-table"></div>
     </div>
 </div>
@@ -39,7 +39,7 @@
 <!-- Create depo modal -->
 <div id="wh-create-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1100; padding:32px;">
     <div style="max-width:520px; margin:0 auto; background:white; border-radius:8px; padding:24px;">
-        <h3 style="margin:0 0 16px;">Yeni Kapalı Depo</h3>
+        <h3 style="margin:0 0 16px;" data-i18n="auto.warehouses.h3.yeni_kapal_depo">Yeni Kapalı Depo</h3>
         <form onsubmit="submitCreate(event)">
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                 <div>
@@ -66,7 +66,7 @@
             </div>
             <div style="margin-bottom:12px;">
                 <label style="font-size:13px;">Ad *</label>
-                <input id="c-ad" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Kapalı Depo No 1">
+                <input id="c-ad" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Kapalı Depo No 1" data-i18n-attr="placeholder:auto.warehouses.ph.kapal_depo_no_1">
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
                 <div>
@@ -78,7 +78,7 @@
                     <input id="c-boy" type="number" step="0.1" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
                 </div>
                 <div>
-                    <label style="font-size:13px;">Yükseklik (m)</label>
+                    <label style="font-size:13px;" data-i18n="auto.warehouses.lbl.yukseklik_m">Yükseklik (m)</label>
                     <input id="c-yuk" type="number" step="0.1" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
                 </div>
             </div>
@@ -89,7 +89,7 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
                 <div>
                     <label style="font-size:13px;">Kapasite (manuel)</label>
-                    <input id="c-kap" type="number" step="0.1" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="örn: 500">
+                    <input id="c-kap" type="number" step="0.1" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="örn: 500" data-i18n-attr="placeholder:auto.warehouses.ph.orn_500">
                 </div>
                 <div>
                     <label style="font-size:13px;">Birim</label>
@@ -104,7 +104,7 @@
             </div>
             <div style="margin-bottom:12px;">
                 <label style="font-size:13px;">Lokasyon (opsiyonel)</label>
-                <input id="c-lokasyon" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Rıhtım 2 arkası">
+                <input id="c-lokasyon" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Rıhtım 2 arkası" data-i18n-attr="placeholder:auto.warehouses.ph.rhtm_2_arkas">
             </div>
             <div style="margin-bottom:16px;">
                 <label style="font-size:13px;">Notlar</label>
@@ -219,7 +219,7 @@ async function openDetail(whId) {
                     <tr><th style="width:200px;">Boyut</th><td>${currentWh.en_m}m × ${currentWh.boy_m}m × ${currentWh.yukseklik_m || '?'}m = <strong>${currentWh.alan_m2} m²</strong></td></tr>
                     <tr><th>Tip</th><td>${currentWh.tip}</td></tr>
                     <tr><th>Kapasite</th><td>${currentWh.kapasite || '—'} ${currentWh.kapasite_birimi || ''}</td></tr>
-                    <tr><th>Mevcut Yük</th><td><strong>${currentWh.mevcut_yuk || 0}</strong> ${currentWh.kapasite_birimi || ''} (${currentWh.doluluk_pct !== null ? '%' + currentWh.doluluk_pct : '—'})</td></tr>
+                    <tr><th data-i18n="auto.warehouses.th.mevcut_yuk">Mevcut Yük</th><td><strong>${currentWh.mevcut_yuk || 0}</strong> ${currentWh.kapasite_birimi || ''} (${currentWh.doluluk_pct !== null ? '%' + currentWh.doluluk_pct : '—'})</td></tr>
                     <tr><th>Durum</th><td>${currentWh.durum}</td></tr>
                 </tbody>
             </table>
@@ -242,7 +242,7 @@ async function loadLots(whId) {
         }
         div.innerHTML = `
             <table class="data-table" style="font-size:13px;">
-                <thead><tr><th>Lot No</th><th>Yük</th><th>Miktar / Kalan</th><th>Müşteri / BL</th><th>Giriş</th><th>Çıkış</th><th>Yaş</th><th>Durum</th></tr></thead>
+                <thead><tr><th>Lot No</th><th>Yük</th><th data-i18n="auto.warehouses.th.miktar_kalan">Miktar / Kalan</th><th data-i18n="auto.warehouses.th.musteri_bl">Müşteri / BL</th><th>Giriş</th><th>Çıkış</th><th>Yaş</th><th>Durum</th></tr></thead>
                 <tbody>
                     ${lots.map(l => {
                         const giris = new Date(l.giris_tarihi);

@@ -35,12 +35,12 @@
 </style>
 
 <div class="page-header">
-    <div><h1 class="page-title">🔍 Konteyner Sorgu</h1>
+    <div><h1 class="page-title" data-i18n="auto.konteyner_sorgu.h1.konteyner_sorgu">🔍 Konteyner Sorgu</h1>
     <p class="page-subtitle">Konteynerin tüm yaşam döngüsü olayları (kapı, gemi, yard, CFS, tally, vb.) — kronolojik sırada</p></div>
 </div>
 
 <div class="search-box">
-    <input id="kontInput" placeholder="Konteyner numarası — örn TCLU1234567" autocomplete="off">
+    <input id="kontInput" placeholder="Konteyner numarası — örn TCLU1234567" data-i18n-attr="placeholder:auto.konteyner_sorgu.ph.konteyner_numaras_orn_tclu1234567" autocomplete="off">
     <button class="btn btn-primary" onclick="ara()">Sorgula</button>
     <small style="color:var(--slate);font-size:0.78rem;width:100%;margin-top:0.4rem;">
         Tahakkuk/fatura bilgisi yer almaz — sadece operasyonel hareketler.
@@ -108,7 +108,7 @@ function render(d){
     const kats = Object.keys(oz.kategoriler || {});
     if (kats.length) {
         html += `<div class="kategori-filter">
-            <button class="kfb active" onclick="filtreKategori(null)">Tümü (${oz.toplam})</button>`;
+            <button class="kfb active" onclick="filtreKategori(null)" data-i18n="auto.konteyner_sorgu.btn.tumu_oz_toplam">Tümü (${oz.toplam})</button>`;
         kats.forEach(k => {
             html += `<button class="kfb" onclick="filtreKategori('${escapeHtml(k)}')">${escapeHtml(k)} (${oz.kategoriler[k]})</button>`;
         });

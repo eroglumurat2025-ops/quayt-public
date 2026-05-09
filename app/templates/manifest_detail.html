@@ -20,7 +20,7 @@
     </div>
     <div class="flex gap-1">
         <a href="/manifests" class="btn btn-secondary">← Geri</a>
-        <button class="btn" style="background:var(--danger);color:white;" onclick="deleteManifest()">🗑 Sil</button>
+        <button class="btn" style="background:var(--danger);color:white;" onclick="deleteManifest()" data-i18n="auto.manifest_detail.btn.sil">🗑 Sil</button>
     </div>
 </div>
 
@@ -46,7 +46,7 @@
 <!-- Manifesto Bilgileri -->
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Manifesto Bilgileri</h2>
+        <h2 class="card-title" data-i18n="auto.manifest_detail.h2.manifesto_bilgileri">Manifesto Bilgileri</h2>
     </div>
     <table>
         <tr>
@@ -100,7 +100,7 @@
                 <td class="text-muted">{{ bl.pod or "—" }}</td>
                 <td class="text-right text-bold">{{ bl.konteyner_sayisi }}</td>
                 <td class="text-right">
-                    <button class="btn btn-secondary btn-sm" onclick="toggleBLContainers({{ bl.id }})">
+                    <button class="btn btn-secondary btn-sm" onclick="toggleBLContainers({{ bl.id }})" data-i18n="auto.manifest_detail.btn.konteynerleri_gor">
                         Konteynerleri Gor
                     </button>
                 </td>
@@ -127,7 +127,7 @@
     <div class="card-header">
         <h2 class="card-title">Tum Konteynerler — {{ containers|length }} adet</h2>
         <div class="flex gap-1">
-            <input type="text" class="form-input" id="contSearch" placeholder="Konteyner no ara..." 
+            <input type="text" class="form-input" id="contSearch" placeholder="Konteyner no ara..." data-i18n-attr="placeholder:auto.manifest_detail.ph.konteyner_no_ara" 
                    style="width:200px;" oninput="filterContainers()">
             <select class="form-select" id="contFilter" onchange="filterContainers()" style="width:120px;">
                 <option value="">Tum Tipler</option>
@@ -147,7 +147,7 @@
         <thead>
             <tr>
                 <th>#</th>
-                <th>Konteyner No</th>
+                <th data-i18n="auto.manifest_detail.th.konteyner_no">Konteyner No</th>
                 <th>Tip</th>
                 <th>Sinif</th>
                 <th>Durum</th>

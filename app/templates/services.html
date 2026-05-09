@@ -5,14 +5,14 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Hizmet Katalogu</h1>
+        <h1 class="page-title" data-i18n="auto.services.h1.hizmet_katalogu">Hizmet Katalogu</h1>
         <p class="page-subtitle">99 hizmet, 15 kategori, otomatik AX kodlari</p>
     </div>
     <div class="flex gap-1">
         <button class="btn btn-secondary" onclick="window.location.href='/api/services/export-excel'">Excel Indir</button>
         <button class="btn btn-secondary" onclick="document.getElementById('excelFileInput').click()">Excel Yukle</button>
         <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none;" onchange="uploadExcel(this.files[0])">
-        <button class="btn btn-primary" onclick="openServiceCreateModal()">+ Yeni Hizmet</button>
+        <button class="btn btn-primary" onclick="openServiceCreateModal()" data-i18n="auto.services.btn.yeni_hizmet">+ Yeni Hizmet</button>
     </div>
 </div>
 
@@ -41,7 +41,7 @@
     <div class="form-grid-3">
         <div class="form-group" style="margin-bottom:0;">
             <input type="text" class="form-input" id="searchInput" 
-                   placeholder="🔍 Hizmet ara (ad, kod, AX)..." 
+                   placeholder="🔍 Hizmet ara (ad, kod, AX)..." data-i18n-attr="placeholder:auto.services.ph.hizmet_ara_ad_kod_ax" 
                    oninput="filterServices()">
         </div>
         <div class="form-group" style="margin-bottom:0;">
@@ -142,7 +142,7 @@ function renderServices() {
         container.innerHTML = `
             <div class="card">
                 <div class="empty-state">
-                    <h3>Hizmet bulunamadi</h3>
+                    <h3 data-i18n="auto.services.h3.hizmet_bulunamadi">Hizmet bulunamadi</h3>
                     <p>Filtreleri degistirin veya aramayi temizleyin.</p>
                 </div>
             </div>
@@ -179,7 +179,7 @@ function renderServices() {
                         <thead>
                             <tr>
                                 <th>AX Kodu</th>
-                                <th>Hizmet Adi</th>
+                                <th data-i18n="auto.services.th.hizmet_adi">Hizmet Adi</th>
                                 <th>Olcum</th>
                                 <th>Kapsam</th>
                                 <th class="text-right">Guncel Fiyat</th>
@@ -402,13 +402,13 @@ async function submitServiceCreate() {
 <div id="svcCreateModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:680px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Yeni Hizmet Ekle</h2>
+            <h2 class="card-title" data-i18n="auto.services.h2.yeni_hizmet_ekle">Yeni Hizmet Ekle</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeServiceCreateModal()">X</button>
         </div>
         <div style="padding:1rem;">
             <div class="form-group">
-                <label class="form-label">Hizmet Adi *</label>
-                <input class="form-input" id="svcNewAdi" placeholder="orn: Konteyner Reefer Plug, Ozel temizlik">
+                <label class="form-label" data-i18n="auto.services.lbl.hizmet_adi">Hizmet Adi *</label>
+                <input class="form-input" id="svcNewAdi" placeholder="orn: Konteyner Reefer Plug, Ozel temizlik" data-i18n-attr="placeholder:auto.services.ph.orn_konteyner_reefer_plug_ozel_temizlik">
             </div>
 
             <div class="form-grid-2">
@@ -419,7 +419,7 @@ async function submitServiceCreate() {
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Olcum Birimi</label>
+                    <label class="form-label" data-i18n="auto.services.lbl.olcum_birimi">Olcum Birimi</label>
                     <select class="form-select" id="svcNewOlcum">
                         <option value="adet" selected>Adet</option>
                         <option value="gun">Gun</option>
@@ -450,22 +450,22 @@ async function submitServiceCreate() {
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Muhasebe Hesap Kodu (ops.)</label>
+                    <label class="form-label" data-i18n="auto.services.lbl.muhasebe_hesap_kodu_ops">Muhasebe Hesap Kodu (ops.)</label>
                     <input class="form-input" id="svcNewAxHesap" placeholder="orn: 600.01.001">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Ilk Tarife - Birim Fiyat USD (ops.)</label>
+                    <label class="form-label" data-i18n="auto.services.lbl.ilk_tarife_birim_fiyat_usd_ops">Ilk Tarife - Birim Fiyat USD (ops.)</label>
                     <input type="number" class="form-input" id="svcNewIlkFiyat" placeholder="0.00" step="0.01" min="0">
                 </div>
             </div>
 
             <div class="form-group">
                 <label class="form-label">Aciklama (ops.)</label>
-                <textarea class="form-input" id="svcNewAciklama" rows="2" placeholder="Hizmet aciklamasi..."></textarea>
+                <textarea class="form-input" id="svcNewAciklama" rows="2" placeholder="Hizmet aciklamasi..." data-i18n-attr="placeholder:auto.services.ph.hizmet_aciklamasi"></textarea>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Konteyner Filtreleri (ops.)</label>
+                <label class="form-label" data-i18n="auto.services.lbl.konteyner_filtreleri_ops">Konteyner Filtreleri (ops.)</label>
                 <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:0.5rem; font-size:0.875rem;">
                     <label><input type="checkbox" id="svcNewSadeceDolu"> Sadece Dolu</label>
                     <label><input type="checkbox" id="svcNewSadeceBos"> Sadece Bos</label>

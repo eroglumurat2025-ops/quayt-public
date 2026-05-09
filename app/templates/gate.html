@@ -196,7 +196,7 @@
         </div>
         <div class="gate-card-body">
             <div class="field">
-                <label>Konteyner No (en az 4 karakter ile arayın)</label>
+                <label data-i18n="auto.gate.lbl.konteyner_no_en_az_4_karakter_ile_arayn">Konteyner No (en az 4 karakter ile arayın)</label>
                 <input type="text" id="inSearch" placeholder="orn: MRSU3561" autocomplete="off" autofocus>
                 <div id="inResults" class="container-search-results" style="display:none;"></div>
             </div>
@@ -205,23 +205,23 @@
 
             <div class="form-row" style="margin-top:0.75rem;">
                 <div class="field">
-                    <label>Tır Plaka *</label>
+                    <label data-i18n="auto.gate.lbl.tr_plaka">Tır Plaka *</label>
                     <input type="text" id="inPlaka" class="plaka" placeholder="34 ABC 123">
                 </div>
                 <div class="field">
-                    <label>Sürücü Ad Soyad</label>
+                    <label data-i18n="auto.gate.lbl.surucu_ad_soyad">Sürücü Ad Soyad</label>
                     <input type="text" id="inSurucu" placeholder="Ad Soyad">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="field">
-                    <label>Sürücü Kimlik (TC)</label>
+                    <label data-i18n="auto.gate.lbl.surucu_kimlik_tc">Sürücü Kimlik (TC)</label>
                     <input type="text" id="inKimlik" placeholder="TC kimlik no" maxlength="11">
                 </div>
                 <div class="field">
-                    <label>Nakliye Firması</label>
-                    <input type="text" id="inNakliye" placeholder="Firma adı">
+                    <label data-i18n="auto.gate.lbl.nakliye_firmas">Nakliye Firması</label>
+                    <input type="text" id="inNakliye" placeholder="Firma adı" data-i18n-attr="placeholder:auto.gate.ph.firma_ad">
                 </div>
             </div>
 
@@ -231,14 +231,14 @@
                     <input type="text" id="inAcente" placeholder="Acente">
                 </div>
                 <div class="field">
-                    <label>Kapı No</label>
+                    <label data-i18n="auto.gate.lbl.kap_no">Kapı No</label>
                     <input type="text" id="inKapi" value="main" placeholder="main">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="field">
-                    <label>Taşıma Modu</label>
+                    <label data-i18n="auto.gate.lbl.tasma_modu">Taşıma Modu</label>
                     <select id="inTransportMode" onchange="onInTransportModeChange()">
                         <option value="kara_yolu">🚚 Kara Yolu (TIR)</option>
                         <option value="demir_yolu">🚂 Demir Yolu (Vagon)</option>
@@ -247,7 +247,7 @@
                 </div>
                 <div class="field" id="inVagonField" style="display:none;">
                     <label>Vagon No</label>
-                    <input type="text" id="inVagonNo" placeholder="Vagon numarası">
+                    <input type="text" id="inVagonNo" placeholder="Vagon numarası" data-i18n-attr="placeholder:auto.gate.ph.vagon_numaras">
                 </div>
             </div>
 
@@ -259,11 +259,11 @@
             </div>
 
             <div class="field">
-                <label>Açıklama (ops.)</label>
+                <label data-i18n="auto.gate.lbl.acklama_ops">Açıklama (ops.)</label>
                 <textarea id="inAciklama" rows="1"></textarea>
             </div>
 
-            <button class="btn btn-primary" id="inSubmit" onclick="submitGateIn()" style="background:#10B981; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;" disabled>
+            <button class="btn btn-primary" id="inSubmit" onclick="submitGateIn()" style="background:#10B981; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;" disabled data-i18n="auto.gate.btn.gate_in_kaydet">
                 ↘ Gate-In Kaydet
             </button>
         </div>
@@ -276,7 +276,7 @@
         </div>
         <div class="gate-card-body">
             <div class="field">
-                <label>Konteyner No (limandakiler arasından)</label>
+                <label data-i18n="auto.gate.lbl.konteyner_no_limandakiler_arasndan">Konteyner No (limandakiler arasından)</label>
                 <input type="text" id="outSearch" placeholder="orn: MRSU3561 (en az 4 karakter)" autocomplete="off">
                 <div id="outResults" class="container-search-results" style="display:none;"></div>
             </div>
@@ -285,29 +285,29 @@
 
             <div class="form-row" style="margin-top:0.75rem;">
                 <div class="field">
-                    <label>Tır Plaka</label>
+                    <label data-i18n="auto.gate.lbl.tr_plaka_1">Tır Plaka</label>
                     <input type="text" id="outPlaka" class="plaka" placeholder="34 ABC 123">
                 </div>
                 <div class="field">
-                    <label>Sürücü Ad Soyad</label>
+                    <label data-i18n="auto.gate.lbl.surucu_ad_soyad_1">Sürücü Ad Soyad</label>
                     <input type="text" id="outSurucu" placeholder="Ad Soyad">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="field">
-                    <label>Nakliye Firması</label>
-                    <input type="text" id="outNakliye" placeholder="Firma adı">
+                    <label data-i18n="auto.gate.lbl.nakliye_firmas_1">Nakliye Firması</label>
+                    <input type="text" id="outNakliye" placeholder="Firma adı" data-i18n-attr="placeholder:auto.gate.ph.firma_ad_1">
                 </div>
                 <div class="field">
-                    <label>Kapı No</label>
+                    <label data-i18n="auto.gate.lbl.kap_no_1">Kapı No</label>
                     <input type="text" id="outKapi" value="main" placeholder="main">
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="field">
-                    <label>Taşıma Modu</label>
+                    <label data-i18n="auto.gate.lbl.tasma_modu_1">Taşıma Modu</label>
                     <select id="outTransportMode" onchange="onOutTransportModeChange()">
                         <option value="kara_yolu">🚚 Kara Yolu (TIR)</option>
                         <option value="demir_yolu">🚂 Demir Yolu (Vagon)</option>
@@ -316,7 +316,7 @@
                 </div>
                 <div class="field" id="outVagonField" style="display:none;">
                     <label>Vagon No</label>
-                    <input type="text" id="outVagonNo" placeholder="Vagon numarası">
+                    <input type="text" id="outVagonNo" placeholder="Vagon numarası" data-i18n-attr="placeholder:auto.gate.ph.vagon_numaras_1">
                 </div>
             </div>
 
@@ -329,17 +329,17 @@
 
             <div class="field" style="display:flex; flex-direction:row; align-items:center; gap:0.5rem;">
                 <input type="checkbox" id="outAutoRelease" checked style="width:18px; height:18px;">
-                <label for="outAutoRelease" style="text-transform:none; font-size:0.85rem; color:var(--ocean); cursor:pointer; letter-spacing:0;">
+                <label for="outAutoRelease" style="text-transform:none; font-size:0.85rem; color:var(--ocean); cursor:pointer; letter-spacing:0;" data-i18n="auto.gate.lbl.yard_daki_slot_otomatik_tahliye_edilsin">
                     Yard'daki slot otomatik tahliye edilsin
                 </label>
             </div>
 
             <div class="field">
-                <label>Açıklama (ops.)</label>
+                <label data-i18n="auto.gate.lbl.acklama_ops_1">Açıklama (ops.)</label>
                 <textarea id="outAciklama" rows="1"></textarea>
             </div>
 
-            <button class="btn btn-primary" id="outSubmit" onclick="submitGateOut()" style="background:#F59E0B; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;" disabled>
+            <button class="btn btn-primary" id="outSubmit" onclick="submitGateOut()" style="background:#F59E0B; width:100%; padding:0.75rem; font-size:1rem; font-weight:700;" disabled data-i18n="auto.gate.btn.gate_out_kaydet">
                 ↗ Gate-Out Kaydet
             </button>
         </div>
@@ -349,7 +349,7 @@
 <!-- Şu an içerdekiler -->
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Şu An Limanda</h2>
+        <h2 class="card-title" data-i18n="auto.gate.h2.su_an_limanda">Şu An Limanda</h2>
         <span style="font-size:0.85rem; color:var(--slate);" id="inYardLastUpdate">-</span>
     </div>
     <div id="inYardBody" style="padding:0.5rem 0;">
@@ -766,7 +766,7 @@ async function loadInYard() {
 
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
             + '<th>Konteyner</th><th>Tip</th><th>Plaka</th><th>Sürücü</th>'
-            + '<th>Yard Slot</th><th>Gate-in</th><th>Süre</th>'
+            + '<th data-i18n="auto.gate.th.yard_slot">Yard Slot</th><th>Gate-in</th><th>Süre</th>'
             + '</tr></thead><tbody>';
         const now = Date.now();
         _inYardCache.forEach(c => {
@@ -851,7 +851,7 @@ setInterval(() => {
     <div style="background:white; border-radius:12px; max-width:780px; width:100%; max-height:92vh; overflow-y:auto; padding:1.5rem 1.75rem;">
         <input type="hidden" id="eirGateEventId">
         <input type="hidden" id="eirKonteynerNoHidden">
-        <h2 style="margin:0 0 0.5rem; font-size:1.25rem; color:var(--ocean);">📋 Konteyner Interchange Kaydı (EIR)</h2>
+        <h2 style="margin:0 0 0.5rem; font-size:1.25rem; color:var(--ocean);" data-i18n="auto.gate.h2.konteyner_interchange_kayd_eir">📋 Konteyner Interchange Kaydı (EIR)</h2>
         <div style="font-size:0.92rem; color:var(--slate); margin-bottom:1rem;">
             <strong style="color:var(--ocean); font-family:monospace;" id="eirKonteynerNo">—</strong>
             için fiziksel durum kaydı. Hasar varsa ilgili bölgeleri işaretleyin.
@@ -862,7 +862,7 @@ setInterval(() => {
             <div style="font-weight:600; margin-bottom:0.5rem; font-size:0.95rem;">🔒 Mühür Kontrolü</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
                 <div>
-                    <label style="font-size:0.82rem; color:var(--slate);">Mühür Durumu</label>
+                    <label style="font-size:0.82rem; color:var(--slate);" data-i18n="auto.gate.lbl.muhur_durumu">Mühür Durumu</label>
                     <select id="eirMuhurDurumu" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem;">
                         <option value="yok">Mühür yok</option>
                         <option value="saglam">Sağlam (intact)</option>
@@ -870,8 +870,8 @@ setInterval(() => {
                     </select>
                 </div>
                 <div>
-                    <label style="font-size:0.82rem; color:var(--slate);">Mühür No</label>
-                    <input id="eirMuhurNo" type="text" placeholder="Örn: ABC123456" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem; font-family:monospace;">
+                    <label style="font-size:0.82rem; color:var(--slate);" data-i18n="auto.gate.lbl.muhur_no">Mühür No</label>
+                    <input id="eirMuhurNo" type="text" placeholder="Örn: ABC123456" data-i18n-attr="placeholder:auto.gate.ph.orn_abc123456" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem; font-family:monospace;">
                 </div>
             </div>
         </div>
@@ -888,18 +888,18 @@ setInterval(() => {
                 <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-size:0.92rem;"><input id="eirCb_alt" type="checkbox" onchange="toggleEirRegion('alt')"> Alt (taban)</label>
             </div>
             <!-- Hasar açıklamaları (dinamik gösterilir) -->
-            <div id="eirRow_on"   style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_on"   rows="2" placeholder="ÖN bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
-            <div id="eirRow_arka" style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_arka" rows="2" placeholder="ARKA bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
-            <div id="eirRow_sol"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_sol"  rows="2" placeholder="SOL bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
-            <div id="eirRow_sag"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_sag"  rows="2" placeholder="SAĞ bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
-            <div id="eirRow_ust"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_ust"  rows="2" placeholder="ÜST bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
-            <div id="eirRow_alt"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_alt"  rows="2" placeholder="ALT bölge hasar açıklaması..." style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_on"   style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_on"   rows="2" placeholder="ÖN bölge hasar açıklaması..." data-i18n-attr="placeholder:auto.gate.ph.on_bolge_hasar_acklamas" style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_arka" style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_arka" rows="2" placeholder="ARKA bölge hasar açıklaması..." data-i18n-attr="placeholder:auto.gate.ph.arka_bolge_hasar_acklamas" style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_sol"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_sol"  rows="2" placeholder="SOL bölge hasar açıklaması..." data-i18n-attr="placeholder:auto.gate.ph.sol_bolge_hasar_acklamas" style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_sag"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_sag"  rows="2" placeholder="SAĞ bölge hasar açıklaması..." data-i18n-attr="placeholder:auto.gate.ph.sag_bolge_hasar_acklamas" style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_ust"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_ust"  rows="2" placeholder="ÜST bölge hasar açıklaması..." data-i18n-attr="placeholder:auto.gate.ph.ust_bolge_hasar_acklamas" style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
+            <div id="eirRow_alt"  style="display:none; margin-top:0.5rem;"><textarea id="eirAcik_alt"  rows="2" placeholder="ALT bölge hasar açıklaması..." data-i18n-attr="placeholder:auto.gate.ph.alt_bolge_hasar_acklamas" style="width:100%; padding:0.4rem 0.55rem; border:1px solid #FCD34D; border-radius:6px; font-size:0.88rem; font-family:inherit;"></textarea></div>
         </div>
 
         <!-- Genel durum + notlar -->
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:0.75rem; margin-bottom:1rem;">
             <div>
-                <label style="font-size:0.82rem; color:var(--slate);">Genel Sınıf</label>
+                <label style="font-size:0.82rem; color:var(--slate);" data-i18n="auto.gate.lbl.genel_snf">Genel Sınıf</label>
                 <select id="eirGenelDurum" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:6px; font-size:0.92rem;">
                     <option value="A_temiz">A — Temiz</option>
                     <option value="B_hafif">B — Hafif Hasar</option>
@@ -917,7 +917,7 @@ setInterval(() => {
             <button class="btn btn-secondary" onclick="skipEir()">Atla (kontrol etmedim)</button>
             <div style="display:flex; gap:0.5rem;">
                 <button class="btn btn-secondary" onclick="closeEirModal()">İptal</button>
-                <button id="eirSubmit" class="btn btn-primary" onclick="submitEir()">✓ EIR Kaydı Yap</button>
+                <button id="eirSubmit" class="btn btn-primary" onclick="submitEir()" data-i18n="auto.gate.btn.eir_kayd_yap">✓ EIR Kaydı Yap</button>
             </div>
         </div>
     </div>

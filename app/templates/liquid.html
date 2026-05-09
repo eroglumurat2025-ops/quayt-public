@@ -13,11 +13,11 @@
 .alert.error{background:#FEE2E2;color:#991B1B;}
 </style>
 <div class="page-header">
-    <div><h1 class="page-title">Sıvı Yük Operasyonu</h1>
+    <div><h1 class="page-title" data-i18n="auto.liquid.h1.sv_yuk_operasyonu">Sıvı Yük Operasyonu</h1>
     <p class="page-subtitle">Tank stoku + tahliye/yükleme operasyonları</p></div>
     <div class="flex gap-1">
         <button class="btn btn-secondary" onclick="openTankModal()">+ Tank</button>
-        <button class="btn btn-primary" onclick="openOpModal()" style="background:#10B981;">+ Yeni Operasyon</button>
+        <button class="btn btn-primary" onclick="openOpModal()" style="background:#10B981;" data-i18n="auto.liquid.btn.yeni_operasyon">+ Yeni Operasyon</button>
     </div>
 </div>
 <div id="alertBox" class="alert"></div>
@@ -31,11 +31,11 @@
 <!-- Tank modal -->
 <div id="tankModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
     <div class="card" style="max-width:480px;width:95%;">
-        <div class="card-header"><h2 class="card-title">Yeni Tank</h2><button class="btn btn-sm btn-secondary" onclick="closeTankModal()">X</button></div>
+        <div class="card-header"><h2 class="card-title" data-i18n="auto.liquid.h2.yeni_tank">Yeni Tank</h2><button class="btn btn-sm btn-secondary" onclick="closeTankModal()">X</button></div>
         <div style="padding:1rem;">
             <div class="form-grid-2">
                 <div class="form-group"><label class="form-label">Kod *</label><input class="form-input" id="tKod"></div>
-                <div class="form-group"><label class="form-label">Akışkan *</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.liquid.lbl.akskan">Akışkan *</label>
                     <select class="form-select" id="tTip"><option value="petrol_urunleri">Petrol Ürünleri</option><option value="kimyasal">Kimyasal</option><option value="lpg">LPG</option><option value="lng">LNG</option><option value="bitkisel_yag">Bitkisel Yağ</option><option value="diger">Diğer</option></select>
                 </div>
             </div>
@@ -49,26 +49,26 @@
 <!-- Op modal -->
 <div id="opModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
     <div class="card" style="max-width:560px;width:95%;">
-        <div class="card-header"><h2 class="card-title">Yeni Sıvı Operasyon</h2><button class="btn btn-sm btn-secondary" onclick="closeOpModal()">X</button></div>
+        <div class="card-header"><h2 class="card-title" data-i18n="auto.liquid.h2.yeni_sv_operasyon">Yeni Sıvı Operasyon</h2><button class="btn btn-sm btn-secondary" onclick="closeOpModal()">X</button></div>
         <div style="padding:1rem;">
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Yön *</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.liquid.lbl.yon">Yön *</label>
                     <select class="form-select" id="oYon"><option value="tahliye">Tahliye (gemi → tank)</option><option value="yukleme">Yükleme (tank → gemi)</option></select>
                 </div>
                 <div class="form-group"><label class="form-label">Tank *</label><select class="form-select" id="oTank"></select></div>
             </div>
-            <div class="form-group"><label class="form-label">Gemi Adı *</label><input class="form-input" id="oGemi"></div>
+            <div class="form-group"><label class="form-label" data-i18n="auto.liquid.lbl.gemi_ad">Gemi Adı *</label><input class="form-input" id="oGemi"></div>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Akışkan Tipi *</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.liquid.lbl.akskan_tipi">Akışkan Tipi *</label>
                     <select class="form-select" id="oAkiskan"><option value="petrol_urunleri">Petrol</option><option value="kimyasal">Kimyasal</option><option value="lpg">LPG</option><option value="lng">LNG</option><option value="bitkisel_yag">Bitkisel Yağ</option><option value="diger">Diğer</option></select>
                 </div>
-                <div class="form-group"><label class="form-label">Plan Miktar (m³) *</label><input type="number" step="1" class="form-input" id="oMiktar"></div>
+                <div class="form-group"><label class="form-label" data-i18n="auto.liquid.lbl.plan_miktar_m3">Plan Miktar (m³) *</label><input type="number" step="1" class="form-input" id="oMiktar"></div>
             </div>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Plan Başla</label><input type="datetime-local" class="form-input" id="oBasla"></div>
-                <div class="form-group"><label class="form-label">Plan Bitiş</label><input type="datetime-local" class="form-input" id="oBitis"></div>
+                <div class="form-group"><label class="form-label" data-i18n="auto.liquid.lbl.plan_basla">Plan Başla</label><input type="datetime-local" class="form-input" id="oBasla"></div>
+                <div class="form-group"><label class="form-label" data-i18n="auto.liquid.lbl.plan_bitis">Plan Bitiş</label><input type="datetime-local" class="form-input" id="oBitis"></div>
             </div>
-            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitOp()" style="flex:1; background:#10B981;">Operasyon Aç</button><button class="btn btn-secondary" onclick="closeOpModal()">İptal</button></div>
+            <div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitOp()" style="flex:1; background:#10B981;" data-i18n="auto.liquid.btn.operasyon_ac">Operasyon Aç</button><button class="btn btn-secondary" onclick="closeOpModal()">İptal</button></div>
         </div>
     </div>
 </div>

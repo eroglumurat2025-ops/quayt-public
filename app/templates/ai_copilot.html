@@ -48,7 +48,7 @@ pre.cp-json { background:#0F172A; color:#A5F3FC; padding:0.4rem 0.6rem; border-r
     </div>
     <div class="flex gap-1">
         <a href="/ai" class="btn btn-secondary">← AI Hub</a>
-        <button class="btn btn-secondary" onclick="resetChat()">↻ Yeni Sohbet</button>
+        <button class="btn btn-secondary" onclick="resetChat()" data-i18n="auto.ai_copilot.btn.yeni_sohbet">↻ Yeni Sohbet</button>
     </div>
 </div>
 
@@ -70,7 +70,7 @@ pre.cp-json { background:#0F172A; color:#A5F3FC; padding:0.4rem 0.6rem; border-r
         </div>
     </div>
     <div class="cp-input">
-        <textarea id="cpInput" placeholder="Mesajını yaz... (Ctrl+Enter gönderir)" onkeydown="onKey(event)"></textarea>
+        <textarea id="cpInput" placeholder="Mesajını yaz... (Ctrl+Enter gönderir)" data-i18n-attr="placeholder:auto.ai_copilot.ph.mesajn_yaz_ctrl_enter_gonderir" onkeydown="onKey(event)"></textarea>
         <button onclick="sendMsg()" id="cpSendBtn">Gönder</button>
     </div>
     <div class="cp-status" id="cpStatus"></div>

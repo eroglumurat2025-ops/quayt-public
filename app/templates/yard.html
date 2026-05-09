@@ -419,9 +419,9 @@
     </div>
     <div class="flex gap-1">
         <a href="/yard/raporlar" class="btn btn-secondary">📊 Raporlar</a>
-        <button id="expandBtn" class="btn btn-secondary" onclick="toggleExpanded()" title="Buyut/kucult (ESC ile kucult)">⛶ Büyüt</button>
-        <button id="editToggleBtn" class="edit-toggle" onclick="toggleEditMode()">✏ Düzen Modu</button>
-        <button class="btn btn-primary" onclick="openNewBlockModal()">+ Yeni Blok</button>
+        <button id="expandBtn" class="btn btn-secondary" onclick="toggleExpanded()" title="Buyut/kucult (ESC ile kucult)" data-i18n="auto.yard.btn.buyut">⛶ Büyüt</button>
+        <button id="editToggleBtn" class="edit-toggle" onclick="toggleEditMode()" data-i18n="auto.yard.btn.duzen_modu">✏ Düzen Modu</button>
+        <button class="btn btn-primary" onclick="openNewBlockModal()" data-i18n="auto.yard.btn.yeni_blok">+ Yeni Blok</button>
     </div>
 </div>
 <div id="editHelp" style="display:none; background:#FEF3C7; color:#92400E; padding:0.625rem 1rem; border-radius:6px; margin-bottom:1rem; font-size:0.85rem;">
@@ -459,7 +459,7 @@
 </div>
 
 <!-- Tam ekran modu exit butonu (sadece fullscreen modda gorunur) -->
-<button class="yard-fs-exit" onclick="toggleExpanded()" title="Kucult (ESC)">⤢ Küçült</button>
+<button class="yard-fs-exit" onclick="toggleExpanded()" title="Kucult (ESC)" data-i18n="auto.yard.btn.kucult">⤢ Küçült</button>
 
 <div class="yard-layout">
     <div class="blocks-pane">
@@ -488,7 +488,7 @@
 <div id="newBlockModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:560px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Yeni Blok Tanimla</h2>
+            <h2 class="card-title" data-i18n="auto.yard.h2.yeni_blok_tanimla">Yeni Blok Tanimla</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeNewBlockModal()">X</button>
         </div>
         <div style="padding:1rem;">
@@ -532,7 +532,7 @@
             </div>
             <div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">
                 <input type="checkbox" id="nbAutoFill" checked style="width:18px; height:18px;">
-                <label for="nbAutoFill" style="font-size:0.875rem; cursor:pointer;">
+                <label for="nbAutoFill" style="font-size:0.875rem; cursor:pointer;" data-i18n="auto.yard.lbl.tum_grid_i_otomatik_doldur">
                     Tüm grid'i otomatik doldur
                 </label>
             </div>
@@ -553,7 +553,7 @@
 <div id="assignModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:560px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Konteyner Yerlestir</h2>
+            <h2 class="card-title" data-i18n="auto.yard.h2.konteyner_yerlestir">Konteyner Yerlestir</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeAssignModal()">X</button>
         </div>
         <div style="padding:1rem;">
@@ -563,7 +563,7 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">Konteyner No (en az 4 karakter ile arayin)</label>
+                <label class="form-label" data-i18n="auto.yard.lbl.konteyner_no_en_az_4_karakter_ile_arayin">Konteyner No (en az 4 karakter ile arayin)</label>
                 <input class="form-input" id="asSearch" placeholder="orn: MRSU3561" autocomplete="off">
                 <div id="asResults" class="container-search-results" style="display:none;"></div>
             </div>
@@ -587,7 +587,7 @@
 <div id="addSlotModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:480px; width:95%;">
         <div class="card-header">
-            <h2 class="card-title" id="addSlotTitle">Slot Ekle</h2>
+            <h2 class="card-title" id="addSlotTitle" data-i18n="auto.yard.h2.slot_ekle">Slot Ekle</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeAddSlotModal()">X</button>
         </div>
         <div style="padding:1rem;">
@@ -601,7 +601,7 @@
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Slot Türü</label>
+                    <label class="form-label" data-i18n="auto.yard.lbl.slot_turu">Slot Türü</label>
                     <select class="form-select" id="addSlotTipi">
                         <option value="genel">Genel</option>
                         <option value="reefer">Reefer</option>
@@ -611,7 +611,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Genişlik (TEU)</label>
+                    <label class="form-label" data-i18n="auto.yard.lbl.genislik_teu">Genişlik (TEU)</label>
                     <select class="form-select" id="addSlotGenislik">
                         <option value="1">1 (20')</option>
                         <option value="2" selected>2 (40')</option>
@@ -621,11 +621,11 @@
             </div>
             <div id="addSlotAktifRow" class="form-group" style="display:none; align-items:center; gap:0.5rem;">
                 <input type="checkbox" id="addSlotAktif" checked style="width:18px; height:18px;">
-                <label for="addSlotAktif" style="font-size:0.875rem; cursor:pointer;">Aktif (kapali yapilirsa atama yapilamaz)</label>
+                <label for="addSlotAktif" style="font-size:0.875rem; cursor:pointer;" data-i18n="auto.yard.lbl.aktif_kapali_yapilirsa_atama_yapilamaz">Aktif (kapali yapilirsa atama yapilamaz)</label>
             </div>
             <div class="form-group">
-                <label class="form-label">Açıklama (ops.)</label>
-                <textarea class="form-input" id="addSlotAciklama" rows="2" placeholder="orn: Vinç ayağı, geçit yolu kenarı"></textarea>
+                <label class="form-label" data-i18n="auto.yard.lbl.acklama_ops">Açıklama (ops.)</label>
+                <textarea class="form-input" id="addSlotAciklama" rows="2" placeholder="orn: Vinç ayağı, geçit yolu kenarı" data-i18n-attr="placeholder:auto.yard.ph.orn_vinc_ayag_gecit_yolu_kenar"></textarea>
             </div>
             <div class="flex gap-1 mt-2">
                 <button class="btn btn-primary" id="addSlotSubmitBtn" onclick="submitAddSlot()" style="flex:1;">Ekle</button>
@@ -640,7 +640,7 @@
 <div id="releaseModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:480px; width:95%;">
         <div class="card-header">
-            <h2 class="card-title">Slot Tahliyesi</h2>
+            <h2 class="card-title" data-i18n="auto.yard.h2.slot_tahliyesi">Slot Tahliyesi</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeReleaseModal()">X</button>
         </div>
         <div style="padding:1rem;">
@@ -651,11 +651,11 @@
                 <strong>Gate-in:</strong> <span id="rlGateIn">-</span>
             </div>
             <div class="form-group">
-                <label class="form-label">Tahliye Notu (ops.)</label>
+                <label class="form-label" data-i18n="auto.yard.lbl.tahliye_notu_ops">Tahliye Notu (ops.)</label>
                 <textarea class="form-input" id="rlAciklama" rows="2" placeholder="orn: TIR ile cikis"></textarea>
             </div>
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" id="rlSubmitBtn" onclick="submitRelease()" style="flex:1; background:var(--danger);">Tahliye Et</button>
+                <button class="btn btn-primary" id="rlSubmitBtn" onclick="submitRelease()" style="flex:1; background:var(--danger);" data-i18n="auto.yard.btn.tahliye_et">Tahliye Et</button>
                 <button class="btn btn-secondary" onclick="closeReleaseModal()">Iptal</button>
             </div>
         </div>

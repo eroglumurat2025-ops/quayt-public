@@ -44,8 +44,8 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
 <div class="demo-card">
     <h2>🎲 Demo Verisi</h2>
     <p>Sistemi tüm modülleriyle test etmek için sentetik liman verisi yükle. 5 müşteri, 8 gemi, 30 konteyner, 60+ slot, 10 hesap, 4 GYT, 6 CFS, 3 sıvı op, 8 talep, 12 puantor, 50 page-visit. Tek tıkla.</p>
-    <button onclick="seedDemo()">+ Demo Verisi Yükle</button>
-    <button class="danger" onclick="wipeDemo()" title="Sadece DEMO- prefix kayıtları">🗑 Demo Verisini Sil</button>
+    <button onclick="seedDemo()" data-i18n="auto.integrations.btn.demo_verisi_yukle">+ Demo Verisi Yükle</button>
+    <button class="danger" onclick="wipeDemo()" title="Sadece DEMO- prefix kayıtları" data-i18n="auto.integrations.btn.demo_verisini_sil">🗑 Demo Verisini Sil</button>
 </div>
 
 <div class="int-grid">
@@ -54,9 +54,9 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
         <h3>📦 Baplie EDI <span class="badge aktif">aktif</span></h3>
         <p>UN/EDIFACT D:95B konteyner stowage planı. Parse, üretim ve içe aktarma.</p>
         <div class="actions">
-            <button class="btn btn-sm btn-primary" onclick="loadSample()">Örnek Üret</button>
-            <button class="btn btn-sm btn-secondary" onclick="window.location.href='/api/integrations/baplie/export'">Yard'dan Export</button>
-            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('baplieFile').click()">Dosya Yükle (Parse)</button>
+            <button class="btn btn-sm btn-primary" onclick="loadSample()" data-i18n="auto.integrations.btn.ornek_uret">Örnek Üret</button>
+            <button class="btn btn-sm btn-secondary" onclick="window.location.href='/api/integrations/baplie/export'" data-i18n="auto.integrations.btn.yard_dan_export">Yard'dan Export</button>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('baplieFile').click()" data-i18n="auto.integrations.btn.dosya_yukle_parse">Dosya Yükle (Parse)</button>
             <input type="file" id="baplieFile" accept=".edi,.txt,*" style="display:none;" onchange="parseBaplie(this.files[0])">
         </div>
         <div id="baplieResult" style="margin-top:0.75rem;"></div>
@@ -67,7 +67,7 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
         <h3>🛂 Gümrük (BİLGE/GÜMSİS) <span class="badge mock">mock</span></h3>
         <p>Konteyner gümrük durum sorgusu. Production'da BİLGE/GÜMSİS adapter'a bağlanır.</p>
         <div class="actions">
-            <input id="customsKont" placeholder="Konteyner no (CCCU1234567)" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; flex:1;">
+            <input id="customsKont" placeholder="Konteyner no (CCCU1234567)" data-i18n-attr="placeholder:auto.integrations.ph.konteyner_no_cccu1234567" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; flex:1;">
             <button class="btn btn-sm btn-primary" onclick="customsInquire()">Sorgula</button>
         </div>
         <div id="customsResult" style="margin-top:0.5rem;"></div>
@@ -78,13 +78,13 @@ pre.edi-box { background:#0F172A; color:#A5F3FC; padding:0.75rem 1rem; border-ra
         <h3>🏗 Vinç (CCS Bridge) <span class="badge mock">mock</span></h3>
         <p>Vinç kontrol sistemine komut. Production'da TCP/WebSocket bridge çalışır.</p>
         <div class="actions">
-            <input id="craneVinc" placeholder="Vinç kodu (RTG-3)" value="RTG-3" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; width:120px;">
+            <input id="craneVinc" placeholder="Vinç kodu (RTG-3)" data-i18n-attr="placeholder:auto.integrations.ph.vinc_kodu_rtg_3" value="RTG-3" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px; width:120px;">
             <select id="craneCommand" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
                 <option value="pickup">Kaldır (pickup)</option>
                 <option value="drop">İndir (drop)</option>
                 <option value="move">Hareket (move)</option>
             </select>
-            <button class="btn btn-sm btn-primary" onclick="craneCommand()">Komut Gönder</button>
+            <button class="btn btn-sm btn-primary" onclick="craneCommand()" data-i18n="auto.integrations.btn.komut_gonder">Komut Gönder</button>
         </div>
         <div id="craneResult" style="margin-top:0.5rem;"></div>
     </div>
@@ -123,7 +123,7 @@ async function loadSample() {
     document.getElementById('baplieResult').innerHTML = `
         <div style="font-size:0.78rem; color:var(--slate); margin-bottom:0.4rem;">Örnek Baplie içeriği (5 konteyner):</div>
         <pre class="edi-box">${escapeHtml(text)}</pre>
-        <button class="btn btn-sm btn-secondary" onclick="importSample(\`${text.replace(/\\/g,'\\\\').replace(/`/g,'\\`')}\`)" style="margin-top:0.4rem;">Bu içeriği Quayt'a İçe Aktar</button>
+        <button class="btn btn-sm btn-secondary" onclick="importSample(\`${text.replace(/\\/g,'\\\\').replace(/`/g,'\\`')}\`)" style="margin-top:0.4rem;" data-i18n="auto.integrations.btn.bu_icerigi_quayt_a_ice_aktar">Bu içeriği Quayt'a İçe Aktar</button>
     `;
 }
 

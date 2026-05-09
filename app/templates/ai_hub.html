@@ -53,9 +53,9 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
 
     <!-- AIS -->
     <div class="ai-card">
-        <h3>🛰 AIS Pozisyon</h3>
+        <h3 data-i18n="auto.ai_hub.h3.ais_pozisyon">🛰 AIS Pozisyon</h3>
         <div style="display:flex; gap:0.4rem;">
-            <input id="aisImo" placeholder="IMO numarası" style="flex:1; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
+            <input id="aisImo" placeholder="IMO numarası" data-i18n-attr="placeholder:auto.ai_hub.ph.imo_numaras" style="flex:1; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
             <button class="btn btn-sm btn-primary" onclick="getAisPos()">Sorgula</button>
         </div>
         <div id="aisResult" style="margin-top:0.5rem;"></div>
@@ -95,7 +95,7 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
 
     <!-- Yard projection -->
     <div class="ai-card">
-        <h3>📈 Yard Doluluk Projeksiyonu</h3>
+        <h3 data-i18n="auto.ai_hub.h3.yard_doluluk_projeksiyonu">📈 Yard Doluluk Projeksiyonu</h3>
         <div style="display:flex; gap:0.4rem;">
             <input type="number" id="yardHours" value="24" min="1" max="168" style="width:90px; padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
             <button class="btn btn-sm btn-primary" onclick="getYardProj()">Sonraki saat</button>
@@ -105,7 +105,7 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
 
     <!-- OCR -->
     <div class="ai-card">
-        <h3>📷 OCR — Konteyner / Plaka / Mühür</h3>
+        <h3 data-i18n="auto.ai_hub.h3.ocr_konteyner_plaka_muhur">📷 OCR — Konteyner / Plaka / Mühür</h3>
         <p style="font-size:0.85rem; color:var(--slate);">Görsel yükle → metin çıkar.</p>
         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
             <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='container';">Konteyner</button>

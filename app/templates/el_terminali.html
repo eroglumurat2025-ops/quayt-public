@@ -50,15 +50,15 @@
 <!-- Sekme bar -->
 <div class="et-tab-bar" id="tabBar">
     <button class="et-tab active" data-tab="rihtim">🚢 Gemi WO <span id="rihtimCount"></span></button>
-    <button class="et-tab" data-tab="yukleme" style="display:none;">📤 Yükleme</button>
-    <button class="et-tab" data-tab="tahliye" style="display:none;">📥 Tahliye</button>
+    <button class="et-tab" data-tab="yukleme" style="display:none;" data-i18n="auto.el_terminali.btn.yukleme">📤 Yükleme</button>
+    <button class="et-tab" data-tab="tahliye" style="display:none;" data-i18n="auto.el_terminali.btn.tahliye">📥 Tahliye</button>
     <button class="et-tab" data-tab="saha" style="display:none;">📦 Saha CFS <span id="sahaCount"></span></button>
-    <button class="et-tab" data-tab="yard">🏢 Yard Yerleşim</button>
+    <button class="et-tab" data-tab="yard" data-i18n="auto.el_terminali.btn.yard_yerlesim">🏢 Yard Yerleşim</button>
 </div>
 
 <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap; align-items:center;">
     <span style="font-size:0.85rem; color:#6B7280;" id="terminalStat">—</span>
-    <button class="btn btn-secondary btn-sm" onclick="loadList()" style="margin-left:auto;">🔄 Yenile</button>
+    <button class="btn btn-secondary btn-sm" onclick="loadList()" style="margin-left:auto;" data-i18n="auto.el_terminali.btn.yenile">🔄 Yenile</button>
 </div>
 
 <!-- Rihtim sekmesi -->
@@ -80,7 +80,7 @@
     <!-- Sefer + WO -->
     <div style="background:white; padding:0.75rem; border-radius:8px; margin-bottom:0.75rem; border:1px solid #E5E7EB;">
         <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-            <label style="font-size:0.85rem; color:#6B7280;">Sefer:</label>
+            <label style="font-size:0.85rem; color:#6B7280;" data-i18n="auto.el_terminali.lbl.sefer">Sefer:</label>
             <select id="ykSeferSel" onchange="loadYukleme()" style="padding:0.4rem; border:1px solid #E5E7EB; border-radius:5px; flex:1; min-width:160px;"></select>
             <button class="btn btn-sm btn-secondary" onclick="loadYukleme()">🔄</button>
         </div>
@@ -90,7 +90,7 @@
 
     <!-- Konteyner No Oku (barkod) -->
     <div style="background:#F0F9FF; padding:0.75rem; border:1px solid #0EA5E9; border-radius:8px; margin-bottom:0.75rem;">
-        <label style="font-size:0.85rem; color:#0369A1; font-weight:600;">📷 Konteyner No Oku → Yükle</label>
+        <label style="font-size:0.85rem; color:#0369A1; font-weight:600;" data-i18n="auto.el_terminali.lbl.konteyner_no_oku_yukle">📷 Konteyner No Oku → Yükle</label>
         <div style="display:flex; gap:0.5rem; margin-top:0.4rem;">
             <input id="ykKontInput" placeholder="TCLU1234567" style="flex:1; padding:0.55rem; font-family:monospace; font-size:1rem; text-transform:uppercase; border:1px solid #BAE6FD; border-radius:6px;">
             <button class="btn btn-primary" onclick="ykOku()" style="background:#0EA5E9;">Bul</button>
@@ -104,13 +104,13 @@
 <!-- Tahliye sekmesi (gemi puantoru) -->
 <div id="tahliye-pane" class="et-pane" style="display:none;">
     <div style="background:white; padding:0.75rem; border-radius:8px; margin-bottom:0.75rem; border:1px solid #E5E7EB;">
-        <label style="font-size:0.85rem; color:#6B7280; margin-right:0.4rem;">Sefer:</label>
+        <label style="font-size:0.85rem; color:#6B7280; margin-right:0.4rem;" data-i18n="auto.el_terminali.lbl.sefer_1">Sefer:</label>
         <select id="thSeferSel" onchange="loadTahliye()" style="padding:0.4rem; border:1px solid #E5E7EB; border-radius:5px;"></select>
         <button class="btn btn-sm btn-secondary" onclick="loadTahliye()" style="margin-left:0.4rem;">🔄</button>
     </div>
     <!-- Konteyner okuma input -->
     <div style="background:#F0F9FF; padding:0.75rem; border:1px solid #0EA5E9; border-radius:8px; margin-bottom:0.75rem;">
-        <label style="font-size:0.85rem; color:#0369A1; font-weight:600;">📷 Konteyner No Oku</label>
+        <label style="font-size:0.85rem; color:#0369A1; font-weight:600;" data-i18n="auto.el_terminali.lbl.konteyner_no_oku">📷 Konteyner No Oku</label>
         <div style="display:flex; gap:0.5rem; margin-top:0.4rem;">
             <input id="thKontInput" placeholder="TCLU1234567" style="flex:1; padding:0.55rem; font-family:monospace; font-size:1rem; text-transform:uppercase; border:1px solid #BAE6FD; border-radius:6px;">
             <button class="btn btn-primary" onclick="thOku()">Bul</button>
@@ -123,7 +123,7 @@
 <!-- Yard Yerlesim sekmesi -->
 <div id="yard-pane" class="et-pane" style="display:none;">
     <div style="background:#F0FDF4; padding:0.75rem; border:1px solid #10B981; border-radius:8px; margin-bottom:0.75rem;">
-        <label style="font-size:0.85rem; color:#065F46; font-weight:600;">📷 Konteyner No Oku → Yard'a Yerleştir</label>
+        <label style="font-size:0.85rem; color:#065F46; font-weight:600;" data-i18n="auto.el_terminali.lbl.konteyner_no_oku_yard_a_yerlestir">📷 Konteyner No Oku → Yard'a Yerleştir</label>
         <div style="display:flex; gap:0.5rem; margin-top:0.4rem;">
             <input id="ydKontInput" placeholder="TCLU1234567" style="flex:1; padding:0.55rem; font-family:monospace; font-size:1rem; text-transform:uppercase; border:1px solid #BBF7D0; border-radius:6px;">
             <button class="btn btn-primary" onclick="ydOku()" style="background:#10B981;">Bul</button>
@@ -135,7 +135,7 @@
 <!-- Tahliye Modal (gemi puantor) -->
 <div id="tahliyeModal" class="modal" style="display:none;">
     <div class="modal-content" style="max-width:520px;">
-        <div class="modal-header"><h3 style="margin:0;">📥 Hızlı Tahliye</h3>
+        <div class="modal-header"><h3 style="margin:0;" data-i18n="auto.el_terminali.h3.hzl_tahliye">📥 Hızlı Tahliye</h3>
             <button class="modal-close" onclick="document.getElementById('tahliyeModal').style.display='none'">&times;</button></div>
         <div class="modal-body" id="tahliyeModalBody"></div>
     </div>
@@ -144,7 +144,7 @@
 <!-- Yukleme Modal (gemi puantor) -->
 <div id="yuklemeModal" class="modal" style="display:none;">
     <div class="modal-content" style="max-width:520px;">
-        <div class="modal-header"><h3 style="margin:0;">📤 Hızlı Yükleme</h3>
+        <div class="modal-header"><h3 style="margin:0;" data-i18n="auto.el_terminali.h3.hzl_yukleme">📤 Hızlı Yükleme</h3>
             <button class="modal-close" onclick="document.getElementById('yuklemeModal').style.display='none'">&times;</button></div>
         <div class="modal-body" id="yuklemeModalBody"></div>
     </div>
@@ -179,7 +179,7 @@
 <!-- Complete modal (rıhtım) -->
 <div id="completeModal" class="modal" style="display:none;">
     <div class="modal-content" style="max-width:520px;">
-        <div class="modal-header"><h3 style="margin:0;">İş Emrini Tamamla</h3>
+        <div class="modal-header"><h3 style="margin:0;" data-i18n="auto.el_terminali.h3.is_emrini_tamamla">İş Emrini Tamamla</h3>
             <button class="modal-close" onclick="closeCompleteModal()">&times;</button></div>
         <div class="modal-body">
             <input type="hidden" id="completeWoId">
@@ -190,14 +190,14 @@
                     <input id="cBirim" class="form-input" placeholder="saat / ton / m3"></div>
             </div>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Birim Fiyat</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.birim_fiyat">Birim Fiyat</label>
                     <input id="cBirimFiyat" type="number" step="0.01" class="form-input"></div>
-                <div class="form-group"><label class="form-label">Para Birimi</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.para_birimi">Para Birimi</label>
                     <select id="cParaBirimi" class="form-select">
                         <option value="TRY">TRY</option><option value="USD">USD</option><option value="EUR">EUR</option>
                     </select></div>
             </div>
-            <div class="form-group"><label class="form-label">Saha notları</label>
+            <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.saha_notlar">Saha notları</label>
                 <textarea id="cSahaNotlari" class="form-input" rows="3"></textarea></div>
         </div>
         <div class="modal-footer">
@@ -220,13 +220,13 @@
 
             <h4 style="margin:0.7rem 0 0.4rem; font-size:0.95rem;">Sayım / Tespit Ekle</h4>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Konteyner No</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.konteyner_no">Konteyner No</label>
                     <input id="tKont" class="form-input" style="font-family:monospace; text-transform:uppercase;"></div>
-                <div class="form-group"><label class="form-label">Sayım (adet)</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.saym_adet">Sayım (adet)</label>
                     <input id="tAdet" class="form-input" type="number"></div>
             </div>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Ağırlık (kg)</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.agrlk_kg">Ağırlık (kg)</label>
                     <input id="tKg" class="form-input" type="number" step="0.1"></div>
                 <div class="form-group"><label class="form-label">Durum Tespiti</label>
                     <select id="tDurum" class="form-select">
@@ -240,7 +240,7 @@
             </div>
             <div class="form-group"><label class="form-label">Notlar / Hasar</label>
                 <textarea id="tNot" class="form-input" rows="2"></textarea></div>
-            <button class="btn btn-secondary" onclick="addTally()" style="width:100%;">+ Sayım Kaydet</button>
+            <button class="btn btn-secondary" onclick="addTally()" style="width:100%;" data-i18n="auto.el_terminali.btn.saym_kaydet">+ Sayım Kaydet</button>
 
             <h4 style="margin:1rem 0 0.4rem; font-size:0.95rem;">Bu Talebin Sayımları</h4>
             <div id="tallyList" style="max-height:200px; overflow-y:auto; background:#FAFAFA; border-radius:4px;">
@@ -411,7 +411,7 @@ function updateTimers() {
 
 function rihtimActions(w) {
     if (w.durum === 'atandi')
-        return `<button class="btn btn-success" onclick="startWo(${w.id})">▶ Başla</button>`;
+        return `<button class="btn btn-success" onclick="startWo(${w.id})" data-i18n="auto.el_terminali.btn.basla">▶ Başla</button>`;
     if (w.durum === 'basladi')
         return `<button class="btn btn-warning" onclick="openPauseModal(${w.id})">⏸ Duraklat</button>
                 <button class="btn btn-success" onclick="openCompleteModal(${w.id})">✓ Bitir</button>`;
@@ -529,11 +529,11 @@ function renderSaha() {
 
 function cfsActions(c) {
     if (c.durum === 'acik')
-        return `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();approveCfs(${c.id})">✓ Onayla</button>`;
+        return `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();approveCfs(${c.id})" data-i18n="auto.el_terminali.btn.onayla">✓ Onayla</button>`;
     if (c.durum === 'onaylandi')
-        return `<button class="btn btn-success" onclick="event.stopPropagation();startCfs(${c.id})">▶ Başla</button>`;
+        return `<button class="btn btn-success" onclick="event.stopPropagation();startCfs(${c.id})" data-i18n="auto.el_terminali.btn.basla_1">▶ Başla</button>`;
     if (c.durum === 'operasyonda')
-        return `<button class="btn btn-secondary" onclick="event.stopPropagation();openCfs(${c.id})">+ Sayım</button>
+        return `<button class="btn btn-secondary" onclick="event.stopPropagation();openCfs(${c.id})" data-i18n="auto.el_terminali.btn.saym">+ Sayım</button>
                 <button class="btn btn-success" onclick="event.stopPropagation();completeCfs(${c.id})">✓ Bitir</button>`;
     return '';
 }
@@ -584,8 +584,8 @@ async function openCfs(id) {
     if (c.konteyner_no) document.getElementById('tKont').value = c.konteyner_no;
 
     let footer = '<button class="btn btn-secondary" onclick="closeCfsModal()">Kapat</button>';
-    if (c.durum === 'acik') footer += ` <button class="btn btn-primary" onclick="approveCfs(${c.id})">✓ Onayla</button>`;
-    if (c.durum === 'onaylandi') footer += ` <button class="btn btn-success" onclick="startCfs(${c.id})">▶ Başla</button>`;
+    if (c.durum === 'acik') footer += ` <button class="btn btn-primary" onclick="approveCfs(${c.id})" data-i18n="auto.el_terminali.btn.onayla_1">✓ Onayla</button>`;
+    if (c.durum === 'onaylandi') footer += ` <button class="btn btn-success" onclick="startCfs(${c.id})" data-i18n="auto.el_terminali.btn.basla_2">▶ Başla</button>`;
     if (c.durum === 'operasyonda') footer += ` <button class="btn btn-success" onclick="completeCfs(${c.id})">✓ Bitir</button>`;
     document.getElementById('cfsFooter').innerHTML = footer;
 
@@ -723,7 +723,7 @@ function renderYukWoList(vcid) {
     wos.forEach(w => {
         const dur = w.durum;
         const sBtn = (dur === 'atandi' || dur === 'duraklatildi')
-            ? `<button class="btn btn-sm" onclick="event.stopPropagation();woStart(${w.id})" style="background:#10B981; color:white; padding:0.2rem 0.5rem; font-size:0.72rem;">▶ Başlat</button>`
+            ? `<button class="btn btn-sm" onclick="event.stopPropagation();woStart(${w.id})" style="background:#10B981; color:white; padding:0.2rem 0.5rem; font-size:0.72rem;" data-i18n="auto.el_terminali.btn.baslat">▶ Başlat</button>`
             : '';
         const pBtn = (dur === 'basladi')
             ? `<button class="btn btn-sm" onclick="event.stopPropagation();openPauseModal(${w.id})" style="background:#F59E0B; color:white; padding:0.2rem 0.5rem; font-size:0.72rem;">⏸ Durdur</button>`
@@ -801,7 +801,7 @@ function renderYukleme() {
                     <div style="font-family:monospace; font-weight:600;">${escapeHtml(it.konteyner_no || '?')}</div>
                     <div style="font-size:0.75rem; color:#6B7280;">${escapeHtml(it.iso_tip || '?')} · ${it.weight_kg ? Number(it.weight_kg).toLocaleString('tr-TR') + ' kg' : '—'} ${dgIcon} ${rfIcon}</div>
                 </div>
-                <button class="btn btn-sm btn-primary" onclick="openYuklemeModal(${it.slot_id})" style="background:#0EA5E9;">Yükle →</button>
+                <button class="btn btn-sm btn-primary" onclick="openYuklemeModal(${it.slot_id})" style="background:#0EA5E9;" data-i18n="auto.el_terminali.btn.yukle">Yükle →</button>
             </div>`;
         });
         html += `</div></div>`;
@@ -956,26 +956,26 @@ function openTahliyeModal(slotId, konteynerNo) {
     let html = `<div style="background:#F0F9FF; padding:0.5rem 0.75rem; border-radius:4px; margin-bottom:0.75rem; font-size:0.88rem;">
         <strong style="font-family:monospace;">${escapeHtml(konteynerNo)}</strong>${slot ? ' · Slot ' + escapeHtml(slot.slot_kodu || '?') + ' · ' + escapeHtml(slot.iso_tip || '') : ''}
     </div>`;
-    html += `<div class="form-group"><label class="form-label">📷 Mühür No (oku)</label>
-        <input id="thMuhur" class="form-input" placeholder="Mühür barkodu / numarası" style="font-family:monospace;"></div>`;
-    html += `<div class="form-group"><label class="form-label">Konteyner No (oku — eşleşme kontrolü için)</label>
-        <input id="thKontOkunan" class="form-input" placeholder="Boş = aynı (${escapeHtml(konteynerNo)})" style="font-family:monospace;"></div>`;
-    html += `<div class="form-group"><label class="form-label">Hasar Var mı?</label>
+    html += `<div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.muhur_no_oku">📷 Mühür No (oku)</label>
+        <input id="thMuhur" class="form-input" placeholder="Mühür barkodu / numarası" data-i18n-attr="placeholder:auto.el_terminali.ph.muhur_barkodu_numaras" style="font-family:monospace;"></div>`;
+    html += `<div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.konteyner_no_oku_eslesme_kontrolu_icin">Konteyner No (oku — eşleşme kontrolü için)</label>
+        <input id="thKontOkunan" class="form-input" placeholder="Boş = aynı (${escapeHtml(konteynerNo)})" data-i18n-attr="placeholder:auto.el_terminali.ph.bos_ayn_escapehtml_konteynerno" style="font-family:monospace;"></div>`;
+    html += `<div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.hasar_var_m">Hasar Var mı?</label>
         <select id="thHasar" class="form-select" onchange="document.getElementById('thHasarAciklama').style.display = this.value === 'true' ? 'block' : 'none'">
             <option value="false">Hayır (sağlam)</option>
             <option value="true">Evet (hasarlı)</option>
             <option value="">Belirtilmedi</option>
         </select>
-        <textarea id="thHasarAciklama" class="form-input" rows="2" placeholder="Hasar açıklaması" style="display:none; margin-top:0.4rem;"></textarea></div>`;
+        <textarea id="thHasarAciklama" class="form-input" rows="2" placeholder="Hasar açıklaması" data-i18n-attr="placeholder:auto.el_terminali.ph.hasar_acklamas" style="display:none; margin-top:0.4rem;"></textarea></div>`;
     if (slot && slot.is_reefer) {
-        html += `<div class="form-grid-2"><div class="form-group"><label class="form-label">❄ Set Sıcaklık (°C)</label>
+        html += `<div class="form-grid-2"><div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.set_scaklk_c">❄ Set Sıcaklık (°C)</label>
             <input id="thSetTemp" type="number" step="0.1" class="form-input"></div>
-            <div class="form-group"><label class="form-label">❄ Gerçek Sıcaklık (°C)</label>
+            <div class="form-group"><label class="form-label" data-i18n="auto.el_terminali.lbl.gercek_scaklk_c">❄ Gerçek Sıcaklık (°C)</label>
             <input id="thRealTemp" type="number" step="0.1" class="form-input"></div></div>`;
     }
     html += `<div class="form-group"><label class="form-label">Notlar</label><textarea id="thNotlar" class="form-input" rows="2"></textarea></div>`;
     html += `<div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
-        <button class="btn btn-primary" onclick="submitTahliye(${slotId})" style="flex:1; background:#10B981;">✓ Hızlı Tahliye</button>
+        <button class="btn btn-primary" onclick="submitTahliye(${slotId})" style="flex:1; background:#10B981;" data-i18n="auto.el_terminali.btn.hzl_tahliye">✓ Hızlı Tahliye</button>
         <button class="btn btn-secondary" onclick="document.getElementById('tahliyeModal').style.display='none'">İptal</button></div>`;
     document.getElementById('tahliyeModalBody').innerHTML = html;
     document.getElementById('tahliyeModal').style.display = 'flex';

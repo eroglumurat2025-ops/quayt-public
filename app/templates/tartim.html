@@ -105,8 +105,8 @@
     </div>
     <div class="flex gap-1">
         <a href="/" class="btn btn-secondary">← Ana Menü</a>
-        <button class="btn btn-secondary" onclick="openFirmsModal()">⚖ Kantar Firmaları</button>
-        <button class="btn btn-primary" onclick="openTicketModal()">+ Yeni Tartım</button>
+        <button class="btn btn-secondary" onclick="openFirmsModal()" data-i18n="auto.tartim.btn.kantar_firmalar">⚖ Kantar Firmaları</button>
+        <button class="btn btn-primary" onclick="openTicketModal()" data-i18n="auto.tartim.btn.yeni_tartm">+ Yeni Tartım</button>
     </div>
 </div>
 
@@ -116,8 +116,8 @@
 
 <div class="k-toolbar">
     <div class="k-search">
-        <input id="fKonteyner" type="text" placeholder="Konteyner No" oninput="loadTickets()">
-        <input id="fPlaka" type="text" placeholder="Araç Plaka" oninput="loadTickets()">
+        <input id="fKonteyner" type="text" placeholder="Konteyner No" data-i18n-attr="placeholder:auto.tartim.ph.konteyner_no" oninput="loadTickets()">
+        <input id="fPlaka" type="text" placeholder="Araç Plaka" data-i18n-attr="placeholder:auto.tartim.ph.arac_plaka" oninput="loadTickets()">
         <input id="fDba" type="text" placeholder="DBA Belge No" oninput="loadTickets()">
         <select id="fDurum" onchange="loadTickets()">
             <option value="">Tüm Durumlar</option>
@@ -134,10 +134,10 @@
         <thead>
             <tr>
                 <th>DBA Belge No</th>
-                <th>Tartım Tarihi</th>
+                <th data-i18n="auto.tartim.th.tartm_tarihi">Tartım Tarihi</th>
                 <th>Konteyner</th>
                 <th>Araç</th>
-                <th class="text-right">Brüt Ağırlık</th>
+                <th class="text-right" data-i18n="auto.tartim.th.brut_agrlk">Brüt Ağırlık</th>
                 <th>Yükleten</th>
                 <th>Operatör</th>
                 <th>Durum</th>
@@ -153,7 +153,7 @@
 <!-- ============================ Yeni Tartım Modal ============================ -->
 <div id="ticketModal" class="k-modal-bg">
     <div class="k-modal">
-        <h2>Yeni VGM Tartım Kaydı</h2>
+        <h2 data-i18n="auto.tartim.h2.yeni_vgm_tartm_kayd">Yeni VGM Tartım Kaydı</h2>
         <div class="k-modal-sub">Tüm zorunlu alanları doldurun. Belge no otomatik üretilir.</div>
 
         <div class="k-form-section" style="border-top:none; padding-top:0; margin-top:0;">
@@ -168,7 +168,7 @@
         </div>
 
         <div class="k-form-section">
-            <h3>📦 Konteyner Bilgisi</h3>
+            <h3 data-i18n="auto.tartim.h3.konteyner_bilgisi">📦 Konteyner Bilgisi</h3>
             <div class="k-form-row three">
                 <div class="k-field">
                     <label>Konteyner No <span class="req">*</span></label>
@@ -186,7 +186,7 @@
         </div>
 
         <div class="k-form-section">
-            <h3>⭐ Doğrulanmış Brüt Ağırlık</h3>
+            <h3 data-i18n="auto.tartim.h3.dogrulanms_brut_agrlk">⭐ Doğrulanmış Brüt Ağırlık</h3>
             <div class="vgm-highlight">
                 <div class="lbl">VGM (KG)</div>
                 <input id="t_vgm" type="number" min="1" max="100000" placeholder="30420"
@@ -195,27 +195,27 @@
         </div>
 
         <div class="k-form-section">
-            <h3>🚚 Yükleme</h3>
+            <h3 data-i18n="auto.tartim.h3.yukleme">🚚 Yükleme</h3>
             <div class="k-form-row full">
                 <div class="k-field">
-                    <label>Yükleneceği Yurtiçi Terminal</label>
-                    <input id="t_terminal" type="text" placeholder="TCE EGE KONTEYNER TERMİNAL İŞLETMELERİ A.Ş.">
+                    <label data-i18n="auto.tartim.lbl.yuklenecegi_yurtici_terminal">Yükleneceği Yurtiçi Terminal</label>
+                    <input id="t_terminal" type="text" placeholder="TCE EGE KONTEYNER TERMİNAL İŞLETMELERİ A.Ş." data-i18n-attr="placeholder:auto.tartim.ph.tce_ege_konteyner_terminal_isletmeleri_a">
                 </div>
             </div>
             <div class="k-form-row">
                 <div class="k-field">
-                    <label>Yükleten Vergi No</label>
+                    <label data-i18n="auto.tartim.lbl.yukleten_vergi_no">Yükleten Vergi No</label>
                     <input id="t_yukleten_vno" type="text" placeholder="1122">
                 </div>
                 <div class="k-field">
-                    <label>Yükleten Ünvan</label>
+                    <label data-i18n="auto.tartim.lbl.yukleten_unvan">Yükleten Ünvan</label>
                     <input id="t_yukleten_unvan" type="text" placeholder="STONE MART">
                 </div>
             </div>
         </div>
 
         <div class="k-form-section">
-            <h3>👤 Operatör (Kantar Görevlisi)</h3>
+            <h3 data-i18n="auto.tartim.h3.operator_kantar_gorevlisi">👤 Operatör (Kantar Görevlisi)</h3>
             <div class="k-form-row">
                 <div class="k-field">
                     <label>TC Kimlik No</label>
@@ -223,20 +223,20 @@
                 </div>
                 <div class="k-field">
                     <label>Ad Soyad</label>
-                    <input id="t_op_ad" type="text" placeholder="RAMAZAN AĞAR">
+                    <input id="t_op_ad" type="text" placeholder="RAMAZAN AĞAR" data-i18n-attr="placeholder:auto.tartim.ph.ramazan_agar">
                 </div>
             </div>
         </div>
 
         <div class="k-form-section">
-            <h3>🚛 Araç</h3>
+            <h3 data-i18n="auto.tartim.h3.arac">🚛 Araç</h3>
             <div class="k-form-row">
                 <div class="k-field">
                     <label>Plaka <span class="req">*</span></label>
                     <input id="t_plaka" class="plaka" type="text" placeholder="45HC305 35ARF447">
                 </div>
                 <div class="k-field">
-                    <label>Boş Ağırlık (KG)</label>
+                    <label data-i18n="auto.tartim.lbl.bos_agrlk_kg">Boş Ağırlık (KG)</label>
                     <input id="t_arac_bos" class="weight" type="number" placeholder="13500" min="0">
                 </div>
             </div>
@@ -255,7 +255,7 @@
 
         <div class="k-modal-footer">
             <button class="btn btn-secondary" onclick="closeTicketModal()">İptal</button>
-            <button id="ticketSaveBtn" class="btn btn-primary" onclick="saveTicket()">Tartımı Kaydet</button>
+            <button id="ticketSaveBtn" class="btn btn-primary" onclick="saveTicket()" data-i18n="auto.tartim.btn.tartm_kaydet">Tartımı Kaydet</button>
         </div>
     </div>
 </div>
@@ -263,13 +263,13 @@
 <!-- ============================ Kantar Firma Yönetim Modal ============================ -->
 <div id="firmsModal" class="k-modal-bg">
     <div class="k-modal" style="max-width:720px;">
-        <h2>Kantar Firmaları</h2>
+        <h2 data-i18n="auto.tartim.h2.kantar_firmalar">Kantar Firmaları</h2>
         <div class="k-modal-sub">Tartımda seçeceğiniz kantar firmalarını burada tanımlayın.</div>
 
         <div id="firmsList" style="margin-bottom:1rem;"></div>
 
         <div class="k-form-section">
-            <h3>+ Yeni / Düzenle</h3>
+            <h3 data-i18n="auto.tartim.h3.yeni_duzenle">+ Yeni / Düzenle</h3>
             <div class="k-form-row">
                 <div class="k-field">
                     <label>Vergi No <span class="req">*</span></label>
@@ -277,13 +277,13 @@
                 </div>
                 <div class="k-field">
                     <label>Kantar No <span class="req">*</span></label>
-                    <input id="f_kantar_no" type="text" maxlength="20" placeholder="Örn: 1625">
+                    <input id="f_kantar_no" type="text" maxlength="20" placeholder="Örn: 1625" data-i18n-attr="placeholder:auto.tartim.ph.orn_1625">
                 </div>
             </div>
             <div class="k-form-row full">
                 <div class="k-field">
                     <label>Ünvan <span class="req">*</span></label>
-                    <input id="f_unvan" type="text" placeholder="ARMA KANTAR NAKLİYAT VE DIŞ TİCARET A.Ş.">
+                    <input id="f_unvan" type="text" placeholder="ARMA KANTAR NAKLİYAT VE DIŞ TİCARET A.Ş." data-i18n-attr="placeholder:auto.tartim.ph.arma_kantar_nakliyat_ve_dis_ticaret_a_s">
                 </div>
             </div>
             <div class="k-form-row">
@@ -547,7 +547,7 @@ function renderFirmsList() {
         return;
     }
     list.innerHTML = '<table style="width:100%; border-collapse:collapse;">' +
-        '<thead><tr><th>Ünvan</th><th>Kantar No</th><th>Operatör No</th><th>Aktif</th><th></th></tr></thead><tbody>' +
+        '<thead><tr><th>Ünvan</th><th>Kantar No</th><th data-i18n="auto.tartim.th.operator_no">Operatör No</th><th>Aktif</th><th></th></tr></thead><tbody>' +
         FIRMS.map(f => `<tr>
             <td>${escapeHtml(f.unvan)}</td>
             <td style="font-family:monospace;">${escapeHtml(f.kantar_no)}</td>

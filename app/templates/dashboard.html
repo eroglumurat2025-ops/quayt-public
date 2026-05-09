@@ -86,7 +86,7 @@
         <p class="page-subtitle" id="dashSubtitle" data-i18n="page.dashboard_subtitle">Liman operasyonları — canlı özet panosu</p>
     </div>
     <div class="flex gap-1">
-        <button type="button" class="btn-view-toggle" onclick="DashLayout.openModal()" title="Pano görünüm tercihleri">⚙️ Görünüm</button>
+        <button type="button" class="btn-view-toggle" onclick="DashLayout.openModal()" title="Pano görünüm tercihleri" data-i18n="auto.dashboard.btn.gorunum">⚙️ Görünüm</button>
         <a href="/wallboard" class="btn btn-secondary">⛶ Wallboard</a>
         <a href="/bi" class="btn btn-secondary">📊 BI</a>
         <a href="/" class="btn btn-secondary">← Ana Menu</a>
@@ -153,7 +153,7 @@
         </table>
         {% else %}
         <div class="empty-state">
-            <h3>Henüz hesap yok</h3>
+            <h3 data-i18n="auto.dashboard.h3.henuz_hesap_yok">Henüz hesap yok</h3>
             <a href="/calculations/new" class="btn btn-primary">+ Yeni Hesap</a>
         </div>
         {% endif %}
@@ -194,7 +194,7 @@
 <!-- === Pano Görünüm Modal === -->
 <div class="dash-modal-bg" id="dashLayoutModal" onclick="if (event.target===this) DashLayout.closeModal()">
     <div class="dash-modal">
-        <h2>⚙️ Pano Görünüm Tercihleri</h2>
+        <h2 data-i18n="auto.dashboard.h2.pano_gorunum_tercihleri">⚙️ Pano Görünüm Tercihleri</h2>
         <p class="sub">Önce bir hazır şablon seç, sonra istediğin widget'ı kapatıp açabilirsin. Tercih sadece senin tarayıcına kayıt olur.</p>
 
         <div class="preset-grid">
@@ -216,16 +216,16 @@
         </div>
 
         <div class="widget-list">
-            <h3>KPI Kartları</h3>
+            <h3 data-i18n="auto.dashboard.h3.kpi_kartlar">KPI Kartları</h3>
             <div class="widget-grid-cb" id="widgetCbKpi"></div>
         </div>
         <div class="widget-list" style="margin-top:0.75rem;">
-            <h3>Büyük Bloklar</h3>
+            <h3 data-i18n="auto.dashboard.h3.buyuk_bloklar">Büyük Bloklar</h3>
             <div class="widget-grid-cb" id="widgetCbBlock"></div>
         </div>
 
         <div class="dash-modal-footer">
-            <button type="button" class="btn btn-secondary" onclick="DashLayout.resetAll()">↺ Sıfırla</button>
+            <button type="button" class="btn btn-secondary" onclick="DashLayout.resetAll()" data-i18n="auto.dashboard.btn.sfrla">↺ Sıfırla</button>
             <button type="button" class="btn btn-secondary" onclick="DashLayout.closeModal()">Kapat</button>
             <button type="button" class="btn btn-primary" onclick="DashLayout.saveAndApply()">💾 Uygula</button>
         </div>

@@ -11,7 +11,7 @@
         </h1>
         <p class="page-subtitle">{{ s.hizmet_adi }}</p>
     </div>
-    <button class="btn btn-primary btn-sm" onclick="showEditService()" style="margin-right:0.5rem;">Hizmeti Duzenle</button>
+    <button class="btn btn-primary btn-sm" onclick="showEditService()" style="margin-right:0.5rem;" data-i18n="auto.service_detail.btn.hizmeti_duzenle">Hizmeti Duzenle</button>
     <a href="/services" class="btn btn-secondary">Geri</a>
 </div>
 
@@ -25,7 +25,7 @@
 <div class="card mb-2">
     <div class="card-header">
         <h2 class="card-title">Tarifeler</h2>
-        <button class="btn btn-primary btn-sm" onclick="showAddRate()">+ Yeni Tarife Ekle</button>
+        <button class="btn btn-primary btn-sm" onclick="showAddRate()" data-i18n="auto.service_detail.btn.yeni_tarife_ekle">+ Yeni Tarife Ekle</button>
     </div>
     
     <div style="padding:1rem; border-bottom:1px solid var(--border); display:grid; grid-template-columns:repeat(4, 1fr); gap:0.75rem;">
@@ -182,7 +182,7 @@ function renderRates() {
 
 function showAddRate() {
     const today = new Date().toISOString().slice(0,10);
-    let html = '<h3 style="margin-bottom:1rem;">Yeni Tarife Ekle</h3>';
+    let html = '<h3 style="margin-bottom:1rem;" data-i18n="auto.service_detail.h3.yeni_tarife_ekle">Yeni Tarife Ekle</h3>';
     html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
     html += '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="newIslem"><option value="">-</option><option value="bosalt">Bosaltma</option><option value="yukle">Yukleme</option><option value="yb">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>';
     html += '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="newTip"><option value="">-</option><option value="20">20</option><option value="40">40</option><option value="45">45</option></select></div>';
@@ -191,7 +191,7 @@ function showAddRate() {
     html += '</div>';
     html += '<div class="form-group"><label class="form-label">Gecerlilik Baslangic</label><input type="date" class="form-input" id="newBasla" value="' + today + '"></div>';
     html += '<div class="form-group"><label class="form-label">Tarife Tipi</label><select class="form-select" id="newTipi" onchange="toggleNewType()"><option value="sabit">Sabit Fiyat</option><option value="kademeli">Kademeli</option></select></div>';
-    html += '<div id="newSabitForm"><div class="form-group"><label class="form-label">Birim Fiyat USD</label><input type="number" class="form-input" id="newFiyat" step="0.01" min="0"></div></div>';
+    html += '<div id="newSabitForm"><div class="form-group"><label class="form-label" data-i18n="auto.service_detail.lbl.birim_fiyat_usd">Birim Fiyat USD</label><input type="number" class="form-input" id="newFiyat" step="0.01" min="0"></div></div>';
     html += '<div id="newKademeliForm" style="display:none;"><div class="form-group"><label class="form-label">Kademeler</label><div id="newKademeRows">';
     html += '<div class="new-kademe-row" style="display:flex;gap:0.5rem;margin-bottom:0.5rem;"><input type="number" class="form-input new-den" placeholder="Den" value="1" style="flex:1;"><input type="number" class="form-input new-ke" placeholder="Ke" style="flex:1;"><input type="number" class="form-input new-fiyat" placeholder="Fiyat" step="0.01" style="flex:1;"><button class="btn btn-sm" style="background:var(--danger);color:white;" onclick="this.parentElement.remove()">X</button></div>';
     html += '</div><button class="btn btn-sm btn-secondary" onclick="addNewKademe()">+ Kademe</button></div></div>';
@@ -199,7 +199,7 @@ function showAddRate() {
     html += '<div class="form-group"><label class="form-label">Min Ucret USD</label><input type="number" class="form-input" id="newMin" step="0.01" min="0"></div>';
     html += '<div class="form-group"><label class="form-label">Max Ucret USD</label><input type="number" class="form-input" id="newMax" step="0.01" min="0"></div>';
     html += '</div>';
-    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNewRate()" style="flex:1;">Tarife Ekle</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
+    html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitNewRate()" style="flex:1;" data-i18n="auto.service_detail.btn.tarife_ekle">Tarife Ekle</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';
     document.getElementById('editModalBody').innerHTML = html;
     document.getElementById('editRateModal').style.display = 'flex';
 }
@@ -277,7 +277,7 @@ function editRate(rateId) {
     html += '<option value="kademeli"' + (isKademeli ? ' selected' : '') + '>Kademeli</option></select></div>';
     
     html += '<div id="editSabit"' + (isKademeli ? ' style="display:none"' : '') + '>';
-    html += '<div class="form-group"><label class="form-label">Birim Fiyat USD</label><input type="number" class="form-input" id="editFiyat" step="0.01" value="' + (rate.birim_fiyat_usd || 0) + '"></div></div>';
+    html += '<div class="form-group"><label class="form-label" data-i18n="auto.service_detail.lbl.birim_fiyat_usd_1">Birim Fiyat USD</label><input type="number" class="form-input" id="editFiyat" step="0.01" value="' + (rate.birim_fiyat_usd || 0) + '"></div></div>';
     
     html += '<div id="editKademeli"' + (!isKademeli ? ' style="display:none"' : '') + '>';
     html += '<div class="form-group"><label class="form-label">Kademeler</label><div id="editKademeRows">';
@@ -366,13 +366,13 @@ async function deleteRate(rateId) {
 }
 
 function showEditService() {
-    let html = '<h3 style="margin-bottom:1rem;">Hizmeti Duzenle</h3>';
+    let html = '<h3 style="margin-bottom:1rem;" data-i18n="auto.service_detail.h3.hizmeti_duzenle">Hizmeti Duzenle</h3>';
     html += '<div class="form-group"><label class="form-label">AX Kodu</label><input type="text" class="form-input" id="svcAxKodu" value="{{ s.ax_kodu or '' }}"></div>';
-    html += '<div class="form-group"><label class="form-label">Hizmet Adi</label><input type="text" class="form-input" id="svcAdi" value="{{ s.hizmet_adi|e }}"></div>';
+    html += '<div class="form-group"><label class="form-label" data-i18n="auto.service_detail.lbl.hizmet_adi">Hizmet Adi</label><input type="text" class="form-input" id="svcAdi" value="{{ s.hizmet_adi|e }}"></div>';
     html += '<div class="form-group"><label class="form-label">Aciklama</label><textarea class="form-input" id="svcAciklama" rows="3">{{ s.aciklama or '' }}</textarea></div>';
     html += '<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">';
     html += '<div class="form-group"><label class="form-label">KDV Orani %</label><input type="number" class="form-input" id="svcKdv" step="0.01" min="0" max="100" value="{{ s.kdv_orani }}"></div>';
-    html += '<div class="form-group"><label class="form-label">Olcum Birimi</label><select class="form-select" id="svcOlcum"><option value="adet"{% if s.olcum_birimi == "adet" %} selected{% endif %}>Adet</option><option value="gun"{% if s.olcum_birimi == "gun" %} selected{% endif %}>Gun</option><option value="ton"{% if s.olcum_birimi == "ton" %} selected{% endif %}>Ton</option><option value="m3"{% if s.olcum_birimi == "m3" %} selected{% endif %}>M3</option><option value="sabit"{% if s.olcum_birimi == "sabit" %} selected{% endif %}>Sabit</option></select></div>';
+    html += '<div class="form-group"><label class="form-label" data-i18n="auto.service_detail.lbl.olcum_birimi">Olcum Birimi</label><select class="form-select" id="svcOlcum"><option value="adet"{% if s.olcum_birimi == "adet" %} selected{% endif %}>Adet</option><option value="gun"{% if s.olcum_birimi == "gun" %} selected{% endif %}>Gun</option><option value="ton"{% if s.olcum_birimi == "ton" %} selected{% endif %}>Ton</option><option value="m3"{% if s.olcum_birimi == "m3" %} selected{% endif %}>M3</option><option value="sabit"{% if s.olcum_birimi == "sabit" %} selected{% endif %}>Sabit</option></select></div>';
     html += '</div>';
     html += '<div class="form-group"><label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" id="svcAktif"{% if s.aktif %} checked{% endif %}> Aktif</label></div>';
     html += '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="saveEditService()" style="flex:1;">Kaydet</button><button class="btn btn-secondary" onclick="closeEditModal()">Iptal</button></div>';

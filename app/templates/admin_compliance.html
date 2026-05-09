@@ -18,7 +18,7 @@
     </p>
     <div style="display:flex; gap:8px; margin-bottom:16px;">
         <button class="btn btn-secondary" onclick="loadRetention()">🔄 Rapor Al</button>
-        <button class="btn btn-warning" onclick="runCleanup()">⚠️ Süresi Dolan Kayıtları Sil</button>
+        <button class="btn btn-warning" onclick="runCleanup()" data-i18n="auto.admin_compliance.btn.suresi_dolan_kaytlar_sil">⚠️ Süresi Dolan Kayıtları Sil</button>
     </div>
     <div id="retention-result" style="font-size:13px;"></div>
 </div>
@@ -36,20 +36,20 @@
 
 <!-- KVKK Kullanıcı İşlemleri -->
 <div class="card" style="padding:24px; margin-top:16px;">
-    <h2 style="margin:0 0 8px;">👤 KVKK Kullanıcı İşlemleri</h2>
+    <h2 style="margin:0 0 8px;" data-i18n="auto.admin_compliance.h2.kvkk_kullanc_islemleri">👤 KVKK Kullanıcı İşlemleri</h2>
     <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
         Kullanıcının kişisel verilerini export et (Md.11) veya anonimleştir (Md.7 — Right to be Forgotten).
     </p>
     <div style="display:flex; gap:8px; align-items:center;">
-        <input type="number" id="user-id-input" placeholder="Kullanıcı ID" style="padding:8px; border:1px solid #d1d5db; border-radius:4px; width:120px;">
+        <input type="number" id="user-id-input" placeholder="Kullanıcı ID" data-i18n-attr="placeholder:auto.admin_compliance.ph.kullanc_id" style="padding:8px; border:1px solid #d1d5db; border-radius:4px; width:120px;">
         <button class="btn btn-primary" onclick="exportUser()">📥 Veri Export (JSON)</button>
-        <button class="btn btn-warning" onclick="anonymizeUser()">🛑 Anonimleştir</button>
+        <button class="btn btn-warning" onclick="anonymizeUser()" data-i18n="auto.admin_compliance.btn.anonimlestir">🛑 Anonimleştir</button>
     </div>
 </div>
 
 <!-- ISPS Ziyaretçi Kayıt -->
 <div class="card" style="padding:24px; margin-top:16px;">
-    <h2 style="margin:0 0 8px;">🛡️ ISPS Code — Ziyaretçi Kaydı</h2>
+    <h2 style="margin:0 0 8px;" data-i18n="auto.admin_compliance.h2.isps_code_ziyaretci_kayd">🛡️ ISPS Code — Ziyaretçi Kaydı</h2>
     <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
         Liman / gemi ziyaretçi giriş kaydı. ISPS Code uyum gereği.
     </p>
@@ -67,11 +67,11 @@
             <input type="text" id="visitor-company" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
         </div>
         <div>
-            <label style="font-size:12px;">Ziyaret Amacı *</label>
-            <input type="text" id="visitor-purpose" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Bakım, kontrol, görüşme...">
+            <label style="font-size:12px;" data-i18n="auto.admin_compliance.lbl.ziyaret_amac">Ziyaret Amacı *</label>
+            <input type="text" id="visitor-purpose" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Bakım, kontrol, görüşme..." data-i18n-attr="placeholder:auto.admin_compliance.ph.bakm_kontrol_gorusme">
         </div>
         <div style="grid-column:1/3;">
-            <button type="submit" class="btn btn-primary">📝 Giriş Kaydı Oluştur</button>
+            <button type="submit" class="btn btn-primary" data-i18n="auto.admin_compliance.btn.giris_kayd_olustur">📝 Giriş Kaydı Oluştur</button>
         </div>
     </form>
 </div>
@@ -93,7 +93,7 @@ async function loadRetention() {
         document.getElementById('retention-result').innerHTML = `
             <table class="data-table">
                 <thead>
-                    <tr><th>Tablo</th><th>Saklama</th><th>Silinecek (silmedi)</th><th>Cutoff Tarihi</th></tr>
+                    <tr><th>Tablo</th><th>Saklama</th><th data-i18n="auto.admin_compliance.th.silinecek_silmedi">Silinecek (silmedi)</th><th data-i18n="auto.admin_compliance.th.cutoff_tarihi">Cutoff Tarihi</th></tr>
                 </thead>
                 <tbody>${rows}</tbody>
             </table>

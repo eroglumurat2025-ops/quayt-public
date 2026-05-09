@@ -35,10 +35,10 @@
         <thead>
             <tr>
                 <th>IMO</th>
-                <th>Gemi Adı</th>
+                <th data-i18n="auto.vessels.th.gemi_ad">Gemi Adı</th>
                 <th>MMSI</th>
                 <th>Konum</th>
-                <th class="text-right">Limana Uzaklık</th>
+                <th class="text-right" data-i18n="auto.vessels.th.limana_uzaklk">Limana Uzaklık</th>
                 <th>Bölge</th>
                 <th class="text-right">Takipçi</th>
                 <th></th>
@@ -65,16 +65,16 @@
                         {{ v.subscriber_count }} müşteri
                     </button>
                 </td>
-                <td><button class="btn btn-sm btn-secondary" onclick="getAisPos({{ v.imo }})">AIS Sorgu</button></td>
+                <td><button class="btn btn-sm btn-secondary" onclick="getAisPos({{ v.imo }})" data-i18n="auto.vessels.btn.ais_sorgu">AIS Sorgu</button></td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
     {% else %}
     <div class="empty-state">
-        <h3>Aktif takipte gemi yok</h3>
+        <h3 data-i18n="auto.vessels.h3.aktif_takipte_gemi_yok">Aktif takipte gemi yok</h3>
         <p>Acente / müşteri portal'da bir gemi takibe alınca burada görünür. Manuel sicil eklemek için aşağıdaki butona basın.</p>
-        <button class="btn btn-primary" onclick="openNew()">+ Yeni Gemi</button>
+        <button class="btn btn-primary" onclick="openNew()" data-i18n="auto.vessels.btn.yeni_gemi">+ Yeni Gemi</button>
     </div>
     {% endif %}
 </div>
@@ -83,7 +83,7 @@
 <div id="subsModal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
     <div class="card" style="max-width:560px;width:95%;max-height:80vh;overflow:auto;">
         <div class="card-header">
-            <h2 class="card-title" id="subsModalTitle">Takip Eden Müşteriler</h2>
+            <h2 class="card-title" id="subsModalTitle" data-i18n="auto.vessels.h2.takip_eden_musteriler">Takip Eden Müşteriler</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeSubs()">X</button>
         </div>
         <div id="subsModalBody" style="padding:1rem;">
@@ -96,7 +96,7 @@
 <div id="newVesselModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:560px; width:95%;">
         <div class="card-header">
-            <h2 class="card-title">Yeni Gemi</h2>
+            <h2 class="card-title" data-i18n="auto.vessels.h2.yeni_gemi">Yeni Gemi</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeNew()">X</button>
         </div>
         <div style="padding:1rem;">
@@ -116,7 +116,7 @@
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Çağrı İşareti</label>
+                    <label class="form-label" data-i18n="auto.vessels.lbl.cagr_isareti">Çağrı İşareti</label>
                     <input class="form-input" id="nvCallSign" placeholder="ABCD">
                 </div>
                 <div class="form-group">
@@ -126,7 +126,7 @@
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Gemi Tipi</label>
+                    <label class="form-label" data-i18n="auto.vessels.lbl.gemi_tipi">Gemi Tipi</label>
                     <select class="form-select" id="nvShipType">
                         <option value="">— Seç —</option>
                         <option value="70">70 - Konteyner</option>
@@ -147,7 +147,7 @@
                     <input type="number" class="form-input" id="nvLoa" step="0.1" min="0" placeholder="300">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Genişlik (m)</label>
+                    <label class="form-label" data-i18n="auto.vessels.lbl.genislik_m">Genişlik (m)</label>
                     <input type="number" class="form-input" id="nvBeam" step="0.1" min="0" placeholder="40">
                 </div>
             </div>

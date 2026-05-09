@@ -36,16 +36,16 @@
 </style>
 
 <div class="page-header">
-    <div><h1 class="page-title">👥 Vardiya Yönetimi</h1>
+    <div><h1 class="page-title" data-i18n="auto.puantor.h1.vardiya_yonetimi">👥 Vardiya Yönetimi</h1>
     <p class="page-subtitle">Atamalar (puantör + makine + el terminali) ve tespit kayıtları — vardiya amiri yönetim merkezi</p></div>
-    <button class="btn btn-primary" onclick="openNew()" style="background:#06B6D4;" id="btnNewTally">+ Yeni Tespit</button>
+    <button class="btn btn-primary" onclick="openNew()" style="background:#06B6D4;" id="btnNewTally" data-i18n="auto.puantor.btn.yeni_tespit">+ Yeni Tespit</button>
 </div>
 
 <div class="p-tab-bar">
     <button class="p-tab active" data-pane="atamalar">👥 Puantör Atamaları <span id="cntAtamalar"></span></button>
     <button class="p-tab" data-pane="makine">🚜 Makine Atamaları <span id="cntMakine"></span></button>
     <button class="p-tab" data-pane="el-terminali">📲 El Terminali <span id="cntEt"></span></button>
-    <button class="p-tab" data-pane="tespitler">🔍 Tespit Kayıtları</button>
+    <button class="p-tab" data-pane="tespitler" data-i18n="auto.puantor.btn.tespit_kaytlar">🔍 Tespit Kayıtları</button>
 </div>
 
 <div id="alertBox" class="alert"></div>
@@ -92,7 +92,7 @@
 
 <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
     <select id="fNokta" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm noktalar</option><option value="kapi">Kapı</option><option value="cfs">CFS</option><option value="yard">Yard</option><option value="gemi">Gemi</option><option value="tank">Tank</option></select>
-    <input id="fKont" placeholder="Konteyner no" oninput="loadList()" style="padding:0.25rem;">
+    <input id="fKont" placeholder="Konteyner no" data-i18n-attr="placeholder:auto.puantor.ph.konteyner_no" oninput="loadList()" style="padding:0.25rem;">
     <select id="fDurum" onchange="loadList()" style="padding:0.25rem;"><option value="">Tüm tespitler</option><option value="saglam">Sağlam</option><option value="hasarli">Hasarlı</option><option value="eksik">Eksik</option><option value="fazla">Fazla</option><option value="muhure_acik">Mühür Açık</option></select>
     <select id="fHasar" onchange="loadList()" style="padding:0.25rem;"><option value="">Hasar?</option><option value="true">Hasarlı</option><option value="false">Sağlam</option></select>
     <select id="fMuhur" onchange="loadList()" style="padding:0.25rem;"><option value="">Mühür?</option><option value="saglam">Sağlam</option><option value="kirik">Kırık</option><option value="kayip">Kayıp</option><option value="degisik">Değişik</option></select>
@@ -107,7 +107,7 @@
 <!-- Detay popup -->
 <div id="detayPop" class="detay-pop" onclick="if(event.target===this)closeDetay()">
     <div class="card" style="max-width:600px;width:95%;">
-        <div class="card-header"><h2 class="card-title">Tespit Detayı</h2><button class="btn btn-sm btn-secondary" onclick="closeDetay()">X</button></div>
+        <div class="card-header"><h2 class="card-title" data-i18n="auto.puantor.h2.tespit_detay">Tespit Detayı</h2><button class="btn btn-sm btn-secondary" onclick="closeDetay()">X</button></div>
         <div class="modal-body" id="detayBody"></div>
     </div>
 </div>
@@ -115,7 +115,7 @@
 <!-- Yeni kayit modali -->
 <div id="modal" style="display:none;position:fixed;inset:0;background:rgba(10,37,64,0.5);z-index:200;align-items:center;justify-content:center;">
     <div class="card" style="max-width:720px;width:96%;">
-        <div class="card-header"><h2 class="card-title">Yeni Puantör Tespiti</h2><button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button></div>
+        <div class="card-header"><h2 class="card-title" data-i18n="auto.puantor.h2.yeni_puantor_tespiti">Yeni Puantör Tespiti</h2><button class="btn btn-sm btn-secondary" onclick="closeModal()">X</button></div>
         <div class="modal-body">
 
             <!-- Ortak alanlar -->
@@ -129,21 +129,21 @@
                         <option value="tank">Tank</option>
                     </select>
                 </div>
-                <div class="form-group"><label class="form-label">Konteyner No</label><input class="form-input" id="fNKont" style="text-transform:uppercase;font-family:monospace;"></div>
+                <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.konteyner_no">Konteyner No</label><input class="form-input" id="fNKont" style="text-transform:uppercase;font-family:monospace;"></div>
             </div>
 
             <!-- ============ KAPI profili (gate-in/out) ============ -->
             <div class="profile-block" data-profile="kapi">
                 <div class="section-title">Kapı Tespiti — Konteyner Görsel</div>
                 <div class="form-grid-2">
-                    <div class="form-group"><label class="form-label">Hasar Var mı?</label>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.hasar_var_m">Hasar Var mı?</label>
                         <select class="form-select" id="fHasarVar" onchange="onHasarChange()">
                             <option value="">—</option>
                             <option value="false">Hayır (sağlam)</option>
                             <option value="true">Evet (hasarlı)</option>
                         </select>
                     </div>
-                    <div class="form-group"><label class="form-label">Mühür Durumu</label>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.muhur_durumu">Mühür Durumu</label>
                         <select class="form-select" id="fMuhurDurumu">
                             <option value="">—</option>
                             <option value="saglam">Sağlam</option>
@@ -178,12 +178,12 @@
                 </div>
                 <div class="section-title">Mühür Numaraları (var olanları gir)</div>
                 <div class="form-grid-2">
-                    <div class="form-group"><label class="form-label">Müşteri/Acente Mühür</label><input class="form-input" id="fMuhurMusteri"></div>
-                    <div class="form-group"><label class="form-label">Liman Mühür</label><input class="form-input" id="fMuhurLiman"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.musteri_acente_muhur">Müşteri/Acente Mühür</label><input class="form-input" id="fMuhurMusteri"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.liman_muhur">Liman Mühür</label><input class="form-input" id="fMuhurLiman"></div>
                 </div>
                 <div class="form-grid-2">
-                    <div class="form-group"><label class="form-label">Gümrük Mühür</label><input class="form-input" id="fMuhurGumruk"></div>
-                    <div class="form-group"><label class="form-label">Diğer Mühür</label><input class="form-input" id="fMuhurDiger"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.gumruk_muhur">Gümrük Mühür</label><input class="form-input" id="fMuhurGumruk"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.diger_muhur">Diğer Mühür</label><input class="form-input" id="fMuhurDiger"></div>
                 </div>
             </div>
 
@@ -191,8 +191,8 @@
             <div class="profile-block" data-profile="cfs">
                 <div class="section-title">CFS Sayım — Paket / Yük</div>
                 <div class="form-grid-2">
-                    <div class="form-group"><label class="form-label">Sayım (kap adet)</label><input type="number" class="form-input" id="fNAdet"></div>
-                    <div class="form-group"><label class="form-label">Net Ağırlık (kg)</label><input type="number" class="form-input" id="fNKg" step="0.01"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.saym_kap_adet">Sayım (kap adet)</label><input type="number" class="form-input" id="fNAdet"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.net_agrlk_kg">Net Ağırlık (kg)</label><input type="number" class="form-input" id="fNKg" step="0.01"></div>
                 </div>
                 <div class="form-grid-2">
                     <div class="form-group"><label class="form-label">Durum Tespiti</label>
@@ -205,11 +205,11 @@
                             <option value="muhure_acik">Mühür Açık</option>
                         </select>
                     </div>
-                    <div class="form-group"><label class="form-label">İlgili CFS Talep ID</label>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.ilgili_cfs_talep_id">İlgili CFS Talep ID</label>
                         <input type="number" class="form-input" id="fCfsId" placeholder="opsiyonel" onblur="loadCfsContainerOptions()">
                     </div>
                 </div>
-                <div class="form-group"><label class="form-label">CFS Altındaki Konteyner (varsa)</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.cfs_altndaki_konteyner_varsa">CFS Altındaki Konteyner (varsa)</label>
                     <select class="form-select" id="fCfsContainerId">
                         <option value="">— Önce CFS ID gir —</option>
                     </select>
@@ -228,7 +228,7 @@
             <div class="profile-block" data-profile="yard">
                 <div class="section-title">Yard Stok Kontrolü</div>
                 <div class="form-grid-2">
-                    <div class="form-group"><label class="form-label">Hasar Var mı?</label>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.hasar_var_m_1">Hasar Var mı?</label>
                         <select class="form-select" id="fYardHasar">
                             <option value="">—</option><option value="false">Hayır</option><option value="true">Evet</option>
                         </select>
@@ -244,8 +244,8 @@
                     </div>
                 </div>
                 <div class="form-grid-2 reefer-detay" style="display:none;">
-                    <div class="form-group"><label class="form-label">Set Sıcaklık (°C)</label><input type="number" class="form-input" id="fSetTemp" step="0.1"></div>
-                    <div class="form-group"><label class="form-label">Gerçek Sıcaklık (°C)</label><input type="number" class="form-input" id="fRealTemp" step="0.1"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.set_scaklk_c">Set Sıcaklık (°C)</label><input type="number" class="form-input" id="fSetTemp" step="0.1"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.gercek_scaklk_c">Gerçek Sıcaklık (°C)</label><input type="number" class="form-input" id="fRealTemp" step="0.1"></div>
                 </div>
             </div>
 
@@ -253,8 +253,8 @@
             <div class="profile-block" data-profile="gemi">
                 <div class="section-title">Gemi Tespiti — VGM & DG</div>
                 <div class="form-grid-2">
-                    <div class="form-group"><label class="form-label">Brüt Ağırlık (kg)</label><input type="number" class="form-input" id="fBrutKg" step="0.01"></div>
-                    <div class="form-group"><label class="form-label">VGM Onaylı?</label>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.brut_agrlk_kg">Brüt Ağırlık (kg)</label><input type="number" class="form-input" id="fBrutKg" step="0.01"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.vgm_onayl">VGM Onaylı?</label>
                         <select class="form-select" id="fVgm">
                             <option value="">—</option>
                             <option value="true">Evet (VGM imzalı)</option>
@@ -270,10 +270,10 @@
                             <option value="true">Evet (IMO)</option>
                         </select>
                     </div>
-                    <div class="form-group"><label class="form-label">Gemi/Sefer (vessel call ID)</label><input type="number" class="form-input" id="fVcId" placeholder="opsiyonel"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.gemi_sefer_vessel_call_id">Gemi/Sefer (vessel call ID)</label><input type="number" class="form-input" id="fVcId" placeholder="opsiyonel"></div>
                 </div>
                 <div class="form-grid-2 dg-detay" style="display:none;">
-                    <div class="form-group"><label class="form-label">IMO Sınıfı</label>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.imo_snf">IMO Sınıfı</label>
                         <select class="form-select" id="fImoClass">
                             <option value="">—</option>
                             <option>1</option><option>2.1</option><option>2.2</option><option>2.3</option>
@@ -293,8 +293,8 @@
             <div class="profile-block" data-profile="tank">
                 <div class="section-title">Tank Konteyner Tespiti</div>
                 <div class="form-grid-2">
-                    <div class="form-group"><label class="form-label">Brüt Ağırlık (kg)</label><input type="number" class="form-input" id="fTankBrut" step="0.01"></div>
-                    <div class="form-group"><label class="form-label">Mühür Durumu</label>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.brut_agrlk_kg_1">Brüt Ağırlık (kg)</label><input type="number" class="form-input" id="fTankBrut" step="0.01"></div>
+                    <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.muhur_durumu_1">Mühür Durumu</label>
                         <select class="form-select" id="fTankMuhur">
                             <option value="">—</option>
                             <option value="saglam">Sağlam</option>
@@ -318,10 +318,10 @@
             <!-- Ortak alt: foto/belge/notlar -->
             <div class="section-title">Foto / Belge (URL'ler)</div>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Foto URL'leri (her satır 1)</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.foto_url_leri_her_satr_1">Foto URL'leri (her satır 1)</label>
                     <textarea class="form-input" id="fFotoUrls" rows="2" placeholder="https://..."></textarea>
                 </div>
-                <div class="form-group"><label class="form-label">Belge URL'leri (her satır 1)</label>
+                <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.belge_url_leri_her_satr_1">Belge URL'leri (her satır 1)</label>
                     <textarea class="form-input" id="fBelgeUrls" rows="2" placeholder="EIR / TKR / fatura..."></textarea>
                 </div>
             </div>
@@ -620,7 +620,7 @@ async function loadMakine() {
             body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Aktif makine yok.</div>';
             return;
         }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kod</th><th>Tip</th><th>Ad</th><th>Durum</th><th>Aktif Sefer</th><th></th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kod</th><th>Tip</th><th>Ad</th><th>Durum</th><th data-i18n="auto.puantor.th.aktif_sefer">Aktif Sefer</th><th></th></tr></thead><tbody>';
         list.forEach(e => {
             const aktif = e.aktif ? '<span style="color:#10B981;">●</span> aktif' : '<span style="color:#DC2626;">●</span> pasif';
             html += `<tr>
@@ -655,7 +655,7 @@ async function loadElTerminali() {
             body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Puantör kullanıcı yok. <a href="/admin/users" target="_blank">Kullanıcı yönetimi →</a></div>';
             return;
         }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kullanıcı</th><th>Ad Soyad</th><th>Tip</th><th>Aktif Atama</th><th></th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kullanıcı</th><th>Ad Soyad</th><th>Tip</th><th data-i18n="auto.puantor.th.aktif_atama">Aktif Atama</th><th></th></tr></thead><tbody>';
         list.forEach(u => {
             const tipIcon = u.puantor_tipi === 'her_ikisi' ? '🔀' : (u.puantor_tipi === 'gemi' ? '🚢' : '📦');
             html += `<tr>
@@ -751,7 +751,7 @@ function renderAtamalar(wos, cfss, srs){
         document.getElementById('atamalarBody').innerHTML = '<div style="padding:2rem;text-align:center;color:var(--slate);">Atanmış aktif iş yok.</div>';
         return;
     }
-    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th>Tip</th><th>No</th><th>Başlık / Talep</th><th>Konteyner</th><th>Atanan Puantör</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>';
+    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th>Tip</th><th>No</th><th data-i18n="auto.puantor.th.baslk_talep">Başlık / Talep</th><th>Konteyner</th><th data-i18n="auto.puantor.th.atanan_puantor">Atanan Puantör</th><th>Durum</th><th>Tarih</th><th></th></tr></thead><tbody>';
     wos.forEach(w => {
         const u = (_puantorList || []).find(x => x.id === w.atanan_user_id);
         const atanan = u ? u.kullanici_adi : ('#' + w.atanan_user_id);

@@ -70,8 +70,8 @@
     <h3>📷 Barkod / QR Tarama</h3>
     <p style="color:#6b7280; font-size:13px;">Konteyner numarası / mühür / IMO kodu okuma — kamera + hardware scanner</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="et-btn et-btn-primary" onclick="startScanner()">📷 Kamera Aç</button>
-        <button class="et-btn et-btn-secondary" onclick="stopScanner()">✕ Kapat</button>
+        <button class="et-btn et-btn-primary" onclick="startScanner()" data-i18n="auto.el_terminali_v2.btn.kamera_ac">📷 Kamera Aç</button>
+        <button class="et-btn et-btn-secondary" onclick="stopScanner()" data-i18n="auto.el_terminali_v2.btn.kapat">✕ Kapat</button>
     </div>
     <div class="scanner-overlay" style="margin-top:12px;">
         <video id="scannerVideo" playsinline muted style="display:none;"></video>
@@ -90,31 +90,31 @@
     <h3>📥 Offline Kuyruk Testi</h3>
     <p style="color:#6b7280; font-size:13px;">Sinyal yokken test aksiyonu kuyruğa eklenir, sinyal gelince otomatik gönderilir.</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="et-btn et-btn-success" onclick="addTestQueue()">📤 Test Kayıt Ekle</button>
-        <button class="et-btn et-btn-primary" onclick="syncQueue()">🔄 Şimdi Sync</button>
-        <button class="et-btn et-btn-warning" onclick="showQueue()">📋 Kuyruk Göster</button>
+        <button class="et-btn et-btn-success" onclick="addTestQueue()" data-i18n="auto.el_terminali_v2.btn.test_kayt_ekle">📤 Test Kayıt Ekle</button>
+        <button class="et-btn et-btn-primary" onclick="syncQueue()" data-i18n="auto.el_terminali_v2.btn.simdi_sync">🔄 Şimdi Sync</button>
+        <button class="et-btn et-btn-warning" onclick="showQueue()" data-i18n="auto.el_terminali_v2.btn.kuyruk_goster">📋 Kuyruk Göster</button>
     </div>
     <div id="queueDetail" style="margin-top:12px; font-size:13px;"></div>
 </div>
 
 <!-- PWA Install -->
 <div class="et-card">
-    <h3>📲 Telefona Yükle (PWA)</h3>
+    <h3 data-i18n="auto.el_terminali_v2.h3.telefona_yukle_pwa">📲 Telefona Yükle (PWA)</h3>
     <p style="color:#6b7280; font-size:13px;">Quayt'ı uygulama gibi telefona kur — Chrome menüsünden "Ana ekrana ekle".</p>
-    <button id="btn-install" class="et-btn et-btn-success" style="display:none;" onclick="installPWA()">📲 Yükle</button>
+    <button id="btn-install" class="et-btn et-btn-success" style="display:none;" onclick="installPWA()" data-i18n="auto.el_terminali_v2.btn.yukle">📲 Yükle</button>
     <span id="installHint" style="color:#6b7280; font-size:13px;">Chrome > ⋮ menü > "Uygulamayı yükle" / "Ana ekrana ekle"</span>
 </div>
 
 <!-- Faz 23 detay -->
 <div class="et-card">
-    <h3>ℹ Bu prototipin özeti</h3>
+    <h3 data-i18n="auto.el_terminali_v2.h3.i_bu_prototipin_ozeti">ℹ Bu prototipin özeti</h3>
     <table class="data-table" style="font-size:13px;">
         <tbody>
             <tr><th style="width:200px;">Service Worker</th><td>✅ Kayıtlı (cache + offline)</td></tr>
             <tr><th>BarcodeDetector API</th><td id="bd-support">⏳</td></tr>
             <tr><th>Hardware Scanner</th><td>✅ Klavye eventleri dinleniyor</td></tr>
             <tr><th>IndexedDB Queue</th><td>✅ ElTerminaliQueue API</td></tr>
-            <tr><th>PWA Manifest</th><td>✅ /static/manifest.json</td></tr>
+            <tr><th data-i18n="auto.el_terminali_v2.th.pwa_manifest">PWA Manifest</th><td>✅ /static/manifest.json</td></tr>
             <tr><th>Push Notification</th><td>✅ /guvenlik sayfasında</td></tr>
         </tbody>
     </table>

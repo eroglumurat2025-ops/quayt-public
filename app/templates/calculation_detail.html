@@ -28,7 +28,7 @@
             <button class="btn btn-secondary" onclick="openEditModal()">Duzenle</button>
             <button class="btn btn-primary" onclick="finalizeCalc()">Kesinlestir</button>
             {% else %}
-            <button class="btn btn-primary" onclick="openInvoiceModal()" style="background:#7c3aed;">Tahakkuk Olustur</button>
+            <button class="btn btn-primary" onclick="openInvoiceModal()" style="background:#7c3aed;" data-i18n="auto.calculation_detail.btn.tahakkuk_olustur">Tahakkuk Olustur</button>
             {% endif %}
         </div>
     </div>
@@ -43,14 +43,14 @@
 
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Hesap Kalemleri</h2>
+        <h2 class="card-title" data-i18n="auto.calculation_detail.h2.hesap_kalemleri">Hesap Kalemleri</h2>
         {% if calc.durum == 'taslak' %}
         <div class="flex gap-1">
-            <button class="btn btn-primary btn-sm" onclick="showServicePicker()" style="background:var(--success);">+ Service Ekle</button>
-	    <button class="btn btn-primary btn-sm" onclick="showMultiPicker()" style="background:#6366f1;">+ Multi-Service (BL/Konteyner)</button>
-	    <button class="btn btn-primary btn-sm" onclick="showBulkPicker()" style="background:#dc2626;">★ Toplu Hizmet Ekle (YENİ)</button>
-            <button class="btn btn-primary btn-sm" onclick="showManifestPicker()">Manifestodan Ekle</button>
-            <button class="btn btn-primary btn-sm" onclick="showManualPicker()" style="background:#0ea5e9;">+ Manuel Hizmet</button>
+            <button class="btn btn-primary btn-sm" onclick="showServicePicker()" style="background:var(--success);" data-i18n="auto.calculation_detail.btn.service_ekle">+ Service Ekle</button>
+	    <button class="btn btn-primary btn-sm" onclick="showMultiPicker()" style="background:#6366f1;" data-i18n="auto.calculation_detail.btn.multi_service_bl_konteyner">+ Multi-Service (BL/Konteyner)</button>
+	    <button class="btn btn-primary btn-sm" onclick="showBulkPicker()" style="background:#dc2626;" data-i18n="auto.calculation_detail.btn.toplu_hizmet_ekle_yeni">★ Toplu Hizmet Ekle (YENİ)</button>
+            <button class="btn btn-primary btn-sm" onclick="showManifestPicker()" data-i18n="auto.calculation_detail.btn.manifestodan_ekle">Manifestodan Ekle</button>
+            <button class="btn btn-primary btn-sm" onclick="showManualPicker()" style="background:#0ea5e9;" data-i18n="auto.calculation_detail.btn.manuel_hizmet">+ Manuel Hizmet</button>
         </div>
         {% endif %}
     </div>
@@ -117,14 +117,14 @@
 
 <div id="servicePickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:700px; width:95%; max-height:90vh; overflow-y:auto;">
-        <div class="card-header"><h2 class="card-title">Service Ekle</h2><button class="btn btn-sm btn-secondary" onclick="closeServicePicker()">X</button></div>
+        <div class="card-header"><h2 class="card-title" data-i18n="auto.calculation_detail.h2.service_ekle">Service Ekle</h2><button class="btn btn-sm btn-secondary" onclick="closeServicePicker()">X</button></div>
         <div id="servicePickerBody" style="padding:1rem;"><em>Yukleniyor...</em></div>
     </div>
 </div>
 
 <div id="manifestPickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:900px; width:95%; max-height:90vh; overflow-y:auto;">
-        <div class="card-header"><h2 class="card-title">Manifestodan Konteyner</h2><button class="btn btn-sm btn-secondary" onclick="closeManifestPicker()">X</button></div>
+        <div class="card-header"><h2 class="card-title" data-i18n="auto.calculation_detail.h2.manifestodan_konteyner">Manifestodan Konteyner</h2><button class="btn btn-sm btn-secondary" onclick="closeManifestPicker()">X</button></div>
         <div id="manifestPickerBody" style="padding:1rem;"><em>Yukleniyor...</em></div>
     </div>
 </div>
@@ -161,7 +161,7 @@ function renderSvcForm() {
     });
     document.getElementById('servicePickerBody').innerHTML = 
         '<div class="form-group"><label class="form-label">Hizmet</label><select class="form-select" id="svcId" onchange="onSvcChange()">' + opts + '</select></div>' +
-        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Konteyner No <span id="svcKontNoInfo" style="font-size:0.8rem; color:var(--text-muted); margin-left:0.5rem;"></span></label><input class="form-input" id="svcKontNo" placeholder="Manifestodan otomatik doldurmak icin yazip TAB tusuna basin"></div>' +
+        '<div class="form-grid-2"><div class="form-group"><label class="form-label">Konteyner No <span id="svcKontNoInfo" style="font-size:0.8rem; color:var(--text-muted); margin-left:0.5rem;"></span></label><input class="form-input" id="svcKontNo" placeholder="Manifestodan otomatik doldurmak icin yazip TAB tusuna basin" data-i18n-attr="placeholder:auto.calculation_detail.ph.manifestodan_otomatik_doldurmak_icin_yaz"></div>' +
         '<div class="form-group"><label class="form-label">Tip</label><select class="form-select" id="svcKontTip"><option value="20">20</option><option value="40" selected>40</option></select></div></div>' +
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Sinif</label><select class="form-select" id="svcKontSinif"><option value="gp" selected>GP</option><option value="rf">RF</option></select></div>' +
         '<div class="form-group"><label class="form-label">Islem (KYB icin)</label><select class="form-select" id="svcIslem"><option value="">-</option><option value="bosalt">Bosaltma</option><option value="yukle">Yukleme</option><option value="yb">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>' +
@@ -172,7 +172,7 @@ function renderSvcForm() {
         '<div class="form-grid-2"><div class="form-group"><label class="form-label">Muafiyet</label><input type="number" class="form-input" id="svcMuafiyet" value="3"></div>' +
         '<div class="form-group"><label class="form-label">Adet</label><input type="number" class="form-input" id="svcAdetSt" value="1"></div></div></div>' +
         '<div id="svcSimple"><div class="form-group"><label class="form-label">Miktar</label><input type="number" class="form-input" id="svcMiktar" value="1"></div></div>' +
-        '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitSvc()" style="flex:1; background:var(--success);">Hesapla ve Ekle</button>' +
+        '<div class="flex gap-1 mt-2"><button class="btn btn-primary" onclick="submitSvc()" style="flex:1; background:var(--success);" data-i18n="auto.calculation_detail.btn.hesapla_ve_ekle">Hesapla ve Ekle</button>' +
         '<button class="btn btn-secondary" onclick="closeServicePicker()">Iptal</button></div>';
 
     // Auto-fill konteyner_no -> tip/sinif/durum from latest manifest
@@ -381,7 +381,7 @@ function renderManList() {
         '</div></div>';
 
     html += '<div><strong>' + visible.length + '</strong> konteyner gorunuyor (<span id="selCnt">0</span> secildi)</div>' +
-        '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;"><table><thead><tr><th></th><th>Konteyner No</th><th>BL No</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;"><table><thead><tr><th></th><th data-i18n="auto.calculation_detail.th.konteyner_no">Konteyner No</th><th>BL No</th><th>Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
     visible.forEach(function(c) {
         html += '<tr><td><input type="checkbox" class="man-check" value="' + c.id + '" onchange="updSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
@@ -391,7 +391,7 @@ function renderManList() {
             '<td>' + (c.durum || '') + '</td></tr>';
     });
     html += '</tbody></table></div>' +
-        '<div class="flex gap-1 mt-2"><button class="btn btn-primary" id="manAddBtn" onclick="submitManAdd()" disabled style="flex:1;">0 Ekle</button>' +
+        '<div class="flex gap-1 mt-2"><button class="btn btn-primary" id="manAddBtn" onclick="submitManAdd()" disabled style="flex:1;" data-i18n="auto.calculation_detail.btn.0_ekle">0 Ekle</button>' +
         '<button class="btn btn-secondary" onclick="closeManifestPicker()">Iptal</button></div>';
     list.innerHTML = html;
     updSel();
@@ -461,7 +461,7 @@ async function loadInvoices() {
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th style="text-align:left;">Tahakkuk No</th>'
+            + '<th style="text-align:left;" data-i18n="auto.calculation_detail.th.tahakkuk_no">Tahakkuk No</th>'
             + '<th>Tarih</th>'
             + '<th>Musteri</th>'
             + '<th class="text-right">Kalem</th>'
@@ -508,7 +508,7 @@ async function loadInvoices() {
                 acenteBadge = '<span class="badge" style="background:#FEE2E2; color:#991B1B; font-size:0.7rem;" title="' + (inv.acente_red_sebebi || '').replace(/"/g, '&quot;') + '">✕ ACENTE RED</span>';
             }
             if (ad === 'yok' || ad === 'red') {
-                acenteBtn = `<button class="btn btn-sm" style="background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; margin-right:0.25rem;" onclick="sendToAgent(${inv.id}, '${inv.fatura_no}')">📤 Acente'ye Gönder</button>`;
+                acenteBtn = `<button class="btn btn-sm" style="background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; margin-right:0.25rem;" onclick="sendToAgent(${inv.id}, '${inv.fatura_no}')" data-i18n="auto.calculation_detail.btn.acente_ye_gonder">📤 Acente'ye Gönder</button>`;
             }
 
             html += `<tr>
@@ -727,16 +727,16 @@ async function openEditModal() {
             '<select class="form-select" id="editCustomer">' + custOpts + '</select></div>' +
 
             '<div class="form-grid-2">' +
-            '<div class="form-group"><label class="form-label">Gemi Adi</label>' +
+            '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.gemi_adi">Gemi Adi</label>' +
             '<input class="form-input" id="editGemi" value="' + (calc.gemi_adi || '').replace(/"/g, '&quot;') + '"></div>' +
-            '<div class="form-group"><label class="form-label">Sefer No</label>' +
+            '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.sefer_no">Sefer No</label>' +
             '<input class="form-input" id="editSefer" value="' + (calc.sefer_no || '').replace(/"/g, '&quot;') + '"></div>' +
             '</div>' +
 
             '<div class="form-grid-2">' +
-            '<div class="form-group"><label class="form-label">Gemi Gelis</label>' +
+            '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.gemi_gelis">Gemi Gelis</label>' +
             '<input type="datetime-local" class="form-input" id="editGelis" value="' + toLocal(calc.gemi_gelis) + '"></div>' +
-            '<div class="form-group"><label class="form-label">Gemi Gidis</label>' +
+            '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.gemi_gidis">Gemi Gidis</label>' +
             '<input type="datetime-local" class="form-input" id="editGidis" value="' + toLocal(calc.gemi_gidis) + '"></div>' +
             '</div>' +
 
@@ -920,7 +920,7 @@ async function saveEdit() {
 <div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:640px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Hesap Bilgilerini Duzenle</h2>
+            <h2 class="card-title" data-i18n="auto.calculation_detail.h2.hesap_bilgilerini_duzenle">Hesap Bilgilerini Duzenle</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeEditModal()">X</button>
         </div>
         <div id="editModalBody" style="padding:1rem;"><em>Yukleniyor...</em></div>
@@ -932,7 +932,7 @@ async function saveEdit() {
 <div id="invoiceModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:780px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Tahakkuk Olustur</h2>
+            <h2 class="card-title" data-i18n="auto.calculation_detail.h2.tahakkuk_olustur">Tahakkuk Olustur</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeInvoiceModal()">X</button>
         </div>
         <div style="padding:1rem;">
@@ -996,7 +996,7 @@ async function saveEdit() {
             </div>
 
             <div class="form-group">
-                <label class="form-label">Tahakkuk Aciklamasi (opsiyonel)</label>
+                <label class="form-label" data-i18n="auto.calculation_detail.lbl.tahakkuk_aciklamasi_opsiyonel">Tahakkuk Aciklamasi (opsiyonel)</label>
                 <textarea class="form-input" id="invoiceAciklama" rows="2" placeholder="orn: Nisan donemi acente tahakkuk"></textarea>
             </div>
 
@@ -1007,7 +1007,7 @@ async function saveEdit() {
             </div>
 
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" id="invSubmitBtn" onclick="submitInvoice()" style="flex:1; background:#7c3aed;">Tahakkuk Olustur</button>
+                <button class="btn btn-primary" id="invSubmitBtn" onclick="submitInvoice()" style="flex:1; background:#7c3aed;" data-i18n="auto.calculation_detail.btn.tahakkuk_olustur_1">Tahakkuk Olustur</button>
                 <button class="btn btn-secondary" onclick="closeInvoiceModal()">Iptal</button>
             </div>
         </div>
@@ -1033,8 +1033,8 @@ async function saveEdit() {
             </div>
 
             <div class="form-group">
-                <label class="form-label">ERP Fatura No (opsiyonel)</label>
-                <input class="form-input" id="markSentErpFatNo" placeholder="orn: e-Fatura ETTN veya seri-sira">
+                <label class="form-label" data-i18n="auto.calculation_detail.lbl.erp_fatura_no_opsiyonel">ERP Fatura No (opsiyonel)</label>
+                <input class="form-input" id="markSentErpFatNo" placeholder="orn: e-Fatura ETTN veya seri-sira" data-i18n-attr="placeholder:auto.calculation_detail.ph.orn_e_fatura_ettn_veya_seri_sira">
             </div>
             <div class="form-group">
                 <label class="form-label">ERP Referans / Batch No (opsiyonel)</label>
@@ -1058,13 +1058,13 @@ async function saveEdit() {
 <div id="manualModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:560px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Manuel Hizmet Ekle</h2>
+            <h2 class="card-title" data-i18n="auto.calculation_detail.h2.manuel_hizmet_ekle">Manuel Hizmet Ekle</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeManualPicker()">X</button>
         </div>
         <div style="padding:1rem;">
             <div class="form-group">
-                <label class="form-label">Hizmet Adi *</label>
-                <input class="form-input" id="manHizmetAdi" placeholder="orn: Acente komisyonu, Ozel sevkiyat ucreti" autofocus>
+                <label class="form-label" data-i18n="auto.calculation_detail.lbl.hizmet_adi">Hizmet Adi *</label>
+                <input class="form-input" id="manHizmetAdi" placeholder="orn: Acente komisyonu, Ozel sevkiyat ucreti" data-i18n-attr="placeholder:auto.calculation_detail.ph.orn_acente_komisyonu_ozel_sevkiyat_ucret" autofocus>
             </div>
 
             <div class="form-grid-2">
@@ -1089,11 +1089,11 @@ async function saveEdit() {
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Birim Fiyat *</label>
+                    <label class="form-label" data-i18n="auto.calculation_detail.lbl.birim_fiyat">Birim Fiyat *</label>
                     <input type="number" step="0.01" min="0.01" class="form-input" id="manBirimFiyat" placeholder="0.00">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Para Birimi</label>
+                    <label class="form-label" data-i18n="auto.calculation_detail.lbl.para_birimi">Para Birimi</label>
                     <select class="form-select" id="manParaBirimi" onchange="updateManualPreview()">
                         <option value="USD" selected>USD</option>
                         <option value="TL">TL</option>
@@ -1123,7 +1123,7 @@ async function saveEdit() {
 <div id="multiPickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:800px; width:95%; max-height:90vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Multi-Service: BL veya Konteyner Bazli Hizmet Ekle</h2>
+            <h2 class="card-title" data-i18n="auto.calculation_detail.h2.multi_service_bl_veya_konteyner_bazli_hi">Multi-Service: BL veya Konteyner Bazli Hizmet Ekle</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeMultiPicker()">X</button>
         </div>
         <div id="multiPickerBody" style="padding:1rem;">
@@ -1184,7 +1184,7 @@ function renderMultiForm() {
     });
 
     document.getElementById('multiPickerBody').innerHTML =
-        '<div class="form-group"><label class="form-label">1. Hizmet</label>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.1_hizmet">1. Hizmet</label>' +
         '<select class="form-select" id="msSvcId" onchange="onMultiSvcChange()">' + svcOpts + '</select></div>' +
 
         '<div class="form-grid-2">' +
@@ -1203,7 +1203,7 @@ function renderMultiForm() {
 	'</optgroup>' +
 	'</select></div>' +
 
-        '<div class="form-group"><label class="form-label">3. Manifest</label>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.3_manifest">3. Manifest</label>' +
         '<select class="form-select" id="msManId" onchange="onMultiManChange()">' + manOpts + '</select></div>' +
         '</div>' +
 
@@ -1217,9 +1217,9 @@ function renderMultiForm() {
         '<div id="msStorageBox" style="display:none;">' +
         '<h4 style="margin:1rem 0 0.5rem;">Ardiye/Depolama Bilgileri</h4>' +
         '<div class="form-grid-2">' +
-        '<div class="form-group"><label class="form-label">Giris Tarihi</label>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.giris_tarihi">Giris Tarihi</label>' +
         '<input type="date" class="form-input" id="msGiris"></div>' +
-        '<div class="form-group"><label class="form-label">Cikis Tarihi</label>' +
+        '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.lbl.cikis_tarihi">Cikis Tarihi</label>' +
         '<input type="date" class="form-input" id="msCikis"></div>' +
         '</div>' +
         '<div class="form-group"><label class="form-label">Muafiyet Gunu</label>' +
@@ -1227,7 +1227,7 @@ function renderMultiForm() {
         '</div>' +
 
         '<div class="flex gap-1 mt-2">' +
-        '<button class="btn btn-primary" onclick="submitMultiSvc()" style="flex:1; background:#6366f1;">Hesapla ve Ekle</button>' +
+        '<button class="btn btn-primary" onclick="submitMultiSvc()" style="flex:1; background:#6366f1;" data-i18n="auto.calculation_detail.btn.hesapla_ve_ekle_1">Hesapla ve Ekle</button>' +
         '<button class="btn btn-secondary" onclick="closeMultiPicker()">Iptal</button>' +
         '</div>';
 }
@@ -1410,7 +1410,7 @@ function closeMultiPicker() {
 <div id="bulkPickerModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:1100px; width:95%; max-height:95vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">★ Toplu Hizmet Ekle</h2>
+            <h2 class="card-title" data-i18n="auto.calculation_detail.h2.toplu_hizmet_ekle">★ Toplu Hizmet Ekle</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeBulkPicker()">X</button>
         </div>
         <div id="bulkPickerBody" style="padding:1rem;">
@@ -1472,7 +1472,7 @@ function renderBulkForm() {
         '</div>' +
         // ALT: Submit
         '<div class="flex gap-1 mt-2" style="border-top:2px solid var(--ocean); padding-top:1rem; margin-top:1.5rem;">' +
-        '<button class="btn btn-primary" onclick="submitBulk()" id="bkSubmitBtn" style="flex:1; background:#dc2626; font-size:1rem; font-weight:bold;">Hesapla ve Ekle (0 hizmet)</button>' +
+        '<button class="btn btn-primary" onclick="submitBulk()" id="bkSubmitBtn" style="flex:1; background:#dc2626; font-size:1rem; font-weight:bold;" data-i18n="auto.calculation_detail.btn.hesapla_ve_ekle_0_hizmet">Hesapla ve Ekle (0 hizmet)</button>' +
         '<button class="btn btn-secondary" onclick="closeBulkPicker()">Iptal</button>' +
         '</div>';
 

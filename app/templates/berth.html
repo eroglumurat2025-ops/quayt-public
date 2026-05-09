@@ -226,12 +226,12 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title">Berth / Rıhtım Planlama</h1>
+        <h1 class="page-title" data-i18n="auto.berth.h1.berth_rhtm_planlama">Berth / Rıhtım Planlama</h1>
         <p class="page-subtitle">Gemi yanaşma takvimi (Gantt görünümü)</p>
     </div>
     <div class="flex gap-1">
-        <button class="btn btn-secondary" onclick="toggleWallboard()" id="wbBtn">📺 Farklı Ekran</button>
-        <button class="btn btn-primary" onclick="openNewAllocModal()" style="background:#7C3AED;">+ Yeni Yanaşma</button>
+        <button class="btn btn-secondary" onclick="toggleWallboard()" id="wbBtn" data-i18n="auto.berth.btn.farkl_ekran">📺 Farklı Ekran</button>
+        <button class="btn btn-primary" onclick="openNewAllocModal()" style="background:#7C3AED;" data-i18n="auto.berth.btn.yeni_yanasma">+ Yeni Yanaşma</button>
     </div>
 </div>
 
@@ -267,8 +267,8 @@
         </select>
     </label>
 
-    <button class="btn btn-sm btn-secondary" onclick="loadTimeline()" style="margin-left:auto;">🔄 Yenile</button>
-    <button class="btn btn-sm btn-secondary" onclick="openBerthMgmt()">Rıhtım Yönetimi</button>
+    <button class="btn btn-sm btn-secondary" onclick="loadTimeline()" style="margin-left:auto;" data-i18n="auto.berth.btn.yenile">🔄 Yenile</button>
+    <button class="btn btn-sm btn-secondary" onclick="openBerthMgmt()" data-i18n="auto.berth.btn.rhtm_yonetimi">Rıhtım Yönetimi</button>
 </div>
 
 <div id="ganttRoot">
@@ -291,14 +291,14 @@
 <div id="allocModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:640px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title" id="allocTitle">Yeni Yanaşma Atama</h2>
+            <h2 class="card-title" id="allocTitle" data-i18n="auto.berth.h2.yeni_yanasma_atama">Yeni Yanaşma Atama</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeAllocModal()">X</button>
         </div>
         <div style="padding:1rem;">
             <input type="hidden" id="allocId">
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Rıhtım *</label>
+                    <label class="form-label" data-i18n="auto.berth.lbl.rhtm">Rıhtım *</label>
                     <select class="form-select" id="allocBerth"></select>
                 </div>
                 <div class="form-group">
@@ -318,11 +318,11 @@
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Gemi Adı *</label>
+                    <label class="form-label" data-i18n="auto.berth.lbl.gemi_ad">Gemi Adı *</label>
                     <input class="form-input" id="allocVesselName" placeholder="MS QUAYT EXPRESS">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Sefer No</label>
+                    <label class="form-label" data-i18n="auto.berth.lbl.sefer_no">Sefer No</label>
                     <input class="form-input" id="allocSeferNo" placeholder="V2026-04">
                 </div>
             </div>
@@ -340,11 +340,11 @@
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Yanaşma Başlangıç *</label>
+                    <label class="form-label" data-i18n="auto.berth.lbl.yanasma_baslangc">Yanaşma Başlangıç *</label>
                     <input type="datetime-local" class="form-input" id="allocBasla">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Yanaşma Bitiş *</label>
+                    <label class="form-label" data-i18n="auto.berth.lbl.yanasma_bitis">Yanaşma Bitiş *</label>
                     <input type="datetime-local" class="form-input" id="allocBitis">
                 </div>
             </div>
@@ -389,12 +389,12 @@
 <div id="berthMgmtModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
     <div class="card" style="max-width:720px; width:95%; max-height:92vh; overflow-y:auto;">
         <div class="card-header">
-            <h2 class="card-title">Rıhtım Yönetimi</h2>
+            <h2 class="card-title" data-i18n="auto.berth.h2.rhtm_yonetimi">Rıhtım Yönetimi</h2>
             <button class="btn btn-sm btn-secondary" onclick="closeBerthMgmt()">X</button>
         </div>
         <div style="padding:1rem;">
             <div id="berthList" style="margin-bottom:1rem;"></div>
-            <h3 style="font-size:0.95rem; margin:0.75rem 0 0.5rem;">+ Yeni Rıhtım</h3>
+            <h3 style="font-size:0.95rem; margin:0.75rem 0 0.5rem;" data-i18n="auto.berth.h3.yeni_rhtm">+ Yeni Rıhtım</h3>
             <div class="form-grid-2">
                 <div class="form-group">
                     <label class="form-label">Kod *</label>
@@ -419,7 +419,7 @@
                 <div class="form-group"><label class="form-label">Derinlik (m)</label><input type="number" step="0.1" class="form-input" id="newBerthDepth"></div>
                 <div class="form-group"><label class="form-label">Sıra</label><input type="number" class="form-input" id="newBerthSira" value="0"></div>
             </div>
-            <button class="btn btn-primary" onclick="createBerth()" style="width:100%;">Rıhtım Ekle</button>
+            <button class="btn btn-primary" onclick="createBerth()" style="width:100%;" data-i18n="auto.berth.btn.rhtm_ekle">Rıhtım Ekle</button>
         </div>
     </div>
 </div>
@@ -534,7 +534,7 @@ async function loadTimeline() {
 function renderGantt(berths, rangeStart, rangeEnd) {
     if (berths.length === 0) {
         document.getElementById('ganttRoot').innerHTML =
-            '<div class="empty-state"><h3>Rıhtım yok</h3><p>"Rıhtım Yönetimi" ile yeni rıhtım ekleyin.</p></div>';
+            '<div class="empty-state"><h3 data-i18n="auto.berth.h3.rhtm_yok">Rıhtım yok</h3><p>"Rıhtım Yönetimi" ile yeni rıhtım ekleyin.</p></div>';
         return;
     }
 

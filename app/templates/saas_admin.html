@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1>💼 Plan & Tenant Yönetimi</h1>
+        <h1 data-i18n="auto.saas_admin.h1.plan_tenant_yonetimi">💼 Plan & Tenant Yönetimi</h1>
         <p>Faz 21 — Plan tier, white-label, onboarding, dil ayarları</p>
     </div>
 </div>
@@ -20,7 +20,7 @@
 
 <!-- Tüm Planlar (Pricing) -->
 <div class="card" style="padding:24px; margin-top:24px;">
-    <h2 style="margin:0 0 16px;">💵 Plan Karşılaştırma</h2>
+    <h2 style="margin:0 0 16px;" data-i18n="auto.saas_admin.h2.plan_karslastrma">💵 Plan Karşılaştırma</h2>
     <div id="plans-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:16px;"></div>
 </div>
 
@@ -35,25 +35,25 @@
 
 <!-- Yeni Tenant Onboarding -->
 <div class="card" style="padding:24px; margin-top:24px;">
-    <h2 style="margin:0 0 8px;">➕ Yeni Tenant Ekle (Onboarding Wizard)</h2>
+    <h2 style="margin:0 0 8px;" data-i18n="auto.saas_admin.h2.yeni_tenant_ekle_onboarding_wizard">➕ Yeni Tenant Ekle (Onboarding Wizard)</h2>
     <p class="text-muted" style="font-size:13px; margin:0 0 16px;">
         Yeni liman/firma için tenant + admin kullanıcı tek formda oluştur.
     </p>
-    <button class="btn btn-primary" onclick="openOnboarding()">+ Yeni Tenant Oluştur</button>
+    <button class="btn btn-primary" onclick="openOnboarding()" data-i18n="auto.saas_admin.btn.yeni_tenant_olustur">+ Yeni Tenant Oluştur</button>
 </div>
 
 <!-- Onboarding Modal -->
 <div id="onboarding-modal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; padding:32px;">
     <div style="max-width:600px; margin:0 auto; background:white; border-radius:8px; padding:32px;">
-        <h3 style="margin:0 0 16px;">Yeni Tenant Oluştur</h3>
+        <h3 style="margin:0 0 16px;" data-i18n="auto.saas_admin.h3.yeni_tenant_olustur">Yeni Tenant Oluştur</h3>
         <form id="onboarding-form" onsubmit="submitOnboarding(event)">
             <div style="margin-bottom:12px;">
                 <label style="display:block; font-size:13px; margin-bottom:4px;">Tenant Slug (URL'de — sadece harf/rakam/tire)</label>
                 <input type="text" id="ob-slug" pattern="[a-z0-9-]+" minlength="3" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="ornek-liman">
             </div>
             <div style="margin-bottom:12px;">
-                <label style="display:block; font-size:13px; margin-bottom:4px;">Tenant Adı (görünür)</label>
-                <input type="text" id="ob-ad" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Örnek Limanı A.Ş.">
+                <label style="display:block; font-size:13px; margin-bottom:4px;" data-i18n="auto.saas_admin.lbl.tenant_ad_gorunur">Tenant Adı (görünür)</label>
+                <input type="text" id="ob-ad" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;" placeholder="Örnek Limanı A.Ş." data-i18n-attr="placeholder:auto.saas_admin.ph.ornek_liman_a_s">
             </div>
             <div style="margin-bottom:12px;">
                 <label style="display:block; font-size:13px; margin-bottom:4px;">Plan</label>
@@ -64,17 +64,17 @@
                 </select>
             </div>
             <div style="margin-bottom:12px;">
-                <label style="display:block; font-size:13px; margin-bottom:4px;">İletişim E-posta</label>
+                <label style="display:block; font-size:13px; margin-bottom:4px;" data-i18n="auto.saas_admin.lbl.iletisim_e_posta">İletişim E-posta</label>
                 <input type="email" id="ob-eposta" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
             </div>
             <hr style="margin:20px 0;">
             <h4>İlk Admin Kullanıcı</h4>
             <div style="margin-bottom:12px;">
-                <label style="display:block; font-size:13px; margin-bottom:4px;">Kullanıcı Adı</label>
+                <label style="display:block; font-size:13px; margin-bottom:4px;" data-i18n="auto.saas_admin.lbl.kullanc_ad">Kullanıcı Adı</label>
                 <input type="text" id="ob-user" required minlength="3" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
             </div>
             <div style="margin-bottom:12px;">
-                <label style="display:block; font-size:13px; margin-bottom:4px;">Parola (en az 8 karakter)</label>
+                <label style="display:block; font-size:13px; margin-bottom:4px;" data-i18n="auto.saas_admin.lbl.parola_en_az_8_karakter">Parola (en az 8 karakter)</label>
                 <input type="password" id="ob-pass" required minlength="8" style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:4px;">
             </div>
             <div style="margin-bottom:16px;">
@@ -125,14 +125,14 @@ function renderMyPlan(data) {
         </div>
         <table class="data-table" style="font-size:13px;">
             <tbody>
-                <tr><th>Maks Kullanıcı</th><td>${fmtUnlim(f.max_users)}</td></tr>
-                <tr><th>Maks Kayıt</th><td>${fmtUnlim(f.max_records)}</td></tr>
-                <tr><th>AI Önerileri</th><td>${f.ai_predictions ? '✅' : '❌'}</td></tr>
+                <tr><th data-i18n="auto.saas_admin.th.maks_kullanc">Maks Kullanıcı</th><td>${fmtUnlim(f.max_users)}</td></tr>
+                <tr><th data-i18n="auto.saas_admin.th.maks_kayt">Maks Kayıt</th><td>${fmtUnlim(f.max_records)}</td></tr>
+                <tr><th data-i18n="auto.saas_admin.th.ai_onerileri">AI Önerileri</th><td>${f.ai_predictions ? '✅' : '❌'}</td></tr>
                 <tr><th>EDI / ERP Outbox</th><td>${f.edi_erp_outbox ? '✅' : '❌'}</td></tr>
-                <tr><th>Gelişmiş Raporlar</th><td>${f.advanced_reports ? '✅' : '❌'}</td></tr>
+                <tr><th data-i18n="auto.saas_admin.th.gelismis_raporlar">Gelişmiş Raporlar</th><td>${f.advanced_reports ? '✅' : '❌'}</td></tr>
                 <tr><th>White-Label</th><td>${f.white_label ? '✅' : '❌'}</td></tr>
                 <tr><th>Push Bildirim</th><td>${f.push_notifications ? '✅' : '❌'}</td></tr>
-                <tr><th>API Erişim</th><td>${f.api_access ? '✅' : '❌'}</td></tr>
+                <tr><th data-i18n="auto.saas_admin.th.api_erisim">API Erişim</th><td>${f.api_access ? '✅' : '❌'}</td></tr>
                 <tr><th>Destek</th><td>${f.support}</td></tr>
             </tbody>
         </table>

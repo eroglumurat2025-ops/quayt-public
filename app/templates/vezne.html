@@ -180,7 +180,7 @@
         <p class="page-subtitle" data-i18n="page.cashier_subtitle">Hesap görüntüleme ve tahsilat</p>
     </div>
     <div class="flex gap-1">
-        <button class="btn btn-secondary" onclick="loadPending3Sahis()">🔄 Bekleyen Talepler</button>
+        <button class="btn btn-secondary" onclick="loadPending3Sahis()" data-i18n="auto.vezne.btn.bekleyen_talepler">🔄 Bekleyen Talepler</button>
         <button class="btn btn-secondary" onclick="openCashReport()">Kasa Raporu</button>
     </div>
 </div>
@@ -202,11 +202,11 @@
 
     <div class="card">
         <div class="card-header">
-            <h2 class="card-title">Hesap Sorgulama</h2>
+            <h2 class="card-title" data-i18n="auto.vezne.h2.hesap_sorgulama">Hesap Sorgulama</h2>
         </div>
 
         <div class="lookup-bar">
-            <input id="lookupRef" type="text" placeholder="Hesap no veya barkod (orn: ADM-2026-0002)" autocomplete="off" autofocus />
+            <input id="lookupRef" type="text" placeholder="Hesap no veya barkod (orn: ADM-2026-0002)" data-i18n-attr="placeholder:auto.vezne.ph.hesap_no_veya_barkod_orn_adm_2026_0002" autocomplete="off" autofocus />
             <button class="btn btn-primary" onclick="doLookup()">Getir</button>
         </div>
         <div id="scanHint" style="display:flex; align-items:center; gap:0.4rem; font-size:0.78rem; color:var(--slate); margin-top:-0.5rem; margin-bottom:0.75rem;">
@@ -270,7 +270,7 @@
 
             <div class="form-row">
                 <div class="field">
-                    <label>Para Birimi</label>
+                    <label data-i18n="auto.vezne.lbl.para_birimi">Para Birimi</label>
                     <select id="payBirim" required disabled>
                         <option value="USD">USD - Dolar</option>
                         <option value="TL">TL - Lira</option>
@@ -314,7 +314,7 @@
                 </div>
                 <div class="form-row full">
                     <div class="field">
-                        <label>Vade Tarihi</label>
+                        <label data-i18n="auto.vezne.lbl.vade_tarihi">Vade Tarihi</label>
                         <input type="date" id="payCekVade" />
                     </div>
                 </div>
@@ -341,7 +341,7 @@
             </div>
 
             <div style="display:flex; gap:0.5rem; margin-top:0.5rem;">
-                <button type="submit" class="btn btn-primary" id="payBtn" disabled style="flex:1; background:var(--success); padding:0.75rem;">
+                <button type="submit" class="btn btn-primary" id="payBtn" disabled style="flex:1; background:var(--success); padding:0.75rem;" data-i18n="auto.vezne.btn.tahsilat_yap">
                     Tahsilat Yap
                 </button>
             </div>
@@ -352,7 +352,7 @@
 
 <div class="card">
     <div class="card-header">
-        <h2 class="card-title">Son Tahsilatlar</h2>
+        <h2 class="card-title" data-i18n="auto.vezne.h2.son_tahsilatlar">Son Tahsilatlar</h2>
         <button class="btn btn-sm btn-secondary" onclick="loadPayments()">Yenile</button>
     </div>
 
@@ -417,7 +417,7 @@
                     <input type="date" id="crTarih" onchange="loadCashReport()" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
                 </div>
                 <div id="crVeznedarBox" class="field" style="display:none;">
-                    <label>Veznedar (bos = tum)</label>
+                    <label data-i18n="auto.vezne.lbl.veznedar_bos_tum">Veznedar (bos = tum)</label>
                     <input type="text" id="crVeznedar" placeholder="orn: KASIYER" onchange="loadCashReport()" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
                 </div>
                 <div>
@@ -785,7 +785,7 @@
             if (r.ozet.length === 0) {
                 document.getElementById('crBreakdown').innerHTML = '<p class="text-muted text-center">Bu tarihte hareket yok.</p>';
             } else {
-                let bd = '<h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;">Para Birimi / Odeme Tipi Kirilimi</h3>';
+                let bd = '<h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;" data-i18n="auto.vezne.h3.para_birimi_odeme_tipi_kirilimi">Para Birimi / Odeme Tipi Kirilimi</h3>';
                 bd += '<table style="font-size:0.85rem;"><thead><tr><th>Birim</th><th>Tip</th><th class="text-right">Adet</th><th class="text-right">Orijinal</th><th class="text-right">USD</th><th class="text-right">TL</th></tr></thead><tbody>';
                 r.ozet.forEach(o => {
                     bd += `<tr>
@@ -900,7 +900,7 @@
             }
             el.innerHTML = `<table style="width:100%; font-size:0.85rem;">
                 <thead><tr>
-                    <th>Talep No</th>
+                    <th data-i18n="auto.vezne.th.talep_no">Talep No</th>
                     <th>Müşteri</th>
                     <th>Kategori</th>
                     <th>Başlık</th>
@@ -916,8 +916,8 @@
                     <td>${t.planlanan_tarih ? new Date(t.planlanan_tarih).toLocaleDateString('tr-TR') : '—'}</td>
                     <td style="font-size:0.78rem;">${escapeHtml(t.iletisim_telefon || '—')}<br><span class="text-muted">${escapeHtml(t.iletisim_eposta || '')}</span></td>
                     <td>
-                        <button class="btn btn-success btn-sm" onclick="approveOdeme(${t.id}, '${escapeHtml(t.talep_no)}')">✓ Ödeme Onayla</button>
-                        <button class="btn btn-secondary btn-sm" onclick="iptalOdeme(${t.id}, '${escapeHtml(t.talep_no)}')" style="margin-left:0.3rem;">⊘ İptal</button>
+                        <button class="btn btn-success btn-sm" onclick="approveOdeme(${t.id}, '${escapeHtml(t.talep_no)}')" data-i18n="auto.vezne.btn.odeme_onayla">✓ Ödeme Onayla</button>
+                        <button class="btn btn-secondary btn-sm" onclick="iptalOdeme(${t.id}, '${escapeHtml(t.talep_no)}')" style="margin-left:0.3rem;" data-i18n="auto.vezne.btn.iptal">⊘ İptal</button>
                     </td>
                 </tr>`).join('')}</tbody></table>`;
         } catch {

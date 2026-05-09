@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1>🔄 Sistem Güncellemesi</h1>
+        <h1 data-i18n="auto.admin_system_update.h1.sistem_guncellemesi">🔄 Sistem Güncellemesi</h1>
         <p>Bekleyen yazılım güncellemesi — admin onayı gerekiyor.</p>
     </div>
 </div>
@@ -14,7 +14,7 @@
 <div id="state-no-pending" class="card" style="display:none;">
     <div style="text-align:center; padding:48px 24px;">
         <div style="font-size:48px;">✅</div>
-        <h2 style="margin:16px 0 8px;">Sistem güncel</h2>
+        <h2 style="margin:16px 0 8px;" data-i18n="auto.admin_system_update.h2.sistem_guncel">Sistem güncel</h2>
         <p class="text-muted">Bekleyen güncelleme yok. CI yeni commit hazırladığında burada görünecek.</p>
         <p class="text-muted" style="font-size:13px;margin-top:16px;">
             Mevcut sürüm: <code id="current-commit">—</code>
@@ -26,7 +26,7 @@
 <div id="state-applying" class="card" style="display:none;">
     <div style="text-align:center; padding:48px 24px;">
         <div style="font-size:48px;animation: spin 1.5s linear infinite;">⚙️</div>
-        <h2 style="margin:16px 0 8px;">Güncelleme uygulanıyor...</h2>
+        <h2 style="margin:16px 0 8px;" data-i18n="auto.admin_system_update.h2.guncelleme_uygulanyor">Güncelleme uygulanıyor...</h2>
         <p id="apply-message" class="text-muted">Lütfen bekleyiniz</p>
         <div style="margin-top:24px;">
             <div style="width:100%;max-width:400px;height:6px;background:#e5e7eb;border-radius:3px;margin:0 auto;overflow:hidden;">
@@ -45,7 +45,7 @@
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
             <div style="font-size:32px;">🔔</div>
             <div>
-                <h2 style="margin:0;">Yeni sürüm hazır</h2>
+                <h2 style="margin:0;" data-i18n="auto.admin_system_update.h2.yeni_surum_hazr">Yeni sürüm hazır</h2>
                 <p class="text-muted" style="margin:4px 0 0;font-size:14px;">
                     CI testten geçti ve sunucuda hazır. Onayınız bekleniyor.
                 </p>
@@ -54,15 +54,15 @@
 
         <table class="data-table" style="margin-bottom:24px;">
             <tbody>
-                <tr><th style="width:200px;">Mevcut sürüm</th><td><code id="info-current">—</code></td></tr>
-                <tr><th>Yeni sürüm</th><td><code id="info-new">—</code> <small id="info-commits-ahead" class="text-muted"></small></td></tr>
+                <tr><th style="width:200px;" data-i18n="auto.admin_system_update.th.mevcut_surum">Mevcut sürüm</th><td><code id="info-current">—</code></td></tr>
+                <tr><th data-i18n="auto.admin_system_update.th.yeni_surum">Yeni sürüm</th><td><code id="info-new">—</code> <small id="info-commits-ahead" class="text-muted"></small></td></tr>
                 <tr><th>Yapan</th><td id="info-author">—</td></tr>
                 <tr><th>Mesaj</th><td id="info-message">—</td></tr>
                 <tr><th>Tarih</th><td id="info-date">—</td></tr>
-                <tr><th>Değişen dosya</th><td id="info-files">—</td></tr>
-                <tr><th>Veritabanı değişikliği</th><td id="info-migration">—</td></tr>
-                <tr><th>Bağımlılık değişikliği</th><td id="info-reqs">—</td></tr>
-                <tr><th>Tahmini bakım süresi</th><td id="info-eta">—</td></tr>
+                <tr><th data-i18n="auto.admin_system_update.th.degisen_dosya">Değişen dosya</th><td id="info-files">—</td></tr>
+                <tr><th data-i18n="auto.admin_system_update.th.veritaban_degisikligi">Veritabanı değişikliği</th><td id="info-migration">—</td></tr>
+                <tr><th data-i18n="auto.admin_system_update.th.bagmllk_degisikligi">Bağımlılık değişikliği</th><td id="info-reqs">—</td></tr>
+                <tr><th data-i18n="auto.admin_system_update.th.tahmini_bakm_suresi">Tahmini bakım süresi</th><td id="info-eta">—</td></tr>
             </tbody>
         </table>
 
@@ -77,7 +77,7 @@
         </div>
 
         <div style="display:flex;gap:12px;">
-            <button id="btn-apply" class="btn btn-primary" onclick="applyUpdate()">
+            <button id="btn-apply" class="btn btn-primary" onclick="applyUpdate()" data-i18n="auto.admin_system_update.btn.simdi_uygula">
                 ✓ Şimdi uygula
             </button>
             <button class="btn btn-secondary" onclick="loadStatus()">
@@ -92,14 +92,14 @@
     <div style="padding:24px;">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
             <div style="font-size:32px;">❌</div>
-            <h2 style="margin:0;color:#dc2626;">Güncelleme başarısız</h2>
+            <h2 style="margin:0;color:#dc2626;" data-i18n="auto.admin_system_update.h2.guncelleme_basarsz">Güncelleme başarısız</h2>
         </div>
         <p id="failed-message" class="text-muted"></p>
         <p style="font-size:13px;color:#6b7280;margin-top:16px;">
             Detay için sunucu log'una bakınız: <code>/var/log/quayt-apply.log</code>
         </p>
         <div style="display:flex;gap:12px;margin-top:16px;">
-            <button class="btn btn-secondary" onclick="manualMaintenanceOff()">Bakım modunu kapat</button>
+            <button class="btn btn-secondary" onclick="manualMaintenanceOff()" data-i18n="auto.admin_system_update.btn.bakm_modunu_kapat">Bakım modunu kapat</button>
             <button class="btn btn-secondary" onclick="loadStatus()">Yenile</button>
         </div>
     </div>
@@ -108,12 +108,12 @@
 <!-- Manuel bakım kontrol -->
 <div class="card" style="margin-top:24px;">
     <div style="padding:16px 24px;">
-        <h3 style="margin:0 0 12px;">Manuel Bakım Modu</h3>
+        <h3 style="margin:0 0 12px;" data-i18n="auto.admin_system_update.h3.manuel_bakm_modu">Manuel Bakım Modu</h3>
         <p class="text-muted" style="font-size:14px;margin-bottom:12px;">
             Acil durumlarda güncelleme olmadan da bakım moduna alabilirsiniz.
         </p>
         <div style="display:flex;gap:8px;align-items:center;">
-            <button class="btn btn-warning" onclick="manualMaintenanceOn()">Bakım modunu aç</button>
+            <button class="btn btn-warning" onclick="manualMaintenanceOn()" data-i18n="auto.admin_system_update.btn.bakm_modunu_ac">Bakım modunu aç</button>
             <button class="btn btn-secondary" onclick="manualMaintenanceOff()">Kapat</button>
             <span id="maintenance-status" class="text-muted" style="margin-left:12px;font-size:13px;"></span>
         </div>

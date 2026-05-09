@@ -136,7 +136,7 @@ body .main-container { margin-left: 0 !important; width: 100% !important; paddin
     <!-- Step 2: Slot listesi -->
     <div id="step-slot" class="saha-step">
         <div class="saha-card">
-            <h2 id="slotStepTitle">2. Slot Sec</h2>
+            <h2 id="slotStepTitle" data-i18n="auto.saha_discharge.h2.2_slot_sec">2. Slot Sec</h2>
             <div id="slotGrid" class="slot-grid">
                 <div style="grid-column:1/-1; text-align:center; padding:1rem; color:#94A3B8;">…</div>
             </div>
@@ -147,7 +147,7 @@ body .main-container { margin-left: 0 !important; width: 100% !important; paddin
     <!-- Step 3: Konteyner doğrula + mühür + hasar -->
     <div id="step-confirm" class="saha-step">
         <div class="saha-card">
-            <h2>3. Konteyner Onayi</h2>
+            <h2 data-i18n="auto.saha_discharge.h2.3_konteyner_onayi">3. Konteyner Onayi</h2>
             <div id="slotInfo" class="slot-detail">…</div>
             <div class="slot-detail" style="border-top:1px solid #334155; padding-top:0.6rem; margin-top:0.4rem;">
                 <div class="slot-info-label">Konteyner No</div>
@@ -186,7 +186,7 @@ body .main-container { margin-left: 0 !important; width: 100% !important; paddin
         </div>
 
         <button class="btn-saha btn-saha-success" onclick="saveDischarge()" id="saveBtn">✓ TAHLIYE ONAYLA</button>
-        <button class="btn-saha btn-saha-secondary" onclick="navStep('slot')" style="margin-top:0.4rem;">← Slot listesine don</button>
+        <button class="btn-saha btn-saha-secondary" onclick="navStep('slot')" style="margin-top:0.4rem;" data-i18n="auto.saha_discharge.btn.slot_listesine_don">← Slot listesine don</button>
     </div>
 </div>
 
