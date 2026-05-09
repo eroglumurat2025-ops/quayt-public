@@ -64,14 +64,14 @@
 <!-- Rihtim sekmesi -->
 <div id="rihtim-pane" class="et-pane">
     <div id="rihtimList" class="et-list">
-        <div class="text-muted" style="padding:1rem;">Yükleniyor...</div>
+        <div class="text-muted" style="padding:1rem;" data-i18n="common.loading">Yükleniyor...</div>
     </div>
 </div>
 
 <!-- Saha sekmesi -->
 <div id="saha-pane" class="et-pane" style="display:none;">
     <div id="sahaList" class="et-list">
-        <div class="text-muted" style="padding:1rem;">Yükleniyor...</div>
+        <div class="text-muted" style="padding:1rem;" data-i18n="common.loading">Yükleniyor...</div>
     </div>
 </div>
 
@@ -248,7 +248,7 @@
             </div>
         </div>
         <div class="modal-footer" id="cfsFooter">
-            <button class="btn btn-secondary" onclick="closeCfsModal()">Kapat</button>
+            <button class="btn btn-secondary" onclick="closeCfsModal()" data-i18n="common.close">Kapat</button>
         </div>
     </div>
 </div>
@@ -583,7 +583,7 @@ async function openCfs(id) {
     `;
     if (c.konteyner_no) document.getElementById('tKont').value = c.konteyner_no;
 
-    let footer = '<button class="btn btn-secondary" onclick="closeCfsModal()">Kapat</button>';
+    let footer = '<button class="btn btn-secondary" onclick="closeCfsModal()" data-i18n="common.close">Kapat</button>';
     if (c.durum === 'acik') footer += ` <button class="btn btn-primary" onclick="approveCfs(${c.id})" data-i18n="auto.el_terminali.btn.onayla_1">✓ Onayla</button>`;
     if (c.durum === 'onaylandi') footer += ` <button class="btn btn-success" onclick="startCfs(${c.id})" data-i18n="auto.el_terminali.btn.basla_2">▶ Başla</button>`;
     if (c.durum === 'operasyonda') footer += ` <button class="btn btn-success" onclick="completeCfs(${c.id})">✓ Bitir</button>`;
@@ -1022,7 +1022,7 @@ async function ydOku() {
     const knt = document.getElementById('ydKontInput').value.trim().toUpperCase();
     if (!knt) return;
     const list = document.getElementById('yardList');
-    list.innerHTML = '<div class="text-muted" style="padding:1rem;">Yükleniyor...</div>';
+    list.innerHTML = '<div class="text-muted" style="padding:1rem;" data-i18n="common.loading">Yükleniyor...</div>';
     // Bos slot listesi (yard endpoint kullanildi)
     try {
         // Once konteyneri bul

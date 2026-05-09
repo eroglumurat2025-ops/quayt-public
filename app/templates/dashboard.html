@@ -131,7 +131,7 @@
         {% if recent_calcs %}
         <table>
             <thead>
-                <tr><th>Ref No</th><th data-i18n="auto.dashboard.th.musteri">Müşteri</th><th>Gemi</th><th>Durum</th><th class="text-right">Tutar</th><th data-i18n="auto.dashboard.th.tarih">Tarih</th></tr>
+                <tr><th>Ref No</th><th data-i18n="auto.dashboard.th.musteri">Müşteri</th><th>Gemi</th><th>Durum</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th data-i18n="auto.dashboard.th.tarih">Tarih</th></tr>
             </thead>
             <tbody>
                 {% for calc in recent_calcs %}
@@ -200,17 +200,17 @@
         <div class="preset-grid">
             <div class="preset-card" data-preset="operasyon" onclick="DashLayout.applyPreset('operasyon')">
                 <div class="ico">🌊</div>
-                <div class="nm">Operasyon Odaklı</div>
+                <div class="nm" data-i18n="dashboard.preset_operational">Operasyon Odaklı</div>
                 <div class="desc">Yard, gate, vinç, gemi büyük; finans gizli.</div>
             </div>
             <div class="preset-card" data-preset="finans" onclick="DashLayout.applyPreset('finans')">
                 <div class="ico">💰</div>
-                <div class="nm">Finans Odaklı</div>
+                <div class="nm" data-i18n="dashboard.preset_finance">Finans Odaklı</div>
                 <div class="desc">Tahsilat, fatura, son hesaplar büyük; operasyon detayı gizli.</div>
             </div>
             <div class="preset-card" data-preset="mudur" onclick="DashLayout.applyPreset('mudur')">
                 <div class="ico">🏆</div>
-                <div class="nm">Müdür Genel</div>
+                <div class="nm" data-i18n="dashboard.preset_manager">Müdür Genel</div>
                 <div class="desc">Dengeli — tüm KPI ve grafikler açık (varsayılan).</div>
             </div>
         </div>
@@ -226,7 +226,7 @@
 
         <div class="dash-modal-footer">
             <button type="button" class="btn btn-secondary" onclick="DashLayout.resetAll()" data-i18n="auto.dashboard.btn.sfrla">↺ Sıfırla</button>
-            <button type="button" class="btn btn-secondary" onclick="DashLayout.closeModal()">Kapat</button>
+            <button type="button" class="btn btn-secondary" onclick="DashLayout.closeModal()" data-i18n="common.close">Kapat</button>
             <button type="button" class="btn btn-primary" onclick="DashLayout.saveAndApply()">💾 Uygula</button>
         </div>
     </div>
@@ -418,7 +418,7 @@ const DashLayout = (() => {
 
             // Hepsi icin ortak: aktif gemiler
             items.push(`<div class="dash-kpi cyan">
-                <div class="l">Aktif Sefer</div>
+                <div class="l" data-i18n="auto.puantor.th.aktif_sefer">Aktif Sefer</div>
                 <div class="v">${d.bugun_aktif_call}</div>
                 <div class="s">Yanasti / operasyonda</div>
             </div>`);
@@ -430,7 +430,7 @@ const DashLayout = (() => {
                     <div class="s">Bugün tamamlanan: ${d.bugun_tamamlanan_wo}</div>
                 </div>`);
                 items.push(`<div class="dash-kpi violet">
-                    <div class="l">Onay Bekleyen WO</div>
+                    <div class="l" data-i18n="kpi.pending_approval_wo">Onay Bekleyen WO</div>
                     <div class="v"><a href="/work-orders" style="color:inherit; text-decoration:none;">${d.onay_bekleyen_wo}</a></div>
                     <div class="s">Saha bitirdi, onayi bekliyor</div>
                 </div>`);
@@ -438,7 +438,7 @@ const DashLayout = (() => {
 
             if (rol === 'operator' || rol === 'muhasebe' || rol === 'admin') {
                 items.push(`<div class="dash-kpi amber">
-                    <div class="l">Bekleyen Tahakkuk</div>
+                    <div class="l" data-i18n="kpi.pending_accrual">Bekleyen Tahakkuk</div>
                     <div class="v">${d.bekleyen_tahakkuk}</div>
                     <div class="s">Taslak durumda</div>
                 </div>`);
@@ -446,7 +446,7 @@ const DashLayout = (() => {
 
             if (rol === 'muhasebe' || rol === 'admin' || rol === 'veznedar') {
                 items.push(`<div class="dash-kpi green">
-                    <div class="l">Bugün Tahsilat</div>
+                    <div class="l" data-i18n="kpi.today_collection">Bugün Tahsilat</div>
                     <div class="v">${fmtUsd(d.bugun_tahsilat_usd)}</div>
                     <div class="s">Haftalik gelir: ${fmtUsd(d.haftalik_gelir_usd)}</div>
                 </div>`);

@@ -102,7 +102,7 @@
     <button class="btn btn-sm btn-secondary" onclick="loadEquipment()" style="margin-left:auto;">Yenile</button>
 </div>
 
-<div id="eqRoot" class="eq-grid"><div class="empty-state">Yükleniyor...</div></div>
+<div id="eqRoot" class="eq-grid"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 
 <!-- Yeni Ekipman Modal -->
 <div id="newEqModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:200; align-items:center; justify-content:center;">
@@ -178,11 +178,11 @@ async function loadEquipment() {
     if (durum) params.set('durum', durum);
 
     const root = document.getElementById('eqRoot');
-    root.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    root.innerHTML = '<div class="empty-state" data-i18n="common.loading">Yükleniyor...</div>';
     try {
         const res = await fetch('/api/equipment?' + params.toString());
         if (!res.ok) {
-            root.innerHTML = '<div class="empty-state">Yüklenemedi</div>';
+            root.innerHTML = '<div class="empty-state" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>';
             return;
         }
         const list = await res.json();

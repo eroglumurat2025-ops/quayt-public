@@ -257,7 +257,7 @@
         Servis:
         <select id="serviceFilter" style="padding:0.2rem; border:1px solid var(--border); border-radius:4px;">
             <option value="" data-i18n="auto.berth.option.tumu">Tümü</option>
-            <option value="konteyner">Konteyner</option>
+            <option value="konteyner" data-i18n="wo.col_container">Konteyner</option>
             <option value="genel_yuk" data-i18n="auto.berth.option.genel_yuk">Genel Yük</option>
             <option value="sivi" data-i18n="auto.berth.option.sivi">Sıvı</option>
             <option value="roro">RoRo</option>
@@ -272,7 +272,7 @@
 </div>
 
 <div id="ganttRoot">
-    <div class="empty-state">Yükleniyor...</div>
+    <div class="empty-state" data-i18n="common.loading">Yükleniyor...</div>
 </div>
 
 <div class="legend">
@@ -305,7 +305,7 @@
                     <label class="form-label">Servis Tipi</label>
                     <select class="form-select" id="allocServis">
                         <option value="">—</option>
-                        <option value="konteyner">Konteyner</option>
+                        <option value="konteyner" data-i18n="wo.col_container">Konteyner</option>
                         <option value="genel_yuk" data-i18n="auto.berth.option.genel_yuk">Genel Yük</option>
                         <option value="sivi" data-i18n="auto.berth.option.sivi">Sıvı</option>
                         <option value="roro">RoRo</option>
@@ -516,11 +516,11 @@ async function loadTimeline() {
     if (sf) params.set('servis_tipi', sf);
 
     const root = document.getElementById('ganttRoot');
-    root.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    root.innerHTML = '<div class="empty-state" data-i18n="common.loading">Yükleniyor...</div>';
     try {
         const res = await fetch('/api/berth/timeline?' + params.toString());
         if (!res.ok) {
-            root.innerHTML = '<div class="empty-state">Yüklenemedi</div>';
+            root.innerHTML = '<div class="empty-state" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>';
             return;
         }
         const data = await res.json();

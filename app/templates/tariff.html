@@ -299,7 +299,7 @@ async function showHistory(rateId) {
         }
         body += '</tbody></table>';
     }
-    body += `<button class="btn btn-secondary mt-2" onclick="closeEdit()">Kapat</button>`;
+    body += `<button class="btn btn-secondary mt-2" onclick="closeEdit()" data-i18n="common.close">Kapat</button>`;
     
     document.getElementById('editModalBody').innerHTML = body;
 }

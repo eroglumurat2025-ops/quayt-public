@@ -24,7 +24,7 @@
     <input id="fBas" type="date">
     <label data-i18n="auto.raporlar.lbl.bitis">Bitiş:</label>
     <input id="fBit" type="date">
-    <button class="btn btn-primary" onclick="yukle()">Filtrele</button>
+    <button class="btn btn-primary" onclick="yukle()" data-i18n="common.filter">Filtrele</button>
     <button class="btn btn-secondary" onclick="bugun()" data-i18n="auto.raporlar.button.bugun">Bugün</button>
     <button class="btn btn-secondary" onclick="buAy()">Bu ay</button>
     <button class="btn btn-secondary" onclick="buYil()" data-i18n="auto.raporlar.btn.bu_yl">Bu yıl</button>
@@ -33,7 +33,7 @@
     </small>
 </div>
 
-<div id="result"><div style="padding:2rem;text-align:center;color:var(--slate);">Yükleniyor...</div></div>
+<div id="result"><div style="padding:2rem;text-align:center;color:var(--slate);" data-i18n="common.loading">Yükleniyor...</div></div>
 
 <script>
 function escapeHtml(s){return (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -51,7 +51,7 @@ async function yukle(){
     if (bit) params.set('bitis', bit);
     const r = await fetch('/api/raporlar/ozet?' + params.toString());
     if (!r.ok) {
-        document.getElementById('result').innerHTML = '<div style="padding:2rem;text-align:center;color:#DC2626;">Yüklenemedi</div>';
+        document.getElementById('result').innerHTML = '<div style="padding:2rem;text-align:center;color:#DC2626;" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>';
         return;
     }
     const d = await r.json();

@@ -108,7 +108,7 @@ pre.json-out { background:#0F172A; color:#A5F3FC; padding:0.6rem 0.85rem; border
         <h3 data-i18n="auto.ai_hub.h3.ocr_konteyner_plaka_muhur">📷 OCR — Konteyner / Plaka / Mühür</h3>
         <p style="font-size:0.85rem; color:var(--slate);" data-i18n="auto.ai_hub.p.gorsel_yukle_metin_cikar">Görsel yükle → metin çıkar.</p>
         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='container';">Konteyner</button>
+            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='container';" data-i18n="wo.col_container">Konteyner</button>
             <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='plate';">Plaka</button>
             <button class="btn btn-sm btn-secondary" onclick="document.getElementById('ocrFile').click(); window._ocrTarget='seal';" data-i18n="auto.ai_hub.button.muhur">Mühür</button>
             <input type="file" id="ocrFile" accept="image/*" style="display:none;" onchange="ocrUpload(this.files[0])">

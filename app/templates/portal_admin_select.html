@@ -90,7 +90,7 @@ function escapeHtml(s) {
 function renderList(items) {
     const target = document.getElementById('custList');
     if (!items.length) {
-        target.innerHTML = '<div class="adm-sel-empty">Sonuç bulunamadı.</div>';
+        target.innerHTML = '<div class="adm-sel-empty" data-i18n="track.no_result">Sonuç bulunamadı.</div>';
         return;
     }
     target.innerHTML = items.map(c => `

@@ -93,7 +93,7 @@
 
 <div id="hero" class="portal-hero">
     <h1 data-i18n="auto.portal.h1.musteri_portal">Müşteri Portalı</h1>
-    <div class="musteri" id="musteriUnvan">Yükleniyor...</div>
+    <div class="musteri" id="musteriUnvan" data-i18n="common.loading">Yükleniyor...</div>
     <div class="stats" id="heroStats"></div>
 </div>
 
@@ -113,7 +113,7 @@
 
 <!-- Gemilerim -->
 <div id="pane-vessels" class="portal-pane active">
-    <div id="vesselsBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="vesselsBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- AIS Gemi Takip -->
@@ -129,7 +129,7 @@
             <button class="btn btn-primary" onclick="openTrackModal()" data-i18n="auto.portal.btn.gemi_takip_ekle">+ Gemi Takip Ekle</button>
         </div>
     </div>
-    <div id="aisBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="aisBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Track vessel modal -->
@@ -193,7 +193,7 @@
         <h3 style="margin:0; font-size:1.05rem;" data-i18n="auto.portal.h3.bildirim_gecmisi">🔔 Bildirim Geçmişi</h3>
         <small style="color:var(--slate);" data-i18n="auto.portal.small.takip_ettiginiz_gemilerin_zone_degisikli">Takip ettiğiniz gemilerin zone değişiklikleri (yaklaşma / demir / yanaşma). Email + in-app bildirim olarak da gönderilir.</small>
     </div>
-    <div id="vesselEventsBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="vesselEventsBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Canli Operasyon -->
@@ -204,7 +204,7 @@
         </div>
         <button class="btn btn-sm btn-secondary" onclick="loadOps()" data-i18n="auto.portal.btn.yenile_1">🔄 Yenile</button>
     </div>
-    <div id="opsBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="opsBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Onay Bekleyen Tahakkuklar (Acente) -->
@@ -213,7 +213,7 @@
         <h3 style="margin:0; font-size:1.05rem;" data-i18n="auto.portal.h3.onay_bekleyen_tahakkuklar">✅ Onay Bekleyen Tahakkuklar</h3>
         <small style="color:var(--slate);" data-i18n="auto.portal.small.tarife_biriminden_onaya_gonderilen_tahak">Tarife biriminden onaya gönderilen tahakkukları onaylayın veya reddedin. Onay sonrası cari kaydı açılır, finans takibe alır.</small>
     </div>
-    <div id="approvalsBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="approvalsBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Talepler -->
@@ -222,7 +222,7 @@
         <h3 style="margin:0; font-size:1.05rem;">Taleplerim</h3>
         <button class="btn btn-primary" onclick="openTalepModal()" data-i18n="auto.portal.btn.yeni_talep">+ Yeni Talep</button>
     </div>
-    <div id="requestsBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="requestsBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Talep gir modal (musteri tipine gore dinamik) -->
@@ -669,11 +669,11 @@
 </div>
 
 <div id="pane-calcs" class="portal-pane">
-    <div id="calcsBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="calcsBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <div id="pane-invoices" class="portal-pane">
-    <div id="invoicesBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="invoicesBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <div id="pane-containers" class="portal-pane">
@@ -683,11 +683,11 @@
             Sadece şu an saha'da olanlar
         </label>
     </div>
-    <div id="containersBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="containersBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <div id="pane-payments" class="portal-pane">
-    <div id="paymentsBody"><div class="empty-state">Yükleniyor...</div></div>
+    <div id="paymentsBody"><div class="empty-state" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Sprint 16 Faz IV — Konteyner Sorgu (acente/3.sahis kendi konteynerleri) -->
@@ -741,7 +741,7 @@ async function loadAccount() {
         document.getElementById('heroStats').innerHTML = `
             <div class="stat"><div class="v">${d.ozet.toplam_hesap}</div><div class="l">Toplam Hesap</div></div>
             <div class="stat"><div class="v">${d.ozet.acik_hesap}</div><div class="l">Açık Hesap</div></div>
-            <div class="stat"><div class="v">${d.ozet.toplam_tahakkuk}</div><div class="l">Tahakkuk</div></div>
+            <div class="stat"><div class="v">${d.ozet.toplam_tahakkuk}</div><div class="l" data-i18n="term.accrual">Tahakkuk</div></div>
             <div class="stat"><div class="v">$${d.ozet.bekleyen_bakiye_usd.toFixed(2)}</div><div class="l">Bekleyen Bakiye</div></div>
         `;
     } catch (e) {
@@ -876,7 +876,7 @@ async function loadInvoices() {
         html += '</tbody></table>';
         document.getElementById('invoicesBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('invoicesBody').innerHTML = '<div class="empty-state">Hata</div>';
+        document.getElementById('invoicesBody').innerHTML = '<div class="empty-state" data-i18n="common.error">Hata</div>';
     }
 }
 
@@ -904,7 +904,7 @@ async function loadContainers() {
         html += '</tbody></table>';
         document.getElementById('containersBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('containersBody').innerHTML = '<div class="empty-state">Hata</div>';
+        document.getElementById('containersBody').innerHTML = '<div class="empty-state" data-i18n="common.error">Hata</div>';
     }
 }
 
@@ -913,7 +913,7 @@ async function kontSorgula(){
     const knt = document.getElementById('ks_input').value.trim().toUpperCase();
     if (!knt) return;
     const out = document.getElementById('ks_result');
-    out.innerHTML = '<div class="empty-state">Yükleniyor...</div>';
+    out.innerHTML = '<div class="empty-state" data-i18n="common.loading">Yükleniyor...</div>';
     const r = await fetch(`/api/konteyner-sorgu/${encodeURIComponent(knt)}`);
     if (r.status === 404) {
         out.innerHTML = '<div class="empty-state" style="color:#92400E;background:#FEF3C7;border-radius:6px;padding:1rem;">Bu konteyner kayıtlarınızda bulunamadı.</div>';
@@ -984,7 +984,7 @@ async function loadPayments() {
         html += '</tbody></table>';
         document.getElementById('paymentsBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('paymentsBody').innerHTML = '<div class="empty-state">Hata</div>';
+        document.getElementById('paymentsBody').innerHTML = '<div class="empty-state" data-i18n="common.error">Hata</div>';
     }
 }
 
@@ -1086,9 +1086,9 @@ async function loadOps() {
                     <span style="background:${durumColor}; color:white; padding:0.25rem 0.7rem; border-radius:6px; font-size:0.8rem; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${escapeHtml(op.durum)}</span>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:0.5rem 1.5rem; font-size:0.85rem; margin-top:0.85rem; padding-top:0.6rem; border-top:1px solid var(--border);">
-                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">Başlangıç</div><strong>${basla}</strong></div>
-                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">Bitiş</div><strong>${bitis}</strong></div>
-                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">Konteyner</div><strong>${op.konteyner_toplam}</strong> <span style="color:var(--slate);">(${op.konteyner_kalan} kalan)</span></div>
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;" data-i18n="auto.cfs.th.baslangic">Başlangıç</div><strong>${basla}</strong></div>
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;" data-i18n="auto.cfs.th.bitis">Bitiş</div><strong>${bitis}</strong></div>
+                    <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;" data-i18n="wo.col_container">Konteyner</div><strong>${op.konteyner_toplam}</strong> <span style="color:var(--slate);">(${op.konteyner_kalan} kalan)</span></div>
                     <div><div style="color:var(--slate); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.4px;">İlerleme</div><strong style="color:#10B981;">%${ilerleme}</strong></div>
                 </div>
                 <div style="margin-top:0.6rem; height:6px; background:#E2E8F0; border-radius:3px; overflow:hidden;">
@@ -1194,7 +1194,7 @@ async function loadRequests() {
         html += '</tbody></table>';
         document.getElementById('requestsBody').innerHTML = html;
     } catch (e) {
-        document.getElementById('requestsBody').innerHTML = '<div class="empty-state">Hata</div>';
+        document.getElementById('requestsBody').innerHTML = '<div class="empty-state" data-i18n="common.error">Hata</div>';
     }
 }
 
@@ -1482,7 +1482,7 @@ function renderHesap(d) {
     let html = `<b style="color:#0E7490;">${d.container_sayisi} konteyner</b><br>`;
     if (d.kalemler && d.kalemler.length) {
         html += '<table style="width:100%; font-size:0.78rem; margin-top:0.5rem;">';
-        html += '<thead><tr><th>Konteyner</th><th>Hizmet</th><th class="text-right">Tutar</th></tr></thead><tbody>';
+        html += '<thead><tr><th data-i18n="wo.col_container">Konteyner</th><th>Hizmet</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th></tr></thead><tbody>';
         d.kalemler.forEach(k => {
             html += `<tr><td>${escapeHtml(k.konteyner_no||'-')}</td><td>${escapeHtml(k.hizmet_adi)}</td><td class="text-right">$${k.tutar_usd.toFixed(2)}</td></tr>`;
         });
@@ -1590,7 +1590,7 @@ async function getFiyatTahmin() {
             ${d.uyari ? `<div style="margin-top:0.5rem; font-size:0.78rem; color:#92400E;">⚠ ${escapeHtml(d.uyari)}</div>` : ''}
         `;
     } catch (e) {
-        fdetay.innerHTML = `<span style="color:#DC2626;">Bağlantı hatası</span>`;
+        fdetay.innerHTML = `<span style="color:#DC2626;" data-i18n="auth.connection_error">Bağlantı hatası</span>`;
     }
 }
 

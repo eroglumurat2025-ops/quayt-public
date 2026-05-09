@@ -121,7 +121,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
 <!-- Ust KPI satiri -->
 <div class="wb-grid">
     <div class="wb-kpi cyan">
-        <div class="label">Yard Doluluk</div>
+        <div class="label" data-i18n="kpi.yard_occupancy">Yard Doluluk</div>
         <div class="value" id="kYardPct">—</div>
         <div class="sub"><span id="kYardDolu">—</span> / <span id="kYardSlot">—</span> slot · <span id="kYardBlok">—</span> blok</div>
         <div class="wb-doluluk-bar"><div id="kYardBar" style="width:0%"></div></div>
@@ -146,12 +146,12 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
 <!-- Orta KPI satiri -->
 <div class="wb-grid" style="margin-top:0.75rem;">
     <div class="wb-kpi pink">
-        <div class="label">Aktif GYT</div>
+        <div class="label" data-i18n="kpi.active_arrival">Aktif GYT</div>
         <div class="value" id="kGyt">—</div>
         <div class="sub">Yanasma talepleri</div>
     </div>
     <div class="wb-kpi blue">
-        <div class="label">Aktif CFS</div>
+        <div class="label" data-i18n="kpi.active_cfs">Aktif CFS</div>
         <div class="value" id="kCfs">—</div>
         <div class="sub">Stuffing / Stripping</div>
     </div>
@@ -166,7 +166,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
         <div class="sub">Aktif tank: <span id="kTankCount">—</span></div>
     </div>
     <div class="wb-kpi blue">
-        <div class="label">Açık İş Emri</div>
+        <div class="label" data-i18n="kpi.open_wo">Açık İş Emri</div>
         <div class="value" id="kAcikWo">—</div>
         <div class="sub">Onay bekleyen: <span id="kOnayWo">—</span></div>
     </div>
@@ -175,7 +175,7 @@ body.wb-fullscreen .navbar, body.wb-fullscreen .sidebar { display:none !importan
 <!-- İş emri panel — Faz 10f -->
 <div class="wb-panel" style="margin-top:0.75rem;">
     <div class="wb-panel-title">📋 Açık İş Emirleri <span style="margin-left:auto;color:rgba(255,255,255,0.4);" id="wbWoCount">—</span></div>
-    <div id="wbWoList" style="max-height:240px; overflow-y:auto;"><div style="padding:0.5rem; color:rgba(255,255,255,0.4);">Yükleniyor...</div></div>
+    <div id="wbWoList" style="max-height:240px; overflow-y:auto;"><div style="padding:0.5rem; color:rgba(255,255,255,0.4);" data-i18n="common.loading">Yükleniyor...</div></div>
 </div>
 
 <!-- Alt iki sutun: Aktif gemiler + Olaylar -->

@@ -94,7 +94,7 @@ async function loadTahk(vcid){
     body.innerHTML = '<em>Yükleniyor...</em>';
     try {
         const r = await fetch(`/api/calculations?vessel_call_id=${vcid}&limit=200`);
-        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>'; return; }
+        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>'; return; }
         const list = await r.json();
         document.getElementById('afTahkCount').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bu sefer için tahakkuk yok.</div>'; return; }
@@ -121,7 +121,7 @@ async function loadFat(vcid){
     body.innerHTML = '<em>Yükleniyor...</em>';
     try {
         const r = await fetch(`/api/invoices?vessel_call_id=${vcid}&limit=200`);
-        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>'; return; }
+        if (!r.ok) { body.innerHTML = '<div style="color:#DC2626;" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>'; return; }
         const list = await r.json();
         document.getElementById('afFatCount').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;">Bu sefer için fatura yok.</div>'; return; }

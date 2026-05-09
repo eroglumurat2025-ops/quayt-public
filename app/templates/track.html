@@ -342,7 +342,7 @@ async function doSearch() {
         results.innerHTML = '<div class="track-error">En az 3 karakter girin.</div>';
         return;
     }
-    results.innerHTML = '<div style="text-align:center; padding:2rem; color:#64748B;">Sorgulanıyor...</div>';
+    results.innerHTML = '<div style="text-align:center; padding:2rem; color:#64748B;" data-i18n="track.searching">Sorgulanıyor...</div>';
 
     const param = SEARCH_TYPE === 'container' ? 'konteyner_no' : 'bl_no';
     try {
@@ -367,7 +367,7 @@ async function doSearch() {
 function renderResults(data) {
     const results = document.getElementById('results');
     if (!data.results || data.results.length === 0) {
-        results.innerHTML = '<div class="track-error">Sonuç bulunamadı.</div>';
+        results.innerHTML = '<div class="track-error" data-i18n="track.no_result">Sonuç bulunamadı.</div>';
         return;
     }
 
@@ -432,7 +432,7 @@ function renderResults(data) {
             html += '<div class="tr-services-empty">Bu konteyner için kesinleşmiş hizmet kaydı yok.</div>';
         } else {
             html += `<table class="tr-services-table"><thead><tr>
-                <th>Hizmet Kodu</th><th data-i18n="auto.track.th.hizmet_adi">Hizmet Adı</th>
+                <th data-i18n="auto.customer_detail.th.hizmet_kodu">Hizmet Kodu</th><th data-i18n="auto.track.th.hizmet_adi">Hizmet Adı</th>
                 <th class="text-right">Miktar</th><th class="text-right" data-i18n="auto.track.th.gun">Gün</th>
             </tr></thead><tbody>`;
             services.forEach(s => {

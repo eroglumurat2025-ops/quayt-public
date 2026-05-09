@@ -55,7 +55,7 @@
     <label style="font-size:0.85rem;">Servis:
         <select id="filterServis" onchange="loadList()" style="padding:0.25rem; border:1px solid var(--border); border-radius:4px;">
             <option value="" data-i18n="auto.arrival.option.tumu">Tümü</option>
-            <option value="konteyner">Konteyner</option>
+            <option value="konteyner" data-i18n="wo.col_container">Konteyner</option>
             <option value="roro">RoRo</option>
             <option value="ropax">RoPax</option>
             <option value="genel_yuk" data-i18n="auto.arrival.option.genel_yuk">Genel Yük</option>
@@ -134,7 +134,7 @@ function openNewModal() {
         <div class="form-grid-2">
             <div class="form-group"><label class="form-label">Servis Tipi *</label>
                 <select class="form-select" id="fServis">
-                    <option value="konteyner">Konteyner</option>
+                    <option value="konteyner" data-i18n="wo.col_container">Konteyner</option>
                     <option value="roro">RoRo</option>
                     <option value="ropax">RoPax</option>
                     <option value="genel_yuk" data-i18n="auto.arrival.option.genel_yuk">Genel Yük</option>
@@ -201,7 +201,7 @@ async function openDetail(id) {
     let actions = '';
     if (r.durum === 'acik') {
         actions = `
-            <button class="btn btn-sm btn-primary" onclick="approveReq(${r.id})" style="background:#10B981;">Onayla</button>
+            <button class="btn btn-sm btn-primary" onclick="approveReq(${r.id})" style="background:#10B981;" data-i18n="common.approve">Onayla</button>
             <button class="btn btn-sm" onclick="cancelReq(${r.id})" style="background:#EF4444; color:white;" data-i18n="auto.arrival.button.i_ptal">İptal</button>
         `;
     } else if (r.durum === 'onaylandi') {
@@ -226,7 +226,7 @@ async function openDetail(id) {
         </div>
         ${r.aciklama ? `<div style="margin-top:0.75rem; padding:0.5rem 0.75rem; background:var(--mist); border-radius:6px; font-size:0.85rem;"><strong data-i18n="auto.arrival.strong.aciklama">Açıklama:</strong> ${escapeHtml(r.aciklama)}</div>` : ''}
         ${r.iptal_sebebi ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#FEE2E2; color:#991B1B; border-radius:6px; font-size:0.85rem;"><strong data-i18n="auto.arrival.strong.i_ptal_sebebi">İptal sebebi:</strong> ${escapeHtml(r.iptal_sebebi)}</div>` : ''}
-        <div class="flex gap-1 mt-2">${actions} <button class="btn btn-sm btn-secondary" onclick="closeModal()">Kapat</button></div>
+        <div class="flex gap-1 mt-2">${actions} <button class="btn btn-sm btn-secondary" onclick="closeModal()" data-i18n="common.close">Kapat</button></div>
     `;
     document.getElementById('gytModal').style.display = 'flex';
 }

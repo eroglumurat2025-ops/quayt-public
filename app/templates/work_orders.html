@@ -87,7 +87,7 @@
         </div>
         <div class="modal-body" id="detayBody">—</div>
         <div class="modal-footer" id="detayFooter">
-            <button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>
+            <button class="btn btn-secondary" onclick="closeDetay()" data-i18n="common.close">Kapat</button>
         </div>
     </div>
 </div>
@@ -133,7 +133,7 @@
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Sefer</label>
+                    <label class="form-label" data-i18n="wo.col_voyage">Sefer</label>
                     <select id="cVesselCall" class="form-select">
                         <option value="">— Yok —</option>
                     </select>
@@ -163,7 +163,7 @@
                 <select id="aTedarikci" class="form-select"><option value="">—</option></select>
             </div>
             <div class="form-group">
-                <label class="form-label">Ekipman</label>
+                <label class="form-label" data-i18n="module.equipment">Ekipman</label>
                 <select id="aEkipman" class="form-select"><option value="">—</option></select>
             </div>
             <div class="form-group">
@@ -362,7 +362,7 @@ async function openDetay(id) {
     `;
 
     // Sprint 16 Faz V — WO read-only. Aksiyonlar Vardiya Yonetimi'nde.
-    const footer = '<button class="btn btn-secondary" onclick="closeDetay()">Kapat</button>'
+    const footer = '<button class="btn btn-secondary" onclick="closeDetay()" data-i18n="common.close">Kapat</button>'
         + ' <a href="/vardiya-yonetimi" class="btn btn-primary" style="text-decoration:none;" data-i18n="auto.work_orders.a.vardiya_yonetimi_nde_yonet">👥 Vardiya Yönetimi\'nde Yönet →</a>';
     document.getElementById('detayFooter').innerHTML = footer;
     document.getElementById('detayModal').style.display = 'flex';

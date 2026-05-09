@@ -36,9 +36,9 @@
 
 <div class="stats-grid">
     <div class="stat-card"><div class="stat-value">{{ calc.kalemler|length }}</div><div class="stat-label">Kalem</div></div>
-    <div class="stat-card"><div class="stat-value">${{ "%.2f"|format(calc.toplam_usd) }}</div><div class="stat-label">Ara Toplam</div></div>
+    <div class="stat-card"><div class="stat-value">${{ "%.2f"|format(calc.toplam_usd) }}</div><div class="stat-label" data-i18n="auto.vessel_call_detail.th.ara_toplam">Ara Toplam</div></div>
     <div class="stat-card"><div class="stat-value">${{ "%.2f"|format(calc.kdv_usd) }}</div><div class="stat-label">KDV %{{ calc.kdv_pct|int }}</div></div>
-    <div class="stat-card" style="border-left-color: var(--success);"><div class="stat-value">${{ "%.2f"|format(calc.genel_toplam_usd) }}</div><div class="stat-label">Genel Toplam</div></div>
+    <div class="stat-card" style="border-left-color: var(--success);"><div class="stat-value">${{ "%.2f"|format(calc.genel_toplam_usd) }}</div><div class="stat-label" data-i18n="auto.acente_fatura.th.genel_toplam">Genel Toplam</div></div>
 </div>
 
 <div class="card mb-2">
@@ -326,7 +326,7 @@ async function showManifestPicker() {
         manifests.forEach(function(m) {
             opts += '<option value="' + m.id + '">' + (m.manifesto_no || '?') + ' - ' + (m.gemi_adi || '?') + '</option>';
         });
-        body.innerHTML = '<div class="form-grid-3"><div class="form-group"><label class="form-label">Manifesto</label><select class="form-select" id="manSel" onchange="loadManContainers()">' + opts + '</select></div>' +
+        body.innerHTML = '<div class="form-grid-3"><div class="form-group"><label class="form-label" data-i18n="term.manifest">Manifesto</label><select class="form-select" id="manSel" onchange="loadManContainers()">' + opts + '</select></div>' +
             '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="manIslem"><option value="bosalt" selected data-i18n="auto.calculation_detail.option.bosaltma">Bosaltma</option><option value="yukle" data-i18n="auto.calculation_detail.option.yukleme">Yukleme</option></select></div>' +
             '<div class="form-group"><label class="form-label">Mode</label><select class="form-select" id="manMode"><option value="toplu" selected>Toplu</option><option value="detay" data-i18n="auto.calculation_detail.option.detay">Detay</option></select></div></div><div id="manList"></div>';
     } catch (e) { body.innerHTML = 'Hata: ' + e.message; }
@@ -981,7 +981,7 @@ async function saveEdit() {
                     <div style="font-weight:600;"><span id="invSelectedCount">0</span> kalem</div>
                 </div>
                 <div class="summary-cell" style="background:var(--mist); padding:0.5rem; border-radius:6px;">
-                    <div style="font-size:0.7rem; color:var(--slate); text-transform:uppercase;">Ara Toplam</div>
+                    <div style="font-size:0.7rem; color:var(--slate); text-transform:uppercase;" data-i18n="auto.vessel_call_detail.th.ara_toplam">Ara Toplam</div>
                     <div style="font-weight:600;" id="invAraToplam">$0.00</div>
                 </div>
                 <div class="summary-cell" style="background:var(--mist); padding:0.5rem; border-radius:6px;">
@@ -989,7 +989,7 @@ async function saveEdit() {
                     <div style="font-weight:600;" id="invKdvVal">$0.00</div>
                 </div>
                 <div class="summary-cell" style="background:#D1FAE5; padding:0.5rem; border-radius:6px;">
-                    <div style="font-size:0.7rem; color:#065F46; text-transform:uppercase;">Genel Toplam</div>
+                    <div style="font-size:0.7rem; color:#065F46; text-transform:uppercase;" data-i18n="auto.acente_fatura.th.genel_toplam">Genel Toplam</div>
                     <div style="font-weight:700; color:#065F46;" id="invGenelUsd">$0.00</div>
                     <div style="font-size:0.75rem; color:#065F46;" id="invGenelTl">0.00 TL</div>
                 </div>
@@ -1046,7 +1046,7 @@ async function saveEdit() {
             </div>
 
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" id="markSentSubmitBtn" onclick="submitMarkSent()" style="flex:1;">Onayla</button>
+                <button class="btn btn-primary" id="markSentSubmitBtn" onclick="submitMarkSent()" style="flex:1;" data-i18n="common.approve">Onayla</button>
                 <button class="btn btn-secondary" onclick="closeMarkSentModal()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>
             </div>
         </div>
@@ -1310,7 +1310,7 @@ function renderMultiContainerList() {
         '<button class="btn btn-sm btn-secondary" onclick="msSelNone()">Temizle</button>' +
         '</div>' +
         '<div style="max-height:300px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;">' +
-        '<table><thead><tr><th></th><th>Konteyner</th><th>BL</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<table><thead><tr><th></th><th data-i18n="wo.col_container">Konteyner</th><th>BL</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th>Sinif</th><th>Durum</th></tr></thead><tbody>';
     multiContainers.forEach(c => {
         html += '<tr><td><input type="checkbox" class="ms-check" value="' + c.id + '" onchange="msUpdSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +

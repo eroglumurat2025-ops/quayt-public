@@ -232,7 +232,7 @@
 {% if c.manifesto %}
 <div class="card mb-2">
     <div class="card-header">
-        <h2 class="card-title">Manifesto</h2>
+        <h2 class="card-title" data-i18n="term.manifest">Manifesto</h2>
     </div>
     <table>
         <tr>
@@ -248,7 +248,7 @@
             <td>{{ c.manifesto.gemi_adi or "—" }}</td>
         </tr>
         <tr>
-            <td class="text-bold">Sefer:</td>
+            <td class="text-bold" data-i18n="auto.acente_fatura.lbl.sefer">Sefer:</td>
             <td>{{ c.manifesto.sefer_no or "—" }}</td>
         </tr>
         <tr>

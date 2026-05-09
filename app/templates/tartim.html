@@ -135,7 +135,7 @@
             <tr>
                 <th data-i18n="auto.tartim.th.dba_belge_no">DBA Belge No</th>
                 <th data-i18n="auto.tartim.th.tartm_tarihi">Tartım Tarihi</th>
-                <th>Konteyner</th>
+                <th data-i18n="wo.col_container">Konteyner</th>
                 <th data-i18n="auto.tartim.th.arac">Araç</th>
                 <th class="text-right" data-i18n="auto.tartim.th.brut_agrlk">Brüt Ağırlık</th>
                 <th data-i18n="auto.tartim.th.yukleten">Yükleten</th>
@@ -307,7 +307,7 @@
                 <div class="k-field" style="justify-content:center;">
                     <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; padding-top:1.4rem;">
                         <input id="f_aktif" type="checkbox" checked>
-                        <span>Aktif</span>
+                        <span data-i18n="auto.equipment.option.aktif">Aktif</span>
                     </label>
                 </div>
             </div>
@@ -316,7 +316,7 @@
         <div id="firmError" class="k-error"></div>
 
         <div class="k-modal-footer">
-            <button class="btn btn-secondary" onclick="closeFirmsModal()">Kapat</button>
+            <button class="btn btn-secondary" onclick="closeFirmsModal()" data-i18n="common.close">Kapat</button>
             <button id="firmSaveBtn" class="btn btn-primary" onclick="saveFirm()" data-i18n="auto.tartim.button.kaydet">Kaydet</button>
         </div>
     </div>
@@ -384,7 +384,7 @@ function renderStats() {
     document.getElementById('statsBox').innerHTML = `
         <div class="k-stat"><div class="v">${total}</div><div class="l">Toplam Tartım</div></div>
         <div class="k-stat"><div class="v">${kesin}</div><div class="l">Kesin</div></div>
-        <div class="k-stat"><div class="v">${iptal}</div><div class="l">İptal</div></div>
+        <div class="k-stat"><div class="v">${iptal}</div><div class="l" data-i18n="common.cancel">İptal</div></div>
         <div class="k-stat"><div class="v">${(totalKg/1000).toFixed(1)}t</div><div class="l">Toplam Brüt</div></div>
     `;
 }

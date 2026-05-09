@@ -378,7 +378,7 @@ async function loadList(){
     const list=await(await fetch('/api/tally/?'+params.toString())).json();
     if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);">Kayıt yok.</div>';return;}
     let html='<table style="width:100%;font-size:0.82rem;"><thead><tr>'
-        +'<th>Zaman</th><th>Nokta</th><th data-i18n="auto.puantor.th.puantor">Puantör</th><th>Konteyner</th>'
+        +'<th>Zaman</th><th>Nokta</th><th data-i18n="auto.puantor.th.puantor">Puantör</th><th data-i18n="wo.col_container">Konteyner</th>'
         +'<th class="text-right" data-i18n="auto.puantor.th.adet">Adet</th><th class="text-right" data-i18n="auto.puantor.th.brut_net">Brüt/Net</th>'
         +'<th>Hasar</th><th data-i18n="auto.puantor.th.muhur">Mühür</th><th>Reefer</th><th>DG</th><th>Foto</th><th data-i18n="auto.puantor.th.detay">Detay</th>'
         +'</tr></thead><tbody>';
@@ -611,7 +611,7 @@ async function loadMakine() {
         // Aktif vinç atamaları (en son seferler)
         const r = await fetch('/api/equipment?aktif=true&limit=100');
         if (!r.ok) {
-            body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>';
+            body.innerHTML = '<div style="color:#DC2626;" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>';
             return;
         }
         const list = await r.json();
@@ -646,7 +646,7 @@ async function loadElTerminali() {
         // Tum puantor tipi user'lari listele
         const r = await fetch('/api/users/puantorler');
         if (!r.ok) {
-            body.innerHTML = '<div style="color:#DC2626;">Yüklenemedi</div>';
+            body.innerHTML = '<div style="color:#DC2626;" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>';
             return;
         }
         const list = await r.json();
@@ -751,7 +751,7 @@ function renderAtamalar(wos, cfss, srs){
         document.getElementById('atamalarBody').innerHTML = '<div style="padding:2rem;text-align:center;color:var(--slate);">Atanmış aktif iş yok.</div>';
         return;
     }
-    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th data-i18n="auto.puantor.th.tip">Tip</th><th>No</th><th data-i18n="auto.puantor.th.baslk_talep">Başlık / Talep</th><th>Konteyner</th><th data-i18n="auto.puantor.th.atanan_puantor">Atanan Puantör</th><th>Durum</th><th data-i18n="auto.puantor.th.tarih">Tarih</th><th></th></tr></thead><tbody>';
+    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th data-i18n="auto.puantor.th.tip">Tip</th><th>No</th><th data-i18n="auto.puantor.th.baslk_talep">Başlık / Talep</th><th data-i18n="wo.col_container">Konteyner</th><th data-i18n="auto.puantor.th.atanan_puantor">Atanan Puantör</th><th>Durum</th><th data-i18n="auto.puantor.th.tarih">Tarih</th><th></th></tr></thead><tbody>';
     wos.forEach(w => {
         const u = (_puantorList || []).find(x => x.id === w.atanan_user_id);
         const atanan = u ? u.kullanici_adi : ('#' + w.atanan_user_id);

@@ -58,7 +58,7 @@ let _aktifKategori = null;
 async function ara(){
     const knt = document.getElementById('kontInput').value.trim().toUpperCase();
     if (!knt) return;
-    document.getElementById('result').innerHTML = '<div class="empty">Yükleniyor...</div>';
+    document.getElementById('result').innerHTML = '<div class="empty" data-i18n="common.loading">Yükleniyor...</div>';
     const r = await fetch(`/api/konteyner-sorgu/${encodeURIComponent(knt)}`);
     if (r.status === 404) {
         document.getElementById('result').innerHTML = '<div class="empty">Bu konteynerle ilgili kayıt bulunamadı.</div>';

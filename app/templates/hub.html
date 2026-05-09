@@ -222,7 +222,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 000 7H14a3.5 3.5 0 010 7H6"/></svg>
         </div>
-        <div class="hub-tile-title">Vezne</div>
+        <div class="hub-tile-title" data-i18n="module.cashier">Vezne</div>
         <div class="hub-tile-desc">Tahsilat, iade, kasa raporu. USB barkod okuyucu hazır.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat success"><strong>{{ stats.payment_today }}</strong>bugün</span>
@@ -234,7 +234,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
         </div>
-        <div class="hub-tile-title">Tahakkuk</div>
+        <div class="hub-tile-title" data-i18n="term.accrual">Tahakkuk</div>
         <div class="hub-tile-desc">Hesaptan tahakkuk çıkar, PDF/Excel bas, ERP'ye gönder.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.invoice_count }}</strong>toplam</span>
@@ -247,7 +247,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
         </div>
-        <div class="hub-tile-title">Yard / Saha</div>
+        <div class="hub-tile-title" data-i18n="module.yard">Yard / Saha</div>
         <div class="hub-tile-desc">Blok ızgaraları, slot atama, doluluk raporu, irregular saha.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.block_count }}</strong>blok</span>
@@ -260,7 +260,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M3 21h18M3 10l9-7 9 7M5 10v11M19 10v11M9 21v-6h6v6"/></svg>
         </div>
-        <div class="hub-tile-title">Gate / Kapı</div>
+        <div class="hub-tile-title" data-i18n="page.gate">Gate / Kapı</div>
         <div class="hub-tile-desc">Gate-in / gate-out kayıtları. Tır plaka, sürücü, yard otomatik tahliye.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.gate_today }}</strong>bugün hareket</span>
@@ -272,7 +272,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M9 11H5a2 2 0 00-2 2v7h18v-7a2 2 0 00-2-2h-4M9 11V5l3-2 3 2v6M9 11h6"/></svg>
         </div>
-        <div class="hub-tile-title">Manifestolar</div>
+        <div class="hub-tile-title" data-i18n="module.manifests">Manifestolar</div>
         <div class="hub-tile-desc">Gemi manifest yükleme (Excel/PDF/EDI), BL ve konteyner ayrıştırma.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.manifest_count }}</strong>manifest</span>
@@ -284,7 +284,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M7 6v13M11 6v13M15 6v13M3 11h18M3 14h18"/></svg>
         </div>
-        <div class="hub-tile-title">Konteynerler</div>
+        <div class="hub-tile-title" data-i18n="module.containers">Konteynerler</div>
         <div class="hub-tile-desc">Tüm konteyner kayıtları, sicil, hareket geçmişi, yard pozisyonu.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.container_count }}</strong>kayıt</span>
@@ -296,7 +296,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
         </div>
-        <div class="hub-tile-title">Müşteriler</div>
+        <div class="hub-tile-title" data-i18n="module.customers">Müşteriler</div>
         <div class="hub-tile-desc">Acente / nakliye firmaları, müşteri tarifeleri (imtiyaz).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.customer_count }}</strong>aktif</span>
@@ -308,7 +308,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         </div>
-        <div class="hub-tile-title">Hizmetler</div>
+        <div class="hub-tile-title" data-i18n="module.services">Hizmetler</div>
         <div class="hub-tile-desc">Hizmet kataloğu, AX kodu, yıl bazlı tarife, müşteri imtiyazları.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat"><strong>{{ stats.service_count }}</strong>aktif hizmet</span>
@@ -344,7 +344,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M12 2v4M3 10l9-4 9 4-1.5 9h-15zM7 14h10"/></svg>
         </div>
-        <div class="hub-tile-title">Sıvı Yük</div>
+        <div class="hub-tile-title" data-i18n="module.liquid">Sıvı Yük</div>
         <div class="hub-tile-desc">Tank stoku + tahliye/yükleme operasyonları (petrol, kimyasal, LPG).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Tank + Pompa</span>
@@ -368,7 +368,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
         </div>
-        <div class="hub-tile-title">Puantör</div>
+        <div class="hub-tile-title" data-i18n="auto.cfs.th.puantor">Puantör</div>
         <div class="hub-tile-desc">Kapı, CFS, yard, gemi, tank kontrol/sayım kayıtları (denetim).</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Audit</span>
@@ -392,7 +392,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M14 6l-4 4M4 4h6v6H4zM14 14h6v6h-6z"/><circle cx="8" cy="14" r="3"/><circle cx="17" cy="8" r="3"/></svg>
         </div>
-        <div class="hub-tile-title">Ekipman</div>
+        <div class="hub-tile-title" data-i18n="module.equipment">Ekipman</div>
         <div class="hub-tile-desc">RTG, RMG, forklift, vinç envanteri ve bakım takibi.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">🔧 Yeni</span>
@@ -404,7 +404,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M2 22h20M4 18l8-10 8 10M8 18v-4M12 18v-6M16 18v-3M12 8V3"/></svg>
         </div>
-        <div class="hub-tile-title">Berth / Rıhtım</div>
+        <div class="hub-tile-title" data-i18n="module.berth">Berth / Rıhtım</div>
         <div class="hub-tile-desc">Gemi yanaşma planlaması (Gantt) — günlük/haftalık/aylık görünüm.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Pier × Zaman</span>
@@ -416,7 +416,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M12 2l9 4v6c0 5-3.5 9.5-9 11-5.5-1.5-9-6-9-11V6l9-4z"/><circle cx="12" cy="11" r="3"/></svg>
         </div>
-        <div class="hub-tile-title">Sefer Yönetimi</div>
+        <div class="hub-tile-title" data-i18n="module.vessel_calls">Sefer Yönetimi</div>
         <div class="hub-tile-desc">Port call (vessel call) — ETA→ETB→Operasyon→ETD yaşam döngüsü, NOR, SOF, manifest bağı.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Faz 1 — çekirdek</span>
@@ -428,7 +428,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M2 18h20M4 14l8-9 8 9M7 14V8M17 14V8M11 14V6"/></svg>
         </div>
-        <div class="hub-tile-title">Gemiler</div>
+        <div class="hub-tile-title" data-i18n="module.vessels">Gemiler</div>
         <div class="hub-tile-desc">Gemi sicili, AIS pozisyon, sefer geçmişi.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-soon">Faz 3'te AIS</span>
@@ -440,7 +440,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg>
         </div>
-        <div class="hub-tile-title">Raporlar</div>
+        <div class="hub-tile-title" data-i18n="sidebar.section.reports">Raporlar</div>
         <div class="hub-tile-desc">16+ rapor: kasa, tahsilat, tahakkuk, yard, gate, konteyner, GYT/CFS/sıvı, audit.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Excel/CSV</span>
@@ -452,7 +452,7 @@
         <div class="hub-tile-icon">
             <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h2M13 9h2M9 13h2M13 13h2M9 17h2M13 17h2"/></svg>
         </div>
-        <div class="hub-tile-title">Müşteri Portalı</div>
+        <div class="hub-tile-title" data-i18n="auto.portal.h1.musteri_portal">Müşteri Portalı</div>
         <div class="hub-tile-desc">Müşteri kendi hesaplarını, tahakkuklarını, konteynerlerini ve yard pozisyonunu görür.</div>
         <div class="hub-tile-stats">
             <span class="hub-tile-stat">Müşteri rolü</span>

@@ -205,7 +205,7 @@ async function loadRecent() {
         }).join('');
         document.getElementById('rgRecentBody').innerHTML =
             '<table class="rg-table"><thead><tr>' +
-            '<th data-i18n="auto.rail_gate.th.tip">Tip</th><th>Konteyner</th><th>Vagon No</th><th>Tren No</th><th>Rampa</th><th>Zaman</th>' +
+            '<th data-i18n="auto.rail_gate.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th>Vagon No</th><th>Tren No</th><th>Rampa</th><th>Zaman</th>' +
             '</tr></thead><tbody>' + rows + '</tbody></table>';
     } catch (e) {
         document.getElementById('rgRecentBody').innerHTML =

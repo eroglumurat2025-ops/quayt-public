@@ -78,7 +78,7 @@
             <option value="numune_alma">Numune Alma</option>
         </optgroup>
         <optgroup label="Genel">
-            <option value="ekipman">Ekipman</option>
+            <option value="ekipman" data-i18n="module.equipment">Ekipman</option>
             <option value="izin" data-i18n="auto.talepler.option.i_zin">İzin</option>
             <option value="rapor" data-i18n="auto.talepler.option.rapor">Rapor</option>
             <option value="ozel_islem" data-i18n="auto.talepler.option.ozel_islem">Özel işlem</option>
@@ -120,10 +120,10 @@
                 <input id="programTarih" type="date" style="padding:0.4rem 0.6rem; border:1px solid var(--border); border-radius:5px;">
                 <button class="btn btn-sm btn-secondary" onclick="loadProgram()">Yenile</button>
                 <button class="btn btn-sm btn-secondary" onclick="window.print()" data-i18n="auto.talepler.btn.yazdr">🖨 Yazdır</button>
-                <button class="btn btn-sm btn-secondary" onclick="closeProgramModal()">Kapat</button>
+                <button class="btn btn-sm btn-secondary" onclick="closeProgramModal()" data-i18n="common.close">Kapat</button>
             </div>
         </div>
-        <div style="padding:1.25rem 1.5rem;" id="programBody">Yükleniyor...</div>
+        <div style="padding:1.25rem 1.5rem;" id="programBody" data-i18n="common.loading">Yükleniyor...</div>
     </div>
 </div>
 
@@ -246,7 +246,7 @@ function openNew() {
                         <option value="numune_alma">Numune Alma</option>
                     </optgroup>
                     <optgroup label="Genel">
-                        <option value="ekipman">Ekipman</option>
+                        <option value="ekipman" data-i18n="module.equipment">Ekipman</option>
                         <option value="izin" data-i18n="auto.talepler.option.i_zin">İzin</option>
                         <option value="rapor" data-i18n="auto.talepler.option.rapor">Rapor</option>
                         <option value="ozel_islem" data-i18n="auto.talepler.option.ozel_i_slem">Özel İşlem</option>
@@ -346,7 +346,7 @@ function openDetail(id) {
             </div>
             ${r.yanit ? `<div style="margin-top:0.5rem; padding:0.5rem 0.75rem; background:#D1FAE5; color:#065F46; border-radius:6px;"><strong data-i18n="auto.talepler.strong.yanit">Yanıt:</strong> ${escapeHtml(r.yanit)}</div>` : ''}
         </div>
-        <div class="flex gap-1 mt-2" style="flex-wrap:wrap;">${actions}<button class="btn btn-sm btn-secondary" onclick="closeModal()">Kapat</button></div>
+        <div class="flex gap-1 mt-2" style="flex-wrap:wrap;">${actions}<button class="btn btn-sm btn-secondary" onclick="closeModal()" data-i18n="common.close">Kapat</button></div>
     `;
     document.getElementById('modal').style.display = 'flex';
 }

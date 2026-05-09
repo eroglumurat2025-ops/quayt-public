@@ -389,7 +389,7 @@
                 <div class="stow-dd-item" onclick="exportBaplie(true); toggleStowDd('exp');">⬇ BAPLIE İndir</div>
                 <div class="stow-dd-item" onclick="exportBaplie(false); toggleStowDd('exp');">👁 BAPLIE Önizle</div>
                 <div class="stow-dd-item" onclick="exportCoarri(true); toggleStowDd('exp');">⬇ COARRI İndir</div>
-                <div class="stow-dd-item" onclick="prepPrint(); toggleStowDd('exp');">🖨 Yazdır</div>
+                <div class="stow-dd-item" onclick="prepPrint(); toggleStowDd('exp');" data-i18n="auto.bi.btn.yazdr">🖨 Yazdır</div>
             </div>
         </span>
 
@@ -940,7 +940,7 @@
                     <input id="svcBirimFiyat" type="number" step="0.01" class="form-input" oninput="recalcSvcTutar()">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Tutar</label>
+                    <label class="form-label" data-i18n="wo.col_amount">Tutar</label>
                     <input id="svcTutar" type="number" step="0.01" class="form-input" placeholder="otomatik">
                 </div>
             </div>
@@ -1185,12 +1185,12 @@
     <div id="tahkDetayModal" class="modal" style="display:none;">
         <div class="modal-content" style="max-width:920px;">
             <div class="modal-header">
-                <h3 style="margin:0;" id="tahkDetayTitle">Tahakkuk</h3>
+                <h3 style="margin:0;" id="tahkDetayTitle" data-i18n="term.accrual">Tahakkuk</h3>
                 <button class="modal-close" onclick="closeTahkDetayModal()">&times;</button>
             </div>
             <div class="modal-body" id="tahkDetayBody">—</div>
             <div class="modal-footer">
-                <button class="btn btn-secondary" onclick="closeTahkDetayModal()">Kapat</button>
+                <button class="btn btn-secondary" onclick="closeTahkDetayModal()" data-i18n="common.close">Kapat</button>
                 <a class="btn btn-secondary" id="tahkPdfBtn" target="_blank" href="#">📄 PDF</a>
                 <button class="btn btn-secondary" onclick="refreshTahkFromOps()" id="tahkRefreshBtn">🔄 Operasyondan Guncelle</button>
                 <button class="btn btn-primary" onclick="openManuelItemModal()" id="tahkManuelBtn">+ Manuel Kalem</button>
@@ -1211,7 +1211,7 @@
         <br>3. şahıs müşteri tarafından önceden ödenen hizmetler otomatik filtrelenir (çift ödeme önleme).
     </div>
     <div id="acenteFatList">
-        <div class="text-muted">Yükleniyor...</div>
+        <div class="text-muted" data-i18n="common.loading">Yükleniyor...</div>
     </div>
 </div>
 
@@ -2479,7 +2479,7 @@ async function loadBdmPodPanel() {
         const d = await r.json();
         renderBdmPodPanel(d.items || []);
     } catch {
-        body.innerHTML = '<div style="padding:1rem; color:#94A3B8;">Hata</div>';
+        body.innerHTML = '<div style="padding:1rem; color:#94A3B8;" data-i18n="common.error">Hata</div>';
     }
 }
 
@@ -2969,7 +2969,7 @@ function renderDischargeSequence() {
     html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border); position:sticky; top:0;">
         <th style="padding:0.5rem; text-align:center; width:60px;">Sira</th>
         <th style="padding:0.5rem; text-align:left;">Slot</th>
-        <th style="padding:0.5rem; text-align:left;">Konteyner</th>
+        <th style="padding:0.5rem; text-align:left;" data-i18n="wo.col_container">Konteyner</th>
         <th style="padding:0.5rem; text-align:left;" data-i18n="auto.vessel_call_detail.th.tip">Tip</th>
         <th style="padding:0.5rem; text-align:right;">Ton</th>
         <th style="padding:0.5rem; text-align:left;">POD</th>
@@ -3124,7 +3124,7 @@ async function openSlot(slotId) {
             <div class="vc-info-grid">
                 <div class="vc-info-item"><div class="vc-info-label">Slot Kodu</div><div class="vc-info-value">${escapeHtml(s.slot_kodu)}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">Bay/Row/Tier</div><div class="vc-info-value">${s.bay} / ${s.row} / ${s.tier}</div></div>
-                <div class="vc-info-item"><div class="vc-info-label">Konteyner</div><div class="vc-info-value">${escapeHtml(s.konteyner_no || '— BOS —')}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label" data-i18n="wo.col_container">Konteyner</div><div class="vc-info-value">${escapeHtml(s.konteyner_no || '— BOS —')}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">ISO Tip</div><div class="vc-info-value">${escapeHtml(s.iso_tip || '—')} ${s.boy_ft ? '('+s.boy_ft+"')" : ''}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">Operator</div><div class="vc-info-value">${escapeHtml(s.operator_kod || '—')}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">POL → POD</div><div class="vc-info-value">${escapeHtml(s.pol || '—')} → ${escapeHtml(s.pod || '—')}</div></div>
@@ -3472,7 +3472,7 @@ async function loadMoves() {
             return;
         }
         document.getElementById('moveList').innerHTML =
-            '<table class="ops-table"><thead><tr><th>Zaman</th><th>Hareket</th><th>Konteyner</th><th>Slot</th><th>Sure</th></tr></thead><tbody>' +
+            '<table class="ops-table"><thead><tr><th>Zaman</th><th>Hareket</th><th data-i18n="wo.col_container">Konteyner</th><th>Slot</th><th>Sure</th></tr></thead><tbody>' +
             list.map(m => `<tr>
                 <td class="text-muted" style="font-family:monospace; font-size:0.78rem;">${fmtDt(m.timestamp)}</td>
                 <td>${m.hareket}</td>
@@ -4161,7 +4161,7 @@ function renderServices(list, totals) {
         <th style="padding:0.5rem; text-align:left;">Tedarikci</th>
         <th style="padding:0.5rem; text-align:left;">Basla / Bitis</th>
         <th style="padding:0.5rem; text-align:right;">Miktar</th>
-        <th style="padding:0.5rem; text-align:right;">Tutar</th>
+        <th style="padding:0.5rem; text-align:right;" data-i18n="wo.col_amount">Tutar</th>
         <th style="padding:0.5rem; text-align:left;">Durum</th>
         <th style="padding:0.5rem; width:60px;"></th>
     </tr></thead><tbody>`;
@@ -4856,7 +4856,7 @@ function renderTahkDetay(calc) {
         </div>
         <div style="overflow-x:auto;">
             <table class="table table-sm">
-                <thead><tr><th>#</th><th>Hizmet</th><th>Kapsam</th><th class="text-right">Mkt</th><th class="text-right">B.Fiyat</th><th class="text-right">Tutar</th><th>Kaynak</th><th></th></tr></thead>
+                <thead><tr><th>#</th><th>Hizmet</th><th>Kapsam</th><th class="text-right">Mkt</th><th class="text-right">B.Fiyat</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th>Kaynak</th><th></th></tr></thead>
                 <tbody>${rows || '<tr><td colspan="8" class="text-muted text-center">Kalem yok</td></tr>'}</tbody>
             </table>
         </div>
@@ -5204,7 +5204,7 @@ async function loadVcWoList() {
             return;
         }
         document.getElementById('vcWoList').innerHTML = `<table class="table table-sm" style="margin:0;">
-            <thead><tr><th>No</th><th data-i18n="auto.vessel_call_detail.th.baslik">Başlık</th><th data-i18n="auto.vessel_call_detail.th.tip">Tip</th><th>Durum</th><th data-i18n="auto.vessel_call_detail.th.tedarikci">Tedarikçi</th><th class="text-right">Tutar</th><th></th></tr></thead>
+            <thead><tr><th>No</th><th data-i18n="auto.vessel_call_detail.th.baslik">Başlık</th><th data-i18n="auto.vessel_call_detail.th.tip">Tip</th><th>Durum</th><th data-i18n="auto.vessel_call_detail.th.tedarikci">Tedarikçi</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th></th></tr></thead>
             <tbody>${arr.map(w => `<tr>
                 <td><b>${escapeHtml(w.is_emri_no)}</b></td>
                 <td>${escapeHtml(w.baslik)}</td>
@@ -5215,7 +5215,7 @@ async function loadVcWoList() {
                 <td><a class="btn btn-secondary btn-xs" href="/work-orders#${w.id}" data-i18n="auto.vessel_call_detail.a.detay">Detay</a></td>
             </tr>`).join('')}</tbody></table>`;
     } catch {
-        document.getElementById('vcWoList').innerHTML = '<div class="text-muted">Yüklenemedi</div>';
+        document.getElementById('vcWoList').innerHTML = '<div class="text-muted" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>';
     }
 }
 document.querySelector('.vc-tab[data-pane="work-orders"]')?.addEventListener('click', loadVcWoList);
@@ -5231,7 +5231,7 @@ async function loadAcenteFat() {
         document.getElementById('acFatCount').textContent = d.toplam_acente ? `(${d.toplam_acente})` : '';
         renderAcenteFat(d);
     } catch (e) {
-        document.getElementById('acenteFatList').innerHTML = '<div class="text-muted">Yüklenemedi</div>';
+        document.getElementById('acenteFatList').innerHTML = '<div class="text-muted" data-i18n="auto.work_orders.td.yuklenemedi">Yüklenemedi</div>';
     }
 }
 
