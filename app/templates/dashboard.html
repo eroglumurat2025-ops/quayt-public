@@ -82,8 +82,8 @@
 
 <div class="page-header">
     <div>
-        <h1 class="page-title" id="dashTitle">Dashboard</h1>
-        <p class="page-subtitle" id="dashSubtitle">Liman operasyonları — canli özet panosu</p>
+        <h1 class="page-title" id="dashTitle" data-i18n="page.dashboard">Dashboard</h1>
+        <p class="page-subtitle" id="dashSubtitle" data-i18n="page.dashboard_subtitle">Liman operasyonları — canlı özet panosu</p>
     </div>
     <div class="flex gap-1">
         <button type="button" class="btn-view-toggle" onclick="DashLayout.openModal()" title="Pano görünüm tercihleri">⚙️ Görünüm</button>
@@ -99,20 +99,20 @@
 
 <!-- KPI satiri -->
 <div class="dash-kpi-grid">
-    <div class="dash-kpi cyan"      data-widget-id="kpi-yard"><div class="l">Yard Doluluk</div><div class="v" id="dYardPct">—</div><div class="s"><span id="dYardDolu">—</span> / <span id="dYardSlot">—</span> slot</div><div class="dash-doluluk-bar"><div id="dYardBar" style="width:0%"></div></div></div>
-    <div class="dash-kpi green"     data-widget-id="kpi-tahsilat"><div class="l">Bugun Tahsilat</div><div class="v" id="dBugunTahsilat">$ —</div><div class="s">Toplam: <span id="dToplamCiro">$ —</span></div></div>
-    <div class="dash-kpi amber"     data-widget-id="kpi-gate"><div class="l">Gate Bugun</div><div class="v" id="dGateToplam">—</div><div class="s">↓ <span id="dGateIn">—</span> · ↑ <span id="dGateOut">—</span></div></div>
-    <div class="dash-kpi violet"    data-widget-id="kpi-berth"><div class="l">Aktif Yanasma</div><div class="v" id="dBerthAktif">—</div><div class="s">Bekleyen: <span id="dBerthBekleyen">—</span></div></div>
-    <div class="dash-kpi pink"      data-widget-id="kpi-gyt"><div class="l">Aktif GYT</div><div class="v" id="dGyt">—</div><div class="s">Yanasma talebi</div></div>
-    <div class="dash-kpi blue"      data-widget-id="kpi-cfs"><div class="l">Aktif CFS</div><div class="v" id="dCfs">—</div><div class="s">Stuffing/Stripping</div></div>
-    <div class="dash-kpi red"       data-widget-id="kpi-talep"><div class="l">Acik Talep</div><div class="v" id="dTalep">—</div><div class="s">Tahakkuk bek.: <span id="dPendingInv">—</span></div></div>
-    <div class="dash-kpi cyan"      data-widget-id="kpi-sivi"><div class="l">Sivi Tank</div><div class="v" id="dTankPct">—</div><div class="s">Aktif tank: <span id="dTankCount">—</span></div></div>
+    <div class="dash-kpi cyan"      data-widget-id="kpi-yard"><div class="l" data-i18n="kpi.yard_occupancy">Yard Doluluk</div><div class="v" id="dYardPct">—</div><div class="s"><span id="dYardDolu">—</span> / <span id="dYardSlot">—</span> slot</div><div class="dash-doluluk-bar"><div id="dYardBar" style="width:0%"></div></div></div>
+    <div class="dash-kpi green"     data-widget-id="kpi-tahsilat"><div class="l" data-i18n="kpi.today_collection">Bugün Tahsilat</div><div class="v" id="dBugunTahsilat">$ —</div><div class="s"><span data-i18n="common.total">Toplam</span>: <span id="dToplamCiro">$ —</span></div></div>
+    <div class="dash-kpi amber"     data-widget-id="kpi-gate"><div class="l" data-i18n="kpi.gate_today">Gate Bugün</div><div class="v" id="dGateToplam">—</div><div class="s">↓ <span id="dGateIn">—</span> · ↑ <span id="dGateOut">—</span></div></div>
+    <div class="dash-kpi violet"    data-widget-id="kpi-berth"><div class="l" data-i18n="kpi.active_berthing">Aktif Yanaşma</div><div class="v" id="dBerthAktif">—</div><div class="s"><span data-i18n="dashboard.pending">Bekleyen</span>: <span id="dBerthBekleyen">—</span></div></div>
+    <div class="dash-kpi pink"      data-widget-id="kpi-gyt"><div class="l" data-i18n="kpi.active_arrival">Aktif GYT</div><div class="v" id="dGyt">—</div><div class="s" data-i18n="term.berthing_request">Yanaşma talebi</div></div>
+    <div class="dash-kpi blue"      data-widget-id="kpi-cfs"><div class="l" data-i18n="kpi.active_cfs">Aktif CFS</div><div class="v" id="dCfs">—</div><div class="s">Stuffing/Stripping</div></div>
+    <div class="dash-kpi red"       data-widget-id="kpi-talep"><div class="l" data-i18n="kpi.open_request">Açık Talep</div><div class="v" id="dTalep">—</div><div class="s"><span data-i18n="kpi.pending_accrual">Bekleyen Tahakkuk</span>: <span id="dPendingInv">—</span></div></div>
+    <div class="dash-kpi cyan"      data-widget-id="kpi-sivi"><div class="l" data-i18n="kpi.liquid_tank">Sıvı Tank</div><div class="v" id="dTankPct">—</div><div class="s"><span data-i18n="dashboard.active_tank">Aktif tank</span>: <span id="dTankCount">—</span></div></div>
 </div>
 
 <!-- 🛰 Yaklasan Gemiler (AIS Tracking) -->
 <div class="card" data-widget-id="ais-incoming" style="margin-bottom:1rem; border-left:4px solid #00A0A4;">
     <div class="card-header">
-        <h2 class="card-title">🛰 Yaklaşan Gemiler (AIS Tracking)</h2>
+        <h2 class="card-title">🛰 <span data-i18n="dashboard.incoming_vessels">Yaklaşan Gemiler (AIS Tracking)</span></h2>
         <span style="font-size:0.75rem; color:var(--slate);" id="dIncomingStatus">—</span>
     </div>
     <div id="dashIncoming" style="padding:0.5rem 1rem;">
@@ -124,7 +124,7 @@
 <div class="dash-grid-2" id="dashRow1">
     <div class="card" data-widget-id="son-hesaplar">
         <div class="card-header">
-            <h2 class="card-title">Son Hesaplar</h2>
+            <h2 class="card-title" data-i18n="dashboard.last_calculations">Son Hesaplar</h2>
             <a href="/calculations" class="btn btn-secondary btn-sm">Tumunu Gor →</a>
         </div>
 
@@ -161,7 +161,7 @@
 
     <div class="card" data-widget-id="modul-kullanim">
         <div class="card-header">
-            <h2 class="card-title">Modul Kullanim (7 gun)</h2>
+            <h2 class="card-title" data-i18n="dashboard.module_usage">Modül Kullanım (7 gün)</h2>
         </div>
         <div id="dashUsage" style="padding:0.5rem;">
             <div style="color:var(--slate);font-size:0.85rem;padding:1rem 0;text-align:center;">Yukleniyor...</div>
@@ -173,7 +173,7 @@
 <div class="dash-grid-2" id="dashRow2" style="margin-top:0;">
     <div class="card" data-widget-id="canli-olaylar">
         <div class="card-header">
-            <h2 class="card-title">📡 Canli Olaylar</h2>
+            <h2 class="card-title">📡 <span data-i18n="dashboard.live_events">Canlı Olaylar</span></h2>
             <span style="font-size:0.75rem;color:var(--slate);" id="dEventStatus">Yukleniyor...</span>
         </div>
         <div id="dashTimeline" style="padding:0.5rem 1rem; max-height:340px; overflow-y:auto;">
@@ -182,7 +182,7 @@
     </div>
     <div class="card" data-widget-id="aktif-yanasmalar">
         <div class="card-header">
-            <h2 class="card-title">⚓ Aktif Yanasmalar</h2>
+            <h2 class="card-title">⚓ <span data-i18n="dashboard.active_berthings">Aktif Yanaşmalar</span></h2>
             <a href="/berth" class="btn btn-secondary btn-sm">Gantt →</a>
         </div>
         <div id="dashVessels" style="padding:0.5rem 1rem;">

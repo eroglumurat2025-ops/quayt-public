@@ -136,6 +136,22 @@
     "page.hub_title": "Modüller",
     "page.hub_subtitle": "Tüm modüllerin listesi",
 
+    "hub.title": "Quayt — Liman Yönetimi Merkezi",
+    "hub.greeting": "İyi çalışmalar.",
+    "hub.choose_module": "İşlem yapmak için bir modül seçin · Anlık metrikler için",
+
+    "dashboard.pending": "Bekleyen",
+    "dashboard.active_tank": "Aktif tank",
+    "dashboard.last_calculations": "Son Hesaplar",
+    "dashboard.live_events": "Canlı Olaylar",
+    "dashboard.module_usage": "Modül Kullanım (7 gün)",
+    "dashboard.active_berthings": "Aktif Yanaşmalar",
+    "dashboard.incoming_vessels": "Yaklaşan Gemiler (AIS Tracking)",
+    "dashboard.view_settings": "Görünüm",
+    "dashboard.preset_operational": "Operasyon Odaklı",
+    "dashboard.preset_finance": "Finans Odaklı",
+    "dashboard.preset_manager": "Müdür Genel",
+
     "kpi.yard_occupancy": "Yard Doluluk",
     "kpi.today_collection": "Bugün Tahsilat",
     "kpi.gate_today": "Gate Bugün",

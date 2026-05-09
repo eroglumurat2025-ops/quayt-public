@@ -136,6 +136,22 @@
     "page.hub_title": "Modules",
     "page.hub_subtitle": "All system modules",
 
+    "hub.title": "Quayt — Port Management Center",
+    "hub.greeting": "Welcome.",
+    "hub.choose_module": "Select a module to start · For real-time metrics see",
+
+    "dashboard.pending": "Pending",
+    "dashboard.active_tank": "Active tanks",
+    "dashboard.last_calculations": "Recent Calculations",
+    "dashboard.live_events": "Live Events",
+    "dashboard.module_usage": "Module Usage (7 days)",
+    "dashboard.active_berthings": "Active Berthings",
+    "dashboard.incoming_vessels": "Incoming Vessels (AIS Tracking)",
+    "dashboard.view_settings": "View",
+    "dashboard.preset_operational": "Operations-focused",
+    "dashboard.preset_finance": "Finance-focused",
+    "dashboard.preset_manager": "Manager Overview",
+
     "kpi.yard_occupancy": "Yard Occupancy",
     "kpi.today_collection": "Today's Collections",
     "kpi.gate_today": "Gate Today",

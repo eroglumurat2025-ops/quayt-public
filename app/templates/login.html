@@ -134,34 +134,50 @@
             </svg>
             <span class="brand">Quayt</span>
         </div>
-        <p class="login-tagline">Intelligence that moves ports</p>
+        <p class="login-tagline" data-i18n="auth.tagline">Intelligence that moves ports</p>
+
+        <!-- Faz 24 — Dil seçici (login sayfası, base.html extend etmiyor) -->
+        <div style="text-align:center; margin-bottom:1rem;">
+            <button onclick="loginSetLang('tr')" id="loginLangTr" class="login-lang-btn">🇹🇷 TR</button>
+            <button onclick="loginSetLang('en')" id="loginLangEn" class="login-lang-btn">🇬🇧 EN</button>
+        </div>
 
         <div id="errorBox" class="error-message"></div>
 
         <div class="form-group">
-            <label for="kullanici_adi">Kullanıcı Adı</label>
+            <label for="kullanici_adi" data-i18n="auth.username">Kullanıcı Adı</label>
             <input type="text" id="kullanici_adi" class="form-control" autofocus autocomplete="username">
         </div>
 
         <div class="form-group">
-            <label for="parola">Parola</label>
+            <label for="parola" data-i18n="auth.password">Parola</label>
             <input type="password" id="parola" class="form-control" autocomplete="current-password">
         </div>
 
         <div class="form-group" id="totpGroup" style="display:none;">
-            <label for="totp_code">2FA Kodu (6 hane)</label>
+            <label for="totp_code" data-i18n="auth.totp_code">2FA Kodu (6 hane)</label>
             <input type="text" id="totp_code" class="form-control" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="123456">
         </div>
 
         <div class="checkbox-group">
             <input type="checkbox" id="beni_hatirla">
-            <label for="beni_hatirla" style="margin:0; font-weight:normal;">Beni hatırla (30 gün)</label>
+            <label for="beni_hatirla" style="margin:0; font-weight:normal;" data-i18n="auth.remember_me">Beni hatırla (30 gün)</label>
         </div>
 
-        <button id="loginBtn" class="login-btn" onclick="doLogin()">Giriş Yap</button>
+        <button id="loginBtn" class="login-btn" onclick="doLogin()" data-i18n="auth.login_button">Giriş Yap</button>
 
-        <p class="login-footer">© 2026 Quayt · <a href="/landing" style="color:#00A0A4;">Anasayfa</a> · <a href="/sorgu" style="color:#00A0A4;">Konteyner Sorgula</a> · <a href="/demo" style="color:#00A0A4;">Demo İste</a></p>
+        <p class="login-footer">© 2026 Quayt · <a href="/landing" style="color:#00A0A4;" data-i18n="auth.home_link">Anasayfa</a> · <a href="/sorgu" style="color:#00A0A4;" data-i18n="auth.container_query">Konteyner Sorgula</a> · <a href="/demo" style="color:#00A0A4;" data-i18n="auth.demo_request">Demo İste</a></p>
     </div>
+
+    <style>
+        .login-lang-btn {
+            background:transparent; border:1px solid #cbd5e1; color:#475569;
+            padding:0.35rem 0.7rem; border-radius:5px; cursor:pointer;
+            font-size:0.82rem; margin:0 0.2rem; font-weight:500;
+        }
+        .login-lang-btn:hover { background:#f1f5f9; }
+        .login-lang-btn.active { background:#0A2540; color:white; border-color:#0A2540; }
+    </style>
 
     <script>
         async function doLogin() {
@@ -228,6 +244,60 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') doLogin();
         });
+
+        // === Faz 24 — Mini i18n (login sayfası standalone) ===
+        let _loginDict = {};
+        let _loginLang = (document.cookie.match(/quayt_lang=([a-z]{2})/) || [])[1] || 'tr';
+
+        function _loginT(key) { return _loginDict[key] || key; }
+
+        async function _loginLoadDict(lang) {
+            try {
+                const r = await fetch('/api/i18n/translations/' + lang);
+                if (!r.ok) return;
+                const d = await r.json();
+                if (Object.keys(d).length <= 1) {
+                    // Boş (FR/ZH placeholder), TR fallback
+                    const fr = await fetch('/api/i18n/translations/tr');
+                    if (fr.ok) _loginDict = await fr.json();
+                } else {
+                    _loginDict = d;
+                }
+                _loginApply();
+            } catch {}
+        }
+
+        function _loginApply() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                el.textContent = _loginT(k);
+            });
+            document.querySelectorAll('[data-i18n-attr]').forEach(el => {
+                el.getAttribute('data-i18n-attr').split('|').forEach(pair => {
+                    const [a, k] = pair.split(':');
+                    if (a && k) el.setAttribute(a.trim(), _loginT(k.trim()));
+                });
+            });
+            document.title = _loginT('auth.login') + ' - Quayt';
+            document.documentElement.lang = _loginLang;
+            document.getElementById('loginLangTr').classList.toggle('active', _loginLang === 'tr');
+            document.getElementById('loginLangEn').classList.toggle('active', _loginLang === 'en');
+        }
+
+        async function loginSetLang(lang) {
+            _loginLang = lang;
+            document.cookie = 'quayt_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+            try {
+                await fetch('/api/i18n/set-lang', {
+                    method: 'POST', credentials: 'include',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({lang}),
+                });
+            } catch {}
+            await _loginLoadDict(lang);
+        }
+
+        _loginLoadDict(_loginLang);
     </script>
 </body>
 </html>
