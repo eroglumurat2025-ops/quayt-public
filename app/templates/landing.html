@@ -164,13 +164,15 @@
             Quayt
         </a>
         <div class="l-nav-links">
-            <a href="#features">Özellikler</a>
-            <a href="#modules">Modüller</a>
-            <a href="/about">Hakkımızda</a>
-            <a href="/sorgu">🔎 Sorgula</a>
-            <a href="/talep">📋 Talep Gir</a>
-            <a href="/demo">Demo</a>
-            <a href="/login" class="l-cta">Giriş</a>
+            <a href="#features" data-i18n="landing.nav_features">Özellikler</a>
+            <a href="#modules" data-i18n="nav.modules">Modüller</a>
+            <a href="/about" data-i18n="pricing.nav_about">Hakkımızda</a>
+            <a href="/sorgu">🔎 <span data-i18n="landing.nav_track">Sorgula</span></a>
+            <a href="/talep">📋 <span data-i18n="landing.nav_request">Talep Gir</span></a>
+            <a href="/demo" data-i18n="landing.nav_demo">Demo</a>
+            <button onclick="landingSetLang('tr')" id="landingLangTr" class="land-lang-btn">🇹🇷</button>
+            <button onclick="landingSetLang('en')" id="landingLangEn" class="land-lang-btn">🇬🇧</button>
+            <a href="/login" class="l-cta" data-i18n="auth.login">Giriş</a>
         </div>
     </div>
 </nav>
@@ -178,34 +180,34 @@
 <!-- Hero -->
 <section class="l-hero">
     <div class="l-hero-inner">
-        <span class="l-tag">Modern Terminal Operating System</span>
-        <h1 class="l-h1">Türk limanları için <span class="accent">akıllı</span> operasyon platformu</h1>
-        <p class="l-sub">
+        <span class="l-tag" data-i18n="landing.hero_tag">Modern Terminal Operating System</span>
+        <h1 class="l-h1" data-i18n-html="landing.hero_title">Türk limanları için <span class="accent">akıllı</span> operasyon platformu</h1>
+        <p class="l-sub" data-i18n="landing.hero_sub">
             Vezne, yard, gate, gemi yanaşma, manifesto, EDI ve AI Co-Pilot — hepsi tek bir modern web arayüzünde.
             GullsEye ve Navis seviyesinde özellikler, Türk gümrük entegrasyonu, makul fiyatlandırma.
         </p>
         <div class="l-hero-cta">
-            <a href="/demo" class="l-btn primary">Demo İste →</a>
-            <a href="/login" class="l-btn secondary">Sisteme Giriş</a>
+            <a href="/demo" class="l-btn primary" data-i18n="landing.cta_demo">Demo İste →</a>
+            <a href="/login" class="l-btn secondary" data-i18n="landing.cta_login">Sisteme Giriş</a>
         </div>
 
         <!-- Inline konteyner sorgu (en guclu CTA — direkt kullanici degerinden basla) -->
         <div class="hero-track-form" style="margin-top:2.5rem; max-width:580px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); backdrop-filter:blur(8px); border-radius:12px; padding:1.25rem 1.4rem;">
-            <div style="font-size:0.82rem; color:#67E8F9; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.6rem;">🔎 Konteyner / BL Sorgula</div>
+            <div style="font-size:0.82rem; color:#67E8F9; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.6rem;">🔎 <span data-i18n="landing.track_title">Konteyner / BL Sorgula</span></div>
             <form action="/sorgu" method="get" style="display:flex; gap:0.5rem;">
-                <input type="text" name="q" placeholder="Konteyner no veya BL no" style="flex:1; padding:0.7rem 0.95rem; border:0; border-radius:6px; font-size:1rem; outline:none; font-family:inherit;">
-                <button type="submit" style="padding:0.7rem 1.4rem; background:#00D4D8; color:#0A2540; border:0; border-radius:6px; font-weight:700; cursor:pointer; font-size:0.95rem; font-family:inherit;">Sorgula</button>
+                <input type="text" name="q" placeholder="Konteyner no veya BL no" data-i18n-attr="placeholder:landing.track_placeholder" style="flex:1; padding:0.7rem 0.95rem; border:0; border-radius:6px; font-size:1rem; outline:none; font-family:inherit;">
+                <button type="submit" data-i18n="landing.track_button" style="padding:0.7rem 1.4rem; background:#00D4D8; color:#0A2540; border:0; border-radius:6px; font-weight:700; cursor:pointer; font-size:0.95rem; font-family:inherit;">Sorgula</button>
             </form>
-            <div style="font-size:0.78rem; opacity:0.65; margin-top:0.5rem;">Giriş yapmadan, hemen — ardiye günü, gemi, hizmet listesi.</div>
+            <div style="font-size:0.78rem; opacity:0.65; margin-top:0.5rem;" data-i18n="landing.track_hint">Giriş yapmadan, hemen — ardiye günü, gemi, hizmet listesi.</div>
             <div style="margin-top:0.85rem; padding-top:0.85rem; border-top:1px solid rgba(255,255,255,0.15); font-size:0.86rem;">
-                📋 Operasyon hizmeti talebi mi? <a href="/talep" style="color:#67E8F9; font-weight:600; text-decoration:underline;">Buradan giriş yapmadan gönderin →</a>
+                📋 <span data-i18n="landing.request_q">Operasyon hizmeti talebi mi?</span> <a href="/talep" style="color:#67E8F9; font-weight:600; text-decoration:underline;" data-i18n="landing.request_link">Buradan giriş yapmadan gönderin →</a>
             </div>
         </div>
 
         <div class="l-stats">
-            <div class="l-stat"><div class="v">25+</div><div class="l">Modül</div></div>
-            <div class="l-stat"><div class="v">16</div><div class="l">Rapor</div></div>
-            <div class="l-stat"><div class="v">300+</div><div class="l">Test</div></div>
+            <div class="l-stat"><div class="v">25+</div><div class="l" data-i18n="landing.stat_modules">Modül</div></div>
+            <div class="l-stat"><div class="v">16</div><div class="l" data-i18n="landing.stat_reports">Rapor</div></div>
+            <div class="l-stat"><div class="v">300+</div><div class="l" data-i18n="landing.stat_tests">Test</div></div>
             <div class="l-stat"><div class="v">AI</div><div class="l">Co-Pilot</div></div>
         </div>
     </div>
@@ -226,8 +228,8 @@ document.querySelector('.hero-track-form form')?.addEventListener('submit', func
 
 <!-- Features -->
 <section class="l-section" id="features">
-    <h2 class="l-section-title">Operasyonun her köşesini kapsar</h2>
-    <p class="l-section-sub">Konteyner, RoRo, sıvı, genel kargo — Türk limanlarının ihtiyaç duyduğu tüm operasyon akışları.</p>
+    <h2 class="l-section-title" data-i18n="landing.features_title">Operasyonun her köşesini kapsar</h2>
+    <p class="l-section-sub" data-i18n="landing.features_sub">Konteyner, RoRo, sıvı, genel kargo — Türk limanlarının ihtiyaç duyduğu tüm operasyon akışları.</p>
     <div class="l-features">
         <div class="l-feature">
             <div class="l-feature-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>
@@ -442,9 +444,9 @@ document.querySelector('.hero-track-form form')?.addEventListener('submit', func
 
 <!-- CTA -->
 <section class="l-cta-section">
-    <h2>Limanın için canlı bir demo iste</h2>
-    <p>5 dakika içinde tam çalışan örnek veriyle sistem gezelim. Mediterranean ve Afrika limanları için yapılandırılabilir.</p>
-    <a href="/demo" class="l-btn primary" style="background:#00D4D8; color:#0A2540 !important;">Demo İste →</a>
+    <h2 data-i18n="landing.cta_title">Limanın için canlı bir demo iste</h2>
+    <p data-i18n="landing.cta_sub">5 dakika içinde tam çalışan örnek veriyle sistem gezelim. Mediterranean ve Afrika limanları için yapılandırılabilir.</p>
+    <a href="/demo" class="l-btn primary" data-i18n="landing.cta_demo" style="background:#00D4D8; color:#0A2540 !important;">Demo İste →</a>
 </section>
 
 <!-- Footer -->
@@ -452,31 +454,94 @@ document.querySelector('.hero-track-form form')?.addEventListener('submit', func
     <div class="l-footer-inner">
         <div class="l-footer-col" style="max-width: 280px;">
             <h4>Quayt</h4>
-            <p style="margin:0;">Intelligence that moves ports — Türk limanları için modern Terminal Operating System.</p>
+            <p style="margin:0;" data-i18n="landing.footer_tagline">Intelligence that moves ports — Türk limanları için modern Terminal Operating System.</p>
         </div>
         <div class="l-footer-col">
-            <h4>Ürün</h4>
-            <a href="#features">Özellikler</a>
-            <a href="#modules">Modüller</a>
-            <a href="/demo">Demo İste</a>
-            <a href="/login">Giriş</a>
+            <h4 data-i18n="landing.footer_product">Ürün</h4>
+            <a href="#features" data-i18n="landing.nav_features">Özellikler</a>
+            <a href="#modules" data-i18n="nav.modules">Modüller</a>
+            <a href="/demo" data-i18n="landing.cta_demo">Demo İste</a>
+            <a href="/login" data-i18n="auth.login">Giriş</a>
         </div>
         <div class="l-footer-col">
-            <h4>Şirket</h4>
-            <a href="/about">Hakkımızda</a>
+            <h4 data-i18n="landing.footer_company">Şirket</h4>
+            <a href="/about" data-i18n="pricing.nav_about">Hakkımızda</a>
             <a href="mailto:info@quayt.io">info@quayt.io</a>
         </div>
         <div class="l-footer-col">
-            <h4>Geliştirici</h4>
+            <h4 data-i18n="landing.footer_dev">Geliştirici</h4>
             <a href="https://github.com/eroglumurat2025-ops/quayt" target="_blank">GitHub</a>
             <a href="/docs">API Docs</a>
         </div>
     </div>
     <div class="l-footer-bottom">
-        <span>&copy; 2026 Quayt. Tüm hakları saklıdır.</span>
+        <span data-i18n="landing.footer_copy">&copy; 2026 Quayt. Tüm hakları saklıdır.</span>
         <span>tos.quayt.io</span>
     </div>
 </footer>
+
+<style>
+    .land-lang-btn { background:transparent; border:1px solid #cbd5e1; padding:0.3rem 0.55rem; border-radius:5px; cursor:pointer; font-size:1rem; margin:0 0.15rem; }
+    .land-lang-btn.active { background:#00A0A4; color:white; border-color:#00A0A4; }
+</style>
+
+<script>
+    // Landing standalone i18n
+    let _landingDict = {};
+    let _landingLang = (document.cookie.match(/quayt_lang=([a-z]{2})/) || [])[1] || 'tr';
+
+    function _landingT(k) { return _landingDict[k] || k; }
+
+    async function _loadLanding(lang) {
+        try {
+            const r = await fetch('/api/i18n/translations/' + lang);
+            if (!r.ok) return;
+            let d = await r.json();
+            if (Object.keys(d).length <= 1) {
+                const fr = await fetch('/api/i18n/translations/tr');
+                if (fr.ok) d = await fr.json();
+            }
+            _landingDict = d;
+            _applyLanding();
+        } catch {}
+    }
+
+    function _applyLanding() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            el.textContent = _landingT(el.getAttribute('data-i18n'));
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(el => {
+            el.innerHTML = _landingT(el.getAttribute('data-i18n-html'));
+        });
+        document.querySelectorAll('[data-i18n-attr]').forEach(el => {
+            el.getAttribute('data-i18n-attr').split('|').forEach(pair => {
+                const [a, k] = pair.split(':');
+                if (a && k) el.setAttribute(a.trim(), _landingT(k.trim()));
+            });
+        });
+        document.documentElement.lang = _landingLang;
+        document.title = _landingT('landing.page_title') + ' — Quayt';
+        const btnTr = document.getElementById('landingLangTr');
+        const btnEn = document.getElementById('landingLangEn');
+        if (btnTr) btnTr.classList.toggle('active', _landingLang === 'tr');
+        if (btnEn) btnEn.classList.toggle('active', _landingLang === 'en');
+    }
+
+    async function landingSetLang(lang) {
+        _landingLang = lang;
+        document.cookie = 'quayt_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+        try {
+            await fetch('/api/i18n/set-lang', {
+                method: 'POST', credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({lang}),
+            });
+        } catch {}
+        await _loadLanding(lang);
+    }
+
+    _loadLanding(_landingLang);
+</script>
 
 </body>
 </html>

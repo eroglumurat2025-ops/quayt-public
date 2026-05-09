@@ -114,16 +114,23 @@ body {
         <span class="logo-text">Quayt</span>
     </a>
     <div class="nav-actions">
-        <a href="/landing">Anasayfa</a>
-        <a href="/sorgu">🔎 Sorgula</a>
-        <a href="/login" class="primary">Giriş</a>
+        <button onclick="reqSetLang('tr')" id="reqLangTr" class="rq-lang-btn">🇹🇷</button>
+        <button onclick="reqSetLang('en')" id="reqLangEn" class="rq-lang-btn">🇬🇧</button>
+        <a href="/landing" data-i18n="auth.home_link">Anasayfa</a>
+        <a href="/sorgu">🔎 <span data-i18n="landing.nav_track">Sorgula</span></a>
+        <a href="/login" class="primary" data-i18n="auth.login">Giriş</a>
     </div>
 </nav>
 
+<style>
+    .rq-lang-btn { background:transparent; border:1px solid rgba(255,255,255,0.3); padding:0.3rem 0.5rem; border-radius:5px; cursor:pointer; font-size:1rem; margin:0 0.15rem; color:white; }
+    .rq-lang-btn.active { background:#00A0A4; border-color:#00A0A4; }
+</style>
+
 <div class="page">
     <div class="req-hero">
-        <h1>📋 Hizmet Talebi</h1>
-        <p>Konteyner operasyon talepleri — giriş yapmadan, hızlı.</p>
+        <h1>📋 <span data-i18n="public_req.title">Hizmet Talebi</span></h1>
+        <p data-i18n="public_req.subtitle">Konteyner operasyon talepleri — giriş yapmadan, hızlı.</p>
     </div>
 
     <div class="req-info">
@@ -308,6 +315,53 @@ async function submitForm(e) {
     }
     return false;
 }
+
+// === Public request standalone i18n ===
+let _reqDict = {};
+let _reqLang = (document.cookie.match(/quayt_lang=([a-z]{2})/) || [])[1] || 'tr';
+
+function _reqT(k) { return _reqDict[k] || k; }
+
+async function _loadReq(lang) {
+    try {
+        const r = await fetch('/api/i18n/translations/' + lang);
+        if (!r.ok) return;
+        let d = await r.json();
+        if (Object.keys(d).length <= 1) {
+            const fr = await fetch('/api/i18n/translations/tr');
+            if (fr.ok) d = await fr.json();
+        }
+        _reqDict = d;
+        _applyReq();
+    } catch {}
+}
+
+function _applyReq() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = _reqT(el.getAttribute('data-i18n'));
+    });
+    document.documentElement.lang = _reqLang;
+    document.title = _reqT('public_req.title') + ' — Quayt';
+    const btnTr = document.getElementById('reqLangTr');
+    const btnEn = document.getElementById('reqLangEn');
+    if (btnTr) btnTr.classList.toggle('active', _reqLang === 'tr');
+    if (btnEn) btnEn.classList.toggle('active', _reqLang === 'en');
+}
+
+async function reqSetLang(lang) {
+    _reqLang = lang;
+    document.cookie = 'quayt_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+    try {
+        await fetch('/api/i18n/set-lang', {
+            method: 'POST', credentials: 'include',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({lang}),
+        });
+    } catch {}
+    await _loadReq(lang);
+}
+
+_loadReq(_reqLang);
 </script>
 </body>
 </html>

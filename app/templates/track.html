@@ -174,27 +174,34 @@ body {
         <span class="logo-text">Quayt</span>
     </a>
     <div class="nav-actions">
-        <a href="/landing">Anasayfa</a>
-        <a href="/login" class="primary">Giriş Yap</a>
+        <button onclick="trackSetLang('tr')" id="trackLangTr" class="trk-lang-btn">🇹🇷</button>
+        <button onclick="trackSetLang('en')" id="trackLangEn" class="trk-lang-btn">🇬🇧</button>
+        <a href="/landing" data-i18n="auth.home_link">Anasayfa</a>
+        <a href="/login" class="primary" data-i18n="auth.login">Giriş Yap</a>
     </div>
 </nav>
 
+<style>
+    .trk-lang-btn { background:transparent; border:1px solid #cbd5e1; padding:0.3rem 0.55rem; border-radius:5px; cursor:pointer; font-size:1rem; margin:0 0.15rem; }
+    .trk-lang-btn.active { background:#00A0A4; color:white; border-color:#00A0A4; }
+</style>
+
 <div class="page">
     <div class="track-hero">
-        <h1>🔎 Konteyner / BL Sorgu</h1>
-        <p>Konteyner numarası veya BL numarası ile statü, gemi, ardiye ve hizmetleri görün — giriş yapmadan.</p>
+        <h1>🔎 <span data-i18n="track.title">Konteyner / BL Sorgu</span></h1>
+        <p data-i18n="track.subtitle">Konteyner numarası veya BL numarası ile statü, gemi, ardiye ve hizmetleri görün — giriş yapmadan.</p>
     </div>
 
     <div class="track-form">
         <div class="track-form-tabs">
-            <button class="track-tab-btn active" data-type="container" onclick="setSearchType('container', this)">📦 Konteyner No</button>
-            <button class="track-tab-btn" data-type="bl" onclick="setSearchType('bl', this)">📋 BL No</button>
+            <button class="track-tab-btn active" data-type="container" onclick="setSearchType('container', this)">📦 <span data-i18n="track.container_no">Konteyner No</span></button>
+            <button class="track-tab-btn" data-type="bl" onclick="setSearchType('bl', this)">📋 <span data-i18n="track.bl_no">BL No</span></button>
         </div>
         <div class="track-form-row">
-            <input id="searchInput" type="text" placeholder="Örn: TCLU1234567" autofocus autocomplete="off">
-            <button onclick="doSearch()">Sorgula</button>
+            <input id="searchInput" type="text" placeholder="Örn: TCLU1234567" data-i18n-attr="placeholder:track.placeholder_container" autofocus autocomplete="off">
+            <button onclick="doSearch()" data-i18n="landing.track_button">Sorgula</button>
         </div>
-        <div class="track-form-hint" id="searchHint">
+        <div class="track-form-hint" id="searchHint" data-i18n="track.hint">
             En az 4 karakter girin. Konteyner numarası harf+sayı (örn TCLU1234567).
         </div>
     </div>
@@ -203,9 +210,63 @@ body {
 </div>
 
 <div class="public-footer">
-    <p>Quayt — Intelligence that moves ports</p>
-    <p style="margin-top:0.4rem;"><a href="/login">Giriş Yap</a> · <a href="/landing">Anasayfa</a></p>
+    <p>Quayt — <span data-i18n="auth.tagline">Intelligence that moves ports</span></p>
+    <p style="margin-top:0.4rem;"><a href="/login" data-i18n="auth.login">Giriş Yap</a> · <a href="/landing" data-i18n="auth.home_link">Anasayfa</a></p>
 </div>
+
+<script>
+    let _trackDict = {};
+    let _trackLang = (document.cookie.match(/quayt_lang=([a-z]{2})/) || [])[1] || 'tr';
+
+    function _trackT(k) { return _trackDict[k] || k; }
+
+    async function _loadTrack(lang) {
+        try {
+            const r = await fetch('/api/i18n/translations/' + lang);
+            if (!r.ok) return;
+            let d = await r.json();
+            if (Object.keys(d).length <= 1) {
+                const fr = await fetch('/api/i18n/translations/tr');
+                if (fr.ok) d = await fr.json();
+            }
+            _trackDict = d;
+            _applyTrack();
+        } catch {}
+    }
+
+    function _applyTrack() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            el.textContent = _trackT(el.getAttribute('data-i18n'));
+        });
+        document.querySelectorAll('[data-i18n-attr]').forEach(el => {
+            el.getAttribute('data-i18n-attr').split('|').forEach(pair => {
+                const [a, k] = pair.split(':');
+                if (a && k) el.setAttribute(a.trim(), _trackT(k.trim()));
+            });
+        });
+        document.documentElement.lang = _trackLang;
+        document.title = _trackT('track.title') + ' — Quayt';
+        const btnTr = document.getElementById('trackLangTr');
+        const btnEn = document.getElementById('trackLangEn');
+        if (btnTr) btnTr.classList.toggle('active', _trackLang === 'tr');
+        if (btnEn) btnEn.classList.toggle('active', _trackLang === 'en');
+    }
+
+    async function trackSetLang(lang) {
+        _trackLang = lang;
+        document.cookie = 'quayt_lang=' + lang + ';path=/;max-age=31536000;SameSite=Lax';
+        try {
+            await fetch('/api/i18n/set-lang', {
+                method: 'POST', credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({lang}),
+            });
+        } catch {}
+        await _loadTrack(lang);
+    }
+
+    _loadTrack(_trackLang);
+</script>
 
 <script>
 let SEARCH_TYPE = 'container';
