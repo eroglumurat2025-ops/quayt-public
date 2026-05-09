@@ -406,7 +406,40 @@ COMMANDS = {
     "alembic_current": alembic_current,
     # Faz 15.5 — Staging seed
     "seed_demo": seed_demo,
+    # Force deploy: admin kilitli kalmayasin diye reset
+    "admin_reset_murat": lambda: _admin_reset_murat(),
 }
+
+
+def _admin_reset_murat():
+    """MURAT user'ini reset et: kilit kaldir, 2FA sifirla, aktif=True.
+
+    Force Deploy bunu cagirir — admin login olamiyor durumunda son cikis.
+    Production'da admin manuel olarak parola degistirebilir, 2FA tekrar kurar.
+    """
+    db = SessionLocal()
+    try:
+        u = db.query(User).filter(User.kullanici_adi == "MURAT").first()
+        if not u:
+            print("[reset] MURAT bulunamadi — DB bos veya farkli kullanici adi")
+            print("[reset] Mevcut kullanicilar:")
+            for usr in db.query(User).all():
+                print(f"  - {usr.kullanici_adi} (rol={usr.rol} aktif={usr.aktif})")
+            return 1
+        u.totp_enabled = False
+        u.totp_secret = None
+        u.failed_login_count = 0
+        u.locked_until = None
+        u.aktif = True
+        u.token_version = (u.token_version or 1) + 1
+        db.commit()
+        print(
+            f"[reset] MURAT OK aktif={u.aktif} totp={u.totp_enabled} "
+            f"failed={u.failed_login_count} locked={u.locked_until} tv={u.token_version}"
+        )
+        return 0
+    finally:
+        db.close()
 
 
 def main():

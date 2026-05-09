@@ -78,6 +78,8 @@ jobs:
              echo '[force-deploy] Cron job kurulumu (chmod +x once, sonra calistir)...' && \
              chmod +x scripts/*.sh 2>/dev/null || true && \
              if [ -f scripts/install-cron.sh ]; then bash scripts/install-cron.sh 2>&1 | tail -15; else echo 'WARN: install-cron.sh yok'; fi && \
+             echo '[force-deploy] ADMIN MURAT user reset (kilit/2FA/aktif temizle)...' && \
+             docker compose exec -T app python -m app.cli admin_reset_murat 2>&1 | tail -10 && \
              echo '[force-deploy] Smoke test...' && \
              docker compose exec -T app python -c \"import urllib.request, sys; r = urllib.request.urlopen('http://localhost:8000/health', timeout=5); sys.exit(0 if r.status == 200 else 1)\" && \
              echo '[force-deploy] Yeni endpoint testi...' && \
