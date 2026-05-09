@@ -102,7 +102,7 @@ function buildFilterBar(meta) {
         if (f.type === 'select') {
             html += `<select id="ff_${escapeHtml(f.key)}">`;
             f.options.forEach(o => {
-                html += `<option value="${escapeHtml(o)}">${escapeHtml(o || '— Tümü —')}</option>`;
+                html += `<option value="${escapeHtml(o)}">${escapeHtml(o || Quayt.i18n.t('common.all_dash'))}</option>`;
             });
             html += `</select>`;
         } else if (f.type === 'date') {

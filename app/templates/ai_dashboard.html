@@ -222,7 +222,7 @@ async function loadInactiveCustomers() {
                         <tr>
                             <td>${c.unvan}</td>
                             <td>${c.tip}</td>
-                            <td style="font-size:11px;">${c.last_activity ? new Date(c.last_activity).toLocaleDateString('tr-TR') : '<i>hiç</i>'}</td>
+                            <td style="font-size:11px;">${c.last_activity ? new Date(c.last_activity).toLocaleDateString(Quayt.i18n.lang() === 'en' ? 'en-US' : 'tr-TR') : `<i>${Quayt.i18n.t('common.never')}</i>`}</td>
                             <td>${c.days_inactive !== null ? c.days_inactive : '-'}</td>
                             <td>${c.severity === 'high' ? '🔴' : '🟡'}</td>
                         </tr>

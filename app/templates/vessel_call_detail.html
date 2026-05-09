@@ -1930,7 +1930,7 @@ function build3DScene() {
         if (hits.length) {
             const s = hits[0].object.userData;
             document.getElementById('stow3dInfo').innerHTML =
-                `<strong>${s.konteyner_no || '(boş)'}</strong> · Bay ${s.bay}/Row ${s.row}/Tier ${s.tier}` +
+                `<strong>${s.konteyner_no || Quayt.i18n.t('common.empty_paren')}</strong> · Bay ${s.bay}/Row ${s.row}/Tier ${s.tier}` +
                 `${s.iso_tip ? ' · ' + s.iso_tip : ''}` +
                 `${s.pod ? ' · POD: ' + s.pod : ''}` +
                 `${s.weight_kg ? ' · ' + Math.round(s.weight_kg/1000) + 't' : ''}` +

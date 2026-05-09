@@ -2043,5 +2043,21 @@
     "auto.yardim.p.admin_sana_yeni_sifre_verir_admin_yoksa_html": "Admin sana yeni şifre verir. Admin yoksa SSH ile <code>python -m app.cli reset_password</code> komutu çalıştırılır.",
     "auto.yardim.p.faz_23_ile_evet_kayitlar_indexeddb_kuyru_html": "Faz 23 ile evet — kayıtlar IndexedDB kuyruğuna alınır, sinyal gelince otomatik sync olur. Şu an v2 prototipinde test edilebilir (<code>/el-terminali-v2</code>).",
     "auto.yardim.p.post_api_scale_webhook_provider_webhook_html": "<code>POST /api/scale/webhook?provider=webhook</code> endpoint'ine HMAC-SHA256 imza ile JSON gönderir. Detay yukarıda <em>Tartım</em> bölümünde.",
-    "auto.yardim.p.evet_faz_15_4_ile_her_gece_03_00_te_otom_html": "Evet — Faz 15.4 ile her gece 03:00'te otomatik yedek + Pazar 04:00'te restore drill. <code>/health/backup</code> endpoint'inden son yedek durumu görülebilir."
+    "auto.yardim.p.evet_faz_15_4_ile_her_gece_03_00_te_otom_html": "Evet — Faz 15.4 ile her gece 03:00'te otomatik yedek + Pazar 04:00'te restore drill. <code>/health/backup</code> endpoint'inden son yedek durumu görülebilir.",
+    "common.active_caps": "AKTİF",
+    "common.passive": "Pasif",
+    "common.never": "hiç",
+    "common.closed_check": "✓ Kapalı",
+    "common.partial": "Kısmi",
+    "common.day": "gün",
+    "common.empty_lower": "boş",
+    "common.no_name": "(adsız)",
+    "common.empty_paren": "(boş)",
+    "common.gate_in": "⬇ GİRİŞ",
+    "common.gate_out": "⬆ ÇIKIŞ",
+    "common.all_dash": "— Tümü —",
+    "common.pending_check": "⏳ Beklemede",
+    "common.cancelled_check": "✕ İptal",
+    "common.ok_check": "✓ OK",
+    "common.tally_inspections": "Puantör Tespitleri"
 }

@@ -218,7 +218,7 @@ async function loadList() {
                 <td>${plan}</td>
                 <td><span class="oncelik-${r.oncelik}">${escapeHtml(r.oncelik)}</span></td>
                 <td><span class="durum-${r.durum}">${escapeHtml(r.durum)}</span></td>
-                <td><span class="odeme-${r.odeme_durumu||'onaylandi'}">${r.odeme_durumu === 'beklemede' ? '⏳ Beklemede' : r.odeme_durumu === 'iptal' ? '✕ İptal' : '✓ OK'}</span></td>
+                <td><span class="odeme-${r.odeme_durumu||'onaylandi'}">${r.odeme_durumu === 'beklemede' ? Quayt.i18n.t('common.pending_check') : r.odeme_durumu === 'iptal' ? Quayt.i18n.t('common.cancelled_check') : Quayt.i18n.t('common.ok_check')}</span></td>
                 <td><div class="row-actions">${actions}</div></td>
             </tr>`;
         }).join('');

@@ -503,7 +503,7 @@ function renderDetay(){
 
     // ===== Tally kayıtları =====
     if (d.tally_records && d.tally_records.length) {
-        html += `<div class="detay-section"><h4>🔍 Puantör Tespitleri (${d.tally_records.length})</h4>`;
+        html += `<div class="detay-section"><h4>🔍 ${Quayt.i18n.t('common.tally_inspections')} (${d.tally_records.length})</h4>`;
         html += `<table class="kont-tbl"><thead><tr><th>Zaman</th><th>Nokta</th><th data-i18n="auto.cfs.th.puantor">Puantör</th><th>Konteyner</th><th data-i18n="auto.cfs.th.sayim">Sayım</th><th>Hasar</th><th data-i18n="auto.cfs.th.muhur">Mühür</th><th>Foto</th></tr></thead><tbody>`;
         d.tally_records.forEach(t => {
             const z = new Date(t.zaman).toLocaleString('tr-TR', {dateStyle:'short',timeStyle:'short'});

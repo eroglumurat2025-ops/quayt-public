@@ -85,7 +85,7 @@ async function loadRetention() {
         const rows = Object.entries(data.report).map(([table, info]) => `
             <tr>
                 <td><code>${table}</code></td>
-                <td>${info.retention_days} gün</td>
+                <td>${info.retention_days} ${Quayt.i18n.t('common.day')}</td>
                 <td>${info.would_delete !== undefined ? info.would_delete.toLocaleString('tr-TR') : 'hata'}</td>
                 <td style="font-size:11px; color:#6b7280;">${info.cutoff || ''}</td>
             </tr>

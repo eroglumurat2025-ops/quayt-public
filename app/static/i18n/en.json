@@ -2043,5 +2043,21 @@
     "auto.yardim.p.admin_sana_yeni_sifre_verir_admin_yoksa_html": "Admin gives you a new password. If there is no admin, run <code>python -m app.cli reset_password</code> via SSH.",
     "auto.yardim.p.faz_23_ile_evet_kayitlar_indexeddb_kuyru_html": "With Phase 23, yes — records are queued in IndexedDB and synced automatically when the signal returns. Currently testable in the v2 prototype (<code>/el-terminali-v2</code>).",
     "auto.yardim.p.post_api_scale_webhook_provider_webhook_html": "POSTs JSON to the <code>/api/scale/webhook?provider=webhook</code> endpoint with an HMAC-SHA256 signature. See the <em>Weighing</em> section above for details.",
-    "auto.yardim.p.evet_faz_15_4_ile_her_gece_03_00_te_otom_html": "Yes — with Phase 15.4 an automatic backup runs every night at 03:00 + a restore drill on Sundays at 04:00. The latest backup status is available at the <code>/health/backup</code> endpoint."
+    "auto.yardim.p.evet_faz_15_4_ile_her_gece_03_00_te_otom_html": "Yes — with Phase 15.4 an automatic backup runs every night at 03:00 + a restore drill on Sundays at 04:00. The latest backup status is available at the <code>/health/backup</code> endpoint.",
+    "common.active_caps": "ACTIVE",
+    "common.passive": "Passive",
+    "common.never": "never",
+    "common.closed_check": "✓ Closed",
+    "common.partial": "Partial",
+    "common.day": "days",
+    "common.empty_lower": "empty",
+    "common.no_name": "(no name)",
+    "common.empty_paren": "(empty)",
+    "common.gate_in": "⬇ IN",
+    "common.gate_out": "⬆ OUT",
+    "common.all_dash": "— All —",
+    "common.pending_check": "⏳ Pending",
+    "common.cancelled_check": "✕ Cancelled",
+    "common.ok_check": "✓ OK",
+    "common.tally_inspections": "Tally Inspections"
 }

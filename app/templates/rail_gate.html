@@ -195,7 +195,7 @@ async function loadRecent() {
             const dt = new Date(e.zaman);
             const dtStr = dt.toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
             return `<tr>
-                <td><span class="rg-pill ${e.tip}">${e.tip === 'in' ? '⬇ GİRİŞ' : '⬆ ÇIKIŞ'}</span></td>
+                <td><span class="rg-pill ${e.tip}">${e.tip === 'in' ? Quayt.i18n.t('common.gate_in') : Quayt.i18n.t('common.gate_out')}</span></td>
                 <td><strong>${escapeHtml(e.container_no || '?')}</strong></td>
                 <td style="font-family:monospace;">${escapeHtml(e.vagon_no || '—')}</td>
                 <td style="font-family:monospace; font-size:0.78rem; color:var(--slate);">${escapeHtml(e.tren_no || '—')}</td>

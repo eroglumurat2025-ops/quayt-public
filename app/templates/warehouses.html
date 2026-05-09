@@ -256,7 +256,7 @@ async function loadLots(whId) {
                             <td>${l.customer_id ? '#' + l.customer_id : '—'} ${l.bl_no ? '· ' + l.bl_no : ''}</td>
                             <td style="font-size:11px;">${giris.toLocaleDateString('tr-TR')}</td>
                             <td style="font-size:11px;">${l.cikis_tarihi ? new Date(l.cikis_tarihi).toLocaleDateString('tr-TR') : '—'}</td>
-                            <td><strong>${yas}</strong> gün</td>
+                            <td><strong>${yas}</strong> ${Quayt.i18n.t('common.day')}</td>
                             <td>${l.durum === 'depoda' ? '📦' : l.durum === 'kismen_cikis' ? '⏳' : '✅'} ${l.durum}</td>
                         </tr>`;
                     }).join('')}

@@ -182,7 +182,7 @@ function renderTable() {
         <td>${escapeHtml(z.port_code || '—')}</td>
         <td>${escapeHtml(z.zone_tipi)}</td>
         <td class="pts">${(z.polygon || []).length} nokta</td>
-        <td>${z.aktif ? '<span class="badge">AKTİF</span>' : '<span class="badge pasif">Pasif</span>'}</td>
+        <td>${z.aktif ? `<span class="badge">${Quayt.i18n.t('common.active_caps')}</span>` : `<span class="badge pasif">${Quayt.i18n.t('common.passive')}</span>`}</td>
         <td>
             <div class="row-actions">
                 <button onclick="openEdit(${z.id})" data-i18n="auto.admin_anchor_zones.btn.duzenle">✎ Düzenle</button>

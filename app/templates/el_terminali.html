@@ -833,7 +833,7 @@ async function openYuklemeModal(kaynakSlotId) {
         bosSlots.forEach(s => { byBay[s.bay] = (byBay[s.bay] || 0) + 1; });
         html += '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:0.3rem; max-height:400px; overflow-y:auto;">';
         Object.keys(byBay).sort().forEach(b => {
-            html += `<button class="btn btn-sm btn-secondary" onclick="ykBaySec(${b}, ${kaynakSlotId})" style="font-family:monospace;">Bay ${String(b).padStart(3,'0')}<br><small style="color:#6B7280;">${byBay[b]} boş</small></button>`;
+            html += `<button class="btn btn-sm btn-secondary" onclick="ykBaySec(${b}, ${kaynakSlotId})" style="font-family:monospace;">Bay ${String(b).padStart(3,'0')}<br><small style="color:#6B7280;">${byBay[b]} ${Quayt.i18n.t('common.empty_lower')}</small></button>`;
         });
         html += '</div>';
         html += '<div id="ykBayDetay" style="margin-top:0.75rem;"></div>';

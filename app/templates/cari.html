@@ -101,7 +101,7 @@ function fmt(n) { return (n || 0).toFixed(2); }
                 <td class="text-right text-bold">$${fmt(c.genel_toplam_usd)}</td>
                 <td class="text-right" style="color:#10B981;">$${fmt(c.tahsil_edilen_usd)}</td>
                 <td class="text-right text-bold" style="color:${c.bakiye_usd > 0.01 ? '#DC2626' : '#10B981'};">$${fmt(c.bakiye_usd)}</td>
-                <td><span class="tahsil-${dStat}">${dStat === 'kapali' ? '✓ Kapalı' : dStat === 'kismi' ? 'Kısmi' : 'Açık'}</span></td>
+                <td><span class="tahsil-${dStat}">${dStat === 'kapali' ? Quayt.i18n.t('common.closed_check') : dStat === 'kismi' ? Quayt.i18n.t('common.partial') : Quayt.i18n.t('common.open')}</span></td>
                 <td class="text-muted">${dt}</td>
                 <td class="text-muted" style="font-size:0.82rem;">${escapeHtml(c.acente_onay_yapan || '—')}</td>
                 <td>
