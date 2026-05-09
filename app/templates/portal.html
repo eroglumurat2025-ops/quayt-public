@@ -102,7 +102,7 @@
     <button class="portal-tab" data-pane="ais" data-i18n="auto.portal.btn.gemi_takip_ais">🛰 Gemi Takip (AIS)</button>
     <button class="portal-tab" data-pane="vesselEvents" data-i18n="auto.portal.btn.bildirim_gecmisi">🔔 Bildirim Geçmişi</button>
     <button class="portal-tab" data-pane="ops" data-i18n="auto.portal.btn.canl_operasyon">🔴 Canlı Operasyon</button>
-    <button class="portal-tab" data-pane="approvals">✅ Onay Bekleyen <span id="approvalsBadge" style="display:none; background:#DC2626; color:white; padding:0.1rem 0.45rem; border-radius:10px; font-size:0.7rem; margin-left:0.25rem;">0</span></button>
+    <button class="portal-tab" data-pane="approvals" data-i18n-html="auto.portal.button.onay_bekleyen_0_html">✅ Onay Bekleyen <span id="approvalsBadge" style="display:none; background:#DC2626; color:white; padding:0.1rem 0.45rem; border-radius:10px; font-size:0.7rem; margin-left:0.25rem;">0</span></button>
     <button class="portal-tab" data-pane="requests" data-i18n="auto.portal.btn.taleplerim">📩 Taleplerim</button>
     <button class="portal-tab" data-pane="containers" data-i18n="auto.portal.btn.konteynerler">📦 Konteynerler</button>
     <button class="portal-tab" data-pane="kontSorgu" data-i18n="auto.portal.btn.konteyner_sorgu">🔍 Konteyner Sorgu</button>
@@ -139,7 +139,7 @@
 
         <div style="display:flex; flex-direction:column; gap:0.85rem;">
             <div>
-                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);">IMO Numarası * <small>(7 hane)</small></label>
+                <label style="font-size:0.85rem; font-weight:600; color:var(--slate);" data-i18n-html="auto.portal.label.imo_numarasi_7_hane_html">IMO Numarası * <small>(7 hane)</small></label>
                 <input id="trk_imo" type="text" maxlength="7" placeholder="9876543" style="width:100%; padding:0.6rem 0.85rem; border:1px solid var(--border); border-radius:6px; margin-top:0.25rem; font-size:1.05rem; font-family:monospace; letter-spacing:1px;">
                 <small style="color:var(--slate);" data-i18n="auto.portal.small.7_haneli_rakam_ornek_9876543">7 haneli rakam. Örnek: 9876543</small>
             </div>
@@ -693,7 +693,7 @@
 <!-- Sprint 16 Faz IV — Konteyner Sorgu (acente/3.sahis kendi konteynerleri) -->
 <div id="pane-kontSorgu" class="portal-pane">
     <div style="background:white;border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:1rem;">
-        <p style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--slate);">
+        <p style="margin:0 0 0.75rem;font-size:0.9rem;color:var(--slate);" data-i18n-html="auto.portal.p.konteynerinizin_kapi_gemi_yard_cfs_puant_html">
             Konteynerinizin kapı, gemi, yard, CFS, puantör tüm hareketlerini satır satır görün.
             <b>Tahakkuk/fatura bilgisi yer almaz</b> — sadece operasyonel hareketler.
         </p>

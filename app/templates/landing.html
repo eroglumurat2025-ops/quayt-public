@@ -408,14 +408,14 @@ document.querySelector('.hero-track-form form')?.addEventListener('submit', func
 
         <details style="background:white; border:1px solid #E2E8F0; border-radius:10px; padding:1rem 1.4rem; margin-bottom:0.75rem;">
             <summary style="cursor:pointer; font-weight:600; font-size:1.02rem; color:#0A2540;">Mevcut TOS'tan geçiş ne kadar sürer?</summary>
-            <p style="margin:0.85rem 0 0; color:#475569; font-size:0.95rem; line-height:1.65;">
+            <p style="margin:0.85rem 0 0; color:#475569; font-size:0.95rem; line-height:1.65;" data-i18n-html="auto.landing.p.tipik_bir_liman_icin_2_4_hafta_mevcut_ve_html">
                 Tipik bir liman için <strong>2-4 hafta</strong>: mevcut veri (müşteri, gemi, tarife, manifest geçmişi) Excel/CSV import veya direkt SQL export ile aktarılır. Paralel çalışma 1 hafta. Eğitim 2 gün. Canlıya geçiş 1 gün.
             </p>
         </details>
 
         <details style="background:white; border:1px solid #E2E8F0; border-radius:10px; padding:1rem 1.4rem; margin-bottom:0.75rem;">
             <summary style="cursor:pointer; font-weight:600; font-size:1.02rem; color:#0A2540;">Verilerimiz güvende mi? Multi-tenant yapı nasıl?</summary>
-            <p style="margin:0.85rem 0 0; color:#475569; font-size:0.95rem; line-height:1.65;">
+            <p style="margin:0.85rem 0 0; color:#475569; font-size:0.95rem; line-height:1.65;" data-i18n-html="auto.landing.p.3_katmanli_izolasyon_jwt_middleware_requ_html">
                 3 katmanlı izolasyon: <strong>JWT/Middleware</strong> (request kimlik) + <strong>SQLAlchemy event filter</strong> (Python seviyesi) + <strong>PostgreSQL Row-Level Security</strong> (DB seviyesi). Bir tenant'ın verisine başka tenant erişemez — geliştirici unutsa bile DB engeller. Veri merkezi: AWS/Azure (KVKK uyumlu bölge), günlük yedek, 30 gün PITR.
             </p>
         </details>

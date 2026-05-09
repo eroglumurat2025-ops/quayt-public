@@ -57,7 +57,7 @@
     <button class="vc-tab" data-pane="berths">Yanasmalar <span id="bAllocCount"></span></button>
     <button class="vc-tab" data-pane="manifests">Manifestolar <span id="mfCount"></span></button>
     <button class="vc-tab" data-pane="services">🛠 Hizmetler <span id="svcCount"></span></button>
-    <button class="vc-tab" data-pane="work-orders">📋 İş Emirleri <span id="woCount"></span></button>
+    <button class="vc-tab" data-pane="work-orders" data-i18n-html="auto.vessel_call_detail.button.i_s_emirleri_html">📋 İş Emirleri <span id="woCount"></span></button>
     <button class="vc-tab" data-pane="kpi">📊 KPI</button>
     <!-- Sprint 16 Faz V — Tahakkuk + Acente Fatura tab'lari Tarife > Acente Fatura sayfasina tasindi (operasyonel ekranda parasal yok) -->
     <button class="vc-tab" data-pane="nor-sof">NOR / SOF</button>
@@ -575,7 +575,7 @@
             <!-- Sag kolon: yuklenecek konteyner listesi (POD bazli) -->
             <aside class="bdm-pod-panel" style="background:white; border-left:1px solid var(--border); overflow-y:auto; padding:0.6rem; display:flex; flex-direction:column;">
                 <div style="background:#FEF3C7; padding:0.6rem 0.7rem; border-radius:6px; margin-bottom:0.5rem; border:1px solid #F59E0B;">
-                    <strong style="color:#92400E; font-size:0.88rem;">📋 Yüklenecek Konteynerler <span id="bdmPodCount" style="background:#92400E; color:white; padding:0.05rem 0.4rem; border-radius:8px; font-size:0.7rem;">0</span></strong>
+                    <strong style="color:#92400E; font-size:0.88rem;" data-i18n-html="auto.vessel_call_detail.strong.yuklenecek_konteynerler_0_html">📋 Yüklenecek Konteynerler <span id="bdmPodCount" style="background:#92400E; color:white; padding:0.05rem 0.4rem; border-radius:8px; font-size:0.7rem;">0</span></strong>
                     <div style="font-size:0.72rem; color:#9A3412; margin-top:0.2rem;">🖱 Satırı orta gridteki boş slot'a sürükle</div>
                 </div>
                 <div id="bdmPodBody" style="flex:1; overflow-y:auto;"></div>
@@ -804,7 +804,7 @@
         <div class="card-body">
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Tarih <span style="color:#DC2626;">*</span></label>
+                    <label class="form-label" data-i18n-html="auto.vessel_call_detail.label.tarih_html">Tarih <span style="color:#DC2626;">*</span></label>
                     <input id="vrTarih" type="date" class="form-input">
                 </div>
                 <div class="form-group">
@@ -3163,7 +3163,7 @@ async function openSlot(slotId) {
                     } else {
                         // Bos slot — gercek yukleme operasyonu (puantor)
                         html += `<h4 style="margin:0 0 0.6rem; font-size:1rem; color:#10B981;" data-i18n="auto.vessel_call_detail.h4.yukleme_operasyonu">📥 Yükleme Operasyonu</h4>
-                            <button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})'>📥 YÜKLE<br><small style="font-weight:400; opacity:0.9;">konteyner barkod oku / manuel ata</small></button>
+                            <button class="btn" style="padding:0.85rem; background:#10B981; color:white; font-weight:600; min-height:60px; width:100%;" onclick='openQLoad(${JSON.stringify(s).replace(/'/g, "&#39;")})' data-i18n-html="auto.vessel_call_detail.button.yuklekonteyner_barkod_oku_manuel_ata_html">📥 YÜKLE<br><small style="font-weight:400; opacity:0.9;">konteyner barkod oku / manuel ata</small></button>
                             <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--slate);">Veya yan listedeki yüklenecek konteyneri bu slota sürükle.</div>`;
                     }
                 }

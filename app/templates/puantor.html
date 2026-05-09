@@ -42,8 +42,8 @@
 </div>
 
 <div class="p-tab-bar">
-    <button class="p-tab active" data-pane="atamalar">👥 Puantör Atamaları <span id="cntAtamalar"></span></button>
-    <button class="p-tab" data-pane="makine">🚜 Makine Atamaları <span id="cntMakine"></span></button>
+    <button class="p-tab active" data-pane="atamalar" data-i18n-html="auto.puantor.button.puantor_atamalari_html">👥 Puantör Atamaları <span id="cntAtamalar"></span></button>
+    <button class="p-tab" data-pane="makine" data-i18n-html="auto.puantor.button.makine_atamalari_html">🚜 Makine Atamaları <span id="cntMakine"></span></button>
     <button class="p-tab" data-pane="el-terminali">📲 El Terminali <span id="cntEt"></span></button>
     <button class="p-tab" data-pane="tespitler" data-i18n="auto.puantor.btn.tespit_kaytlar">🔍 Tespit Kayıtları</button>
 </div>
@@ -662,7 +662,7 @@ async function loadElTerminali() {
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(u.kullanici_adi)}</td>
                 <td>${escapeHtml(u.ad_soyad || '—')}</td>
                 <td>${tipIcon} ${escapeHtml(u.puantor_tipi)}</td>
-                <td><span class="text-muted">→ Aktif Atamalar tab</span></td>
+                <td data-i18n-html="auto.puantor.td.aktif_atamalar_tab_html"><span class="text-muted">→ Aktif Atamalar tab</span></td>
                 <td><a href="/admin/users#${u.id}" target="_blank" style="font-size:0.78rem;" data-i18n="auto.puantor.a.yetki_yonet">Yetki Yönet →</a></td>
             </tr>`;
         });
