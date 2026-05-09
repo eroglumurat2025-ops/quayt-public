@@ -178,6 +178,27 @@ def is_rtl(lang: Optional[str] = None) -> bool:
     return actual_lang in rtl_langs
 
 
+def get_translations(lang: Optional[str] = None) -> dict[str, str]:
+    """
+    Backward compat — eski i18n API'sinden cagiriliyor (saas_admin).
+
+    JSON sozluk dosyasini oku ve dict olarak don. _meta key'i kaldirilir.
+    """
+    import json as _json
+    actual_lang = lang or get_current_lang()
+    if actual_lang not in SUPPORTED_LANGS:
+        actual_lang = DEFAULT_LANG
+    fp = Path(__file__).resolve().parent.parent / "static" / "i18n" / f"{actual_lang}.json"
+    try:
+        with open(fp, "r", encoding="utf-8") as f:
+            data = _json.load(f)
+        if "_meta" in data:
+            data = {k: v for k, v in data.items() if k != "_meta"}
+        return data
+    except (OSError, _json.JSONDecodeError):
+        return {}
+
+
 def detect_lang_from_request(request) -> str:
     """Request'ten dil tespit et:
     1. Query param ?lang=en
