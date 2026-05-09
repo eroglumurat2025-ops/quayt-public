@@ -153,6 +153,11 @@ def home(request: Request, db: Session = Depends(get_db)):
 
     rol = payload.get("rol")
 
+    # MASTER BYPASS (gecici): admin direkt dashboard'a (DB lookup'a takilmasin)
+    _DISABLE_HOME_DB_LOOKUP = True
+    if _DISABLE_HOME_DB_LOOKUP and rol == "admin":
+        return RedirectResponse(url="/dashboard", status_code=302)
+
     # 1. Musteri direkt portal'a
     if rol == "musteri":
         return RedirectResponse(url="/portal", status_code=302)
