@@ -19,24 +19,24 @@
 <div class="page-header" style="display:flex; justify-content:space-between; align-items:start;">
     <div>
         <h2 data-i18n="auto.work_orders.h2.is_emirleri">📋 İş Emirleri</h2>
-        <p class="text-muted">Anlık durum takip — görüntüleme (salt-okur)</p>
+        <p class="text-muted" data-i18n="wo.subtitle">Anlık durum takip — görüntüleme (salt-okur)</p>
     </div>
-    <a href="/vardiya-yonetimi" class="btn btn-secondary" style="background:#FEF3C7; color:#92400E; text-decoration:none;">👥 Atamalar için Vardiya Yönetimi →</a>
+    <a href="/vardiya-yonetimi" class="btn btn-secondary" style="background:#FEF3C7; color:#92400E; text-decoration:none;">👥 <span data-i18n="wo.go_shift_mgmt">Atamalar için Vardiya Yönetimi →</span></a>
 </div>
 
-<div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:6px; padding:0.5rem 0.85rem; margin-bottom:0.75rem; font-size:0.82rem; color:#0369A1;">
+<div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:6px; padding:0.5rem 0.85rem; margin-bottom:0.75rem; font-size:0.82rem; color:#0369A1;" data-i18n-html="wo.info_bar">
     ℹ Bu sayfa sadece anlık durum takibi içindir. Atama / onay / red için <a href="/vardiya-yonetimi" style="color:#0369A1; font-weight:600;">Vardiya Yönetimi</a>'ne gidin.
 </div>
 
 <div id="alertBox" style="display:none; padding:0.75rem; border-radius:6px; margin-bottom:1rem;"></div>
 
 <div class="wo-tab-bar">
-    <button class="wo-tab active" data-durum="acik">🟢 Açık <span id="cntAcik"></span></button>
-    <button class="wo-tab" data-durum="onay_bekleyen">✓ Onay Bekleyen <span id="cntOnay"></span></button>
-    <button class="wo-tab" data-durum="kapanmis">📜 Kapanmış <span id="cntKapanmis"></span></button>
-    <button class="wo-tab" data-durum="cfs">📦 CFS Atamaları <span id="cntCfs"></span></button>
+    <button class="wo-tab active" data-durum="acik">🟢 <span data-i18n="wo.tab_open">Açık</span> <span id="cntAcik"></span></button>
+    <button class="wo-tab" data-durum="onay_bekleyen">✓ <span data-i18n="wo.tab_pending">Onay Bekleyen</span> <span id="cntOnay"></span></button>
+    <button class="wo-tab" data-durum="kapanmis">📜 <span data-i18n="wo.tab_closed">Kapanmış</span> <span id="cntKapanmis"></span></button>
+    <button class="wo-tab" data-durum="cfs">📦 <span data-i18n="wo.tab_cfs">CFS Atamaları</span> <span id="cntCfs"></span></button>
 </div>
-<small class="text-muted" style="display:block; margin-bottom:0.5rem;">
+<small class="text-muted" style="display:block; margin-bottom:0.5rem;" data-i18n="wo.tabs_legend">
   Açık: Yeni / Atanan / Devam / Duraklayan · Kapanmış: Onaylı / Faturalı / İptal · CFS: Saha puantörüne atanmış CFS talepleri
 </small>
 
@@ -46,31 +46,31 @@
             <!-- WO tab tablosu (acik/onay_bekleyen/kapanmis) -->
             <table class="table table-sm" id="woTable" style="margin:0;">
                 <thead><tr>
-                    <th>No</th>
-                    <th>Başlık</th>
-                    <th>Tip</th>
-                    <th>Sefer</th>
-                    <th>Tedarikçi</th>
-                    <th>Atanan</th>
-                    <th>Durum</th>
-                    <th>Süre</th>
-                    <th>Tutar</th>
+                    <th data-i18n="wo.col_no">No</th>
+                    <th data-i18n="wo.col_title">Başlık</th>
+                    <th data-i18n="wo.col_type">Tip</th>
+                    <th data-i18n="wo.col_voyage">Sefer</th>
+                    <th data-i18n="wo.col_supplier">Tedarikçi</th>
+                    <th data-i18n="wo.col_assigned">Atanan</th>
+                    <th data-i18n="wo.col_status">Durum</th>
+                    <th data-i18n="wo.col_duration">Süre</th>
+                    <th data-i18n="wo.col_amount">Tutar</th>
                     <th></th>
                 </tr></thead>
-                <tbody id="woTbody"><tr><td colspan="10" class="text-muted text-center">Yükleniyor...</td></tr></tbody>
+                <tbody id="woTbody"><tr><td colspan="10" class="text-muted text-center" data-i18n="common.loading">Yükleniyor...</td></tr></tbody>
             </table>
             <!-- CFS tab tablosu (yalnizca cfs tab aktif iken) -->
             <table class="table table-sm" id="cfsTable" style="margin:0; display:none;">
                 <thead><tr>
-                    <th data-i18n="auto.work_orders.th.talep_no">Talep No</th>
-                    <th>Tip</th>
-                    <th>Konteyner</th>
-                    <th>Acente</th>
-                    <th class="text-right">Ağırlık</th>
-                    <th>Durum</th>
-                    <th data-i18n="auto.work_orders.th.atanan_puantor">Atanan Puantör</th>
-                    <th>Sebep</th>
-                    <th>Tarih</th>
+                    <th data-i18n="wo.col_request_no">Talep No</th>
+                    <th data-i18n="wo.col_type">Tip</th>
+                    <th data-i18n="wo.col_container">Konteyner</th>
+                    <th data-i18n="wo.col_agent">Acente</th>
+                    <th class="text-right" data-i18n="wo.col_weight">Ağırlık</th>
+                    <th data-i18n="wo.col_status">Durum</th>
+                    <th data-i18n="wo.col_assigned_clerk">Atanan Puantör</th>
+                    <th data-i18n="wo.col_reason">Sebep</th>
+                    <th data-i18n="wo.col_date">Tarih</th>
                 </tr></thead>
                 <tbody id="cfsTbody"><tr><td colspan="9" class="text-muted text-center">—</td></tr></tbody>
             </table>
