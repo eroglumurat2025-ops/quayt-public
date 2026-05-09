@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include "_i18n_bootstrap.html" %}
     <title>{% block title %}Quayt - Intelligence that moves ports{% endblock %}</title>
     <link rel="stylesheet" href="/static/css/style.css?v=2026-05-01-a">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -927,6 +928,10 @@
                         if (attr && key) el.setAttribute(attr.trim(), t(key.trim()));
                     });
                 });
+                // FOUC: bootstrap snippet'inin set ettigi pending class'i kaldir
+                if ((!root || root === document) && document.documentElement.classList.contains('i18n-pending')) {
+                    document.documentElement.classList.remove('i18n-pending');
+                }
             }
 
             async function setLang(lang) {

@@ -1,0 +1,18 @@
+<script>
+(function () {
+    var m = document.cookie.match(/(?:^|;\s*)quayt_lang=([a-z]{2})/);
+    var lang = m ? m[1] : 'tr';
+    document.documentElement.lang = lang;
+    if (lang !== 'tr') {
+        document.documentElement.classList.add('i18n-pending');
+        setTimeout(function () {
+            document.documentElement.classList.remove('i18n-pending');
+        }, 1500);
+    }
+})();
+</script>
+<style>
+html.i18n-pending [data-i18n],
+html.i18n-pending [data-i18n-html],
+html.i18n-pending [data-i18n-attr] { visibility: hidden; }
+</style>
