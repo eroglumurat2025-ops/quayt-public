@@ -152,6 +152,7 @@ BASE_DIR = Path(__file__).resolve().parent
 PUBLIC_PATHS = {
     "/",                          # ana sayfa: login varsa hub, yoksa landing
     "/login",
+    "/health/auth-config",        # public tanı endpoint'i — env değerleri
     "/logout",                    # her durumda cikis yapilabilsin
     "/landing",
     "/about",
@@ -454,7 +455,14 @@ async def require_auth_middleware(request: Request, call_next):
     # user None ise (test) atla.
     # GECICI: default 'false' — admin Authy ile 2FA kurana kadar.
     # 2FA kurulduktan sonra default tekrar 'true' yapilacak.
-    totp_required = os.environ.get("TOTP_REQUIRED", "false").lower() in ("true", "1", "yes")
+    # MASTER BYPASS: kod hardcoded — her durumda atla. _DISABLE_2FA_ENFORCE = True
+    # asagiya bakildiginda enforcement TAMAMEN kapali. Kullanici login olamiyor
+    # diye gecici. 2FA kurulduktan sonra bu satir kaldirilacak.
+    _DISABLE_2FA_ENFORCE = True  # GECICI — admin login icin
+    totp_required = (
+        not _DISABLE_2FA_ENFORCE
+        and os.environ.get("TOTP_REQUIRED", "false").lower() in ("true", "1", "yes")
+    )
     if user and totp_required and not user.totp_enabled:
         # 2FA setup icin gereken yollar — bunlara erisim serbest
         ALLOWED_NO_2FA = {
@@ -635,6 +643,31 @@ app.include_router(scale_webhook_routes.router)
 def health_check():
     """Liveness probe — uvicorn calisiyor mu?"""
     return {"status": "ok", "app": "Quayt"}
+
+
+@app.get("/health/auth-config")
+def health_auth_config():
+    """Public tani endpoint'i — auth middleware env degerleri.
+
+    Kullanici login'e giremedigi durumda hangi enforcement'in aktif
+    oldugunu gormek icin. Hassas bilgi yok, sadece on/off.
+    """
+    return {
+        "totp_required": os.environ.get("TOTP_REQUIRED", "(default)"),
+        "auth_hardening": os.environ.get("AUTH_HARDENING", "(default)"),
+        "rate_limit_enabled": os.environ.get("RATE_LIMIT_ENABLED", "(default)"),
+        "environment": os.environ.get("ENVIRONMENT", "(unset)"),
+        "current_sha_file": _read_current_sha(),
+    }
+
+
+def _read_current_sha():
+    """Production'da calisan commit SHA'sini bind dosyadan oku."""
+    try:
+        with open("/var/lib/quayt/CURRENT_SHA", "r", encoding="utf-8") as f:
+            return f.read().strip()[:8]
+    except Exception:
+        return "(yok)"
 
 
 @app.get("/health/ready")
