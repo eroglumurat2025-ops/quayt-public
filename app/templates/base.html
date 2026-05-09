@@ -959,6 +959,38 @@
         // Sayfa yuklenince DOM'a uygula
         document.addEventListener('DOMContentLoaded', () => Quayt.i18n._ready.then(() => Quayt.i18n.applyDOM()));
 
+        // === DİNAMİK İÇERİK İÇİN MUTATION OBSERVER ===
+        // AJAX ile gelen tablolar, modallar, tab içerikleri vs. otomatik çevirir.
+        // Yeni eklenen [data-i18n] elementleri tespit edip uygular.
+        document.addEventListener('DOMContentLoaded', () => {
+            Quayt.i18n._ready.then(() => {
+                const observer = new MutationObserver((mutations) => {
+                    let needsApply = false;
+                    for (const m of mutations) {
+                        for (const node of m.addedNodes) {
+                            if (node.nodeType !== 1) continue; // Element only
+                            // Hem element hem altındaki çocuklar kontrol
+                            if (node.matches && (node.matches('[data-i18n]') || node.matches('[data-i18n-html]') || node.matches('[data-i18n-attr]'))) {
+                                needsApply = true;
+                                break;
+                            }
+                            if (node.querySelector && node.querySelector('[data-i18n], [data-i18n-html], [data-i18n-attr]')) {
+                                needsApply = true;
+                                break;
+                            }
+                        }
+                        if (needsApply) break;
+                    }
+                    if (needsApply) {
+                        // Throttle: 50ms beklet, batch'le
+                        clearTimeout(window._i18nTimer);
+                        window._i18nTimer = setTimeout(() => Quayt.i18n.applyDOM(), 50);
+                    }
+                });
+                observer.observe(document.body, {childList: true, subtree: true});
+            });
+        });
+
         // ============== Dil dropdown davranisi ==============
         document.addEventListener('DOMContentLoaded', () => {
             const btn = document.getElementById('langSwitcherBtn');
