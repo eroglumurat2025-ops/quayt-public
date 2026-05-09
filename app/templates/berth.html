@@ -333,7 +333,7 @@
                     <input type="number" class="form-input" id="allocImo" placeholder="9999999">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Acente</label>
+                    <label class="form-label" data-i18n="wo.col_agent">Acente</label>
                     <input class="form-input" id="allocAcente" placeholder="ARKAS">
                 </div>
             </div>
@@ -361,7 +361,7 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label">Durum</label>
+                <label class="form-label" data-i18n="common.status">Durum</label>
                 <select class="form-select" id="allocDurum">
                     <option value="planli" selected data-i18n="auto.berth.option.planli">Planlı</option>
                     <option value="yanasti" data-i18n="auto.berth.option.yanasti">Yanaştı</option>
@@ -784,7 +784,7 @@ async function loadBerthMgmt() {
     if (list.length === 0) {
         html = '<p class="empty-state" data-i18n="auto.berth.p.henuz_rihtim_yok">Henüz rıhtım yok.</p>';
     } else {
-        html = '<table style="width:100%; font-size:0.85rem;"><thead><tr><th>Kod</th><th>Ad</th><th data-i18n="auto.berth.th.tip">Tip</th><th class="text-right" data-i18n="auto.berth.th.sira">Sıra</th><th>Durum</th><th class="text-right">Atama</th></tr></thead><tbody>';
+        html = '<table style="width:100%; font-size:0.85rem;"><thead><tr><th>Kod</th><th>Ad</th><th data-i18n="auto.berth.th.tip">Tip</th><th class="text-right" data-i18n="auto.berth.th.sira">Sıra</th><th data-i18n="common.status">Durum</th><th class="text-right">Atama</th></tr></thead><tbody>';
         list.forEach(b => {
             html += `<tr>
                 <td class="text-bold" style="font-family:monospace;">${escapeHtml(b.kod)}</td>

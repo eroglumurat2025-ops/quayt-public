@@ -57,7 +57,7 @@
                 <tr><th style="width:200px;" data-i18n="auto.admin_system_update.th.mevcut_surum">Mevcut sürüm</th><td><code id="info-current">—</code></td></tr>
                 <tr><th data-i18n="auto.admin_system_update.th.yeni_surum">Yeni sürüm</th><td><code id="info-new">—</code> <small id="info-commits-ahead" class="text-muted"></small></td></tr>
                 <tr><th>Yapan</th><td id="info-author">—</td></tr>
-                <tr><th>Mesaj</th><td id="info-message">—</td></tr>
+                <tr><th data-i18n="demo.message">Mesaj</th><td id="info-message">—</td></tr>
                 <tr><th data-i18n="auto.admin_system_update.th.tarih">Tarih</th><td id="info-date">—</td></tr>
                 <tr><th data-i18n="auto.admin_system_update.th.degisen_dosya">Değişen dosya</th><td id="info-files">—</td></tr>
                 <tr><th data-i18n="auto.admin_system_update.th.veritaban_degisikligi">Veritabanı değişikliği</th><td id="info-migration">—</td></tr>
@@ -80,7 +80,7 @@
             <button id="btn-apply" class="btn btn-primary" onclick="applyUpdate()" data-i18n="auto.admin_system_update.btn.simdi_uygula">
                 ✓ Şimdi uygula
             </button>
-            <button class="btn btn-secondary" onclick="loadStatus()">
+            <button class="btn btn-secondary" onclick="loadStatus()" data-i18n="common.refresh">
                 Yenile
             </button>
         </div>
@@ -100,7 +100,7 @@
         </p>
         <div style="display:flex;gap:12px;margin-top:16px;">
             <button class="btn btn-secondary" onclick="manualMaintenanceOff()" data-i18n="auto.admin_system_update.btn.bakm_modunu_kapat">Bakım modunu kapat</button>
-            <button class="btn btn-secondary" onclick="loadStatus()">Yenile</button>
+            <button class="btn btn-secondary" onclick="loadStatus()" data-i18n="common.refresh">Yenile</button>
         </div>
     </div>
 </div>

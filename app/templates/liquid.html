@@ -94,7 +94,7 @@ async function loadTanks(){
 async function loadOps(){
     const list=await(await fetch('/api/liquid/operations?limit=50')).json();
     if(!list.length){document.getElementById('opsBody').innerHTML='<em class="text-muted">Operasyon yok</em>';return;}
-    let html='<table style="width:100%; font-size:0.875rem;"><thead><tr><th>Op No</th><th data-i18n="auto.liquid.th.yon">Yön</th><th>Tank</th><th data-i18n="pass5.gemi">Gemi</th><th data-i18n="auto.liquid.th.akiskan">Akışkan</th><th class="text-right">Plan m³</th><th class="text-right" data-i18n="auto.liquid.th.gercek">Gerçek</th><th>Durum</th><th></th></tr></thead><tbody>';
+    let html='<table style="width:100%; font-size:0.875rem;"><thead><tr><th>Op No</th><th data-i18n="auto.liquid.th.yon">Yön</th><th>Tank</th><th data-i18n="pass5.gemi">Gemi</th><th data-i18n="auto.liquid.th.akiskan">Akışkan</th><th class="text-right">Plan m³</th><th class="text-right" data-i18n="auto.liquid.th.gercek">Gerçek</th><th data-i18n="common.status">Durum</th><th></th></tr></thead><tbody>';
     list.forEach(op=>{
         let actions='';
         if(op.durum==='planli')actions=`<button class="btn btn-sm" onclick="startOp(${op.id})" data-i18n="auto.liquid.button.baslat">Başlat</button>`;

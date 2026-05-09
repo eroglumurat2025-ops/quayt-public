@@ -107,7 +107,7 @@
 <div class="card mb-2">
     <div class="card-header">
         <h2 class="card-title">Tahakkuklar</h2>
-        <button class="btn btn-sm btn-secondary" onclick="loadInvoices()">Yenile</button>
+        <button class="btn btn-sm btn-secondary" onclick="loadInvoices()" data-i18n="common.refresh">Yenile</button>
     </div>
     <div id="invoicesBody" style="padding:0.5rem 0;">
         <em class="text-muted">Yukleniyor...</em>
@@ -165,7 +165,7 @@ function renderSvcForm() {
         '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.label.tip">Tip</label><select class="form-select" id="svcKontTip"><option value="20">20</option><option value="40" selected>40</option></select></div></div>' +
         '<div class="form-grid-2"><div class="form-group"><label class="form-label" data-i18n="pass5.sinif">Sinif</label><select class="form-select" id="svcKontSinif"><option value="gp" selected>GP</option><option value="rf">RF</option></select></div>' +
         '<div class="form-group"><label class="form-label">Islem (KYB icin)</label><select class="form-select" id="svcIslem"><option value="">-</option><option value="bosalt" data-i18n="auto.calculation_detail.option.bosaltma">Bosaltma</option><option value="yukle" data-i18n="auto.calculation_detail.option.yukleme">Yukleme</option><option value="yb" data-i18n="auto.calculation_detail.option.bos_yuk_bos">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>' +
-        '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="svcDurum"><option value="dolu" selected data-i18n="auto.calculation_detail.option.dolu">Dolu</option><option value="bos" data-i18n="auto.calculation_detail.option.bos">Bos</option></select></div></div>' +
+        '<div class="form-group"><label class="form-label" data-i18n="common.status">Durum</label><select class="form-select" id="svcDurum"><option value="dolu" selected data-i18n="auto.calculation_detail.option.dolu">Dolu</option><option value="bos" data-i18n="auto.calculation_detail.option.bos">Bos</option></select></div></div>' +
         '<div id="svcStorage" style="display:none;"><div class="form-grid-2">' +
         '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.label.giris">Giris</label><input type="date" class="form-input" id="svcGiris"></div>' +
         '<div class="form-group"><label class="form-label" data-i18n="auto.calculation_detail.label.cikis">Cikis</label><input type="date" class="form-input" id="svcCikis"></div></div>' +
@@ -381,7 +381,7 @@ function renderManList() {
         '</div></div>';
 
     html += '<div><strong>' + visible.length + '</strong> konteyner gorunuyor (<span id="selCnt">0</span> secildi)</div>' +
-        '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;"><table><thead><tr><th></th><th data-i18n="auto.calculation_detail.th.konteyner_no">Konteyner No</th><th>BL No</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th data-i18n="pass5.sinif">Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<div style="max-height:400px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;"><table><thead><tr><th></th><th data-i18n="auto.calculation_detail.th.konteyner_no">Konteyner No</th><th data-i18n="track.bl_no">BL No</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th data-i18n="pass5.sinif">Sinif</th><th data-i18n="common.status">Durum</th></tr></thead><tbody>';
     visible.forEach(function(c) {
         html += '<tr><td><input type="checkbox" class="man-check" value="' + c.id + '" onchange="updSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
@@ -467,7 +467,7 @@ async function loadInvoices() {
             + '<th class="text-right">Kalem</th>'
             + '<th class="text-right">USD</th>'
             + '<th class="text-right">TL</th>'
-            + '<th>Durum</th>'
+            + '<th data-i18n="common.status">Durum</th>'
             + '<th>ERP Durumu</th>'
             + '<th></th>'
             + '</tr></thead><tbody>';
@@ -759,7 +759,7 @@ async function openEditModal() {
             '<div class="form-group"><label class="form-label" data-i18n="pass5.aciklama">Aciklama</label>' +
             '<textarea class="form-input" id="editAciklama" rows="3">' + (calc.aciklama || '') + '</textarea></div>' +
 
-            '<div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.8rem; color:var(--slate); margin-top:0.5rem;">' +
+            '<div style="background:var(--mist); padding:0.625rem 0.75rem; border-radius:6px; font-size:0.8rem; color:var(--slate); margin-top:0.5rem;" data-i18n="calc_detail.kdv_note">' +
             'Not: KDV ya da kur degisirse kalem tutarlari yeniden hesaplanir.</div>' +
 
             '<div class="flex gap-1 mt-2">' +
@@ -1111,7 +1111,7 @@ async function saveEdit() {
             </div>
 
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" onclick="submitManualItem()" id="manSubmitBtn" style="flex:1; background:#0ea5e9;">Ekle</button>
+                <button class="btn btn-primary" onclick="submitManualItem()" id="manSubmitBtn" style="flex:1; background:#0ea5e9;" data-i18n="common.add">Ekle</button>
                 <button class="btn btn-secondary" onclick="closeManualPicker()" data-i18n="auto.calculation_detail.button.iptal">Iptal</button>
             </div>
         </div>
@@ -1310,7 +1310,7 @@ function renderMultiContainerList() {
         '<button class="btn btn-sm btn-secondary" onclick="msSelNone()">Temizle</button>' +
         '</div>' +
         '<div style="max-height:300px; overflow-y:auto; border:1px solid var(--border); margin-top:0.5rem;">' +
-        '<table><thead><tr><th></th><th data-i18n="wo.col_container">Konteyner</th><th>BL</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th data-i18n="pass5.sinif">Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<table><thead><tr><th></th><th data-i18n="wo.col_container">Konteyner</th><th data-i18n="term.bl">BL</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th data-i18n="pass5.sinif">Sinif</th><th data-i18n="common.status">Durum</th></tr></thead><tbody>';
     multiContainers.forEach(c => {
         html += '<tr><td><input type="checkbox" class="ms-check" value="' + c.id + '" onchange="msUpdSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +
@@ -1458,7 +1458,7 @@ function renderBulkForm() {
         '<h4 style="margin-bottom:0.75rem; color:var(--ocean);">1. KAPSAM SECIMI</h4>' +
         '<div class="form-group"><label class="form-label">Manifest</label>' +
         '<select class="form-select" id="bkManId" onchange="onBulkManChange()">' + manOpts + '</select></div>' +
-        '<div class="form-group"><label class="form-label">BL</label>' +
+        '<div class="form-group"><label class="form-label" data-i18n="term.bl">BL</label>' +
         '<select class="form-select" id="bkBlId" onchange="onBulkBlChange()">' +
         '<option value="">-- Once manifest sec --</option>' +
         '</select></div>' +
@@ -1619,7 +1619,7 @@ function renderBulkContList() {
         '<button class="btn btn-sm btn-secondary" onclick="bkSelNone()">Hicbiri</button>' +
         '</div>' +
         '<div style="max-height:300px; overflow-y:auto; border:1px solid var(--border);">' +
-        '<table style="width:100%; font-size:0.85em;"><thead><tr><th></th><th>No</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th data-i18n="pass5.sinif">Sinif</th><th>Durum</th></tr></thead><tbody>';
+        '<table style="width:100%; font-size:0.85em;"><thead><tr><th></th><th data-i18n="wo.col_no">No</th><th data-i18n="auto.calculation_detail.th.tip">Tip</th><th data-i18n="pass5.sinif">Sinif</th><th data-i18n="common.status">Durum</th></tr></thead><tbody>';
     bulkContainers.forEach(c => {
         html += '<tr><td><input type="checkbox" class="bk-cont-check" value="' + c.id + '" checked onchange="bkUpdSel()"></td>' +
             '<td style="font-family:monospace;">' + (c.konteyner_no || '') + '</td>' +

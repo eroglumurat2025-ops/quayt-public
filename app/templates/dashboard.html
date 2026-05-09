@@ -131,7 +131,7 @@
         {% if recent_calcs %}
         <table>
             <thead>
-                <tr><th>Ref No</th><th data-i18n="auto.dashboard.th.musteri">Müşteri</th><th data-i18n="pass5.gemi">Gemi</th><th>Durum</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th data-i18n="auto.dashboard.th.tarih">Tarih</th></tr>
+                <tr><th>Ref No</th><th data-i18n="auto.dashboard.th.musteri">Müşteri</th><th data-i18n="pass5.gemi">Gemi</th><th data-i18n="common.status">Durum</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th data-i18n="auto.dashboard.th.tarih">Tarih</th></tr>
             </thead>
             <tbody>
                 {% for calc in recent_calcs %}
@@ -451,7 +451,7 @@ const DashLayout = (() => {
                     <div class="s">Haftalik gelir: ${fmtUsd(d.haftalik_gelir_usd)}</div>
                 </div>`);
                 items.push(`<div class="dash-kpi pink">
-                    <div class="l">Bekleyen Fatura</div>
+                    <div class="l" data-i18n="kpi.pending_invoice">Bekleyen Fatura</div>
                     <div class="v">${d.bekleyen_fatura}</div>
                     <div class="s">ERP gonderim bekliyor</div>
                 </div>`);

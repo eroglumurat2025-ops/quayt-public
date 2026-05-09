@@ -104,7 +104,7 @@
         if (past.length > 0) {
             html += `<details style="margin-top:0.75rem;"><summary style="cursor:pointer; color:var(--slate); font-size:0.85rem; font-weight:600;">Gecmis ${past.length} atama</summary>`;
             html += '<table style="width:100%; font-size:0.85rem; margin-top:0.5rem;"><thead><tr>'
-                + '<th>Slot</th><th>Blok</th><th>Gate-in</th><th>Gate-out</th><th data-i18n="auto.container_detail.th.sure">Süre</th>'
+                + '<th data-i18n="term.slot">Slot</th><th>Blok</th><th>Gate-in</th><th>Gate-out</th><th data-i18n="auto.container_detail.th.sure">Süre</th>'
                 + '</tr></thead><tbody>';
             past.slice(0, 10).forEach(a => {
                 const gi = new Date(a.gate_in_tarihi);

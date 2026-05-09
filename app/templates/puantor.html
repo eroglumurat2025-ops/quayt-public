@@ -91,7 +91,7 @@
 <div class="p-pane" data-pane="tespitler">
 
 <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
-    <select id="fNokta" onchange="loadList()" style="padding:0.25rem;"><option value="" data-i18n="auto.puantor.option.tum_noktalar">Tüm noktalar</option><option value="kapi" data-i18n="auto.puantor.option.kapi">Kapı</option><option value="cfs">CFS</option><option value="yard" data-i18n="pass5.yard">Yard</option><option value="gemi" data-i18n="pass5.gemi">Gemi</option><option value="tank">Tank</option></select>
+    <select id="fNokta" onchange="loadList()" style="padding:0.25rem;"><option value="" data-i18n="auto.puantor.option.tum_noktalar">Tüm noktalar</option><option value="kapi" data-i18n="auto.puantor.option.kapi">Kapı</option><option value="cfs" data-i18n="module.cfs">CFS</option><option value="yard" data-i18n="pass5.yard">Yard</option><option value="gemi" data-i18n="pass5.gemi">Gemi</option><option value="tank">Tank</option></select>
     <input id="fKont" placeholder="Konteyner no" data-i18n-attr="placeholder:auto.puantor.ph.konteyner_no" oninput="loadList()" style="padding:0.25rem;">
     <select id="fDurum" onchange="loadList()" style="padding:0.25rem;"><option value="" data-i18n="auto.puantor.option.tum_tespitler">Tüm tespitler</option><option value="saglam" data-i18n="auto.puantor.option.saglam">Sağlam</option><option value="hasarli" data-i18n="auto.puantor.option.hasarli">Hasarlı</option><option value="eksik">Eksik</option><option value="fazla">Fazla</option><option value="muhure_acik" data-i18n="auto.puantor.option.muhur_acik">Mühür Açık</option></select>
     <select id="fHasar" onchange="loadList()" style="padding:0.25rem;"><option value="">Hasar?</option><option value="true" data-i18n="auto.puantor.option.hasarli">Hasarlı</option><option value="false" data-i18n="auto.puantor.option.saglam">Sağlam</option></select>
@@ -230,7 +230,7 @@
                 <div class="form-grid-2">
                     <div class="form-group"><label class="form-label" data-i18n="auto.puantor.lbl.hasar_var_m_1">Hasar Var mı?</label>
                         <select class="form-select" id="fYardHasar">
-                            <option value="">—</option><option value="false" data-i18n="auto.puantor.option.hayir">Hayır</option><option value="true">Evet</option>
+                            <option value="">—</option><option value="false" data-i18n="auto.puantor.option.hayir">Hayır</option><option value="true" data-i18n="common.yes">Evet</option>
                         </select>
                     </div>
                     <div class="form-group"><label class="form-label">Reefer Durumu</label>
@@ -308,7 +308,7 @@
                         <select class="form-select" id="fTankDg">
                             <option value="">—</option>
                             <option value="false" data-i18n="auto.puantor.option.hayir">Hayır</option>
-                            <option value="true">Evet</option>
+                            <option value="true" data-i18n="common.yes">Evet</option>
                         </select>
                     </div>
                     <div class="form-group"><label class="form-label">UN No (varsa)</label><input class="form-input" id="fTankUnNo"></div>
@@ -404,7 +404,7 @@ async function loadList(){
             <td>${reeferT}</td>
             <td>${dgT}</td>
             <td class="text-right">${fotoCount||'-'}</td>
-            <td><button class="btn btn-sm btn-secondary" onclick='showDetay(${JSON.stringify(r).replace(/'/g,"&apos;")})'>Aç</button></td>
+            <td><button class="btn btn-sm btn-secondary" onclick='showDetay(${JSON.stringify(r).replace(/'/g,"&apos;")})' data-i18n="common.open">Aç</button></td>
         </tr>`;
     });
     html+='</tbody></table>';
@@ -620,7 +620,7 @@ async function loadMakine() {
             body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;" data-i18n="pass5.aktif_makine_yok">Aktif makine yok.</div>';
             return;
         }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kod</th><th data-i18n="auto.puantor.th.tip">Tip</th><th>Ad</th><th>Durum</th><th data-i18n="auto.puantor.th.aktif_sefer">Aktif Sefer</th><th></th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Kod</th><th data-i18n="auto.puantor.th.tip">Tip</th><th>Ad</th><th data-i18n="common.status">Durum</th><th data-i18n="auto.puantor.th.aktif_sefer">Aktif Sefer</th><th></th></tr></thead><tbody>';
         list.forEach(e => {
             const aktif = e.aktif ? '<span style="color:#10B981;">●</span> aktif' : '<span style="color:#DC2626;">●</span> pasif';
             html += `<tr>
@@ -655,7 +655,7 @@ async function loadElTerminali() {
             body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;">Puantör kullanıcı yok. <a href="/admin/users" target="_blank" data-i18n="auto.puantor.a.kullanici_yonetimi">Kullanıcı yönetimi →</a></div>';
             return;
         }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.puantor.th.kullanici">Kullanıcı</th><th>Ad Soyad</th><th data-i18n="auto.puantor.th.tip">Tip</th><th data-i18n="auto.puantor.th.aktif_atama">Aktif Atama</th><th></th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.puantor.th.kullanici">Kullanıcı</th><th data-i18n="demo.name">Ad Soyad</th><th data-i18n="auto.puantor.th.tip">Tip</th><th data-i18n="auto.puantor.th.aktif_atama">Aktif Atama</th><th></th></tr></thead><tbody>';
         list.forEach(u => {
             const tipIcon = u.puantor_tipi === 'her_ikisi' ? '🔀' : (u.puantor_tipi === 'gemi' ? '🚢' : '📦');
             html += `<tr>
@@ -751,7 +751,7 @@ function renderAtamalar(wos, cfss, srs){
         document.getElementById('atamalarBody').innerHTML = '<div style="padding:2rem;text-align:center;color:var(--slate);" data-i18n="pass5.atanmis_aktif_is_yok">Atanmış aktif iş yok.</div>';
         return;
     }
-    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th data-i18n="auto.puantor.th.tip">Tip</th><th>No</th><th data-i18n="auto.puantor.th.baslk_talep">Başlık / Talep</th><th data-i18n="wo.col_container">Konteyner</th><th data-i18n="auto.puantor.th.atanan_puantor">Atanan Puantör</th><th>Durum</th><th data-i18n="auto.puantor.th.tarih">Tarih</th><th></th></tr></thead><tbody>';
+    let html = '<table style="width:100%;font-size:0.85rem;"><thead><tr><th data-i18n="auto.puantor.th.tip">Tip</th><th data-i18n="wo.col_no">No</th><th data-i18n="auto.puantor.th.baslk_talep">Başlık / Talep</th><th data-i18n="wo.col_container">Konteyner</th><th data-i18n="auto.puantor.th.atanan_puantor">Atanan Puantör</th><th data-i18n="common.status">Durum</th><th data-i18n="auto.puantor.th.tarih">Tarih</th><th></th></tr></thead><tbody>';
     wos.forEach(w => {
         const u = (_puantorList || []).find(x => x.id === w.atanan_user_id);
         const atanan = u ? u.kullanici_adi : ('#' + w.atanan_user_id);

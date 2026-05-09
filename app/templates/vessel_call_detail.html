@@ -611,7 +611,7 @@
     <div id="slotModal" style="display:none; position:fixed; inset:0; background:rgba(10,37,64,0.5); z-index:400; align-items:center; justify-content:center; padding:1rem;">
         <div class="card" style="max-width:560px; width:100%; max-height:90vh; overflow:auto;">
             <div class="card-header">
-                <h3 class="card-title" id="slotModalTitle">Slot</h3>
+                <h3 class="card-title" id="slotModalTitle" data-i18n="term.slot">Slot</h3>
                 <button class="btn btn-sm btn-secondary" onclick="closeSlotModal()">X</button>
             </div>
             <div class="card-body" id="slotModalBody">—</div>
@@ -955,7 +955,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Durum</label>
+                    <label class="form-label" data-i18n="common.status">Durum</label>
                     <select id="svcDurum" class="form-select">
                         <option value="planlandi">Planlandi</option>
                         <option value="verildi">Verildi</option>
@@ -1176,7 +1176,7 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="closeManuelItemModal()" data-i18n="auto.vessel_call_detail.button.iptal">Iptal</button>
-                <button class="btn btn-primary" onclick="saveManuelItem()">Ekle</button>
+                <button class="btn btn-primary" onclick="saveManuelItem()" data-i18n="common.add">Ekle</button>
             </div>
         </div>
     </div>
@@ -2968,7 +2968,7 @@ function renderDischargeSequence() {
     html += '<table style="width:100%; border-collapse:collapse; font-size:0.86rem;">';
     html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border); position:sticky; top:0;">
         <th style="padding:0.5rem; text-align:center; width:60px;" data-i18n="pass5.sira">Sira</th>
-        <th style="padding:0.5rem; text-align:left;">Slot</th>
+        <th style="padding:0.5rem; text-align:left;" data-i18n="term.slot">Slot</th>
         <th style="padding:0.5rem; text-align:left;" data-i18n="wo.col_container">Konteyner</th>
         <th style="padding:0.5rem; text-align:left;" data-i18n="auto.vessel_call_detail.th.tip">Tip</th>
         <th style="padding:0.5rem; text-align:right;">Ton</th>
@@ -3129,7 +3129,7 @@ async function openSlot(slotId) {
                 <div class="vc-info-item"><div class="vc-info-label" data-i18n="pass5.operator">Operator</div><div class="vc-info-value">${escapeHtml(s.operator_kod || '—')}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">POL → POD</div><div class="vc-info-value">${escapeHtml(s.pol || '—')} → ${escapeHtml(s.pod || '—')}</div></div>
                 <div class="vc-info-item"><div class="vc-info-label">Agirlik</div><div class="vc-info-value">${s.weight_kg ? s.weight_kg.toFixed(0) + ' kg' : '—'}</div></div>
-                <div class="vc-info-item"><div class="vc-info-label">Durum</div><div class="vc-info-value">${SLOT_DURUM_LBL[s.durum] || s.durum} · yon=${s.yon || '—'}</div></div>
+                <div class="vc-info-item"><div class="vc-info-label" data-i18n="common.status">Durum</div><div class="vc-info-value">${SLOT_DURUM_LBL[s.durum] || s.durum} · yon=${s.yon || '—'}</div></div>
                 ${flags.length ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">Bayrak</div><div class="vc-info-value">${flags.join(' · ')}</div></div>` : ''}
                 ${s.ftx_notlar ? `<div class="vc-info-item" style="grid-column:1/-1;"><div class="vc-info-label">FTX</div><div class="vc-info-value">${escapeHtml(s.ftx_notlar)}</div></div>` : ''}
             </div>
@@ -3323,7 +3323,7 @@ async function openVesselTemplateModal() {
         return;
     }
     let html = '<p style="font-size:0.88rem; color:var(--slate); margin:0 0 0.75rem;" data-i18n="auto.vessel_call_detail.p.geminin_gecmis_seferlerinden_bir_stowage">Geminin geçmiş seferlerinden bir stowage plan seçin. Grid yapısı (bay/row/tier/iso/boy) kopyalanacak — slotlar boş gelecek (drag-drop ile yüklemek için).</p>';
-    html += '<table style="width:100%; font-size:0.85rem;"><thead><tr><th data-i18n="auto.vessel_call_detail.th.sefer">Sefer #</th><th>Plan #</th><th data-i18n="auto.vessel_call_detail.th.surum">Sürüm</th><th class="text-right">Slot</th><th data-i18n="auto.vessel_call_detail.th.tarih">Tarih</th><th>Teyit</th><th></th></tr></thead><tbody>';
+    html += '<table style="width:100%; font-size:0.85rem;"><thead><tr><th data-i18n="auto.vessel_call_detail.th.sefer">Sefer #</th><th>Plan #</th><th data-i18n="auto.vessel_call_detail.th.surum">Sürüm</th><th class="text-right" data-i18n="term.slot">Slot</th><th data-i18n="auto.vessel_call_detail.th.tarih">Tarih</th><th>Teyit</th><th></th></tr></thead><tbody>';
     filtered.forEach(t => {
         const tt = t.tarih ? new Date(t.tarih).toLocaleDateString('tr-TR') : '—';
         const teyitBadge = t.teyit_edildi ? '<span style="color:#065F46;">✓</span>' : '—';
@@ -3472,7 +3472,7 @@ async function loadMoves() {
             return;
         }
         document.getElementById('moveList').innerHTML =
-            '<table class="ops-table"><thead><tr><th>Zaman</th><th>Hareket</th><th data-i18n="wo.col_container">Konteyner</th><th>Slot</th><th data-i18n="pass5.sure">Sure</th></tr></thead><tbody>' +
+            '<table class="ops-table"><thead><tr><th>Zaman</th><th>Hareket</th><th data-i18n="wo.col_container">Konteyner</th><th data-i18n="term.slot">Slot</th><th data-i18n="pass5.sure">Sure</th></tr></thead><tbody>' +
             list.map(m => `<tr>
                 <td class="text-muted" style="font-family:monospace; font-size:0.78rem;">${fmtDt(m.timestamp)}</td>
                 <td>${m.hareket}</td>
@@ -3864,8 +3864,8 @@ function renderPlanDiff(data) {
     };
     let html = '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">';
     html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
-        <th style="padding:0.5rem; text-align:left;">Slot</th>
-        <th style="padding:0.5rem; text-align:left;">Durum</th>
+        <th style="padding:0.5rem; text-align:left;" data-i18n="term.slot">Slot</th>
+        <th style="padding:0.5rem; text-align:left;" data-i18n="common.status">Durum</th>
         <th style="padding:0.5rem; text-align:left;">Plan A (${data.plan_a})</th>
         <th style="padding:0.5rem; text-align:left;">Plan B (${data.plan_b})</th>
         <th style="padding:0.5rem; text-align:right;">Tonaj</th>
@@ -3955,7 +3955,7 @@ async function loadMismatches() {
         </div>`;
         html += '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">';
         html += `<thead><tr style="background:#F8FAFC; border-bottom:2px solid var(--border);">
-            <th style="padding:0.5rem; text-align:left;">Slot</th>
+            <th style="padding:0.5rem; text-align:left;" data-i18n="term.slot">Slot</th>
             <th style="padding:0.5rem; text-align:left;">BAPLIE'deki</th>
             <th style="padding:0.5rem; text-align:left;" data-i18n="pass5.operator_girdi">Operator Girdi</th>
             <th style="padding:0.5rem; text-align:left;">Hareket</th>
@@ -4162,7 +4162,7 @@ function renderServices(list, totals) {
         <th style="padding:0.5rem; text-align:left;">Basla / Bitis</th>
         <th style="padding:0.5rem; text-align:right;">Miktar</th>
         <th style="padding:0.5rem; text-align:right;" data-i18n="wo.col_amount">Tutar</th>
-        <th style="padding:0.5rem; text-align:left;">Durum</th>
+        <th style="padding:0.5rem; text-align:left;" data-i18n="common.status">Durum</th>
         <th style="padding:0.5rem; width:60px;"></th>
     </tr></thead><tbody>`;
     list.forEach(s => {
@@ -4444,7 +4444,7 @@ function renderSofList(sofs) {
         <th style="padding:0.5rem; text-align:left;">#</th>
         <th style="padding:0.5rem; text-align:left;">Hazirlanan</th>
         <th style="padding:0.5rem; text-align:right;">Olay</th>
-        <th style="padding:0.5rem; text-align:left;">Durum</th>
+        <th style="padding:0.5rem; text-align:left;" data-i18n="common.status">Durum</th>
         <th style="padding:0.5rem; text-align:right;">Aksiyon</th>
     </tr></thead><tbody>`;
     sofs.forEach(s => {
@@ -4683,7 +4683,7 @@ function renderTahkList(arr) {
         </tr>
     `).join('');
     el.innerHTML = `<table class="table table-sm" style="margin:0;">
-        <thead><tr><th>Ref</th><th>Musteri</th><th>Durum</th><th class="text-right">Kalem</th><th class="text-right" data-i18n="auto.vessel_call_detail.th.ara_toplam">Ara Toplam</th><th class="text-right">Genel</th><th data-i18n="auto.vessel_call_detail.th.tarih">Tarih</th><th></th></tr></thead>
+        <thead><tr><th>Ref</th><th>Musteri</th><th data-i18n="common.status">Durum</th><th class="text-right">Kalem</th><th class="text-right" data-i18n="auto.vessel_call_detail.th.ara_toplam">Ara Toplam</th><th class="text-right">Genel</th><th data-i18n="auto.vessel_call_detail.th.tarih">Tarih</th><th></th></tr></thead>
         <tbody>${rows}</tbody>
     </table>`;
 }
@@ -5204,7 +5204,7 @@ async function loadVcWoList() {
             return;
         }
         document.getElementById('vcWoList').innerHTML = `<table class="table table-sm" style="margin:0;">
-            <thead><tr><th>No</th><th data-i18n="auto.vessel_call_detail.th.baslik">Başlık</th><th data-i18n="auto.vessel_call_detail.th.tip">Tip</th><th>Durum</th><th data-i18n="auto.vessel_call_detail.th.tedarikci">Tedarikçi</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th></th></tr></thead>
+            <thead><tr><th data-i18n="wo.col_no">No</th><th data-i18n="auto.vessel_call_detail.th.baslik">Başlık</th><th data-i18n="auto.vessel_call_detail.th.tip">Tip</th><th data-i18n="common.status">Durum</th><th data-i18n="auto.vessel_call_detail.th.tedarikci">Tedarikçi</th><th class="text-right" data-i18n="wo.col_amount">Tutar</th><th></th></tr></thead>
             <tbody>${arr.map(w => `<tr>
                 <td><b>${escapeHtml(w.is_emri_no)}</b></td>
                 <td>${escapeHtml(w.baslik)}</td>

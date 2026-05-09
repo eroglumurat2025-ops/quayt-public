@@ -262,7 +262,7 @@
 
     <div class="card">
         <div class="card-header">
-            <h2 class="card-title">Tahsilat</h2>
+            <h2 class="card-title" data-i18n="term.payment">Tahsilat</h2>
         </div>
 
         <form id="collectForm" onsubmit="doCollect(event)">
@@ -353,7 +353,7 @@
 <div class="card">
     <div class="card-header">
         <h2 class="card-title" data-i18n="auto.vezne.h2.son_tahsilatlar">Son Tahsilatlar</h2>
-        <button class="btn btn-sm btn-secondary" onclick="loadPayments()">Yenile</button>
+        <button class="btn btn-sm btn-secondary" onclick="loadPayments()" data-i18n="common.refresh">Yenile</button>
     </div>
 
     <table class="payments-table">
@@ -366,7 +366,7 @@
                 <th class="text-right">TL</th>
                 <th>Veznedar</th>
                 <th data-i18n="auto.vezne.th.tarih">Tarih</th>
-                <th>Durum</th>
+                <th data-i18n="common.status">Durum</th>
                 <th id="paymentsActionTh" style="display:none;">Aksiyon</th>
             </tr>
         </thead>
@@ -421,7 +421,7 @@
                     <input type="text" id="crVeznedar" placeholder="orn: KASIYER" onchange="loadCashReport()" style="padding:0.4rem; border:1px solid var(--border); border-radius:5px;">
                 </div>
                 <div>
-                    <button class="btn btn-secondary" onclick="loadCashReport()">Yenile</button>
+                    <button class="btn btn-secondary" onclick="loadCashReport()" data-i18n="common.refresh">Yenile</button>
                 </div>
             </div>
 
@@ -773,7 +773,7 @@
 
             document.getElementById('crSummary').innerHTML = `
                 <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.5rem; margin-bottom:0.75rem;">
-                    <div class="summary-cell"><div class="lbl">Tahsilat</div><div class="val">${r.tahsilat_adet}</div></div>
+                    <div class="summary-cell"><div class="lbl" data-i18n="term.payment">Tahsilat</div><div class="val">${r.tahsilat_adet}</div></div>
                     <div class="summary-cell"><div class="lbl">Iade</div><div class="val" style="color:#991B1B;">${r.iade_adet}</div></div>
                     <div class="summary-cell"><div class="lbl" data-i18n="auto.acente_fatura.th.toplam_usd">Toplam USD</div><div class="val">$${r.toplam_usd.toFixed(2)}</div></div>
                     <div class="summary-cell"><div class="lbl" data-i18n="pass5.toplam_tl">Toplam TL</div><div class="val">${r.toplam_tl.toFixed(2)}</div></div>
@@ -806,7 +806,7 @@
                 document.getElementById('crMovements').innerHTML = '';
             } else {
                 let mv = '<h3 style="margin:0.75rem 0 0.5rem; font-size:0.95rem;">Hareketler</h3>';
-                mv += '<table style="font-size:0.8rem;"><thead><tr><th>#</th><th data-i18n="auto.vezne.th.saat">Saat</th><th data-i18n="auto.vezne.th.hesap">Hesap</th><th>Veznedar</th><th data-i18n="auto.vezne.th.tip">Tip</th><th class="text-right">USD</th><th class="text-right">TL</th><th>Durum</th></tr></thead><tbody>';
+                mv += '<table style="font-size:0.8rem;"><thead><tr><th>#</th><th data-i18n="auto.vezne.th.saat">Saat</th><th data-i18n="auto.vezne.th.hesap">Hesap</th><th>Veznedar</th><th data-i18n="auto.vezne.th.tip">Tip</th><th class="text-right">USD</th><th class="text-right">TL</th><th data-i18n="common.status">Durum</th></tr></thead><tbody>';
                 r.hareketler.forEach(h => {
                     const dt = new Date(h.tahsilat_tarihi);
                     const t = dt.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});

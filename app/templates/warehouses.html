@@ -220,7 +220,7 @@ async function openDetail(whId) {
                     <tr><th data-i18n="auto.warehouses.th.tip">Tip</th><td>${currentWh.tip}</td></tr>
                     <tr><th>Kapasite</th><td>${currentWh.kapasite || '—'} ${currentWh.kapasite_birimi || ''}</td></tr>
                     <tr><th data-i18n="auto.warehouses.th.mevcut_yuk">Mevcut Yük</th><td><strong>${currentWh.mevcut_yuk || 0}</strong> ${currentWh.kapasite_birimi || ''} (${currentWh.doluluk_pct !== null ? '%' + currentWh.doluluk_pct : '—'})</td></tr>
-                    <tr><th>Durum</th><td>${currentWh.durum}</td></tr>
+                    <tr><th data-i18n="common.status">Durum</th><td>${currentWh.durum}</td></tr>
                 </tbody>
             </table>
         `;
@@ -242,7 +242,7 @@ async function loadLots(whId) {
         }
         div.innerHTML = `
             <table class="data-table" style="font-size:13px;">
-                <thead><tr><th>Lot No</th><th data-i18n="auto.warehouses.th.yuk">Yük</th><th data-i18n="auto.warehouses.th.miktar_kalan">Miktar / Kalan</th><th data-i18n="auto.warehouses.th.musteri_bl">Müşteri / BL</th><th data-i18n="auto.warehouses.th.giris">Giriş</th><th data-i18n="auto.warehouses.th.cikis">Çıkış</th><th data-i18n="auto.warehouses.th.yas">Yaş</th><th>Durum</th></tr></thead>
+                <thead><tr><th>Lot No</th><th data-i18n="auto.warehouses.th.yuk">Yük</th><th data-i18n="auto.warehouses.th.miktar_kalan">Miktar / Kalan</th><th data-i18n="auto.warehouses.th.musteri_bl">Müşteri / BL</th><th data-i18n="auto.warehouses.th.giris">Giriş</th><th data-i18n="auto.warehouses.th.cikis">Çıkış</th><th data-i18n="auto.warehouses.th.yas">Yaş</th><th data-i18n="common.status">Durum</th></tr></thead>
                 <tbody>
                     ${lots.map(l => {
                         const giris = new Date(l.giris_tarihi);

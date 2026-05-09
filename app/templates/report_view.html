@@ -90,7 +90,7 @@ function buildFilterBar(meta) {
     if (!meta.filtreler.length) {
         bar.innerHTML = '<div style="color:var(--slate);font-size:0.85rem;">Bu raporda filtre yok.</div>'
             + `<div class="rv-actions">
-                <button class="btn btn-sm btn-primary" onclick="loadReport()">Yenile</button>
+                <button class="btn btn-sm btn-primary" onclick="loadReport()" data-i18n="common.refresh">Yenile</button>
                 <button class="btn btn-sm btn-secondary" onclick="exportFile('excel')">Excel</button>
                 <button class="btn btn-sm btn-secondary" onclick="exportFile('csv')">CSV</button>
             </div>`;

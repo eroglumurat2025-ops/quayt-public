@@ -64,7 +64,7 @@
             <option value="proje">Proje</option>
         </select>
     </label>
-    <button class="btn btn-sm btn-secondary" onclick="loadList()" style="margin-left:auto;">Yenile</button>
+    <button class="btn btn-sm btn-secondary" onclick="loadList()" style="margin-left:auto;" data-i18n="common.refresh">Yenile</button>
 </div>
 
 <div class="card">
@@ -104,8 +104,8 @@ async function loadList() {
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
             + '<th data-i18n="auto.arrival.th.talep_no">Talep No</th><th data-i18n="pass5.gemi">Gemi</th><th>Servis</th>'
-            + '<th>Acente</th><th>ETA</th>'
-            + '<th>Durum</th><th>Berth</th><th data-i18n="auto.arrival.th.talep_tarihi">Talep Tarihi</th>'
+            + '<th data-i18n="wo.col_agent">Acente</th><th>ETA</th>'
+            + '<th data-i18n="common.status">Durum</th><th>Berth</th><th data-i18n="auto.arrival.th.talep_tarihi">Talep Tarihi</th>'
             + '</tr></thead><tbody>';
         list.forEach(r => {
             const eta = r.eta ? new Date(r.eta).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '-';
@@ -151,7 +151,7 @@ function openNewModal() {
             <div class="form-group"><label class="form-label" data-i18n="auto.arrival.lbl.kalks_sefer">Kalkış Sefer</label><input class="form-input" id="fKalkis"></div>
         </div>
         <div class="form-grid-2">
-            <div class="form-group"><label class="form-label">Acente</label><input class="form-input" id="fAcente"></div>
+            <div class="form-group"><label class="form-label" data-i18n="wo.col_agent">Acente</label><input class="form-input" id="fAcente"></div>
             <div class="form-group"><label class="form-label">Liner Kodu</label><input class="form-input" id="fLiner"></div>
         </div>
         <div class="form-grid-2">

@@ -318,7 +318,7 @@
                         </div>
                     </div>
                     <div>
-                        <label style="font-size:0.8rem; font-weight:600; color:var(--slate);">Acente</label>
+                        <label style="font-size:0.8rem; font-weight:600; color:var(--slate);" data-i18n="wo.col_agent">Acente</label>
                         <input id="t_manuel_acente" type="text" placeholder="örn: ARKAS Denizcilik" data-i18n-attr="placeholder:auto.portal.ph.orn_arkas_denizcilik" style="width:100%; padding:0.5rem; border:1px solid var(--border); border-radius:5px; margin-top:0.2rem; font-size:0.9rem;">
                     </div>
                 </div>
@@ -700,7 +700,7 @@
         <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
             <input id="ks_input" placeholder="Konteyner No (örn TCLU1234567)" data-i18n-attr="placeholder:auto.portal.ph.konteyner_no_orn_tclu1234567" autocomplete="off"
                    style="flex:1;min-width:200px;padding:0.55rem;border:1px solid var(--border);border-radius:6px;font-family:monospace;text-transform:uppercase;font-size:0.95rem;">
-            <button class="btn btn-primary" onclick="kontSorgula()" style="background:#0EA5E9;">Sorgula</button>
+            <button class="btn btn-primary" onclick="kontSorgula()" style="background:#0EA5E9;" data-i18n="landing.nav_track">Sorgula</button>
         </div>
     </div>
     <div id="ks_result"></div>
@@ -759,7 +759,7 @@ async function loadCalcs() {
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
             + '<th>Ref No</th><th data-i18n="pass5.gemi">Gemi</th><th class="text-right">Kalem</th>'
             + '<th class="text-right" data-i18n="auto.portal.th.toplam_usd">Toplam USD</th><th class="text-right">Bakiye</th>'
-            + '<th>Durum</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
+            + '<th data-i18n="common.status">Durum</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(c => {
             const dt = new Date(c.created_at);
             html += `<tr>
@@ -844,9 +844,9 @@ async function loadInvoices() {
         list.forEach(inv => {
             const onayDurum = inv.acente_onay_durumu || 'yok';
             const onayBadge = ({
-                'beklemede': '<span style="background:#FEF3C7;color:#92400E;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">⏳ Beklemede</span>',
+                'beklemede': '<span style="background:#FEF3C7;color:#92400E;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;" data-i18n="common.pending_check">⏳ Beklemede</span>',
                 'onayli': '<span style="background:#D1FAE5;color:#065F46;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;" data-i18n="pass5.onayli">✓ Onaylı</span>',
-                'red': '<span style="background:#FEE2E2;color:#991B1B;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">✗ Red</span>',
+                'red': '<span style="background:#FEE2E2;color:#991B1B;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;" data-i18n="auto.vessel_call_detail.btn.red">✗ Red</span>',
                 'tekrar_kontrol': '<span style="background:#E0E7FF;color:#3730A3;padding:0.1rem 0.4rem;border-radius:3px;font-size:0.72rem;font-weight:600;">↻ Tekrar Kontrol</span>',
                 'yok': '<span class="text-muted" style="font-size:0.72rem;">—</span>',
             })[onayDurum] || '';
@@ -890,7 +890,7 @@ async function loadContainers() {
             return;
         }
         let html = '<table style="width:100%; font-size:0.875rem;"><thead><tr>'
-            + '<th data-i18n="auto.portal.th.konteyner_no">Konteyner No</th><th data-i18n="auto.portal.th.tip">Tip</th><th>Durum</th><th>Rejim</th>'
+            + '<th data-i18n="auto.portal.th.konteyner_no">Konteyner No</th><th data-i18n="auto.portal.th.tip">Tip</th><th data-i18n="common.status">Durum</th><th>Rejim</th>'
             + '<th data-i18n="auto.portal.th.yard_pozisyonu">Yard Pozisyonu</th></tr></thead><tbody>';
         list.forEach(c => {
             html += `<tr>
@@ -1152,7 +1152,7 @@ async function loadRequests() {
         }
         let html = '<table style="width:100%;"><thead><tr>'
             + '<th data-i18n="auto.portal.th.talep_no">Talep No</th><th>Kategori</th><th data-i18n="auto.portal.th.baslik">Başlık</th>'
-            + '<th data-i18n="auto.portal.th.oncelik">Öncelik</th><th>Durum</th><th data-i18n="auto.portal.th.cfs_fatura">CFS / Fatura</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
+            + '<th data-i18n="auto.portal.th.oncelik">Öncelik</th><th data-i18n="common.status">Durum</th><th data-i18n="auto.portal.th.cfs_fatura">CFS / Fatura</th><th data-i18n="auto.portal.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(t => {
             const dur = t.durum === 'yeni' ? '#0EA5E9'
                       : t.durum === 'atandi' ? '#7C3AED'

@@ -100,7 +100,7 @@
                 <div class="form-group"><label class="form-label" data-i18n="auto.cfs.lbl.konteyner_no">Konteyner No</label><input class="form-input" id="fKont" style="text-transform:uppercase;font-family:monospace;"></div>
             </div>
             <div class="form-grid-2">
-                <div class="form-group"><label class="form-label">Acente</label><input class="form-input" id="fAcente"></div>
+                <div class="form-group"><label class="form-label" data-i18n="wo.col_agent">Acente</label><input class="form-input" id="fAcente"></div>
                 <div class="form-group"><label class="form-label">Rejim</label>
                     <select class="form-select" id="fRejim"><option value="">—</option><option value="ihrac" data-i18n="auto.cfs.option.i_hrac">İhraç</option><option value="ithal" data-i18n="auto.cfs.option.i_thal">İthal</option><option value="transit">Transit</option></select>
                 </div>
@@ -185,7 +185,7 @@ async function loadList(){
     const list = await (await fetch('/api/cfs/requests?' + params.toString())).json();
     _allCfs = list;
     if(!list.length){document.getElementById('listBody').innerHTML='<div style="padding:2rem;text-align:center;color:var(--slate);" data-i18n="pass5.kayit_yok">Kayıt yok.</div>';return;}
-    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no">Talep No</th><th data-i18n="auto.cfs.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th>Acente</th><th class="text-right" data-i18n="auto.cfs.th.agirlik">Ağırlık</th><th>Durum</th><th data-i18n="auto.cfs.th.atanan_puantor">Atanan Puantör</th><th>Sebep</th><th data-i18n="auto.cfs.th.tarih">Tarih</th><th data-i18n="auto.cfs.th.i_slemler">İşlemler</th></tr></thead><tbody>';
+    let html='<table style="width:100%;font-size:0.875rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no">Talep No</th><th data-i18n="auto.cfs.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th data-i18n="wo.col_agent">Acente</th><th class="text-right" data-i18n="auto.cfs.th.agirlik">Ağırlık</th><th data-i18n="common.status">Durum</th><th data-i18n="auto.cfs.th.atanan_puantor">Atanan Puantör</th><th data-i18n="wo.col_reason">Sebep</th><th data-i18n="auto.cfs.th.tarih">Tarih</th><th data-i18n="auto.cfs.th.i_slemler">İşlemler</th></tr></thead><tbody>';
     list.forEach(r=>{
         const tt=new Date(r.talep_tarihi).toLocaleDateString('tr-TR');
         const actions = buttonsFor(r);
@@ -448,7 +448,7 @@ function renderDetay(){
     } else {
         html += `<div style="overflow-x:auto;"><table class="kont-tbl">
             <thead><tr>
-                <th>#</th><th data-i18n="wo.col_container">Konteyner</th><th>Tip/ISO</th><th>Durum</th>
+                <th>#</th><th data-i18n="wo.col_container">Konteyner</th><th>Tip/ISO</th><th data-i18n="common.status">Durum</th>
                 <th data-i18n="auto.cfs.th.muhur_acente_liman_gumruk">Mühür (Acente / Liman / Gümrük)</th>
                 <th class="text-right" data-i18n="auto.cfs.th.brut">Brüt</th><th class="text-right">Net</th><th class="text-right">Paket</th>
                 <th data-i18n="auto.cfs.th.basla_bitir">Başla / Bitir</th><th data-i18n="auto.cfs.th.i_slemler">İşlemler</th>
@@ -473,7 +473,7 @@ function renderDetay(){
     }
     html += `</h4>`;
     if (pbList.length) {
-        html += '<table class="kont-tbl"><thead><tr><th>#</th><th>Sebep</th><th data-i18n="auto.cfs.th.baslangic">Başlangıç</th><th data-i18n="auto.cfs.th.bitis">Bitiş</th><th class="text-right">Dakika</th><th>Durum</th><th data-i18n="pass5.vardiya">Vardiya</th><th></th></tr></thead><tbody>';
+        html += '<table class="kont-tbl"><thead><tr><th>#</th><th data-i18n="wo.col_reason">Sebep</th><th data-i18n="auto.cfs.th.baslangic">Başlangıç</th><th data-i18n="auto.cfs.th.bitis">Bitiş</th><th class="text-right">Dakika</th><th data-i18n="common.status">Durum</th><th data-i18n="pass5.vardiya">Vardiya</th><th></th></tr></thead><tbody>';
         pbList.forEach((p, idx) => {
             const start = new Date(p.baslangic_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
             const end = p.bitis_at ? new Date(p.bitis_at).toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'}) : '⏳';
@@ -661,7 +661,7 @@ async function addContainerRow(){
                     <input id="_acIso" class="form-input" placeholder="22G1 / 42G1 / 45R1"></div>
             </div>
             <div class="flex gap-1 mt-2">
-                <button class="btn btn-primary" onclick="_submitAddCont()" style="flex:1;background:#0EA5E9;">Ekle</button>
+                <button class="btn btn-primary" onclick="_submitAddCont()" style="flex:1;background:#0EA5E9;" data-i18n="common.add">Ekle</button>
                 <button class="btn btn-secondary" onclick="document.getElementById('_addContWrap').remove()" data-i18n="auto.cfs.button.i_ptal">İptal</button>
             </div>
         </div></div>`;
@@ -811,7 +811,7 @@ async function loadYanasma() {
         const list = await r.json();
         document.getElementById('cnt_yanasma').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;" data-i18n="pass5.yanasma_talebi_yok">Yanaşma talebi yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_1">Talep No</th><th data-i18n="wo.col_voyage">Sefer</th><th>Acente</th><th data-i18n="module.services">Hizmetler</th><th>Atanan</th><th>Durum</th><th data-i18n="auto.cfs.th.tarih">Tarih</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_1">Talep No</th><th data-i18n="wo.col_voyage">Sefer</th><th data-i18n="wo.col_agent">Acente</th><th data-i18n="module.services">Hizmetler</th><th data-i18n="wo.col_assigned">Atanan</th><th data-i18n="common.status">Durum</th><th data-i18n="auto.cfs.th.tarih">Tarih</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
             const hizmetler = [];
@@ -853,7 +853,7 @@ async function loadPosta() {
         const list = await r.json();
         document.getElementById('cnt_posta').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:2rem;text-align:center;" data-i18n="pass5.posta_talebi_yok">Posta talebi yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_2">Talep No</th><th data-i18n="wo.col_voyage">Sefer</th><th>Acente</th><th>Operasyon</th><th data-i18n="auto.cfs.th.tahliye_yukleme">Tahliye/Yükleme</th><th data-i18n="auto.cfs.th.vardiya_vinc">Vardiya × Vinç</th><th data-i18n="auto.cfs.th.tarih_aralg">Tarih Aralığı</th><th>Atanan</th><th>Durum</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.cfs.th.talep_no_2">Talep No</th><th data-i18n="wo.col_voyage">Sefer</th><th data-i18n="wo.col_agent">Acente</th><th>Operasyon</th><th data-i18n="auto.cfs.th.tahliye_yukleme">Tahliye/Yükleme</th><th data-i18n="auto.cfs.th.vardiya_vinc">Vardiya × Vinç</th><th data-i18n="auto.cfs.th.tarih_aralg">Tarih Aralığı</th><th data-i18n="wo.col_assigned">Atanan</th><th data-i18n="common.status">Durum</th></tr></thead><tbody>';
         list.forEach(r => {
             const eh = r.ek_hizmetler || {};
             // Vardiya × vinc detayi (yeni format) varsa onu kullan, yoksa eski liste

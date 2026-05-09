@@ -60,7 +60,7 @@
     <div id="twoFaDisable" style="display:none; margin-top:1rem; max-width:420px;">
         <p>2FA'i kapatmak icin <b>parolan</b> ve mevcut <b>6 haneli kod</b> gerekli:</p>
         <div class="form-group">
-            <label class="form-label">Parola</label>
+            <label class="form-label" data-i18n="auth.password">Parola</label>
             <input type="password" id="disablePwd" class="form-input">
         </div>
         <div class="form-group">
@@ -239,7 +239,7 @@ async function loadPushStatus() {
         const r = await fetch('/api/push/vapid-public-key');
         const d = await r.json();
         if (!d.configured) {
-            statusEl.innerHTML = '<span style="color:#f59e0b;">⚠️ Sistemde VAPID key kurulmamış. Sunucuya VAPID_PUBLIC_KEY env eklenmesi gerekiyor.</span>';
+            statusEl.innerHTML = '<span style="color:#f59e0b;" data-i18n="guvenlik.vapid_warning">⚠️ Sistemde VAPID key kurulmamış. Sunucuya VAPID_PUBLIC_KEY env eklenmesi gerekiyor.</span>';
             return;
         }
         _vapidPublicKey = d.public_key;

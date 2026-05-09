@@ -211,7 +211,7 @@
 <div id="cfsModal" class="modal" style="display:none;">
     <div class="modal-content" style="max-width:540px;">
         <div class="modal-header">
-            <h3 id="cfsTitle" style="margin:0;">CFS</h3>
+            <h3 id="cfsTitle" style="margin:0;" data-i18n="module.cfs">CFS</h3>
             <button class="modal-close" onclick="closeCfsModal()">&times;</button>
         </div>
         <div class="modal-body">
@@ -929,7 +929,7 @@ function renderTahliye() {
                     <div style="font-family:monospace; font-weight:600;">${escapeHtml(it.konteyner_no || '?')}</div>
                     <div style="font-size:0.75rem; color:#6B7280;">Slot: ${escapeHtml(it.slot_kodu || '?')} · ${escapeHtml(it.iso_tip || '?')} ${dgIcon} ${rfIcon}</div>
                 </div>
-                <button class="btn btn-sm btn-primary" onclick="openTahliyeModal(${it.slot_id}, '${escapeHtml(it.konteyner_no)}')" style="background:#F59E0B;">Tahliye</button>
+                <button class="btn btn-sm btn-primary" onclick="openTahliyeModal(${it.slot_id}, '${escapeHtml(it.konteyner_no)}')" style="background:#F59E0B;" data-i18n="term.discharge">Tahliye</button>
             </div>`;
         });
         html += `</div></div>`;

@@ -63,11 +63,11 @@
                     <th>Islem</th>
                     <th data-i18n="auto.service_detail.th.tip">Tip</th>
                     <th data-i18n="pass5.sinif">Sinif</th>
-                    <th>Durum</th>
+                    <th data-i18n="common.status">Durum</th>
                     <th>Gecerlilik</th>
                     <th class="text-right">Fiyat</th>
                     <th>Min/Max</th>
-                    <th class="text-center">Durum</th>
+                    <th class="text-center" data-i18n="common.status">Durum</th>
                     <th>Islem</th>
                 </tr>
             </thead>
@@ -187,7 +187,7 @@ function showAddRate() {
     html += '<div class="form-group"><label class="form-label">Islem</label><select class="form-select" id="newIslem"><option value="">-</option><option value="bosalt" data-i18n="auto.service_detail.option.bosaltma">Bosaltma</option><option value="yukle" data-i18n="auto.service_detail.option.yukleme">Yukleme</option><option value="yb" data-i18n="auto.service_detail.option.bos_yuk_bos">Bos Yuk/Bos</option><option value="tekrar">Tekrar Sevk</option></select></div>';
     html += '<div class="form-group"><label class="form-label" data-i18n="auto.service_detail.label.tip">Tip</label><select class="form-select" id="newTip"><option value="">-</option><option value="20">20</option><option value="40">40</option><option value="45">45</option></select></div>';
     html += '<div class="form-group"><label class="form-label" data-i18n="pass5.sinif">Sinif</label><select class="form-select" id="newSinif"><option value="">-</option><option value="gp" selected>GP</option><option value="rf">RF</option><option value="oog">OOG</option><option value="tk">TK</option></select></div>';
-    html += '<div class="form-group"><label class="form-label">Durum</label><select class="form-select" id="newDurum"><option value="">-</option><option value="dolu" data-i18n="auto.service_detail.option.dolu">Dolu</option><option value="bos" data-i18n="auto.service_detail.option.bos">Bos</option></select></div>';
+    html += '<div class="form-group"><label class="form-label" data-i18n="common.status">Durum</label><select class="form-select" id="newDurum"><option value="">-</option><option value="dolu" data-i18n="auto.service_detail.option.dolu">Dolu</option><option value="bos" data-i18n="auto.service_detail.option.bos">Bos</option></select></div>';
     html += '</div>';
     html += '<div class="form-group"><label class="form-label">Gecerlilik Baslangic</label><input type="date" class="form-input" id="newBasla" value="' + today + '"></div>';
     html += '<div class="form-group"><label class="form-label" data-i18n="pass5.tarife_tipi">Tarife Tipi</label><select class="form-select" id="newTipi" onchange="toggleNewType()"><option value="sabit">Sabit Fiyat</option><option value="kademeli">Kademeli</option></select></div>';

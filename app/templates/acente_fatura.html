@@ -98,7 +98,7 @@ async function loadTahk(vcid){
         const list = await r.json();
         document.getElementById('afTahkCount').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;" data-i18n="pass5.bu_sefer_icin_tahakkuk_yok">Bu sefer için tahakkuk yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Ref No</th><th data-i18n="auto.acente_fatura.th.musteri">Müşteri</th><th>Durum</th><th class="text-right" data-i18n="auto.acente_fatura.th.toplam_usd">Toplam USD</th><th class="text-right">KDV</th><th class="text-right" data-i18n="auto.acente_fatura.th.genel_toplam">Genel Toplam</th><th data-i18n="auto.acente_fatura.th.tarih">Tarih</th><th></th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th>Ref No</th><th data-i18n="auto.acente_fatura.th.musteri">Müşteri</th><th data-i18n="common.status">Durum</th><th class="text-right" data-i18n="auto.acente_fatura.th.toplam_usd">Toplam USD</th><th class="text-right">KDV</th><th class="text-right" data-i18n="auto.acente_fatura.th.genel_toplam">Genel Toplam</th><th data-i18n="auto.acente_fatura.th.tarih">Tarih</th><th></th></tr></thead><tbody>';
         list.forEach(c => {
             html += `<tr>
                 <td><b>${escapeHtml(c.ref_no || '')}</b></td>
@@ -125,7 +125,7 @@ async function loadFat(vcid){
         const list = await r.json();
         document.getElementById('afFatCount').textContent = list.length ? `(${list.length})` : '';
         if (!list.length) { body.innerHTML = '<div class="text-muted" style="padding:1.5rem; text-align:center;" data-i18n="pass5.bu_sefer_icin_fatura_yok">Bu sefer için fatura yok.</div>'; return; }
-        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.acente_fatura.th.fatura_no">Fatura No</th><th data-i18n="auto.acente_fatura.th.musteri">Müşteri</th><th>Durum</th><th class="text-right">USD</th><th class="text-right">TL</th><th data-i18n="auto.acente_fatura.th.tarih">Tarih</th><th>PDF</th></tr></thead><tbody>';
+        let html = '<table style="width:100%; font-size:0.88rem;"><thead><tr><th data-i18n="auto.acente_fatura.th.fatura_no">Fatura No</th><th data-i18n="auto.acente_fatura.th.musteri">Müşteri</th><th data-i18n="common.status">Durum</th><th class="text-right">USD</th><th class="text-right">TL</th><th data-i18n="auto.acente_fatura.th.tarih">Tarih</th><th>PDF</th></tr></thead><tbody>';
         list.forEach(f => {
             html += `<tr>
                 <td><b>${escapeHtml(f.fatura_no || '')}</b></td>

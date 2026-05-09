@@ -171,7 +171,7 @@
         <p class="page-subtitle" data-i18n="page.gate_subtitle">Tır plaka, sürücü, konteyner gate-in / gate-out kayıtları</p>
     </div>
     <div class="flex gap-1">
-        <button class="btn btn-secondary" onclick="loadAll()">Yenile</button>
+        <button class="btn btn-secondary" onclick="loadAll()" data-i18n="common.refresh">Yenile</button>
     </div>
 </div>
 
@@ -227,7 +227,7 @@
 
             <div class="form-row">
                 <div class="field">
-                    <label>Acente</label>
+                    <label data-i18n="wo.col_agent">Acente</label>
                     <input type="text" id="inAcente" placeholder="Acente">
                 </div>
                 <div class="field">
@@ -809,7 +809,7 @@ async function loadEvents() {
         }
         let html = '<table class="events-table"><thead><tr>'
             + '<th>Zaman</th><th data-i18n="auto.gate.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th>Plaka</th>'
-            + '<th data-i18n="auto.gate.th.surucu">Sürücü</th><th>Nakliye</th><th>Slot</th><th data-i18n="auto.gate.th.kullanici">Kullanıcı</th>'
+            + '<th data-i18n="auto.gate.th.surucu">Sürücü</th><th>Nakliye</th><th data-i18n="term.slot">Slot</th><th data-i18n="auto.gate.th.kullanici">Kullanıcı</th>'
             + '</tr></thead><tbody>';
         list.forEach(ev => {
             const z = new Date(ev.zaman);

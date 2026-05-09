@@ -128,7 +128,7 @@
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label class="form-label">Acente</label>
+                    <label class="form-label" data-i18n="wo.col_agent">Acente</label>
                     <select id="ncAgentId" class="form-select"><option value="">— Yok —</option></select>
                 </div>
                 <div class="form-group">
@@ -211,7 +211,7 @@ function renderCalls(list) {
     }
     let html = '<table class="vc-table"><thead><tr>'
         + '<th data-i18n="pass5.gemi">Gemi</th><th data-i18n="auto.vessel_calls.th.sefer_no">Sefer No</th><th data-i18n="auto.vessel_calls.th.tip">Tip</th><th>ETA / ATA</th>'
-        + '<th>ETB / ATB</th><th>ETD / ATD</th><th>Durum</th><th>Acente</th>'
+        + '<th>ETB / ATB</th><th>ETD / ATD</th><th data-i18n="common.status">Durum</th><th data-i18n="wo.col_agent">Acente</th>'
         + '</tr></thead><tbody>';
     list.forEach(c => {
         html += `<tr onclick="window.location.href='/vessel-calls/${c.id}'">

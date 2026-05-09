@@ -81,7 +81,7 @@
     <table>
         <thead>
             <tr>
-                <th>BL No</th>
+                <th data-i18n="track.bl_no">BL No</th>
                 <th>Shipper</th>
                 <th>Consignee</th>
                 <th>POL</th>
@@ -150,8 +150,8 @@
                 <th data-i18n="auto.manifest_detail.th.konteyner_no">Konteyner No</th>
                 <th data-i18n="auto.manifest_detail.th.tip">Tip</th>
                 <th data-i18n="pass5.sinif">Sinif</th>
-                <th>Durum</th>
-                <th>BL No</th>
+                <th data-i18n="common.status">Durum</th>
+                <th data-i18n="track.bl_no">BL No</th>
                 <th class="text-right">Agirlik (kg)</th>
                 <th>Yuk Cinsi</th>
                 <th></th>
@@ -212,7 +212,7 @@ async function toggleBLContainers(blId) {
         }
         
         let html = '<table style="background:white;"><thead><tr>';
-        html += '<th>No</th><th data-i18n="auto.manifest_detail.th.tip">Tip</th><th>Durum</th><th class="text-right">Agirlik</th><th>Muhur</th><th>Yuk</th>';
+        html += '<th data-i18n="wo.col_no">No</th><th data-i18n="auto.manifest_detail.th.tip">Tip</th><th data-i18n="common.status">Durum</th><th class="text-right">Agirlik</th><th>Muhur</th><th>Yuk</th>';
         html += '</tr></thead><tbody>';
         for (const c of filtered) {
             html += `<tr>`;

@@ -312,9 +312,9 @@ function openSlot(slotId, slot) {
 
     document.getElementById('slotInfo').innerHTML = `
         <div class="slot-info-grid">
-            <div><div class="slot-info-label">Slot</div><div class="slot-info-value">${slot.slot_kodu}</div></div>
+            <div><div class="slot-info-label" data-i18n="term.slot">Slot</div><div class="slot-info-value">${slot.slot_kodu}</div></div>
             <div><div class="slot-info-label">Bay/Row/Tier</div><div class="slot-info-value">${slot.bay}/${slot.row}/${slot.tier}</div></div>
-            <div><div class="slot-info-label">Tip</div><div class="slot-info-value">${slot.iso_tip || '—'} ${slot.boy_ft ? "("+slot.boy_ft+"')" : ''}</div></div>
+            <div><div class="slot-info-label" data-i18n="wo.col_type">Tip</div><div class="slot-info-value">${slot.iso_tip || '—'} ${slot.boy_ft ? "("+slot.boy_ft+"')" : ''}</div></div>
             <div><div class="slot-info-label">Tonaj</div><div class="slot-info-value">${slot.weight_kg ? Math.round(slot.weight_kg/1000)+' t' : '—'}</div></div>
             <div><div class="slot-info-label">POL</div><div class="slot-info-value">${slot.pol || '—'}</div></div>
             <div><div class="slot-info-label">POD</div><div class="slot-info-value">${slot.pod || '—'}</div></div>

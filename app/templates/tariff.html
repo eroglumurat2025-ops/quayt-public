@@ -288,7 +288,7 @@ async function showHistory(rateId) {
     if (history.length === 0) {
         body += '<p class="text-muted" data-i18n="auto.tariff.p.henuz_degisiklik_yok">Henüz değişiklik yok.</p>';
     } else {
-        body += '<table><thead><tr><th data-i18n="auto.tariff.th.tarih">Tarih</th><th data-i18n="pass5.eski">Eski</th><th data-i18n="auto.tariff.th.yeni">Yeni</th><th>Sebep</th></tr></thead><tbody>';
+        body += '<table><thead><tr><th data-i18n="auto.tariff.th.tarih">Tarih</th><th data-i18n="pass5.eski">Eski</th><th data-i18n="auto.tariff.th.yeni">Yeni</th><th data-i18n="wo.col_reason">Sebep</th></tr></thead><tbody>';
         for (const h of history) {
             body += `<tr>
                 <td class="text-muted" style="font-size:0.813rem;">${new Date(h.created_at).toLocaleString('tr-TR')}</td>
