@@ -27,6 +27,22 @@ services:
       timeout: 5s
       retries: 5
 
+  # Opsiyonel: Rate limiting'i coklu worker/instance ile tutarli yapmak icin Redis
+  # Kullanmak icin:
+  #   1) .env icine RATE_LIMIT_STORAGE=redis://redis:6379 yaz
+  #   2) docker compose --profile redis up -d
+  redis:
+    image: redis:7-alpine
+    container_name: quayt_redis
+    restart: unless-stopped
+    profiles: ["redis"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
   app:
     build: .
     container_name: quayt_app
@@ -34,6 +50,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+        required: false
     # .env dosyasinin TUMU container'a aktarilir (AIS_PROVIDER, AIS_API_KEY,
     # SMTP_*, ANTHROPIC_API_KEY, SENTRY_DSN vs. — tek satir bakim)
     env_file:

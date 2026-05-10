@@ -117,34 +117,20 @@ def _add_tenant_filter(execute_state):
         # Context yok (CLI, migration, test setup) — filter yok
         return
 
-    # Lazy import — Base.registry'den tum mapper'lari topla
-    from app.models import (
-        User, Customer, Calculation, Container,
-        Invoice, Payment, Manifesto, BL,
-        YardBlock, GateEvent, BerthAllocation,
-        ArrivalRequest, CfsRequest, LiquidOperation,
-        ServiceRequest, TallyRecord, EventLog,
-        VesselCall, VesselCallEvent, NoticeOfReadiness, StatementOfFacts,
-        BaplieFile, StowagePlan, StowageSlot, ContainerMove,
-        CraneAssignment, VardiyaPostasi,
-        VesselService,
-    )
+    # Tum mapped modelleri otomatik kesfet: tenant_id sutunu olanlara criteria ekle.
+    # Bu sayede yeni model eklendiginde "listeye eklemeyi unutma" riski kalmaz.
+    try:
+        mapped = list(Base.registry.mappers)
+    except Exception:
+        mapped = []
 
-    # tenant_id sutunu olan modellere filter uygula.
-    # Filter dinamik — _has_tenant_id mevcut sutuna bakar.
-    tenant_aware_models = [
-        m for m in [
-            User, Customer, Calculation, Container, Invoice, Payment,
-            Manifesto, BL, YardBlock, GateEvent, BerthAllocation,
-            ArrivalRequest, CfsRequest, LiquidOperation,
-            ServiceRequest, TallyRecord, EventLog,
-            VesselCall, VesselCallEvent, NoticeOfReadiness, StatementOfFacts,
-            BaplieFile, StowagePlan, StowageSlot, ContainerMove,
-            CraneAssignment, VardiyaPostasi,
-            VesselService,
-        ]
-        if _has_tenant_id(m)
-    ]
+    tenant_aware_models = []
+    for mapper in mapped:
+        cls = getattr(mapper, "class_", None)
+        if cls is None:
+            continue
+        if _has_tenant_id(cls):
+            tenant_aware_models.append(cls)
 
     # with_loader_criteria + track_closure_variables ile cache-safe lambda.
     # SQLAlchemy lambda'yi her cagrida tid degerine gore yeniden derler.

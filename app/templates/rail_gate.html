@@ -194,8 +194,9 @@ async function loadRecent() {
         const rows = list.map(e => {
             const dt = new Date(e.zaman);
             const dtStr = dt.toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
+            const isIn = e.tip === 'gate_in';
             return `<tr>
-                <td><span class="rg-pill ${e.tip}">${e.tip === 'in' ? Quayt.i18n.t('common.gate_in') : Quayt.i18n.t('common.gate_out')}</span></td>
+                <td><span class="rg-pill ${isIn ? 'in' : 'out'}">${isIn ? Quayt.i18n.t('common.gate_in') : Quayt.i18n.t('common.gate_out')}</span></td>
                 <td><strong>${escapeHtml(e.container_no || '?')}</strong></td>
                 <td style="font-family:monospace;">${escapeHtml(e.vagon_no || '—')}</td>
                 <td style="font-family:monospace; font-size:0.78rem; color:var(--slate);">${escapeHtml(e.tren_no || '—')}</td>
@@ -227,9 +228,10 @@ async function submitRail() {
     const btn = document.getElementById('rgSubmitBtn');
     Quayt.btn.load(btn, 'Kaydediliyor...');
     try {
-        const cr = await fetch('/api/containers?konteyner_no=' + encodeURIComponent(contNo) + '&limit=1');
+        // Backend container aramasinda parametre adi `q` ve cevap {containers:[...]} seklinde.
+        const cr = await fetch('/api/containers/?q=' + encodeURIComponent(contNo) + '&limit=1');
         const cdata = await cr.json();
-        const cont = (cdata.items || cdata)[0];
+        const cont = (cdata.containers || [])[0];
         if (!cont) {
             Quayt.toast.error('Konteyner bulunamadı: ' + contNo, 'Hata');
             Quayt.btn.unload(btn);

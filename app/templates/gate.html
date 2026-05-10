@@ -236,6 +236,25 @@
                 </div>
             </div>
 
+            <!-- Manuel gate-in (listede yoksa) icin asgari konteyner bilgileri -->
+            <div class="form-row" id="inManualRow" style="display:none;">
+                <div class="field">
+                    <label>Konteyner Tipi</label>
+                    <select id="inManualTip">
+                        <option value="20">20</option>
+                        <option value="40" selected>40</option>
+                        <option value="45">45</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Doluluk</label>
+                    <select id="inManualDurum">
+                        <option value="dolu" selected>Dolu</option>
+                        <option value="bos">Boş</option>
+                    </select>
+                </div>
+            </div>
+
             <div class="form-row">
                 <div class="field">
                     <label data-i18n="auto.gate.lbl.tasma_modu">Taşıma Modu</label>
@@ -409,6 +428,7 @@ function escapeHtml(s) {
 // =============================================================
 
 let inSearchTimer = null;
+let _inYardIdSet = new Set();
 document.getElementById('inSearch').addEventListener('input', () => {
     clearTimeout(inSearchTimer);
     inSearchTimer = setTimeout(searchContainersIn, 250);
@@ -423,26 +443,61 @@ async function searchContainersIn() {
         return;
     }
     try {
-        const res = await fetch(`/api/containers/?konteyner_no=${encodeURIComponent(q)}&limit=10`);
+        // Backend container aramasinda parametre adi `q` (konteyner_no/BL/muhur icin).
+        const res = await fetch(`/api/containers/?q=${encodeURIComponent(q)}&limit=10`);
         const data = await res.json();
-        const list = data.containers || data;
-        if (!list.length) {
-            box.innerHTML = '<div class="cont-result-row" data-i18n-html="auto.gate.div.sonuc_yok_v4_html"><em>Sonuç yok</em></div>';
+        const list = (data.containers || data || []);
+
+        // Gate-in aramasinda "iceride" olan konteynerler secilemez (sadece gate-out olur).
+        const filtered = list.filter(c => !_inYardIdSet.has(c.id));
+
+        if (!filtered.length) {
+            box.innerHTML =
+                `<div class="cont-result-row"><em>Sonuç yok veya konteyner zaten içeride.</em></div>
+                 <div class="cont-result-row" style="background:#F8FAFC;" onclick="pickGateInManual('${escapeHtml(q)}')">
+                   ➕ Manuel giriş: <strong style="font-family:monospace;">${escapeHtml(q)}</strong>
+                 </div>`;
             box.style.display = 'block';
             return;
         }
-        box.innerHTML = list.map(c => {
+        box.innerHTML = filtered.map(c => {
             const meta = `${c.tip || '?'} ${(c.sinif || '').toUpperCase()} ${c.durum || ''}`;
             return `<div class="cont-result-row" onclick="pickGateIn(${c.id}, '${escapeHtml(c.konteyner_no)}', '${escapeHtml(meta)}')">
                 <strong style="font-family:monospace;">${escapeHtml(c.konteyner_no)}</strong>
                 <span style="color:var(--slate); margin-left:0.5rem; font-size:0.78rem;">${escapeHtml(meta)}</span>
             </div>`;
         }).join('');
+
+        box.innerHTML +=
+            `<div class="cont-result-row" style="background:#F8FAFC;" onclick="pickGateInManual('${escapeHtml(q)}')">
+               ➕ Manuel giriş: <strong style="font-family:monospace;">${escapeHtml(q)}</strong>
+             </div>`;
         box.style.display = 'block';
     } catch (e) {
         box.innerHTML = '<div class="cont-result-row" data-i18n="pass5.hata_escapehtml_e_message">Hata: ' + escapeHtml(e.message) + '</div>';
         box.style.display = 'block';
     }
+}
+
+function pickGateInManual(konteynerNo) {
+    // container_id olmadan manuel mod
+    document.getElementById('inContainerId').value = '0';
+    document.getElementById('inSearch').value = (konteynerNo || '').toUpperCase();
+    document.getElementById('inResults').style.display = 'none';
+    const sel = document.getElementById('inSelected');
+    sel.innerHTML = `<span>Manuel: <strong style="font-family:monospace;">${escapeHtml(konteynerNo)}</strong></span>
+                     <button class="btn btn-sm btn-secondary" onclick="clearGateIn()" style="background:transparent; color:#065F46; border:1px solid #6EE7B7;">Değiştir</button>`;
+    sel.style.display = 'flex';
+    document.getElementById('inSubmit').disabled = false;
+
+    // Manuel giriste tip/durum secimi iste (varsayilanlar)
+    const tipEl = document.getElementById('inManualTip');
+    const durEl = document.getElementById('inManualDurum');
+    const row = document.getElementById('inManualRow');
+    if (row) row.style.display = '';
+    if (tipEl && !tipEl.value) tipEl.value = '40';
+    if (durEl && !durEl.value) durEl.value = 'dolu';
+    document.getElementById('inPlaka').focus();
 }
 
 function pickGateIn(id, no, meta) {
@@ -453,6 +508,9 @@ function pickGateIn(id, no, meta) {
     sel.innerHTML = `<span><strong style="font-family:monospace;">${no}</strong> · ${meta}</span><button class="btn btn-sm btn-secondary" onclick="clearGateIn()" style="background:transparent; color:#065F46; border:1px solid #6EE7B7;" data-i18n="auto.gate.button.degistir">Değiştir</button>`;
     sel.style.display = 'flex';
     document.getElementById('inSubmit').disabled = false;
+    // Normal listeden secimde manuel alanlari gizle
+    const row = document.getElementById('inManualRow');
+    if (row) row.style.display = 'none';
     document.getElementById('inPlaka').focus();
 }
 
@@ -462,6 +520,8 @@ function clearGateIn() {
     document.getElementById('inSearch').value = '';
     document.getElementById('inSearch').focus();
     document.getElementById('inSubmit').disabled = true;
+    const row = document.getElementById('inManualRow');
+    if (row) row.style.display = 'none';
 }
 
 // =============================================================
@@ -534,7 +594,8 @@ function clearGateOut() {
 
 async function submitGateIn() {
     const cId = parseInt(document.getElementById('inContainerId').value);
-    if (!cId) { showAlert('Konteyner seçin', 'error'); return; }
+    const manualNo = document.getElementById('inSearch').value.trim().toUpperCase();
+    if (!cId && !manualNo) { showAlert('Konteyner seçin', 'error'); return; }
 
     const transportMode = document.getElementById('inTransportMode').value;
     const plaka = document.getElementById('inPlaka').value.trim().toUpperCase();
@@ -550,7 +611,10 @@ async function submitGateIn() {
     }
 
     const payload = {
-        container_id: cId,
+        container_id: cId || null,
+        konteyner_no: cId ? null : manualNo,
+        tip: cId ? null : (document.getElementById('inManualTip')?.value || null),
+        durum: cId ? null : (document.getElementById('inManualDurum')?.value || null),
         tir_plaka: plaka || null,
         surucu_ad: document.getElementById('inSurucu').value.trim() || null,
         surucu_kimlik: document.getElementById('inKimlik').value.trim() || null,
@@ -566,7 +630,8 @@ async function submitGateIn() {
     const btn = document.getElementById('inSubmit');
     btn.disabled = true; btn.textContent = 'Kaydediliyor...';
     try {
-        const res = await fetch('/api/gate/events/in', {
+        const endpoint = cId ? '/api/gate/events/in' : '/api/gate/events/in-manual';
+        const res = await fetch(endpoint, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(payload),
@@ -756,6 +821,7 @@ async function loadInYard() {
         }
         const data = await res.json();
         _inYardCache = data.konteynerler || [];
+        _inYardIdSet = new Set(_inYardCache.map(x => x.container_id));
         document.getElementById('inYardCount').textContent = data.toplam;
         document.getElementById('inYardLastUpdate').textContent = `Son güncelleme: ${new Date().toLocaleTimeString('tr-TR')}`;
 

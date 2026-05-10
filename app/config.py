@@ -29,9 +29,11 @@ class Settings:
 
     # Auth / JWT
     # IMPORTANT: production'da .env'de gerçek bir secret olmalı (en az 32 karakter rastgele)
-    SECRET_KEY: str = os.getenv(
-        "SECRET_KEY",
-        "quayt-development-secret-change-in-prod-2026",
+    # Backward-compatible: eski kurulumlarda JWT_SECRET kullanilmis olabilir.
+    SECRET_KEY: str = (
+        os.getenv("SECRET_KEY")
+        or os.getenv("JWT_SECRET")
+        or "quayt-development-secret-change-in-prod-2026"
     )
 
     # AIS Stream API

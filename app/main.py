@@ -400,15 +400,10 @@ async def require_auth_middleware(request: Request, call_next):
         except Exception:
             pass
 
-    # MASTER BYPASS (gecici): demo sonrasi gercek root cause cozulup kaldirilacak.
-    # Token_version mismatch hatasi yasaniyor — middleware DB lookup'unda RLS
-    # tenant context ya da transaction isolation problemi olabilir. Demo
-    # oncesi araştirilacak.
-    _DISABLE_DB_LOOKUP = True
-    auth_hardening = (
-        not _DISABLE_DB_LOOKUP
-        and os.environ.get("AUTH_HARDENING", "true").lower() in ("true", "1", "yes")
-    )
+    # Auth hardening (ENV ile kontrol):
+    # - true  => DB'den user cek, pasif mi + token_version mismatch var mi kontrol et
+    # - false => sadece JWT dogrulama ile devam et (dev/test icin)
+    auth_hardening = os.environ.get("AUTH_HARDENING", "true").lower() in ("true", "1", "yes")
     user = None
 
     if auth_hardening:

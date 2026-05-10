@@ -57,6 +57,29 @@ class GateInRequest(BaseModel):
     aciklama: Optional[str] = None
     zaman: Optional[datetime] = None  # girilmezse now()
 
+class GateInManualRequest(BaseModel):
+    """Listede yoksa konteyner no ile gate-in (manuel)."""
+    konteyner_no: str = Field(..., min_length=4, max_length=20)
+    # Konteyner DB'de yoksa, asgari bilgilerle yeni kayit acmak icin gerekli alanlar.
+    tip: Optional[str] = Field(default=None, max_length=10)   # 20/40/45
+    durum: Optional[str] = Field(default=None, max_length=10) # dolu/bos
+    sinif: Optional[str] = Field(default="gp", max_length=10)
+
+    tir_plaka: Optional[str] = Field(default=None, max_length=20)
+    surucu_ad: Optional[str] = Field(default=None, max_length=100)
+    surucu_kimlik: Optional[str] = Field(default=None, max_length=20)
+    nakliye_firmasi: Optional[str] = Field(default=None, max_length=200)
+    acente: Optional[str] = Field(default=None, max_length=200)
+    kapi_no: str = Field(default="main", max_length=20)
+    transport_mode: str = Field(
+        default="kara_yolu", pattern="^(kara_yolu|demir_yolu|deniz_yolu)$",
+    )
+    vagon_no: Optional[str] = Field(default=None, max_length=30)
+    tren_no: Optional[str] = Field(default=None, max_length=30)
+    slot_id: Optional[int] = None
+    aciklama: Optional[str] = None
+    zaman: Optional[datetime] = None
+
 
 class GateOutRequest(BaseModel):
     container_id: int
@@ -262,6 +285,63 @@ def gate_in(
     db.refresh(ev)
     return _resp(ev)
 
+@router.post("/events/in-manual", response_model=GateEventResponse, status_code=201)
+def gate_in_manual(
+    data: GateInManualRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+):
+    """Manuel gate-in: konteyner DB'de yoksa asgari bilgilerle kayit ac."""
+    cont_no = data.konteyner_no.strip().upper()
+    if not cont_no:
+        raise HTTPException(400, "Konteyner no bos olamaz")
+
+    container = (
+        db.query(Container)
+        .filter(Container.konteyner_no == cont_no)
+        .order_by(Container.created_at.desc())
+        .first()
+    )
+
+    # DB'de yoksa yeni konteyner olustur (asgari zorunlu alanlar ile)
+    if not container:
+        if not data.tip or not data.durum:
+            raise HTTPException(400, "Konteyner listede yok. Tip ve durum secip tekrar deneyin.")
+        container = Container(
+            konteyner_no=cont_no,
+            tip=str(data.tip),
+            sinif=(data.sinif or "gp"),
+            durum=str(data.durum),
+        )
+        db.add(container)
+        db.flush()
+
+    # Iceride mi? (gate-in varken gate-out yoksa)
+    if _container_currently_in_yard(db, container.id):
+        raise HTTPException(
+            400,
+            f"{container.konteyner_no} zaten icerde (gate-in var, gate-out yok). Once gate-out yapin.",
+        )
+
+    # Normal gate-in ile ayni akisi kullan: slot_id vs.
+    data_in = GateInRequest(
+        container_id=container.id,
+        tir_plaka=data.tir_plaka,
+        surucu_ad=data.surucu_ad,
+        surucu_kimlik=data.surucu_kimlik,
+        nakliye_firmasi=data.nakliye_firmasi,
+        acente=data.acente,
+        kapi_no=data.kapi_no,
+        transport_mode=data.transport_mode,
+        vagon_no=data.vagon_no,
+        tren_no=data.tren_no,
+        slot_id=data.slot_id,
+        aciklama=data.aciklama,
+        zaman=data.zaman,
+    )
+    # do not duplicate logic: call existing function body by inlining minimal
+    return gate_in(data_in, db=db, current_user=current_user)
+
 
 @router.post("/events/out", response_model=GateEventResponse, status_code=201)
 def gate_out(
@@ -422,11 +502,11 @@ def rail_summary(
     rail_q = db.query(GateEvent).filter(GateEvent.transport_mode == "demir_yolu")
 
     bugun_giris = rail_q.filter(
-        GateEvent.tip == "in",
+        GateEvent.tip == "gate_in",
         func.date(GateEvent.zaman) == today,
     ).count()
     bugun_cikis = rail_q.filter(
-        GateEvent.tip == "out",
+        GateEvent.tip == "gate_out",
         func.date(GateEvent.zaman) == today,
     ).count()
     hafta_toplam = rail_q.filter(
