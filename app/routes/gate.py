@@ -123,11 +123,25 @@ class GateEventResponse(BaseModel):
     zaman: datetime
     gate_kullanici: Optional[str] = None
     created_at: datetime
+    # Hareket anindaki anlik goruntu (manifest/BL ile uyumlu)
+    konteyner_durum: Optional[str] = None
+    rejim: Optional[str] = None
 
 
 # ============================================================
 # Helpers
 # ============================================================
+
+
+def _gate_snapshot_durum_rejim(container: Container) -> tuple[Optional[str], Optional[str]]:
+    """Gate kaydina yazilacak dolu/bos ve rejim: once konteyner, rejim yoksa BL."""
+    durum = (container.durum or "").strip() or None
+    rejim = (container.rejim or "").strip() or None
+    if not rejim and container.bl_id:
+        bl = getattr(container, "bl", None)
+        if bl is not None and getattr(bl, "rejim", None):
+            rejim = (bl.rejim or "").strip() or None
+    return durum, rejim
 
 
 def _resp(ev: GateEvent) -> GateEventResponse:
@@ -155,6 +169,8 @@ def _resp(ev: GateEvent) -> GateEventResponse:
         zaman=ev.zaman,
         gate_kullanici=ev.gate_kullanici,
         created_at=ev.created_at,
+        konteyner_durum=getattr(ev, "konteyner_durum", None),
+        rejim=getattr(ev, "rejim", None),
     )
 
 
@@ -247,6 +263,7 @@ def gate_in(
         db.flush()
         yard_assignment_id = a.id
 
+    snap_durum, snap_rejim = _gate_snapshot_durum_rejim(container)
     ev = GateEvent(
         tip="gate_in",
         container_id=container.id,
@@ -263,6 +280,8 @@ def gate_in(
         aciklama=data.aciklama,
         zaman=data.zaman or now_utc(),
         gate_kullanici=current_user.kullanici_adi,
+        konteyner_durum=snap_durum,
+        rejim=snap_rejim,
     )
     db.add(ev)
     db.flush()
@@ -279,6 +298,7 @@ def gate_in(
             "plaka": data.tir_plaka, "container_no": container.konteyner_no,
             "transport_mode": data.transport_mode,
             "vagon_no": data.vagon_no, "tren_no": data.tren_no,
+            "konteyner_durum": snap_durum, "rejim": snap_rejim,
         },
     )
     db.commit()
@@ -385,6 +405,7 @@ def gate_out(
             yard_assignment_id = active_a.id
             db.flush()
 
+    snap_durum, snap_rejim = _gate_snapshot_durum_rejim(container)
     ev = GateEvent(
         tip="gate_out",
         container_id=container.id,
@@ -400,6 +421,8 @@ def gate_out(
         aciklama=data.aciklama,
         zaman=zaman,
         gate_kullanici=current_user.kullanici_adi,
+        konteyner_durum=snap_durum,
+        rejim=snap_rejim,
     )
     db.add(ev)
     db.flush()
@@ -411,7 +434,10 @@ def gate_out(
         mesaj=f"GATE-OUT ({mode_label}): {container.konteyner_no} ({refer})",
         entity_tipi="container", entity_id=container.id,
         kullanici=current_user.kullanici_adi, seviye="info",
-        detaylar={"plaka": data.tir_plaka, "auto_release": data.auto_release_slot},
+        detaylar={
+            "plaka": data.tir_plaka, "auto_release": data.auto_release_slot,
+            "konteyner_durum": snap_durum, "rejim": snap_rejim,
+        },
     )
     db.commit()
     db.refresh(ev)
@@ -443,6 +469,8 @@ def cancel_gate_event(
         aciklama=f"#{orig.id} ({orig.tip}) iptal edildi: {data.sebep}",
         zaman=now_utc(),
         gate_kullanici=current_user.kullanici_adi,
+        konteyner_durum=getattr(orig, "konteyner_durum", None),
+        rejim=getattr(orig, "rejim", None),
     )
     db.add(ev)
     db.commit()

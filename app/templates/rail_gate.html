@@ -195,9 +195,13 @@ async function loadRecent() {
             const dt = new Date(e.zaman);
             const dtStr = dt.toLocaleString('tr-TR', {dateStyle:'short', timeStyle:'short'});
             const isIn = e.tip === 'gate_in';
+            const kd = e.konteyner_durum ? escapeHtml(e.konteyner_durum) : '—';
+            const rj = e.rejim ? escapeHtml(e.rejim) : '—';
             return `<tr>
                 <td><span class="rg-pill ${isIn ? 'in' : 'out'}">${isIn ? Quayt.i18n.t('common.gate_in') : Quayt.i18n.t('common.gate_out')}</span></td>
                 <td><strong>${escapeHtml(e.container_no || '?')}</strong></td>
+                <td style="font-size:0.78rem;">${kd}</td>
+                <td style="font-size:0.78rem;">${rj}</td>
                 <td style="font-family:monospace;">${escapeHtml(e.vagon_no || '—')}</td>
                 <td style="font-family:monospace; font-size:0.78rem; color:var(--slate);">${escapeHtml(e.tren_no || '—')}</td>
                 <td style="font-size:0.78rem;">${escapeHtml(e.kapi_no || '—')}</td>
@@ -206,7 +210,7 @@ async function loadRecent() {
         }).join('');
         document.getElementById('rgRecentBody').innerHTML =
             '<table class="rg-table"><thead><tr>' +
-            '<th data-i18n="auto.rail_gate.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th>Vagon No</th><th>Tren No</th><th>Rampa</th><th>Zaman</th>' +
+            '<th data-i18n="auto.rail_gate.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th>D/B</th><th>Rejim</th><th>Vagon No</th><th>Tren No</th><th>Rampa</th><th>Zaman</th>' +
             '</tr></thead><tbody>' + rows + '</tbody></table>';
     } catch (e) {
         document.getElementById('rgRecentBody').innerHTML =

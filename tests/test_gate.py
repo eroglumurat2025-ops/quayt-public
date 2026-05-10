@@ -49,7 +49,14 @@ def login(client, make_user):
 @pytest.fixture
 def make_container(db):
     from app.models import Container, Manifesto, BL
-    def _make(konteyner_no="GATE1234567", tip="40", sinif="gp", durum="dolu"):
+    def _make(
+        konteyner_no="GATE1234567",
+        tip="40",
+        sinif="gp",
+        durum="dolu",
+        bl_rejim=None,
+        container_rejim=None,
+    ):
         ts = int(datetime.utcnow().timestamp() * 1_000_000) % 1_000_000
         m = Manifesto(
             manifesto_no=f"GTM-{ts:06d}",
@@ -65,11 +72,13 @@ def make_container(db):
             manifesto_id=m.id, bl_no=f"GBL-{m.id}",
             shipper="GATE SHIPPER", consignee="GATE CONS",
             pol="TR ALG", pod="DE HAM",
+            rejim=bl_rejim,
         )
         db.add(bl); db.flush()
         c = Container(
             manifesto_id=m.id, bl_id=bl.id,
             konteyner_no=konteyner_no, tip=tip, sinif=sinif, durum=durum,
+            rejim=container_rejim,
         )
         db.add(c); db.flush()
         return c
@@ -95,6 +104,29 @@ def test_gate_in_basic(client, login, make_container):
     assert body["tip"] == "gate_in"
     assert body["container_no"] == "GIN0000001"
     assert body["tir_plaka"] == "34 ABC 123"
+    assert body.get("konteyner_durum") == "dolu"
+
+
+def test_gate_in_snapshot_rejim_from_bl(client, login, make_container):
+    login()
+    c = make_container(konteyner_no="SNAP000001", bl_rejim="transit")
+    r = client.post("/api/gate/events/in", json={"container_id": c.id})
+    assert r.status_code == 201
+    body = r.json()
+    assert body["konteyner_durum"] == "dolu"
+    assert body["rejim"] == "transit"
+
+
+def test_gate_in_snapshot_container_rejim_overrides_bl(client, login, make_container):
+    login()
+    c = make_container(
+        konteyner_no="SNAP000002",
+        bl_rejim="ithal",
+        container_rejim="ihrac",
+    )
+    r = client.post("/api/gate/events/in", json={"container_id": c.id})
+    assert r.status_code == 201
+    assert r.json()["rejim"] == "ihrac"
 
 
 def test_gate_in_double_rejected(client, login, make_container):

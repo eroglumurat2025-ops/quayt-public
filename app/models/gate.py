@@ -56,6 +56,12 @@ class GateEvent(Base):
     vagon_no: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, index=True)
     tren_no: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, index=True)
 
+    # Hareket aninda anlik goruntu (rapor / denetim) — manifest/BL ile uyumlu
+    # dolu | bos — Container.durum o andaki deger
+    konteyner_durum: Mapped[Optional[str]] = mapped_column(String(10), nullable=True, index=True)
+    # ithal | ihrac | transit | tekrar_sevk ... — once Container.rejim, yoksa BL.rejim
+    rejim: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, index=True)
+
     # Konteyner FK (zorunlu)
     container_id: Mapped[int] = mapped_column(
         ForeignKey("containers.id"), nullable=False, index=True

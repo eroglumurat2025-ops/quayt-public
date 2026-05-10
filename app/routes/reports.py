@@ -393,10 +393,14 @@ def build_gate_hareket(db: Session, p: dict) -> ReportData:
     in_count = 0
     out_count = 0
     for e in events:
+        kd = getattr(e, "konteyner_durum", None) or "-"
+        rj = getattr(e, "rejim", None) or "-"
         rows.append({
             "zaman": e.zaman.strftime("%d.%m.%Y %H:%M"),
             "tip": e.tip,
             "konteyner_no": e.container.konteyner_no if e.container else "-",
+            "konteyner_durum": kd,
+            "rejim": rj,
             "tir_plaka": e.tir_plaka or "-",
             "surucu": e.surucu_ad or "-",
             "kapi": e.kapi_no or "-",
@@ -413,6 +417,8 @@ def build_gate_hareket(db: Session, p: dict) -> ReportData:
             ColumnDef("zaman", "Zaman"),
             ColumnDef("tip", "Tip", fmt="badge"),
             ColumnDef("konteyner_no", "Konteyner"),
+            ColumnDef("konteyner_durum", "Dolu/Boş", fmt="badge"),
+            ColumnDef("rejim", "Rejim", fmt="badge"),
             ColumnDef("tir_plaka", "Tır Plakası"),
             ColumnDef("surucu", "Sürücü"),
             ColumnDef("kapi", "Kapı"),

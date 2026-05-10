@@ -874,15 +874,19 @@ async function loadEvents() {
             return;
         }
         let html = '<table class="events-table"><thead><tr>'
-            + '<th>Zaman</th><th data-i18n="auto.gate.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th><th>Plaka</th>'
+            + '<th>Zaman</th><th data-i18n="auto.gate.th.tip">Tip</th><th data-i18n="wo.col_container">Konteyner</th>'
+            + '<th>Dolu/Boş</th><th>Rejim</th><th>Plaka</th>'
             + '<th data-i18n="auto.gate.th.surucu">Sürücü</th><th>Nakliye</th><th data-i18n="term.slot">Slot</th><th data-i18n="auto.gate.th.kullanici">Kullanıcı</th>'
             + '</tr></thead><tbody>';
         list.forEach(ev => {
             const z = new Date(ev.zaman);
+            const kd = ev.konteyner_durum ? escapeHtml(ev.konteyner_durum) : '-';
+            const rj = ev.rejim ? escapeHtml(ev.rejim) : '-';
             html += `<tr>
                 <td class="text-muted" style="white-space:nowrap;">${z.toLocaleString('tr-TR', {dateStyle: 'short', timeStyle: 'short'})}</td>
                 <td><span class="ev-tip ${ev.tip}">${ev.tip.replace('_', '-')}</span></td>
                 <td style="font-family:monospace;" class="text-bold">${escapeHtml(ev.container_no || '?')}</td>
+                <td>${kd}</td><td>${rj}</td>
                 <td style="font-family:monospace;">${escapeHtml(ev.tir_plaka || '-')}</td>
                 <td>${escapeHtml(ev.surucu_ad || '-')}</td>
                 <td>${escapeHtml(ev.nakliye_firmasi || '-')}</td>
